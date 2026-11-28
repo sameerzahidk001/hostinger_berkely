@@ -220,7 +220,8 @@
 @endpush
 
 @section('content')
-    <div class="h-[56px]"></div>
+    {{-- Clear fixed site header (mobile ~70px, desktop ~83px) --}}
+    <div class="h-[70px] lg:h-[83px]" aria-hidden="true"></div>
     @if ($course->banner_section === 1)
         <!-- Add Slider Here start -->
         @php
@@ -232,7 +233,7 @@
             $bannerIsArabic = (bool) preg_match('/\p{Arabic}/u', $bannerCopyText);
         @endphp
         <section class="flex flex-col-reverse justify-between relative min-h-[500px] md:max-h-[500px] bg-[#000435] overflow-hidden">
-            <div class="relative z-20 flex text-white min-[1200px]:pl-[72px] md:pr-12 py-[30px] px-6 md:w-[50%] m-0 flex-1 flex-col{{ $bannerIsArabic ? ' arabic-copy' : '' }}">
+            <div class="relative z-20 flex text-white min-[1200px]:pl-[72px] md:pr-12 pt-5 pb-[30px] md:pt-6 px-6 md:w-[50%] m-0 flex-1 flex-col{{ $bannerIsArabic ? ' arabic-copy' : '' }}">
                 @if (($course->dynamicLabel->banner_breadcrumb ?? 0) == 1)
                     @php
                         $crumbCurrent = trim((string) ($course->dynamicLabel->banner_title ?? ''));
@@ -244,16 +245,16 @@
                             $crumbCurrent = rtrim(mb_substr($crumbCurrent, 0, 45)) . '…';
                         }
                     @endphp
-                    <nav aria-label="Breadcrumb" class="items-center gap-1.5 flex flex-wrap text-[13px] md:text-sm text-white/80 font-normal leading-snug">
+                    <nav aria-label="Breadcrumb" class="course-banner-breadcrumb items-center gap-1 flex flex-wrap text-[11px] md:text-[12px] text-white/70 font-normal leading-tight tracking-wide mb-3 md:mb-4">
                         <a href="{{ url('/') }}" class="hover:text-white hover:underline">Home</a>
-                        <span aria-hidden="true" class="text-primary_orange opacity-90">›</span>
+                        <span aria-hidden="true" class="text-primary_orange opacity-90 px-0.5">›</span>
                         <a href="{{ seo_courses_hub_url() }}" class="hover:text-white hover:underline">Courses</a>
-                        <span aria-hidden="true" class="text-primary_orange opacity-90">›</span>
-                        <span class="text-white/95 font-medium">{{ $crumbCurrent }}</span>
+                        <span aria-hidden="true" class="text-primary_orange opacity-90 px-0.5">›</span>
+                        <span class="text-white/90">{{ $crumbCurrent }}</span>
                     </nav>
                 @endif
 
-                <div class="flex flex-col gap-4 my-4">
+                <div class="flex flex-col gap-4 mt-1 mb-4">
                     @if ($course->dynamicLabel->banner_sub_title_placement === 1)
                         <h2 class="text-[20px] leading-8 text-primary_orange">{{ $course->dynamicLabel->banner_sub_title }}
                         </h2>
