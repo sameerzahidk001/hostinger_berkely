@@ -22,18 +22,24 @@
 <section class="cms-banner-section flex flex-col-reverse justify-between relative min-h-[491px] md:max-h-[491px] bg-black overflow-hidden" style="background-color: {{ $resolvedBannerBg }}" id="section-{{$id}}">
     <div class="relative z-20 flex text-white min-[1200px]:pl-[72px] md:pr-12 py-[30px] px-6 md:w-[50%] m-0 flex-1 flex-col{{ $bannerIsArabic ? ' arabic-copy' : '' }}">
         @if (isset($breadcrumb) && count($breadcrumb) > 0)
-            <div class="items-center gap-1 hidden md:flex">
+            <nav aria-label="Breadcrumb" class="items-center gap-1 flex flex-wrap text-[11px] md:text-[12px] text-white/70 font-normal leading-tight tracking-wide mb-3 md:mb-4">
                 @foreach ($breadcrumb as $index => $crumb)
                     @if ($index !== 0)
-                        <img src="{{ asset('frontend/images/svgs/caret-r-o.svg') }}" class="w-4 h-4" alt="">
+                        <span aria-hidden="true" class="text-primary_orange opacity-90 px-0.5">›</span>
                     @endif
                     @if ($index < count($breadcrumb) - 1)
-                        <a href="{{ $crumb['url'] }}">{{ $crumb['title'] }}</a>
+                        <a href="{{ $crumb['url'] }}" class="hover:text-white hover:underline">{{ $crumb['title'] }}</a>
                     @else
-                        <span class="font-bold">{{ $crumb['title'] }}</span>
+                        @php
+                            $crumbLabel = trim((string) ($crumb['title'] ?? ''));
+                            if (mb_strlen($crumbLabel) > 48) {
+                                $crumbLabel = rtrim(mb_substr($crumbLabel, 0, 45)) . '…';
+                            }
+                        @endphp
+                        <span class="text-white/90">{{ $crumbLabel }}</span>
                     @endif
                 @endforeach
-            </div>
+            </nav>
         @endif
 
         @php
@@ -42,7 +48,7 @@
             $bannerDescriptionText = trim(strip_tags((string) ($description ?? '')));
         @endphp
         @if ($bannerTitleText !== '' || $bannerSubtitleText !== '')
-            <div class="flex flex-col gap-1 mt-4 md:mt-10 mb-4 md:mb-10">
+            <div class="flex flex-col gap-1 mt-1 mb-4 md:mb-8">
                 @if ($bannerSubtitleText !== '')
                     <h2 class="text-[20px] leading-8 text-primary_orange">{{ $fixedSubtitle }}</h2>
                 @endif
