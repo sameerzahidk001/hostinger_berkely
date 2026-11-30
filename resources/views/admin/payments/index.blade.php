@@ -616,6 +616,12 @@
             const paddedId = paymentId.padStart(6, '0');
             const installmentId = installment.id.toString();
             const receipt = installmentId.padStart(6, '0');
+            const paidAmt = parseFloat(installment.paid_amount) || 0;
+            const remAmt = parseFloat(installment.remaining_amount) || 0;
+            // FX dust (<= 0.05 AED) should still count as fully paid / show receipt no.
+            const effectivelyPaid = installment.status === 'paid' || (paidAmt > 0 && remAmt <= 0.05);
+            const hasReceipt = paidAmt > 0;
+            const displayStatus = effectivelyPaid ? 'paid' : (installment.status || 'pending');
             const date = new Date(installment.created_at);
             const day = String(date.getUTCDate()).padStart(2, '0');
             const month = date.toLocaleString('default', {
@@ -632,14 +638,14 @@
                     <td>${formatAdminPaymentAmount(installments, installments.price)}</td>
                     <td>${installment.installment_number}/${installments.total_installment}</td>
                     <td>${installment.due_date ?? 'N/A'}</td>
-                    <td>${formatAdminPaymentAmount(installments, installment.status === 'paid' ? 0 : (parseFloat(installment.remaining_amount) || 0))}</td>
-                    <td>${installment.status === 'paid' ? 'RC-' + receipt : 'N/A'}</td>
-                    <td>${installment.paid_amount ? formatAdminPaymentAmount(installments, installment.paid_amount) : 'N/A'}</td>
+                    <td>${formatAdminPaymentAmount(installments, effectivelyPaid ? 0 : remAmt)}</td>
+                    <td>${hasReceipt ? 'RC-' + receipt : 'N/A'}</td>
+                    <td>${hasReceipt ? formatAdminPaymentAmount(installments, paidAmt) : 'N/A'}</td>
                     <td>${installment.paid_date ?? 'N/A'}</td>
-                    <td>${installment.status.charAt(0).toUpperCase() + installment.status.slice(1)}</td>
+                    <td>${displayStatus.charAt(0).toUpperCase() + displayStatus.slice(1)}</td>
                     <td>
                         ${
-                            parseFloat(installment.remaining_amount) > 0
+                            !effectivelyPaid && remAmt > 0.05
                             ? `
                                 <button class="btn btn-success btn-sm open-bank-transfer-modal" 
                                     data-id="${installment.id}" 

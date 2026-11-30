@@ -65,8 +65,9 @@ class PaymentController extends Controller
         $dateFrom = trim((string) $request->query('date_from', ''));
         $dateTo = trim((string) $request->query('date_to', ''));
 
+        // Receipts = any installment with a paid amount (includes FX-dust "partial" rows).
         $query = Installment::with(['payment.user.countryarray', 'payment.course', 'payment.courseFee', 'user.countryarray'])
-            ->where('status', 'paid');
+            ->where('paid_amount', '>', 0);
 
         if ($dateFrom !== '' || $dateTo !== '') {
             $query->where(function ($q) use ($dateFrom, $dateTo) {
@@ -481,13 +482,15 @@ class PaymentController extends Controller
 
                     if ($hasReceipt) {
                         // Keep receipt fields untouched (paid_amount, paid_date, payment_method, notes).
-                        if ($paid > 0 && $remaining <= 0) {
-                            $installment->status = 'paid';
+                        // Absorb FX penny dust so rows stay "paid" and visible in All Receipts.
+                        $lockedRemaining = round((float) $installment->remaining_amount, 2);
+                        if ($paid > 0 && $lockedRemaining <= 0.05) {
                             $installment->remaining_amount = 0;
+                            $installment->status = 'paid';
                         } elseif ($paid > 0) {
                             $installment->status = 'partial';
                         }
-                    } elseif ($remaining <= 0 && $paid > 0) {
+                    } elseif ($remaining <= 0.05 && $paid > 0) {
                         $installment->status = 'paid';
                         $installment->remaining_amount = 0;
                     } elseif ($paid > 0) {
@@ -735,7 +738,11 @@ class PaymentController extends Controller
                 if (isset($data['payment_type'])) $installment->payment_method = $data['payment_type'];
                 if (isset($data['notes'])) $installment->notes = $data['notes'];
 
-                if ($installment->remaining_amount <= 0) {
+                // Absorb FX penny dust (same threshold as invoice create settling).
+                if ((float) $installment->remaining_amount <= 0.05 && (float) $installment->paid_amount > 0) {
+                    $installment->remaining_amount = 0.00;
+                    $installment->status = 'paid';
+                } elseif ($installment->remaining_amount <= 0) {
                     $installment->remaining_amount = 0.00;
                     $installment->status = 'paid';
                 } elseif ($installment->paid_amount > 0) {
