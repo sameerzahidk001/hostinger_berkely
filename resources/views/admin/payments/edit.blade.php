@@ -31,6 +31,11 @@
             font-size: 25px;
             line-height: 1;
         }
+        .installment-row[data-has-receipt="1"] input[readonly] {
+            background-color: #f5f5f5;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
     </style>
 @endpush
 @section('content')
@@ -143,17 +148,22 @@
                                     $hasReceipt = (float) $installment->paid_amount > 0
                                         || in_array($installment->status, ['paid', 'partial'], true);
                                 @endphp
+                                @php
+                                    $lockedAmountDisplay = number_format(payment_display_amount_from_aed($payment, (float) ($installment->remaining_amount + $installment->paid_amount)), 2, '.', '');
+                                    $lockedDueDate = old('due_date.' . $index, $installment->due_date);
+                                @endphp
                                 <div class="row installment-row" data-index="{{ $index + 1 }}" data-has-receipt="{{ $hasReceipt ? '1' : '0' }}">
                                     <input type="hidden" name="installment_id[]" value="{{ $installment->id }}">
                                     <div class="col-md-6">
                                         <label for="due_date_{{ $index + 1 }}">Due Date</label>
                                         <input type="date" class="form-control" name="due_date[]" id="due_date_{{ $index + 1 }}"
-                                            value="{{ old('due_date.' . $index, $installment->due_date) }}">
+                                            value="{{ $lockedDueDate }}"
+                                            @if($hasReceipt) readonly @endif>
                                         @error("due_date.$index")
                                             <p class="text-danger text-xs italic">{{ $message }}</p>
                                         @enderror
                                         @if($hasReceipt)
-                                            <small class="text-success">Receipt kept ({{ ucfirst($installment->status) }})</small>
+                                            <small class="text-success">Receipt kept ({{ ucfirst($installment->status) }}) — due date &amp; amount locked</small>
                                         @endif
                                     </div>
                                     <div class="col-md-6">
@@ -162,7 +172,8 @@
                                             <span class="input-group-addon currency-addon">{{ payment_display_currency($payment) }}</span>
                                             <input type="hidden" name="currency" class="currency" value="{{ payment_display_currency($payment) }}">
                                             <input type="text" class="form-control" name="amount[]" id="amount_{{ $index + 1 }}"
-                                                value="{{ old('amount.' . $index, number_format(payment_display_amount_from_aed($payment, (float) ($installment->remaining_amount + $installment->paid_amount)), 2, '.', '')) }}">
+                                                value="{{ old('amount.' . $index, $lockedAmountDisplay) }}"
+                                                @if($hasReceipt) readonly @endif>
                                         </div>
                                         @error("amount.$index")
                                             <p class="text-danger text-xs italic">{{ $message }}</p>
