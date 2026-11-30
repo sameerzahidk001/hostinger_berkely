@@ -42,7 +42,12 @@
                             <div class="text-sm text-gray-500">
                                 {{ \App\Models\EventApplication::typeLabel($app->apply_as) }}
                                 · {{ ucfirst($app->status) }}
+                                · {{ $app->feeLabel() }}
+                                · {{ ucfirst($app->payment_status ?: 'pending') }}
                             </div>
+                            @if(($app->payment_status ?? '') === 'unpaid' && (float) $app->amount > 0)
+                                <a href="{{ route('events.checkout.show', $app->id) }}" class="text-xs text-[#1c5fb8] underline">Pay now</a>
+                            @endif
                         </div>
                         <div class="flex gap-3 items-center text-sm">
                             @if(optional($app->event)->slug)

@@ -12,11 +12,13 @@ class EventSpeaker extends Model
 
     protected $fillable = [
         'event_id', 'user_id', 'name', 'job_title', 'organisation', 'bio',
-        'photo', 'website_url', 'linkedin_url', 'sort_order', 'is_public',
+        'credentials', 'photo', 'website_url', 'linkedin_url', 'instagram_url',
+        'sort_order', 'is_public', 'is_featured', 'featured_role',
     ];
 
     protected $casts = [
         'is_public' => 'boolean',
+        'is_featured' => 'boolean',
         'sort_order' => 'integer',
     ];
 
@@ -24,7 +26,7 @@ class EventSpeaker extends Model
     {
         try {
             if (Schema::hasTable('event_speakers')) {
-                self::ensureUserIdColumn();
+                self::ensureExtraColumns();
 
                 return true;
             }
@@ -36,15 +38,19 @@ class EventSpeaker extends Model
                 $table->string('job_title', 180)->nullable();
                 $table->string('organisation', 180)->nullable();
                 $table->text('bio')->nullable();
+                $table->string('credentials', 255)->nullable();
                 $table->string('photo', 255)->nullable();
                 $table->string('website_url', 255)->nullable();
                 $table->string('linkedin_url', 255)->nullable();
+                $table->string('instagram_url', 255)->nullable();
                 $table->unsignedInteger('sort_order')->default(0);
                 $table->boolean('is_public')->default(true);
+                $table->boolean('is_featured')->default(false);
+                $table->string('featured_role', 80)->nullable(); // host|guest_of_honour|keynote
                 $table->timestamps();
             });
 
-            self::ensureUserIdColumn();
+            self::ensureExtraColumns();
 
             return Schema::hasTable('event_speakers');
         } catch (\Throwable $e) {
@@ -52,18 +58,32 @@ class EventSpeaker extends Model
         }
     }
 
+    public static function ensureExtraColumns(): void
+    {
+        if (! Schema::hasTable('event_speakers')) {
+            return;
+        }
+        $columns = [
+            'user_id' => fn (Blueprint $t) => $t->unsignedBigInteger('user_id')->nullable()->index()->after('event_id'),
+            'credentials' => fn (Blueprint $t) => $t->string('credentials', 255)->nullable()->after('bio'),
+            'instagram_url' => fn (Blueprint $t) => $t->string('instagram_url', 255)->nullable()->after('linkedin_url'),
+            'is_featured' => fn (Blueprint $t) => $t->boolean('is_featured')->default(false)->after('is_public'),
+            'featured_role' => fn (Blueprint $t) => $t->string('featured_role', 80)->nullable()->after('is_featured'),
+        ];
+        foreach ($columns as $name => $adder) {
+            try {
+                if (Schema::hasColumn('event_speakers', $name)) {
+                    continue;
+                }
+                Schema::table('event_speakers', $adder);
+            } catch (\Throwable $e) {
+            }
+        }
+    }
+
     public static function ensureUserIdColumn(): void
     {
-        try {
-            if (! Schema::hasTable('event_speakers') || Schema::hasColumn('event_speakers', 'user_id')) {
-                return;
-            }
-            Schema::table('event_speakers', function (Blueprint $table) {
-                $table->unsignedBigInteger('user_id')->nullable()->index()->after('event_id');
-            });
-        } catch (\Throwable $e) {
-            // additive guard
-        }
+        self::ensureExtraColumns();
     }
 
     public function event()

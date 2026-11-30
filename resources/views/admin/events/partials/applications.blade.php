@@ -17,7 +17,12 @@
                         <div style="margin-top:6px;">
                             <span class="label label-primary">{{ \App\Models\EventApplication::typeLabel($app->apply_as) }}</span>
                             <span class="label label-{{ $app->status === 'approved' ? 'primary' : ($app->status === 'pending' ? 'warning' : 'default') }}">{{ ucfirst($app->status) }}</span>
+                            <span class="label label-info">{{ $app->feeLabel() }}</span>
+                            <span class="label label-default">{{ ucfirst($app->payment_status ?: 'pending') }}</span>
                         </div>
+                        @if(optional($app->package)->name)
+                            <div class="text-muted" style="margin-top:4px;">Package: {{ $app->package->name }}</div>
+                        @endif
                         @if($app->job_title || $app->organisation)
                             <div class="text-muted" style="margin-top:4px;">{{ collect([$app->job_title, $app->organisation])->filter()->implode(' · ') }}</div>
                         @endif
@@ -33,6 +38,14 @@
                                 <select name="status" class="form-control">
                                     @foreach(\App\Models\EventApplication::STATUSES as $st)
                                         <option value="{{ $st }}" @selected($app->status === $st)>{{ ucfirst($st) }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Payment</label>
+                                <select name="payment_status" class="form-control">
+                                    @foreach(\App\Models\EventApplication::PAYMENT_STATUSES as $st)
+                                        <option value="{{ $st }}" @selected(($app->payment_status ?: 'pending') === $st)>{{ ucfirst($st) }}</option>
                                     @endforeach
                                 </select>
                             </div>

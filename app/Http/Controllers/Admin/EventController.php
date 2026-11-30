@@ -48,6 +48,11 @@ class EventController extends Controller
                 'allow_apply_speak' => true,
                 'allow_apply_sponsor' => true,
                 'allow_apply_exhibit' => true,
+                'allow_apply_award' => false,
+                'attend_currency' => 'AED',
+                'attend_amount' => 0,
+                'award_currency' => 'AED',
+                'award_amount' => 0,
             ]),
             'topics' => $this->topicOptions(),
             'selectedTopicIds' => old('topic_ids', []),
@@ -75,7 +80,9 @@ class EventController extends Controller
             'speakers',
             'agendaSessions',
             'topics',
-            'applications' => fn ($q) => $q->with('user')->orderByDesc('id'),
+            'packages',
+            'galleryItems',
+            'applications' => fn ($q) => $q->with(['user', 'package'])->orderByDesc('id'),
         ])->findOrFail($id);
 
         return view('admin.events.form', [
@@ -105,6 +112,8 @@ class EventController extends Controller
         $row->speakers()->delete();
         $row->agendaSessions()->delete();
         $row->applications()->delete();
+        $row->packages()->delete();
+        $row->galleryItems()->delete();
         if (Schema::hasTable('event_topic_event')) {
             $row->topics()->detach();
         }
@@ -126,13 +135,23 @@ class EventController extends Controller
             'ends_at' => 'nullable|date',
             'timezone' => 'nullable|string|max:64',
             'venue' => 'nullable|string|max:255',
+            'city' => 'nullable|string|max:120',
+            'country' => 'nullable|string|max:120',
             'banner_image' => 'nullable|string|max:255',
             'registration_open_at' => 'nullable|date',
             'registration_close_at' => 'nullable|date',
             'capacity' => 'nullable|integer|min:1',
+            'attend_currency' => 'nullable|in:USD,AED,SAR',
+            'attend_amount' => 'nullable|numeric|min:0',
+            'award_currency' => 'nullable|in:USD,AED,SAR',
+            'award_amount' => 'nullable|numeric|min:0',
         ]);
 
         $data['location_type'] = $data['event_type'] === 'online_conference' ? 'online' : 'venue';
+        $data['attend_currency'] = $data['attend_currency'] ?? 'AED';
+        $data['attend_amount'] = (float) ($data['attend_amount'] ?? 0);
+        $data['award_currency'] = $data['award_currency'] ?? 'AED';
+        $data['award_amount'] = (float) ($data['award_amount'] ?? 0);
         $data['show_speakers'] = $request->boolean('show_speakers');
         $data['show_agenda'] = $request->boolean('show_agenda');
         $data['show_gallery'] = $request->boolean('show_gallery');
@@ -140,6 +159,7 @@ class EventController extends Controller
         $data['allow_apply_speak'] = $request->boolean('allow_apply_speak');
         $data['allow_apply_sponsor'] = $request->boolean('allow_apply_sponsor');
         $data['allow_apply_exhibit'] = $request->boolean('allow_apply_exhibit');
+        $data['allow_apply_award'] = $request->boolean('allow_apply_award');
 
         return $data;
     }

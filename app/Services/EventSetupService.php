@@ -5,9 +5,10 @@ namespace App\Services;
 use App\Models\Event;
 use App\Models\EventAgendaSession;
 use App\Models\EventApplication;
+use App\Models\EventGalleryItem;
+use App\Models\EventPackage;
 use App\Models\EventSpeaker;
 use App\Models\EventTopic;
-use App\Services\EventRoleService;
 
 class EventSetupService
 {
@@ -18,6 +19,8 @@ class EventSetupService
         EventAgendaSession::ensureTable();
         EventApplication::ensureTable();
         EventTopic::ensureTable();
+        EventPackage::ensureTable();
+        EventGalleryItem::ensureTable();
         EventRoleService::ensureRoles();
     }
 }
