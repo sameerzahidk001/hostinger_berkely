@@ -28,6 +28,9 @@ class UserController extends Controller
             if (function_exists('ensure_journal_roles')) {
                 ensure_journal_roles();
             }
+            if (function_exists('ensure_event_roles')) {
+                ensure_event_roles();
+            }
 
             if ($request->query('type') === 'librarian') {
                 return redirect()->route('users', ['type' => 'content-writer']);
@@ -67,9 +70,12 @@ class UserController extends Controller
             if (function_exists('ensure_journal_roles')) {
                 ensure_journal_roles();
             }
+            if (function_exists('ensure_event_roles')) {
+                ensure_event_roles();
+            }
 
             $section = strtolower(trim((string) $request->query('section', 'school')));
-            if (! in_array($section, ['school', 'journal'], true)) {
+            if (! in_array($section, ['school', 'journal', 'events'], true)) {
                 $section = 'school';
             }
 
@@ -86,8 +92,18 @@ class UserController extends Controller
                 $isJournal = function_exists('is_journal_role_name')
                     ? is_journal_role_name($role->name)
                     : str_starts_with(strtolower((string) $role->name), 'journal_');
+                $isEvent = function_exists('is_event_role_name')
+                    ? is_event_role_name($role->name)
+                    : str_starts_with(strtolower((string) $role->name), 'event_');
 
-                return $section === 'journal' ? $isJournal : ! $isJournal;
+                if ($section === 'journal') {
+                    return $isJournal;
+                }
+                if ($section === 'events') {
+                    return $isEvent;
+                }
+
+                return ! $isJournal && ! $isEvent;
             })->values();
 
             $countries = Country::all();

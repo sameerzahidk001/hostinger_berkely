@@ -34,6 +34,7 @@
             <h2 class="text-2xl font-bold text-[#000435] mb-6">Speakers</h2>
             <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
                 @forelse($row->publicSpeakers as $speaker)
+                    @php $profileUrl = $speaker->user_id ? route('events.speakers.show', $speaker->user_id) : null; @endphp
                     <article class="border border-gray-200 bg-white p-5">
                         @if($speaker->photoUrl())
                             <img src="{{ $speaker->photoUrl() }}" alt="{{ $speaker->name }}" class="w-20 h-20 object-cover rounded-full mb-3">
@@ -42,7 +43,13 @@
                                 {{ mb_strtoupper(mb_substr($speaker->name, 0, 1)) }}
                             </div>
                         @endif
-                        <h3 class="text-lg font-semibold text-[#000435] mb-1">{{ $speaker->name }}</h3>
+                        <h3 class="text-lg font-semibold text-[#000435] mb-1">
+                            @if($profileUrl)
+                                <a href="{{ $profileUrl }}" class="text-[#000435] no-underline hover:underline">{{ $speaker->name }}</a>
+                            @else
+                                {{ $speaker->name }}
+                            @endif
+                        </h3>
                         @if($speaker->job_title)
                             <p class="text-sm text-gray-600 mb-0">{{ $speaker->job_title }}</p>
                         @endif
@@ -51,6 +58,9 @@
                         @endif
                         @if($speaker->bio)
                             <p class="text-sm text-gray-600 mb-0">{{ \Illuminate\Support\Str::limit($speaker->bio, 160) }}</p>
+                        @endif
+                        @if($profileUrl)
+                            <a href="{{ $profileUrl }}" class="inline-block mt-3 text-sm text-[#1c5fb8] underline">View profile</a>
                         @endif
                     </article>
                 @empty

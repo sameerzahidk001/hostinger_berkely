@@ -833,8 +833,18 @@ Route::post('/{pathPrefix}/register', [\App\Http\Controllers\Auth\RegisterContro
 // Events portal (before category + catch-all) — listing + detail with speakers/agenda
 Route::prefix('events')->group(function () {
     Route::get('/', [\App\Http\Controllers\Event\PublicEventController::class, 'index'])->name('events.index');
+    Route::get('/speakers/{id}', [\App\Http\Controllers\Event\PublicSpeakerController::class, 'show'])
+        ->where('id', '[0-9]+')
+        ->name('events.speakers.show');
+
+    Route::middleware(['auth', 'event.user'])->group(function () {
+        Route::get('/dashboard', [\App\Http\Controllers\Event\DashboardController::class, 'index'])->name('events.dashboard');
+        Route::get('/profile', [\App\Http\Controllers\Event\ProfileController::class, 'edit'])->name('events.profile.edit');
+        Route::put('/profile', [\App\Http\Controllers\Event\ProfileController::class, 'update'])->name('events.profile.update');
+    });
+
     Route::get('/{slug}', [\App\Http\Controllers\Event\PublicEventController::class, 'show'])
-        ->where('slug', '^(?!login$|register$|about$|upcoming$|contact$)[A-Za-z0-9\-]+$')
+        ->where('slug', '^(?!login$|register$|about$|upcoming$|contact$|dashboard$|profile$|speakers$)[A-Za-z0-9\-]+$')
         ->name('events.show');
 });
 

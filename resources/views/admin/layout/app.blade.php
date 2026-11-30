@@ -392,7 +392,7 @@
                   </li>
                   @endif
                   @if(admin_menu_allowed('users'))
-                  <li class="{{ request()->is('admin/user*') && ! str_starts_with((string) request('type'), 'journal_') && request('section') !== 'journal' ? 'active show' : '' }}">
+                  <li class="{{ request()->is('admin/user*') && ! str_starts_with((string) request('type'), 'journal_') && ! str_starts_with((string) request('type'), 'event_') && request('section') !== 'journal' && request('section') !== 'events' ? 'active show' : '' }}">
                      <a href="javascript:void(0)"><i class="fa fa-address-card"></i> <span class="nav-label">School Users</span> <span class="fa arrow"></span></a>
                      <ul class="nav nav-second-level">
                         <li><a href="{{ route('users', ['type' => 'student']) }}">Student List</a></li>
@@ -420,7 +420,7 @@
                   </li>
                   @endif
                   @if(admin_menu_allowed('users'))
-                  <li class="{{ request()->is('admin/user*') && (str_starts_with((string) request('type'), 'journal_') || request('section') === 'journal') ? 'active show' : '' }}">
+                  <li class="{{ request()->is('admin/user*') && (str_starts_with((string) request('type'), 'journal_') || request('section') === 'journal') && ! str_starts_with((string) request('type'), 'event_') ? 'active show' : '' }}">
                      <a href="javascript:void(0)"><i class="fa fa-users"></i> <span class="nav-label">Journal Users</span> <span class="fa arrow"></span></a>
                      <ul class="nav nav-second-level">
                         <li><a href="{{ route('users', ['type' => 'journal_author']) }}">Authors</a></li>
@@ -445,6 +445,19 @@
                         <li><a href="{{ route('admin.events.create') }}">Add event</a></li>
                         <li><a href="{{ route('admin.events.hub') }}">Path branding hub</a></li>
                         <li><a href="{{ url('/events') }}" target="_blank">Public /events</a></li>
+                     </ul>
+                  </li>
+                  @endif
+                  @if(admin_menu_allowed('users'))
+                  <li class="{{ request()->is('admin/user*') && (str_starts_with((string) request('type'), 'event_') || request('section') === 'events') ? 'active show' : '' }}">
+                     <a href="javascript:void(0)"><i class="fa fa-id-badge"></i> <span class="nav-label">Event Users</span> <span class="fa arrow"></span></a>
+                     <ul class="nav nav-second-level">
+                        <li><a href="{{ route('users', ['type' => 'event_attendee']) }}">Attendees</a></li>
+                        <li><a href="{{ route('users', ['type' => 'event_speaker']) }}">Speakers</a></li>
+                        <li><a href="{{ route('users', ['type' => 'event_sponsor']) }}">Sponsors</a></li>
+                        <li><a href="{{ route('users', ['type' => 'event_exhibitor']) }}">Exhibitors</a></li>
+                        <li><a href="{{ route('users', ['type' => 'event_award_nominee']) }}">Award nominees</a></li>
+                        <li><a href="{{ route('users.create', ['section' => 'events']) }}">Add Event User</a></li>
                      </ul>
                   </li>
                   @endif

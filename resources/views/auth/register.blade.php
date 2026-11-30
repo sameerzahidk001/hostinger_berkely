@@ -478,15 +478,21 @@
               <div class="row px-3">
                 <h1 class="auth-heading">Sign up</h1>
               </div>
-              <div class="row px-3">
+              <div class="row px-3 {{ !empty($isEventsRegister) ? 'flex-wrap' : '' }}">
                 @foreach ($roles as $key => $role)
-                  <div class="col">
+                  <div class="{{ !empty($isEventsRegister) ? 'col-md-6 mb-2' : 'col' }}">
                     <label class="card rounded shadow radio-checked" for="{{ $role->name }}-radio">
                     <div class="card-body">
                       <input type="radio" name="role" value="{{ $role->id }}" id="{{ $role->name }}-radio" hidden
-                      {{ $key == 0 ? 'checked' : '' }}>
-                      <h5 class="card-title">{{ ucfirst($role->name) }}</h5>
-                      <p class="text-muted">{{ $role->description }}</p>
+                      {{ (string) old('role', $roles->first()->id ?? '') === (string) $role->id ? 'checked' : '' }}>
+                      <h5 class="card-title">
+                        @if(!empty($isEventsRegister) && class_exists(\App\Services\EventRoleService::class))
+                          {{ \App\Services\EventRoleService::label($role->name) }}
+                        @else
+                          {{ ucfirst($role->name) }}
+                        @endif
+                      </h5>
+                      <p class="text-muted mb-0">{{ $role->description }}</p>
                     </div>
                     </label>
                   </div>

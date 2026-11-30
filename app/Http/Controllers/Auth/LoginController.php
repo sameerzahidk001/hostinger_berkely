@@ -233,12 +233,20 @@ class LoginController extends Controller
                 return redirect()->route('journal.dashboard');
             }
 
+            if ($pathPrefix === 'events' && is_event_user(Auth::user())) {
+                return redirect()->route('events.dashboard');
+            }
+
             if ($pathPrefix !== '') {
                 return redirect()->to(path_auth_home_url($pathPrefix));
             }
 
             if (is_journal_user(Auth::user())) {
                 return redirect()->route('journal.dashboard');
+            }
+
+            if (is_event_user(Auth::user())) {
+                return redirect()->route('events.dashboard');
             }
 
             // Redirect based on role

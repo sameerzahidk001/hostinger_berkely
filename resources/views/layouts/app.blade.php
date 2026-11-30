@@ -400,7 +400,20 @@
                     @endif
                     <a href="{{ function_exists('path_login_url') ? path_login_url() : route('login') }}" class="text-white py-1.5">My Account</a>
                 @else
-                    <a href="{{ $isPathSite && str_starts_with(trim(request()->path(), '/'), 'journal') ? route('journal.dashboard') : route('user.home') }}" class="text-white py-1.5">My Account</a>
+                    @php
+                        $pathRoot = explode('/', trim(request()->path(), '/'))[0] ?? '';
+                        $myAccountHref = route('user.home');
+                        if ($isPathSite && $pathRoot === 'journal') {
+                            $myAccountHref = route('journal.dashboard');
+                        } elseif ($isPathSite && $pathRoot === 'events') {
+                            $myAccountHref = route('events.dashboard');
+                        } elseif (function_exists('is_event_user') && is_event_user(auth()->user())) {
+                            $myAccountHref = route('events.dashboard');
+                        } elseif (function_exists('is_journal_user') && is_journal_user(auth()->user())) {
+                            $myAccountHref = route('journal.dashboard');
+                        }
+                    @endphp
+                    <a href="{{ $myAccountHref }}" class="text-white py-1.5">My Account</a>
                     @unless($isPathSite)
                     <a href="{{ route('cart.index') }}" class="text-white py-1.5">Cart ({{ cart_item_count() }})</a>
                     @endunless

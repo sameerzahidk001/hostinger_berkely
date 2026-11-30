@@ -78,5 +78,6 @@ class Kernel extends HttpKernel
         'log.admin.activity' => \App\Http\Middleware\LogAdminPanelActivity::class,
         'lms.exam.lock' => \App\Http\Middleware\LockInProgressExam::class,
         'journal.user' => \App\Http\Middleware\EnsureJournalUser::class,
+        'event.user' => \App\Http\Middleware\EnsureEventUser::class,
     ];
 }

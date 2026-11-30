@@ -1,0 +1,68 @@
+@extends('layouts.app')
+@section('title', 'Events dashboard')
+@section('content')
+<div class="container mx-auto px-4 pt-[100px] pb-16 max-w-5xl">
+    @include('events.portal._nav')
+
+    <h1 class="text-3xl font-bold text-[#000435] mb-2">Events workspace</h1>
+    <p class="text-gray-600 mb-8">
+        {{ $user->name }}
+        @if(!empty($roleLabels))
+            <span class="text-sm text-gray-500">· {{ implode(', ', $roleLabels) }}</span>
+        @endif
+    </p>
+
+    @if(session('status') || session('success'))
+        <div class="mb-6 p-3 bg-green-50 border border-green-200 text-green-800">{{ session('status') ?: session('success') }}</div>
+    @endif
+
+    <div class="grid md:grid-cols-3 gap-4 mb-10">
+        <a href="{{ route('events.profile.edit') }}" class="border border-gray-200 bg-white p-5 no-underline hover:shadow-md">
+            <h2 class="text-lg font-semibold text-[#000435] mb-2">Update profile</h2>
+            <p class="text-sm text-gray-600 mb-0">Same style as instructor profiles — without teaching fields. Job title, organisation, bio, qualifications, LinkedIn.</p>
+        </a>
+        <a href="{{ route('events.speakers.show', $user->id) }}" target="_blank" class="border border-gray-200 bg-white p-5 no-underline hover:shadow-md">
+            <h2 class="text-lg font-semibold text-[#000435] mb-2">Public profile</h2>
+            <p class="text-sm text-gray-600 mb-0">Detailed public page for speakers / event participants.</p>
+        </a>
+        <a href="{{ route('events.index') }}" class="border border-gray-200 bg-white p-5 no-underline hover:shadow-md">
+            <h2 class="text-lg font-semibold text-[#000435] mb-2">Browse events</h2>
+            <p class="text-sm text-gray-600 mb-0">Upcoming and past events with speakers and agenda.</p>
+        </a>
+    </div>
+
+    @if($mySpeakerSlots->isNotEmpty())
+        <section class="mb-10">
+            <h2 class="text-xl font-semibold text-[#000435] mb-4">My speaker appearances</h2>
+            <ul class="list-none m-0 p-0 divide-y border border-gray-200 bg-white">
+                @foreach($mySpeakerSlots as $slot)
+                    <li class="p-4 flex justify-between gap-3">
+                        <div>
+                            <div class="font-medium">{{ optional($slot->event)->title ?: 'Event' }}</div>
+                            <div class="text-sm text-gray-500">{{ $slot->job_title }} {{ $slot->organisation ? '· '.$slot->organisation : '' }}</div>
+                        </div>
+                        @if(optional($slot->event)->slug)
+                            <a href="{{ route('events.show', $slot->event->slug) }}" class="text-[#1c5fb8] text-sm underline">View</a>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
+    <section>
+        <h2 class="text-xl font-semibold text-[#000435] mb-4">Upcoming events</h2>
+        <div class="grid md:grid-cols-2 gap-4">
+            @forelse($upcoming as $event)
+                <a href="{{ route('events.show', $event->slug) }}" class="border border-gray-200 bg-white p-4 no-underline hover:shadow-md">
+                    <div class="font-semibold text-[#000435]">{{ $event->title }}</div>
+                    <div class="text-sm text-[#1c5fb8] mt-1">{{ $event->dateRangeLabel() }}</div>
+                    <div class="text-xs text-gray-500 mt-1">{{ $event->locationLabel() }}</div>
+                </a>
+            @empty
+                <p class="text-gray-500">No upcoming published events.</p>
+            @endforelse
+        </div>
+    </section>
+</div>
+@endsection
