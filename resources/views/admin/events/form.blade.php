@@ -41,6 +41,29 @@
                     <input name="subtitle" class="form-control" value="{{ old('subtitle', $row->subtitle) }}">
                 </div>
                 <div class="form-group">
+                    <label>Topics</label>
+                    <p class="text-muted" style="margin-top:0;">Select one or more topics for this event (e.g. CFO, HR, CIMA). Used for public topic cards.</p>
+                    <div class="row">
+                        @forelse(($topics ?? collect()) as $topic)
+                            <div class="col-md-4" style="margin-bottom:6px;">
+                                <label style="font-weight:normal;">
+                                    <input type="checkbox" name="topic_ids[]" value="{{ $topic->id }}"
+                                        {{ in_array((int) $topic->id, array_map('intval', $selectedTopicIds ?? []), true) ? 'checked' : '' }}>
+                                    {{ $topic->name }}
+                                    @unless($topic->is_active)<span class="text-muted">(inactive)</span>@endunless
+                                </label>
+                            </div>
+                        @empty
+                            <div class="col-md-12">
+                                <p class="text-muted">No topics yet. <a href="{{ route('admin.events.topics.index') }}">Add topics</a> first.</p>
+                            </div>
+                        @endforelse
+                    </div>
+                    @if(($topics ?? collect())->isNotEmpty())
+                        <p class="help-block"><a href="{{ route('admin.events.topics.index') }}">Manage topics</a></p>
+                    @endif
+                </div>
+                <div class="form-group">
                     <label>Short summary (listing card)</label>
                     <textarea name="summary" class="form-control" rows="2">{{ old('summary', $row->summary) }}</textarea>
                 </div>

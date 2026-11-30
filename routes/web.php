@@ -516,6 +516,10 @@ Route::group(['middleware' => ['admin', 'restrict.delete', 'log.admin.activity']
             Route::get('/', [\App\Http\Controllers\Admin\EventController::class, 'index'])->name('index');
             Route::get('/create', [\App\Http\Controllers\Admin\EventController::class, 'create'])->name('create');
             Route::post('/', [\App\Http\Controllers\Admin\EventController::class, 'store'])->name('store');
+            Route::get('/topics', [\App\Http\Controllers\Admin\EventTopicController::class, 'index'])->name('topics.index');
+            Route::post('/topics', [\App\Http\Controllers\Admin\EventTopicController::class, 'store'])->name('topics.store');
+            Route::put('/topics/{id}', [\App\Http\Controllers\Admin\EventTopicController::class, 'update'])->name('topics.update');
+            Route::delete('/topics/{id}', [\App\Http\Controllers\Admin\EventTopicController::class, 'destroy'])->name('topics.destroy');
             Route::get('/{id}/edit', [\App\Http\Controllers\Admin\EventController::class, 'edit'])->name('edit');
             Route::put('/{id}', [\App\Http\Controllers\Admin\EventController::class, 'update'])->name('update');
             Route::delete('/{id}', [\App\Http\Controllers\Admin\EventController::class, 'destroy'])->name('destroy');
@@ -837,9 +841,12 @@ Route::prefix('events')->group(function () {
     Route::get('/speakers/{id}', [\App\Http\Controllers\Event\PublicSpeakerController::class, 'show'])
         ->where('id', '[0-9]+')
         ->name('events.speakers.show');
+    Route::get('/topics/{slug}', [\App\Http\Controllers\Event\PublicEventController::class, 'topic'])
+        ->where('slug', '[A-Za-z0-9\-]+')
+        ->name('events.topics.show');
 
     Route::get('/{slug}/apply/{type}', [\App\Http\Controllers\Event\ApplicationController::class, 'create'])
-        ->where('slug', '^(?!login$|register$|about$|upcoming$|contact$|dashboard$|profile$|speakers$)[A-Za-z0-9\-]+$')
+        ->where('slug', '^(?!login$|register$|about$|upcoming$|contact$|dashboard$|profile$|speakers$|topics$)[A-Za-z0-9\-]+$')
         ->where('type', 'attend|speak|sponsor|exhibit')
         ->name('events.apply');
 
@@ -848,7 +855,7 @@ Route::prefix('events')->group(function () {
         Route::get('/profile', [\App\Http\Controllers\Event\ProfileController::class, 'edit'])->name('events.profile.edit');
         Route::put('/profile', [\App\Http\Controllers\Event\ProfileController::class, 'update'])->name('events.profile.update');
         Route::post('/{slug}/apply/{type}', [\App\Http\Controllers\Event\ApplicationController::class, 'store'])
-            ->where('slug', '^(?!login$|register$|about$|upcoming$|contact$|dashboard$|profile$|speakers$)[A-Za-z0-9\-]+$')
+            ->where('slug', '^(?!login$|register$|about$|upcoming$|contact$|dashboard$|profile$|speakers$|topics$)[A-Za-z0-9\-]+$')
             ->where('type', 'attend|speak|sponsor|exhibit')
             ->name('events.apply.store');
         Route::post('/applications/{id}/withdraw', [\App\Http\Controllers\Event\ApplicationController::class, 'withdraw'])
@@ -857,7 +864,7 @@ Route::prefix('events')->group(function () {
     });
 
     Route::get('/{slug}', [\App\Http\Controllers\Event\PublicEventController::class, 'show'])
-        ->where('slug', '^(?!login$|register$|about$|upcoming$|contact$|dashboard$|profile$|speakers$)[A-Za-z0-9\-]+$')
+        ->where('slug', '^(?!login$|register$|about$|upcoming$|contact$|dashboard$|profile$|speakers$|topics$)[A-Za-z0-9\-]+$')
         ->name('events.show');
 });
 

@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\EventAgendaSession;
 use App\Models\EventApplication;
 use App\Models\EventSpeaker;
+use App\Models\EventTopic;
 use App\Services\EventRoleService;
 
 class EventSetupService
@@ -16,6 +17,7 @@ class EventSetupService
         EventSpeaker::ensureTable();
         EventAgendaSession::ensureTable();
         EventApplication::ensureTable();
+        EventTopic::ensureTable();
         EventRoleService::ensureRoles();
     }
 }

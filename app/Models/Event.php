@@ -141,6 +141,14 @@ class Event extends Model
         return $this->hasMany(EventApplication::class, 'event_id')->orderByDesc('id');
     }
 
+    public function topics()
+    {
+        return $this->belongsToMany(EventTopic::class, 'event_topic_event', 'event_id', 'event_topic_id')
+            ->withTimestamps()
+            ->orderBy('event_topics.sort_order')
+            ->orderBy('event_topics.name');
+    }
+
     public function isPublished(): bool
     {
         return $this->status === 'published';

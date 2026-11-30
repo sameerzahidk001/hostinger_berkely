@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Event;
+use App\Models\EventTopic;
 use App\Services\EventSetupService;
 use App\Services\PathSectionSetupService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 
 class EventController extends Controller
 {
@@ -23,7 +25,7 @@ class EventController extends Controller
     public function index(Request $request)
     {
         $status = trim((string) $request->query('status', ''));
-        $query = Event::query()->orderByDesc('starts_at')->orderByDesc('id');
+        $query = Event::query()->with('topics')->orderByDesc('starts_at')->orderByDesc('id');
         if (in_array($status, ['draft', 'published', 'archived'], true)) {
             $query->where('status', $status);
         }
@@ -47,15 +49,20 @@ class EventController extends Controller
                 'allow_apply_sponsor' => true,
                 'allow_apply_exhibit' => true,
             ]),
+            'topics' => $this->topicOptions(),
+            'selectedTopicIds' => old('topic_ids', []),
         ]);
     }
 
     public function store(Request $request)
     {
         Event::ensureFeatureColumns();
+        EventTopic::ensureTable();
         $data = $this->validated($request);
+        $topicIds = $this->validatedTopicIds($request);
         $data['slug'] = Event::uniqueSlug($data['title']);
         $row = Event::query()->create($data);
+        $this->syncTopics($row, $topicIds);
 
         return redirect()
             ->route('admin.events.edit', $row->id)
@@ -67,19 +74,27 @@ class EventController extends Controller
         $row = Event::query()->with([
             'speakers',
             'agendaSessions',
+            'topics',
             'applications' => fn ($q) => $q->with('user')->orderByDesc('id'),
         ])->findOrFail($id);
 
-        return view('admin.events.form', compact('row'));
+        return view('admin.events.form', [
+            'row' => $row,
+            'topics' => $this->topicOptions(),
+            'selectedTopicIds' => old('topic_ids', $row->topics->pluck('id')->all()),
+        ]);
     }
 
     public function update(Request $request, string $id)
     {
         Event::ensureFeatureColumns();
+        EventTopic::ensureTable();
         $row = Event::query()->findOrFail($id);
         $data = $this->validated($request);
+        $topicIds = $this->validatedTopicIds($request);
         $data['slug'] = Event::uniqueSlug($data['title'], (int) $row->id);
         $row->fill($data)->save();
+        $this->syncTopics($row, $topicIds);
 
         return back()->with('success', 'Event saved.');
     }
@@ -90,6 +105,9 @@ class EventController extends Controller
         $row->speakers()->delete();
         $row->agendaSessions()->delete();
         $row->applications()->delete();
+        if (Schema::hasTable('event_topic_event')) {
+            $row->topics()->detach();
+        }
         $row->delete();
 
         return redirect()->route('admin.events.index')->with('success', 'Event deleted.');
@@ -124,5 +142,36 @@ class EventController extends Controller
         $data['allow_apply_exhibit'] = $request->boolean('allow_apply_exhibit');
 
         return $data;
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function validatedTopicIds(Request $request): array
+    {
+        $data = $request->validate([
+            'topic_ids' => 'nullable|array',
+            'topic_ids.*' => 'integer|exists:event_topics,id',
+        ]);
+
+        return array_values(array_unique(array_map('intval', $data['topic_ids'] ?? [])));
+    }
+
+    /**
+     * @param list<int> $topicIds
+     */
+    private function syncTopics(Event $row, array $topicIds): void
+    {
+        if (! Schema::hasTable('event_topic_event')) {
+            return;
+        }
+        $row->topics()->sync($topicIds);
+    }
+
+    private function topicOptions()
+    {
+        EventTopic::ensureTable();
+
+        return EventTopic::query()->orderBy('sort_order')->orderBy('name')->get();
     }
 }
