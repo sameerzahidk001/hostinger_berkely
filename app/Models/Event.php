@@ -16,20 +16,24 @@ class Event extends Model
         'online_conference' => 'Online conference',
     ];
 
+    public const CURRENCIES = ['USD', 'AED', 'SAR'];
+
     public const APPLY_OPTIONS = [
         'attend' => 'Apply to attend',
         'speak' => 'Apply to speak',
         'sponsor' => 'Apply to sponsor',
         'exhibit' => 'Apply to exhibit',
+        'award' => 'Award nomination',
     ];
 
     protected $fillable = [
         'title', 'slug', 'subtitle', 'summary', 'body',
         'status', 'event_type', 'starts_at', 'ends_at', 'timezone',
-        'venue', 'location_type', 'banner_image',
+        'venue', 'city', 'country', 'location_type', 'banner_image',
         'registration_open_at', 'registration_close_at', 'capacity',
         'show_speakers', 'show_agenda', 'show_gallery',
-        'allow_apply_attend', 'allow_apply_speak', 'allow_apply_sponsor', 'allow_apply_exhibit',
+        'allow_apply_attend', 'allow_apply_speak', 'allow_apply_sponsor', 'allow_apply_exhibit', 'allow_apply_award',
+        'attend_currency', 'attend_amount', 'award_currency', 'award_amount',
     ];
 
     protected $casts = [
@@ -44,6 +48,9 @@ class Event extends Model
         'allow_apply_speak' => 'boolean',
         'allow_apply_sponsor' => 'boolean',
         'allow_apply_exhibit' => 'boolean',
+        'allow_apply_award' => 'boolean',
+        'attend_amount' => 'decimal:2',
+        'award_amount' => 'decimal:2',
         'capacity' => 'integer',
     ];
 
@@ -62,13 +69,15 @@ class Event extends Model
                 $table->string('subtitle', 255)->nullable();
                 $table->text('summary')->nullable();
                 $table->longText('body')->nullable();
-                $table->string('status', 40)->default('draft'); // draft|published|archived
+                $table->string('status', 40)->default('draft');
                 $table->string('event_type', 40)->default('physical_conference')->index();
                 $table->timestamp('starts_at')->nullable()->index();
                 $table->timestamp('ends_at')->nullable();
                 $table->string('timezone', 64)->nullable();
                 $table->string('venue', 255)->nullable();
-                $table->string('location_type', 40)->default('venue'); // venue|online|hybrid (kept for legacy)
+                $table->string('city', 120)->nullable();
+                $table->string('country', 120)->nullable();
+                $table->string('location_type', 40)->default('venue');
                 $table->string('banner_image', 255)->nullable();
                 $table->timestamp('registration_open_at')->nullable();
                 $table->timestamp('registration_close_at')->nullable();
@@ -80,6 +89,11 @@ class Event extends Model
                 $table->boolean('allow_apply_speak')->default(true);
                 $table->boolean('allow_apply_sponsor')->default(true);
                 $table->boolean('allow_apply_exhibit')->default(true);
+                $table->boolean('allow_apply_award')->default(false);
+                $table->string('attend_currency', 8)->default('AED');
+                $table->decimal('attend_amount', 12, 2)->default(0);
+                $table->string('award_currency', 8)->default('AED');
+                $table->decimal('award_amount', 12, 2)->default(0);
                 $table->timestamps();
             });
 
@@ -99,10 +113,17 @@ class Event extends Model
 
         $columns = [
             'event_type' => fn (Blueprint $table) => $table->string('event_type', 40)->default('physical_conference')->nullable()->index()->after('status'),
+            'city' => fn (Blueprint $table) => $table->string('city', 120)->nullable()->after('venue'),
+            'country' => fn (Blueprint $table) => $table->string('country', 120)->nullable()->after('city'),
             'allow_apply_attend' => fn (Blueprint $table) => $table->boolean('allow_apply_attend')->default(true)->after('show_gallery'),
             'allow_apply_speak' => fn (Blueprint $table) => $table->boolean('allow_apply_speak')->default(true)->after('allow_apply_attend'),
             'allow_apply_sponsor' => fn (Blueprint $table) => $table->boolean('allow_apply_sponsor')->default(true)->after('allow_apply_speak'),
             'allow_apply_exhibit' => fn (Blueprint $table) => $table->boolean('allow_apply_exhibit')->default(true)->after('allow_apply_sponsor'),
+            'allow_apply_award' => fn (Blueprint $table) => $table->boolean('allow_apply_award')->default(false)->after('allow_apply_exhibit'),
+            'attend_currency' => fn (Blueprint $table) => $table->string('attend_currency', 8)->default('AED')->after('allow_apply_award'),
+            'attend_amount' => fn (Blueprint $table) => $table->decimal('attend_amount', 12, 2)->default(0)->after('attend_currency'),
+            'award_currency' => fn (Blueprint $table) => $table->string('award_currency', 8)->default('AED')->after('attend_amount'),
+            'award_amount' => fn (Blueprint $table) => $table->decimal('award_amount', 12, 2)->default(0)->after('award_currency'),
         ];
 
         foreach ($columns as $name => $adder) {
@@ -112,7 +133,7 @@ class Event extends Model
                 }
                 Schema::table('events', $adder);
             } catch (\Throwable $e) {
-                // additive guard — GitHub pull alone must not break live
+                // additive guard
             }
         }
     }
@@ -127,6 +148,11 @@ class Event extends Model
         return $this->speakers()->where('is_public', true);
     }
 
+    public function featuredSpeakers()
+    {
+        return $this->publicSpeakers()->where('is_featured', true);
+    }
+
     public function agendaSessions()
     {
         return $this->hasMany(EventAgendaSession::class, 'event_id')
@@ -139,6 +165,31 @@ class Event extends Model
     public function applications()
     {
         return $this->hasMany(EventApplication::class, 'event_id')->orderByDesc('id');
+    }
+
+    public function packages()
+    {
+        return $this->hasMany(EventPackage::class, 'event_id')->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function sponsorPackages()
+    {
+        return $this->packages()->where('kind', 'sponsor')->where('is_active', true);
+    }
+
+    public function exhibitorPackages()
+    {
+        return $this->packages()->where('kind', 'exhibitor')->where('is_active', true);
+    }
+
+    public function galleryItems()
+    {
+        return $this->hasMany(EventGalleryItem::class, 'event_id')->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function publicGalleryItems()
+    {
+        return $this->galleryItems()->where('is_public', true);
     }
 
     public function topics()
@@ -178,14 +229,13 @@ class Event extends Model
         return self::TYPES[$this->resolvedEventType()] ?? 'Conference';
     }
 
-    public function syncLocationFromEventType(?string $eventType = null): void
+    public function isPhysical(): bool
     {
-        $type = $eventType ?: $this->resolvedEventType();
-        $this->location_type = $type === 'online_conference' ? 'online' : 'venue';
+        return $this->resolvedEventType() === 'physical_conference';
     }
 
     /**
-     * @return array<string, string> apply_as => label for enabled options
+     * @return array<string, string>
      */
     public function enabledApplyOptions(): array
     {
@@ -194,8 +244,8 @@ class Event extends Model
         foreach (self::APPLY_OPTIONS as $key => $label) {
             $column = 'allow_apply_' . $key;
             $enabled = Schema::hasColumn('events', $column)
-                ? (bool) ($this->{$column} ?? true)
-                : true;
+                ? (bool) ($this->{$column} ?? ($key === 'award' ? false : true))
+                : ($key !== 'award');
             if ($enabled) {
                 $options[$key] = $label;
             }
@@ -211,6 +261,9 @@ class Event extends Model
 
     public function applicationsOpen(): bool
     {
+        if (! $this->isPublished()) {
+            return false;
+        }
         $now = now();
         if ($this->registration_open_at && $now->lt($this->registration_open_at)) {
             return false;
@@ -218,20 +271,102 @@ class Event extends Model
         if ($this->registration_close_at && $now->gt($this->registration_close_at)) {
             return false;
         }
+        // Lock the night before event start when no explicit close date
+        if (! $this->registration_close_at && $this->starts_at) {
+            $lockAt = $this->starts_at->copy()->subDay()->endOfDay();
+            if ($now->gt($lockAt)) {
+                return false;
+            }
+        }
 
-        return $this->isPublished() && $this->enabledApplyOptions() !== [];
+        return $this->enabledApplyOptions() !== [];
+    }
+
+    public function feeForApplyType(string $type): array
+    {
+        self::ensureFeatureColumns();
+        if ($type === 'award') {
+            return [
+                'currency' => strtoupper((string) ($this->award_currency ?: 'AED')),
+                'amount' => (float) ($this->award_amount ?? 0),
+            ];
+        }
+        if ($type === 'attend') {
+            return [
+                'currency' => strtoupper((string) ($this->attend_currency ?: 'AED')),
+                'amount' => (float) ($this->attend_amount ?? 0),
+            ];
+        }
+
+        return ['currency' => 'AED', 'amount' => 0.0];
+    }
+
+    public function attendFeeLabel(): string
+    {
+        $fee = $this->feeForApplyType('attend');
+        if ($fee['amount'] <= 0) {
+            return 'Free';
+        }
+
+        return $fee['currency'] . ' ' . number_format($fee['amount'], 2);
+    }
+
+    public function awardFeeLabel(): string
+    {
+        $fee = $this->feeForApplyType('award');
+        if ($fee['amount'] <= 0) {
+            return 'Free';
+        }
+
+        return $fee['currency'] . ' ' . number_format($fee['amount'], 2);
+    }
+
+    public function bannerUrl(): ?string
+    {
+        $banner = trim((string) ($this->banner_image ?? ''));
+        if ($banner === '') {
+            return null;
+        }
+        if (function_exists('displayable_media_url')) {
+            $url = displayable_media_url($banner);
+            if ($url) {
+                return $url;
+            }
+        }
+        if (preg_match('#^https?://#i', $banner) || str_starts_with($banner, '/')) {
+            return $banner;
+        }
+
+        return asset(ltrim($banner, '/'));
     }
 
     public function locationLabel(): string
     {
-        if ($this->resolvedEventType() === 'online_conference' || $this->location_type === 'online') {
+        if (! $this->isPhysical()) {
             return 'Online conference';
         }
-        if (filled($this->venue)) {
-            return (string) $this->venue;
+        $parts = array_filter([
+            trim((string) ($this->venue ?? '')),
+            trim((string) ($this->city ?? '')),
+            trim((string) ($this->country ?? '')),
+        ]);
+        if ($parts !== []) {
+            return implode(', ', $parts);
         }
 
-        return $this->location_type === 'hybrid' ? 'Hybrid' : 'Physical conference';
+        return 'Physical conference';
+    }
+
+    public function physicalLocationShort(): string
+    {
+        if (! $this->isPhysical()) {
+            return 'Online';
+        }
+
+        return collect([
+            trim((string) ($this->city ?? '')),
+            trim((string) ($this->country ?? '')),
+        ])->filter()->implode(', ') ?: ($this->venue ?: 'Venue TBC');
     }
 
     public function dateRangeLabel(): string

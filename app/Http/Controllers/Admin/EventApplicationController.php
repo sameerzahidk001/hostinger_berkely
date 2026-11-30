@@ -27,10 +27,14 @@ class EventApplicationController extends Controller
 
         $data = $request->validate([
             'status' => 'required|in:pending,approved,rejected,withdrawn',
+            'payment_status' => 'nullable|in:free,unpaid,paid,pending',
             'admin_note' => 'nullable|string|max:5000',
         ]);
 
         $row->status = $data['status'];
+        if (! empty($data['payment_status'])) {
+            $row->payment_status = $data['payment_status'];
+        }
         $row->admin_note = $data['admin_note'] ?? $row->admin_note;
         $row->reviewed_by = Auth::guard('admin')->id() ?: Auth::id();
         $row->reviewed_at = now();

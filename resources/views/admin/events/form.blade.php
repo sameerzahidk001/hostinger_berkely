@@ -96,21 +96,55 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="col-md-8 form-group">
-                        <label>Venue / address <span class="text-muted">(physical conferences)</span></label>
+                    <div class="col-md-4 form-group">
+                        <label>Venue <span class="text-muted">(physical)</span></label>
                         <input name="venue" class="form-control" value="{{ old('venue', $row->venue) }}">
+                    </div>
+                    <div class="col-md-2 form-group">
+                        <label>City</label>
+                        <input name="city" class="form-control" value="{{ old('city', $row->city) }}">
+                    </div>
+                    <div class="col-md-2 form-group">
+                        <label>Country</label>
+                        <input name="country" class="form-control" value="{{ old('country', $row->country) }}">
                     </div>
                 </div>
                 <div class="form-group" style="margin-top:8px;">
                     <label style="display:block;margin-bottom:8px;">Application options (Event Manager)</label>
-                    <p class="text-muted" style="margin-top:0;">Enable only the apply paths this event needs. Leave sponsor/exhibit off when not offered.</p>
+                    <p class="text-muted" style="margin-top:0;">Enable only the apply paths this event needs. Leave sponsor/exhibit/award off when not offered.</p>
                     @foreach(\App\Models\Event::APPLY_OPTIONS as $key => $label)
-                        @php $col = 'allow_apply_'.$key; @endphp
+                        @php $col = 'allow_apply_'.$key; $default = $key === 'award' ? false : true; @endphp
                         <label class="checkbox-inline" style="margin-right:14px;">
-                            <input type="checkbox" name="{{ $col }}" value="1" {{ old($col, $row->{$col} ?? true) ? 'checked' : '' }}>
+                            <input type="checkbox" name="{{ $col }}" value="1" {{ old($col, $row->{$col} ?? $default) ? 'checked' : '' }}>
                             {{ $label }}
                         </label>
                     @endforeach
+                </div>
+                <div class="row" style="margin-top:10px;">
+                    <div class="col-md-3 form-group">
+                        <label>Attendee fee currency</label>
+                        <select name="attend_currency" class="form-control">
+                            @foreach(\App\Models\Event::CURRENCIES as $cur)
+                                <option value="{{ $cur }}" @selected(old('attend_currency', $row->attend_currency ?: 'AED') === $cur)>{{ $cur }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-md-3 form-group">
+                        <label>Attendee fee amount (0 = Free)</label>
+                        <input type="number" step="0.01" min="0" name="attend_amount" class="form-control" value="{{ old('attend_amount', $row->attend_amount ?? 0) }}">
+                    </div>
+                    <div class="col-md-3 form-group">
+                        <label>Award fee currency</label>
+                        <select name="award_currency" class="form-control">
+                            @foreach(\App\Models\Event::CURRENCIES as $cur)
+                                <option value="{{ $cur }}" @selected(old('award_currency', $row->award_currency ?: 'AED') === $cur)>{{ $cur }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-md-3 form-group">
+                        <label>Award fee amount (0 = Free)</label>
+                        <input type="number" step="0.01" min="0" name="award_amount" class="form-control" value="{{ old('award_amount', $row->award_amount ?? 0) }}">
+                    </div>
                 </div>
                 <div class="row">
                     <div class="col-md-6 form-group">
@@ -147,8 +181,10 @@
 
     @if($row->exists)
         @include('admin.events.partials.applications', ['event' => $row])
+        @include('admin.events.partials.packages', ['event' => $row])
         @include('admin.events.partials.speakers', ['event' => $row])
         @include('admin.events.partials.agenda', ['event' => $row])
+        @include('admin.events.partials.gallery', ['event' => $row])
         <form method="POST" action="{{ route('admin.events.destroy', $row->id) }}" onsubmit="return confirm('Delete this event and its speakers/agenda?');">
             @csrf @method('DELETE')
             <button class="btn btn-danger btn-sm">Delete event</button>

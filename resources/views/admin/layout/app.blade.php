@@ -444,6 +444,8 @@
                         <li><a href="{{ route('admin.events.index') }}">All events</a></li>
                         <li><a href="{{ route('admin.events.create') }}">Add event</a></li>
                         <li><a href="{{ route('admin.events.topics.index') }}">Topics</a></li>
+                        <li><a href="{{ route('admin.events.packages.index') }}">Package templates</a></li>
+                        <li><a href="{{ route('admin.events.registrations') }}">Registrations</a></li>
                         <li><a href="{{ route('admin.events.hub') }}">Path branding hub</a></li>
                         <li><a href="{{ url('/events') }}" target="_blank">Public /events</a></li>
                      </ul>

@@ -1,9 +1,9 @@
 @extends('layouts.app')
 @section('title', 'Events')
 @section('content')
-<div class="container mx-auto px-4 pt-[100px] pb-16 max-w-5xl">
+<div class="container mx-auto px-4 pt-[100px] pb-16 max-w-6xl">
     <h1 class="text-3xl font-bold text-[#000435] mb-2">What’s On</h1>
-    <p class="text-gray-600 mb-6">Browse Berkeley events by topic, or open an event for speakers and agenda.</p>
+    <p class="text-gray-600 mb-6">Upcoming and past Berkeley conferences — filter by type, year, topic, or location.</p>
 
     @if(($topics ?? collect())->isNotEmpty())
         <section class="mb-10">
@@ -16,43 +16,85 @@
                         @if($topic->description)
                             <p class="text-sm text-gray-600 mb-3">{{ \Illuminate\Support\Str::limit($topic->description, 110) }}</p>
                         @endif
-                        <p class="text-xs text-[#1c5fb8] mb-0">
-                            {{ (int) ($topic->published_events_count ?? 0) }}
-                            published event{{ (int) ($topic->published_events_count ?? 0) === 1 ? '' : 's' }}
-                        </p>
+                        <p class="text-xs text-[#1c5fb8] mb-0">{{ (int) ($topic->published_events_count ?? 0) }} published event(s)</p>
                     </a>
                 @endforeach
             </div>
         </section>
     @endif
 
+    <form method="GET" action="{{ route('events.index') }}" class="border border-gray-200 bg-white p-4 mb-8 grid md:grid-cols-4 gap-3 text-sm">
+        <input type="hidden" name="tab" value="{{ $tab }}">
+        <div>
+            <label class="block text-xs text-gray-500 mb-1">When</label>
+            <select name="year" class="w-full border p-2">
+                <option value="this" @selected(($yearMode ?? 'this')==='this')>This year ({{ $year ?? date('Y') }})</option>
+                <option value="next" @selected(($yearMode ?? '')==='next')>Next year</option>
+                <option value="all" @selected(($yearMode ?? '')==='all')>All years</option>
+                <option value="custom" @selected(($yearMode ?? '')==='custom')>Custom range</option>
+            </select>
+        </div>
+        <div>
+            <label class="block text-xs text-gray-500 mb-1">Type</label>
+            <select name="type" class="w-full border p-2">
+                <option value="">All types</option>
+                <option value="physical_conference" @selected(($typeFilter ?? '')==='physical_conference')>Physical conference</option>
+                <option value="online_conference" @selected(($typeFilter ?? '')==='online_conference')>Online conference</option>
+            </select>
+        </div>
+        <div>
+            <label class="block text-xs text-gray-500 mb-1">Topic</label>
+            <select name="topic" class="w-full border p-2">
+                <option value="">All topics</option>
+                @foreach(($topics ?? []) as $topic)
+                    <option value="{{ $topic->slug }}" @selected(($topicSlug ?? '')===$topic->slug)>{{ $topic->name }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div>
+            <label class="block text-xs text-gray-500 mb-1">Location (physical)</label>
+            <input name="location" class="w-full border p-2" value="{{ $location ?? '' }}" placeholder="City or country">
+        </div>
+        <div>
+            <label class="block text-xs text-gray-500 mb-1">From</label>
+            <input type="date" name="from" class="w-full border p-2" value="{{ $from ?? '' }}">
+        </div>
+        <div>
+            <label class="block text-xs text-gray-500 mb-1">To</label>
+            <input type="date" name="to" class="w-full border p-2" value="{{ $to ?? '' }}">
+        </div>
+        <div class="md:col-span-2 flex items-end gap-2">
+            <button class="bg-[#000435] text-white px-4 py-2">Filter</button>
+            <a href="{{ route('events.index', ['tab' => $tab]) }}" class="border px-4 py-2 no-underline text-[#000435]">Reset</a>
+        </div>
+    </form>
+
     <div class="flex gap-3 mb-8 text-sm">
-        <a href="{{ route('events.index', ['tab' => 'upcoming']) }}"
+        <a href="{{ route('events.index', array_merge(request()->except('page'), ['tab' => 'upcoming'])) }}"
            class="px-4 py-2 border {{ $tab === 'upcoming' ? 'bg-[#000435] text-white border-[#000435]' : 'border-gray-300' }} no-underline">Upcoming</a>
-        <a href="{{ route('events.index', ['tab' => 'past']) }}"
+        <a href="{{ route('events.index', array_merge(request()->except('page'), ['tab' => 'past'])) }}"
            class="px-4 py-2 border {{ $tab === 'past' ? 'bg-[#000435] text-white border-[#000435]' : 'border-gray-300' }} no-underline">Past</a>
     </div>
 
-    <div class="grid md:grid-cols-2 gap-5">
+    <div class="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
         @forelse($rows as $event)
             <a href="{{ route('events.show', $event->slug) }}"
-               class="block border border-gray-200 bg-white p-5 no-underline hover:shadow-md transition-shadow">
-                <div class="text-xs uppercase tracking-wide text-gray-500 mb-2">{{ $event->eventTypeLabel() }} · {{ $event->locationLabel() }}</div>
-                <h2 class="text-xl font-semibold text-[#000435] mb-2">{{ $event->title }}</h2>
-                <p class="text-sm text-[#1c5fb8] mb-2">{{ $event->dateRangeLabel() }}</p>
-                @if($event->topics->isNotEmpty())
-                    <p class="text-xs text-gray-500 mb-2">{{ $event->topics->pluck('name')->implode(' · ') }}</p>
+               class="block border border-gray-200 bg-white overflow-hidden no-underline hover:shadow-md transition-shadow">
+                @if($event->bannerUrl())
+                    <img src="{{ $event->bannerUrl() }}" alt="" class="w-full h-36 object-cover">
+                @else
+                    <div class="w-full h-36 bg-[#eef2f7] flex items-center justify-center text-[#000435] font-semibold text-sm px-3 text-center">{{ $event->title }}</div>
                 @endif
-                @if($event->summary)
-                    <p class="text-sm text-gray-600 mb-2">{{ \Illuminate\Support\Str::limit($event->summary, 140) }}</p>
-                @endif
-                @php $opts = $event->enabledApplyOptions(); @endphp
-                @if($opts !== [])
-                    <p class="text-xs text-gray-500 mb-0">Apply: {{ collect($opts)->keys()->map(fn ($k) => \App\Models\EventApplication::typeLabel($k))->implode(' · ') }}</p>
-                @endif
+                <div class="p-4">
+                    <div class="text-xs uppercase tracking-wide text-gray-500 mb-1">{{ $event->eventTypeLabel() }}</div>
+                    <h2 class="text-base font-semibold text-[#000435] mb-2 leading-snug">{{ $event->title }}</h2>
+                    <p class="text-sm text-[#1c5fb8] mb-1">{{ $event->dateRangeLabel() }}</p>
+                    <p class="text-sm text-gray-700 mb-1"><strong>Attendee fee:</strong> {{ $event->attendFeeLabel() }}</p>
+                    <p class="text-xs text-gray-500 mb-0">{{ $event->isPhysical() ? $event->physicalLocationShort() : 'Online' }}</p>
+                </div>
             </a>
         @empty
-            <p class="text-gray-500 md:col-span-2">No {{ $tab }} events published yet.</p>
+            <p class="text-gray-500 sm:col-span-2 lg:col-span-4">No {{ $tab }} events match these filters.</p>
         @endforelse
     </div>
     <div class="mt-8">{{ $rows->links() }}</div>

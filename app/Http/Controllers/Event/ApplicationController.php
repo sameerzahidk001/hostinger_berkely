@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Event;
 use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\EventApplication;
+use App\Models\EventPackage;
 use App\Models\Role;
+use App\Services\EventRegistrationMailer;
 use App\Services\EventRoleService;
 use App\Services\EventSetupService;
 use Illuminate\Http\Request;
@@ -36,6 +38,18 @@ class ApplicationController extends Controller
                 ->with('status', 'Create an Events account to apply.');
         }
 
+        $packages = collect();
+        if (in_array($type, ['sponsor', 'exhibit'], true)) {
+            $kind = $type === 'sponsor' ? 'sponsor' : 'exhibitor';
+            $packages = EventPackage::query()
+                ->where('event_id', $event->id)
+                ->where('kind', $kind)
+                ->where('is_active', true)
+                ->orderBy('sort_order')
+                ->get();
+        }
+
+        $fee = $event->feeForApplyType($type);
         $existing = EventApplication::query()
             ->where('event_id', $event->id)
             ->where('user_id', Auth::id())
@@ -48,6 +62,11 @@ class ApplicationController extends Controller
             'typeLabel' => EventApplication::typeLabel($type),
             'existing' => $existing,
             'applicationsOpen' => $event->applicationsOpen(),
+            'packages' => $packages,
+            'fee' => $fee,
+            'feeLabel' => $fee['amount'] <= 0
+                ? strtoupper($fee['currency']) . ' 0.00 (Free)'
+                : strtoupper($fee['currency']) . ' ' . number_format($fee['amount'], 2),
         ]);
     }
 
@@ -64,11 +83,35 @@ class ApplicationController extends Controller
             return back()->withErrors(['apply' => 'Applications are not open for this option.']);
         }
 
-        $data = $request->validate([
+        $rules = [
             'message' => 'nullable|string|max:5000',
             'organisation' => 'nullable|string|max:180',
             'job_title' => 'nullable|string|max:180',
-        ]);
+        ];
+        if (in_array($type, ['sponsor', 'exhibit'], true)) {
+            $rules['event_package_id'] = 'required|integer|exists:event_packages,id';
+        }
+        $data = $request->validate($rules);
+
+        $package = null;
+        $currency = 'AED';
+        $amount = 0.0;
+        if (in_array($type, ['sponsor', 'exhibit'], true)) {
+            $kind = $type === 'sponsor' ? 'sponsor' : 'exhibitor';
+            $package = EventPackage::query()
+                ->where('event_id', $event->id)
+                ->where('kind', $kind)
+                ->where('is_active', true)
+                ->findOrFail((int) $data['event_package_id']);
+            $currency = strtoupper((string) $package->currency);
+            $amount = (float) $package->amount;
+        } elseif (in_array($type, ['attend', 'award'], true)) {
+            $fee = $event->feeForApplyType($type);
+            $currency = $fee['currency'];
+            $amount = $fee['amount'];
+        }
+
+        $paymentStatus = $amount <= 0 ? 'free' : 'unpaid';
 
         $existing = EventApplication::query()
             ->where('event_id', $event->id)
@@ -76,40 +119,49 @@ class ApplicationController extends Controller
             ->where('apply_as', $type)
             ->first();
 
-        if ($existing && in_array($existing->status, ['pending', 'approved'], true)) {
+        if ($existing && in_array($existing->status, ['pending', 'approved'], true) && $existing->isPaidOrFree()) {
             return redirect()
                 ->route('events.apply', [$event->slug, $type])
                 ->with('status', 'You already have a ' . $existing->status . ' application for this option.');
         }
 
+        $payload = [
+            'status' => 'pending',
+            'message' => $data['message'] ?? null,
+            'organisation' => $data['organisation'] ?? null,
+            'job_title' => $data['job_title'] ?? null,
+            'event_package_id' => $package?->id,
+            'currency' => $currency,
+            'amount' => $amount,
+            'payment_status' => $paymentStatus,
+            'reviewed_by' => null,
+            'reviewed_at' => null,
+            'admin_note' => null,
+        ];
+
         if ($existing) {
-            $existing->fill([
-                'status' => 'pending',
-                'message' => $data['message'] ?? null,
-                'organisation' => $data['organisation'] ?? null,
-                'job_title' => $data['job_title'] ?? null,
-                'reviewed_by' => null,
-                'reviewed_at' => null,
-                'admin_note' => null,
-            ])->save();
+            $existing->fill($payload)->save();
+            $application = $existing;
         } else {
-            EventApplication::query()->create([
+            $application = EventApplication::query()->create(array_merge($payload, [
                 'event_id' => $event->id,
                 'user_id' => Auth::id(),
                 'apply_as' => $type,
-                'status' => 'pending',
-                'message' => $data['message'] ?? null,
-                'organisation' => $data['organisation'] ?? null,
-                'job_title' => $data['job_title'] ?? null,
-            ]);
+            ]));
         }
 
-        // Ensure the matching Events role exists on the user account.
         $this->ensureApplicantRole(Auth::user(), $type);
+        EventRegistrationMailer::sendConfirmation($application);
+
+        if ($amount > 0) {
+            return redirect()
+                ->route('events.checkout.show', $application->id)
+                ->with('success', 'Registration saved. Complete payment to finish.');
+        }
 
         return redirect()
             ->route('events.dashboard')
-            ->with('success', 'Application submitted to ' . EventApplication::typeLabel($type) . ' at “' . $event->title . '”.');
+            ->with('success', 'Registration submitted. Fee: ' . $application->feeLabel() . '. Confirmation email sent.');
     }
 
     public function withdraw(string $id)

@@ -520,6 +520,11 @@ Route::group(['middleware' => ['admin', 'restrict.delete', 'log.admin.activity']
             Route::post('/topics', [\App\Http\Controllers\Admin\EventTopicController::class, 'store'])->name('topics.store');
             Route::put('/topics/{id}', [\App\Http\Controllers\Admin\EventTopicController::class, 'update'])->name('topics.update');
             Route::delete('/topics/{id}', [\App\Http\Controllers\Admin\EventTopicController::class, 'destroy'])->name('topics.destroy');
+            Route::get('/registrations', [\App\Http\Controllers\Admin\EventRegistrationsController::class, 'index'])->name('registrations');
+            Route::put('/registrations/{id}/payment', [\App\Http\Controllers\Admin\EventRegistrationsController::class, 'markPayment'])->name('registrations.payment');
+            Route::get('/packages', [\App\Http\Controllers\Admin\EventPackageController::class, 'index'])->name('packages.index');
+            Route::post('/packages/templates', [\App\Http\Controllers\Admin\EventPackageController::class, 'storeTemplate'])->name('packages.templates.store');
+            Route::post('/packages/{id}/copy', [\App\Http\Controllers\Admin\EventPackageController::class, 'copyToEvent'])->name('packages.copy');
             Route::get('/{id}/edit', [\App\Http\Controllers\Admin\EventController::class, 'edit'])->name('edit');
             Route::put('/{id}', [\App\Http\Controllers\Admin\EventController::class, 'update'])->name('update');
             Route::delete('/{id}', [\App\Http\Controllers\Admin\EventController::class, 'destroy'])->name('destroy');
@@ -530,6 +535,13 @@ Route::group(['middleware' => ['admin', 'restrict.delete', 'log.admin.activity']
             Route::put('/{eventId}/agenda/{id}', [\App\Http\Controllers\Admin\EventAgendaController::class, 'update'])->name('agenda.update');
             Route::delete('/{eventId}/agenda/{id}', [\App\Http\Controllers\Admin\EventAgendaController::class, 'destroy'])->name('agenda.destroy');
             Route::put('/{eventId}/applications/{id}', [\App\Http\Controllers\Admin\EventApplicationController::class, 'update'])->name('applications.update');
+            Route::post('/{eventId}/packages', [\App\Http\Controllers\Admin\EventPackageController::class, 'store'])->name('packages.store');
+            Route::put('/{eventId}/packages/{id}', [\App\Http\Controllers\Admin\EventPackageController::class, 'update'])->name('packages.update');
+            Route::delete('/{eventId}/packages/{id}', [\App\Http\Controllers\Admin\EventPackageController::class, 'destroy'])->name('packages.destroy');
+            Route::post('/{eventId}/packages/copy-library', [\App\Http\Controllers\Admin\EventPackageController::class, 'copyFromLibrary'])->name('packages.copy-library');
+            Route::post('/{eventId}/gallery', [\App\Http\Controllers\Admin\EventGalleryController::class, 'store'])->name('gallery.store');
+            Route::put('/{eventId}/gallery/{id}', [\App\Http\Controllers\Admin\EventGalleryController::class, 'update'])->name('gallery.update');
+            Route::delete('/{eventId}/gallery/{id}', [\App\Http\Controllers\Admin\EventGalleryController::class, 'destroy'])->name('gallery.destroy');
         });
 
         Route::get('/payments/receipts', [AdminPaymentController::class, 'receipt'])->name('admin.payments.receipts');
@@ -846,8 +858,8 @@ Route::prefix('events')->group(function () {
         ->name('events.topics.show');
 
     Route::get('/{slug}/apply/{type}', [\App\Http\Controllers\Event\ApplicationController::class, 'create'])
-        ->where('slug', '^(?!login$|register$|about$|upcoming$|contact$|dashboard$|profile$|speakers$|topics$)[A-Za-z0-9\-]+$')
-        ->where('type', 'attend|speak|sponsor|exhibit')
+        ->where('slug', '^(?!login$|register$|about$|upcoming$|contact$|dashboard$|profile$|speakers$|topics$|checkout$)[A-Za-z0-9\-]+$')
+        ->where('type', 'attend|speak|sponsor|exhibit|award')
         ->name('events.apply');
 
     Route::middleware(['auth', 'event.user'])->group(function () {
@@ -855,16 +867,25 @@ Route::prefix('events')->group(function () {
         Route::get('/profile', [\App\Http\Controllers\Event\ProfileController::class, 'edit'])->name('events.profile.edit');
         Route::put('/profile', [\App\Http\Controllers\Event\ProfileController::class, 'update'])->name('events.profile.update');
         Route::post('/{slug}/apply/{type}', [\App\Http\Controllers\Event\ApplicationController::class, 'store'])
-            ->where('slug', '^(?!login$|register$|about$|upcoming$|contact$|dashboard$|profile$|speakers$|topics$)[A-Za-z0-9\-]+$')
-            ->where('type', 'attend|speak|sponsor|exhibit')
+            ->where('slug', '^(?!login$|register$|about$|upcoming$|contact$|dashboard$|profile$|speakers$|topics$|checkout$)[A-Za-z0-9\-]+$')
+            ->where('type', 'attend|speak|sponsor|exhibit|award')
             ->name('events.apply.store');
         Route::post('/applications/{id}/withdraw', [\App\Http\Controllers\Event\ApplicationController::class, 'withdraw'])
             ->where('id', '[0-9]+')
             ->name('events.applications.withdraw');
+        Route::get('/checkout/{id}', [\App\Http\Controllers\Event\CheckoutController::class, 'show'])
+            ->where('id', '[0-9]+')
+            ->name('events.checkout.show');
+        Route::post('/checkout/{id}', [\App\Http\Controllers\Event\CheckoutController::class, 'pay'])
+            ->where('id', '[0-9]+')
+            ->name('events.checkout.pay');
+        Route::get('/checkout/{id}/return', [\App\Http\Controllers\Event\CheckoutController::class, 'returnFromGateway'])
+            ->where('id', '[0-9]+')
+            ->name('events.checkout.return');
     });
 
     Route::get('/{slug}', [\App\Http\Controllers\Event\PublicEventController::class, 'show'])
-        ->where('slug', '^(?!login$|register$|about$|upcoming$|contact$|dashboard$|profile$|speakers$|topics$)[A-Za-z0-9\-]+$')
+        ->where('slug', '^(?!login$|register$|about$|upcoming$|contact$|dashboard$|profile$|speakers$|topics$|checkout$)[A-Za-z0-9\-]+$')
         ->name('events.show');
 });
 

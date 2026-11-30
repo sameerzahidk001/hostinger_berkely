@@ -19,9 +19,16 @@ class PublicEventController extends Controller
     public function index(Request $request)
     {
         $tab = $request->query('tab', 'upcoming') === 'past' ? 'past' : 'upcoming';
+        $typeFilter = $request->query('type', '');
+        $topicSlug = trim((string) $request->query('topic', ''));
+        $yearMode = $request->query('year', 'this'); // this|next|custom|all
+        $from = $request->query('from');
+        $to = $request->query('to');
+        $location = trim((string) $request->query('location', ''));
         $now = now();
 
         $query = Event::query()->with('topics')->where('status', 'published');
+
         if ($tab === 'past') {
             $query->where(function ($q) use ($now) {
                 $q->whereNotNull('ends_at')->where('ends_at', '<', $now)
@@ -39,7 +46,40 @@ class PublicEventController extends Controller
             })->orderBy('starts_at');
         }
 
-        $rows = $query->paginate(12)->withQueryString();
+        if (in_array($typeFilter, ['physical_conference', 'online_conference'], true)) {
+            $query->where('event_type', $typeFilter);
+        }
+
+        if ($topicSlug !== '') {
+            $query->whereHas('topics', fn ($q) => $q->where('event_topics.slug', $topicSlug));
+        }
+
+        if ($location !== '') {
+            $query->where(function ($q) use ($location) {
+                $q->where('city', 'like', '%' . $location . '%')
+                    ->orWhere('country', 'like', '%' . $location . '%')
+                    ->orWhere('venue', 'like', '%' . $location . '%');
+            });
+        }
+
+        $year = (int) $now->format('Y');
+        if ($yearMode === 'this') {
+            $query->where(function ($q) use ($year) {
+                $q->whereNull('starts_at')
+                    ->orWhereYear('starts_at', $year);
+            });
+        } elseif ($yearMode === 'next') {
+            $query->whereYear('starts_at', $year + 1);
+        } elseif ($yearMode === 'custom') {
+            if ($from) {
+                $query->whereDate('starts_at', '>=', $from);
+            }
+            if ($to) {
+                $query->whereDate('starts_at', '<=', $to);
+            }
+        }
+
+        $rows = $query->paginate(20)->withQueryString();
         $topics = EventTopic::query()
             ->where('is_active', true)
             ->withCount(['publishedEvents as published_events_count'])
@@ -47,7 +87,9 @@ class PublicEventController extends Controller
             ->orderBy('name')
             ->get();
 
-        return view('events.public.index', compact('rows', 'tab', 'topics'));
+        return view('events.public.index', compact(
+            'rows', 'tab', 'topics', 'typeFilter', 'topicSlug', 'yearMode', 'from', 'to', 'location', 'year'
+        ));
     }
 
     public function topic(string $slug)
@@ -86,7 +128,14 @@ class PublicEventController extends Controller
     public function show(string $slug)
     {
         $row = Event::query()
-            ->with(['publicSpeakers', 'agendaSessions', 'topics'])
+            ->with([
+                'publicSpeakers',
+                'agendaSessions',
+                'topics',
+                'sponsorPackages',
+                'exhibitorPackages',
+                'publicGalleryItems',
+            ])
             ->where('slug', $slug)
             ->where('status', 'published')
             ->firstOrFail();
@@ -95,6 +144,9 @@ class PublicEventController extends Controller
             return optional($session->day_date)->format('Y-m-d') ?: 'undated';
         });
 
-        return view('events.public.show', compact('row', 'agendaByDay'));
+        $featured = $row->publicSpeakers->where('is_featured', true)->values();
+        $regularSpeakers = $row->publicSpeakers->where('is_featured', false)->values();
+
+        return view('events.public.show', compact('row', 'agendaByDay', 'featured', 'regularSpeakers'));
     }
 }
