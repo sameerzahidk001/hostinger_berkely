@@ -31,10 +31,13 @@
             font-size: 25px;
             line-height: 1;
         }
-        .installment-row[data-has-receipt="1"] input[readonly] {
-            background-color: #f5f5f5;
+        .installment-row[data-has-receipt="1"] input.installment-locked,
+        .installment-row[data-has-receipt="1"] input:disabled {
+            background-color: #e9ecef !important;
+            color: #495057;
             cursor: not-allowed;
             pointer-events: none;
+            opacity: 1;
         }
     </style>
 @endpush
@@ -150,15 +153,23 @@
                                 @endphp
                                 @php
                                     $lockedAmountDisplay = number_format(payment_display_amount_from_aed($payment, (float) ($installment->remaining_amount + $installment->paid_amount)), 2, '.', '');
-                                    $lockedDueDate = old('due_date.' . $index, $installment->due_date);
+                                    $rawDue = old('due_date.' . $index, $installment->due_date);
+                                    $lockedDueDate = $rawDue
+                                        ? \Carbon\Carbon::parse($rawDue)->format('Y-m-d')
+                                        : '';
                                 @endphp
                                 <div class="row installment-row" data-index="{{ $index + 1 }}" data-has-receipt="{{ $hasReceipt ? '1' : '0' }}">
                                     <input type="hidden" name="installment_id[]" value="{{ $installment->id }}">
                                     <div class="col-md-6">
                                         <label for="due_date_{{ $index + 1 }}">Due Date</label>
-                                        <input type="date" class="form-control" name="due_date[]" id="due_date_{{ $index + 1 }}"
-                                            value="{{ $lockedDueDate }}"
-                                            @if($hasReceipt) readonly @endif>
+                                        @if($hasReceipt)
+                                            <input type="hidden" name="due_date[]" value="{{ $lockedDueDate }}">
+                                            <input type="date" class="form-control installment-locked" id="due_date_{{ $index + 1 }}"
+                                                value="{{ $lockedDueDate }}" disabled tabindex="-1">
+                                        @else
+                                            <input type="date" class="form-control" name="due_date[]" id="due_date_{{ $index + 1 }}"
+                                                value="{{ $lockedDueDate }}">
+                                        @endif
                                         @error("due_date.$index")
                                             <p class="text-danger text-xs italic">{{ $message }}</p>
                                         @enderror
@@ -171,9 +182,14 @@
                                         <div class="input-group">
                                             <span class="input-group-addon currency-addon">{{ payment_display_currency($payment) }}</span>
                                             <input type="hidden" name="currency" class="currency" value="{{ payment_display_currency($payment) }}">
-                                            <input type="text" class="form-control" name="amount[]" id="amount_{{ $index + 1 }}"
-                                                value="{{ old('amount.' . $index, $lockedAmountDisplay) }}"
-                                                @if($hasReceipt) readonly @endif>
+                                            @if($hasReceipt)
+                                                <input type="hidden" name="amount[]" value="{{ old('amount.' . $index, $lockedAmountDisplay) }}">
+                                                <input type="text" class="form-control installment-locked" id="amount_{{ $index + 1 }}"
+                                                    value="{{ old('amount.' . $index, $lockedAmountDisplay) }}" disabled tabindex="-1">
+                                            @else
+                                                <input type="text" class="form-control" name="amount[]" id="amount_{{ $index + 1 }}"
+                                                    value="{{ old('amount.' . $index, $lockedAmountDisplay) }}">
+                                            @endif
                                         </div>
                                         @error("amount.$index")
                                             <p class="text-danger text-xs italic">{{ $message }}</p>
@@ -214,6 +230,37 @@
         let installmentIndex = {{ $payment->installments->count() }};
 
         $(document).ready(function () {
+            // Hard-lock paid rows even if markup is cached/stale.
+            function lockPaidInstallmentFields() {
+                $('#installmentsContainer .installment-row[data-has-receipt="1"]').each(function () {
+                    const $row = $(this);
+                    $row.find('input[type="date"], input[type="text"]').each(function () {
+                        const $input = $(this);
+                        if ($input.is('[type="hidden"]') || $input.attr('name') === 'currency') {
+                            return;
+                        }
+                        if ($input.attr('name') === 'due_date[]' || $input.attr('name') === 'amount[]') {
+                            if ($row.find('input[type="hidden"][name="' + $input.attr('name') + '"]').length === 0) {
+                                $('<input>', {
+                                    type: 'hidden',
+                                    name: $input.attr('name'),
+                                    value: $input.val()
+                                }).insertBefore($input);
+                            }
+                            $input.removeAttr('name');
+                        }
+                        $input.prop('disabled', true).attr('tabindex', '-1').addClass('installment-locked');
+                    });
+                });
+            }
+            lockPaidInstallmentFields();
+
+            $('#installmentsContainer').on('keydown paste input focus click', '.installment-row[data-has-receipt="1"] input', function (e) {
+                e.preventDefault();
+                $(this).blur();
+                return false;
+            });
+
             $('#fullAmountInFirstInstallment').on('change', function () {
                 if ($(this).is(':checked')) {
                     const $rowsWithReceipt = $('#installmentsContainer .installment-row[data-has-receipt="1"]');
