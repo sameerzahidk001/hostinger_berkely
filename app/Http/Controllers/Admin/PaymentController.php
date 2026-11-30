@@ -373,8 +373,35 @@ class PaymentController extends Controller
                     continue;
                 }
 
-                $newTotal = package_settling_amount($request->amount[$index] ?? 0, $displayCurrency);
                 $paid = round((float) $existing->paid_amount, 2);
+                $hasReceipt = $paid > 0 || in_array($existing->status, ['paid', 'partial'], true);
+                $lockedTotal = round($paid + (float) $existing->remaining_amount, 2);
+                $newTotal = package_settling_amount($request->amount[$index] ?? 0, $displayCurrency);
+
+                // Paid rows are locked in UI; if tampered, reject amount/due-date changes.
+                if ($hasReceipt) {
+                    if (round($newTotal, 2) !== round($lockedTotal > 0 ? $lockedTotal : $paid, 2)) {
+                        $validator->errors()->add(
+                            "amount.$index",
+                            'Paid installment amounts cannot be edited (receipt kept). Adjust unpaid installments only.'
+                        );
+                    }
+                    $submittedDue = (string) ($request->due_date[$index] ?? '');
+                    $existingDue = $existing->due_date
+                        ? \Carbon\Carbon::parse($existing->due_date)->format('Y-m-d')
+                        : '';
+                    $submittedDueNorm = $submittedDue !== ''
+                        ? \Carbon\Carbon::parse($submittedDue)->format('Y-m-d')
+                        : '';
+                    if ($submittedDueNorm !== '' && $existingDue !== '' && $submittedDueNorm !== $existingDue) {
+                        $validator->errors()->add(
+                            "due_date.$index",
+                            'Paid installment due dates cannot be edited (receipt kept).'
+                        );
+                    }
+                    continue;
+                }
+
                 if ($paid > 0 && round($newTotal, 2) < $paid) {
                     $validator->errors()->add(
                         "amount.$index",
@@ -431,17 +458,36 @@ class PaymentController extends Controller
 
                 if ($installment) {
                     $paid = round((float) $installment->paid_amount, 2);
+                    $hasReceipt = $paid > 0 || in_array($installment->status, ['paid', 'partial'], true);
+
+                    // Paid / partial rows with receipts: never change due date, planned amount, or paid_amount.
+                    if ($hasReceipt) {
+                        $lockedTotal = round($paid + (float) $installment->remaining_amount, 2);
+                        $amount = $lockedTotal > 0 ? $lockedTotal : $paid;
+                        $dueDate = $installment->due_date;
+                    }
+
                     $remaining = round(max($amount - $paid, 0), 2);
 
                     $installment->name = 'Installment ' . $number;
                     $installment->duration_months = $number;
                     $installment->installment_number = $number;
-                    $installment->due_date = $dueDate;
-                    $installment->remaining_amount = $remaining;
+                    if (! $hasReceipt) {
+                        $installment->due_date = $dueDate;
+                        $installment->remaining_amount = $remaining;
+                    }
                     $installment->payment_id = $payment->id;
                     $installment->user_id = $request->student;
 
-                    if ($remaining <= 0 && $paid > 0) {
+                    if ($hasReceipt) {
+                        // Keep receipt fields untouched (paid_amount, paid_date, payment_method, notes).
+                        if ($paid > 0 && $remaining <= 0) {
+                            $installment->status = 'paid';
+                            $installment->remaining_amount = 0;
+                        } elseif ($paid > 0) {
+                            $installment->status = 'partial';
+                        }
+                    } elseif ($remaining <= 0 && $paid > 0) {
                         $installment->status = 'paid';
                         $installment->remaining_amount = 0;
                     } elseif ($paid > 0) {
