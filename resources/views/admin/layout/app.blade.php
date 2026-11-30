@@ -438,8 +438,14 @@
                   @endif
                   @if(Auth::guard('admin')->check())
                   <li class="nav-section-label"><span>Events</span></li>
-                  <li class="{{ request()->is('admin/events-hub*') ? 'active' : '' }}">
-                     <a href="{{ route('admin.events.hub') }}"><i class="fa fa-calendar"></i> <span class="nav-label">Events Hub</span></a>
+                  <li class="{{ request()->is('admin/events') || request()->is('admin/events/*') ? 'active show' : '' }}">
+                     <a href="javascript:void(0)"><i class="fa fa-calendar"></i> <span class="nav-label">Events</span> <span class="fa arrow"></span></a>
+                     <ul class="nav nav-second-level">
+                        <li><a href="{{ route('admin.events.index') }}">All events</a></li>
+                        <li><a href="{{ route('admin.events.create') }}">Add event</a></li>
+                        <li><a href="{{ route('admin.events.hub') }}">Path branding hub</a></li>
+                        <li><a href="{{ url('/events') }}" target="_blank">Public /events</a></li>
+                     </ul>
                   </li>
                   @endif
                   @if(admin_menu_allowed('payments') || admin_menu_allowed('profile') || admin_menu_allowed('history') || admin_menu_allowed('settings') || admin_menu_allowed('logout'))

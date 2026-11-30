@@ -1,0 +1,123 @@
+@extends('admin.layout.app')
+@section('title', $row->exists ? 'Edit event' : 'Add event')
+@section('content')
+<div class="row wrapper border-bottom white-bg page-heading">
+    <div class="col-lg-10">
+        <h2>{{ $row->exists ? 'Edit event' : 'Add event' }}</h2>
+        <ol class="breadcrumb">
+            <li><a href="{{ route('admin.events.index') }}">Events</a></li>
+            <li class="active"><strong>{{ $row->exists ? $row->title : 'New' }}</strong></li>
+        </ol>
+    </div>
+</div>
+<div class="wrapper wrapper-content">
+    @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
+    @if($errors->any())
+        <div class="alert alert-danger"><ul>@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>
+    @endif
+
+    <div class="ibox">
+        <div class="ibox-title"><h5>Event details</h5></div>
+        <div class="ibox-content">
+            <form method="POST" action="{{ $row->exists ? route('admin.events.update', $row->id) : route('admin.events.store') }}">
+                @csrf
+                @if($row->exists) @method('PUT') @endif
+                <div class="row">
+                    <div class="col-md-8 form-group">
+                        <label>Title *</label>
+                        <input name="title" class="form-control" required value="{{ old('title', $row->title) }}">
+                    </div>
+                    <div class="col-md-4 form-group">
+                        <label>Status</label>
+                        <select name="status" class="form-control">
+                            @foreach(['draft','published','archived'] as $st)
+                                <option value="{{ $st }}" @selected(old('status', $row->status) === $st)>{{ ucfirst($st) }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Subtitle</label>
+                    <input name="subtitle" class="form-control" value="{{ old('subtitle', $row->subtitle) }}">
+                </div>
+                <div class="form-group">
+                    <label>Short summary (listing card)</label>
+                    <textarea name="summary" class="form-control" rows="2">{{ old('summary', $row->summary) }}</textarea>
+                </div>
+                <div class="form-group">
+                    <label>Overview body</label>
+                    <textarea name="body" class="form-control text-editor" rows="8">{{ old('body', $row->body) }}</textarea>
+                </div>
+                <div class="row">
+                    <div class="col-md-4 form-group">
+                        <label>Starts at</label>
+                        <input type="datetime-local" name="starts_at" class="form-control"
+                               value="{{ old('starts_at', optional($row->starts_at)->format('Y-m-d\\TH:i')) }}">
+                    </div>
+                    <div class="col-md-4 form-group">
+                        <label>Ends at</label>
+                        <input type="datetime-local" name="ends_at" class="form-control"
+                               value="{{ old('ends_at', optional($row->ends_at)->format('Y-m-d\\TH:i')) }}">
+                    </div>
+                    <div class="col-md-4 form-group">
+                        <label>Timezone</label>
+                        <input name="timezone" class="form-control" value="{{ old('timezone', $row->timezone) }}" placeholder="Asia/Dubai">
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-4 form-group">
+                        <label>Location type</label>
+                        <select name="location_type" class="form-control">
+                            @foreach(['venue' => 'Venue', 'online' => 'Online', 'hybrid' => 'Hybrid'] as $k => $label)
+                                <option value="{{ $k }}" @selected(old('location_type', $row->location_type) === $k)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-md-8 form-group">
+                        <label>Venue / address</label>
+                        <input name="venue" class="form-control" value="{{ old('venue', $row->venue) }}">
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6 form-group">
+                        <label>Banner image path (optional)</label>
+                        <input name="banner_image" class="form-control" value="{{ old('banner_image', $row->banner_image) }}" placeholder="events/banner.jpg">
+                    </div>
+                    <div class="col-md-3 form-group">
+                        <label>Capacity</label>
+                        <input type="number" name="capacity" class="form-control" min="1" value="{{ old('capacity', $row->capacity) }}">
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-4 form-group">
+                        <label>Registration opens</label>
+                        <input type="datetime-local" name="registration_open_at" class="form-control"
+                               value="{{ old('registration_open_at', optional($row->registration_open_at)->format('Y-m-d\\TH:i')) }}">
+                    </div>
+                    <div class="col-md-4 form-group">
+                        <label>Registration closes</label>
+                        <input type="datetime-local" name="registration_close_at" class="form-control"
+                               value="{{ old('registration_close_at', optional($row->registration_close_at)->format('Y-m-d\\TH:i')) }}">
+                    </div>
+                </div>
+                <label class="checkbox-inline"><input type="checkbox" name="show_speakers" value="1" {{ old('show_speakers', $row->show_speakers) ? 'checked' : '' }}> Show Speakers card</label>
+                <label class="checkbox-inline" style="margin-left:12px;"><input type="checkbox" name="show_agenda" value="1" {{ old('show_agenda', $row->show_agenda) ? 'checked' : '' }}> Show Agenda card</label>
+                <label class="checkbox-inline" style="margin-left:12px;"><input type="checkbox" name="show_gallery" value="1" {{ old('show_gallery', $row->show_gallery) ? 'checked' : '' }}> Show Gallery (placeholder)</label>
+                <div style="margin-top:14px;">
+                    <button class="btn btn-primary">{{ $row->exists ? 'Save event' : 'Create event' }}</button>
+                    <a href="{{ route('admin.events.index') }}" class="btn btn-white">Back</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @if($row->exists)
+        @include('admin.events.partials.speakers', ['event' => $row])
+        @include('admin.events.partials.agenda', ['event' => $row])
+        <form method="POST" action="{{ route('admin.events.destroy', $row->id) }}" onsubmit="return confirm('Delete this event and its speakers/agenda?');">
+            @csrf @method('DELETE')
+            <button class="btn btn-danger btn-sm">Delete event</button>
+        </form>
+    @endif
+</div>
+@endsection

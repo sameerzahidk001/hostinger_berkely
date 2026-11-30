@@ -1,0 +1,58 @@
+@extends('admin.layout.app')
+@section('title', 'Events')
+@section('content')
+<div class="row wrapper border-bottom white-bg page-heading">
+    <div class="col-lg-8">
+        <h2>Events</h2>
+        <ol class="breadcrumb">
+            <li><a href="{{ route('admin.home') }}">Home</a></li>
+            <li class="active"><strong>Events</strong></li>
+        </ol>
+    </div>
+    <div class="col-lg-4" style="text-align:right;padding-top:18px;">
+        <a href="{{ route('admin.events.create') }}" class="btn btn-primary btn-sm">+ Add event</a>
+        <a href="{{ url('/events') }}" class="btn btn-white btn-sm" target="_blank">Public /events</a>
+    </div>
+</div>
+<div class="wrapper wrapper-content">
+    @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
+    <p>
+        <a href="{{ route('admin.events.index') }}">All</a> |
+        <a href="{{ route('admin.events.index', ['status' => 'published']) }}">Published</a> |
+        <a href="{{ route('admin.events.index', ['status' => 'draft']) }}">Draft</a> |
+        <a href="{{ route('admin.events.index', ['status' => 'archived']) }}">Archived</a>
+    </p>
+    <div class="ibox"><div class="ibox-content table-responsive">
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Dates</th>
+                    <th>Location</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+            @forelse($rows as $row)
+                <tr>
+                    <td>{{ $row->title }}</td>
+                    <td>{{ $row->dateRangeLabel() }}</td>
+                    <td>{{ $row->locationLabel() }}</td>
+                    <td>{{ ucfirst($row->status) }}</td>
+                    <td>
+                        <a href="{{ route('admin.events.edit', $row->id) }}">Edit</a>
+                        @if($row->status === 'published')
+                            · <a href="{{ route('events.show', $row->slug) }}" target="_blank">View</a>
+                        @endif
+                    </td>
+                </tr>
+            @empty
+                <tr><td colspan="5" class="text-center text-muted">No events yet. Click + Add event.</td></tr>
+            @endforelse
+            </tbody>
+        </table>
+        {{ $rows->links() }}
+    </div></div>
+</div>
+@endsection

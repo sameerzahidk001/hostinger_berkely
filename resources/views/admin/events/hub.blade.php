@@ -6,7 +6,8 @@
         <h2>Events Hub</h2>
         <ol class="breadcrumb">
             <li><a href="{{ route('admin.home') }}">Home</a></li>
-            <li class="active"><strong>Events</strong></li>
+            <li><a href="{{ route('admin.events.index') }}">Events</a></li>
+            <li class="active"><strong>Path branding</strong></li>
         </ol>
     </div>
 </div>
@@ -14,10 +15,9 @@
     <div class="ibox">
         <div class="ibox-content">
             <p>
-                Events uses the same path-group pattern as the Academic Journal:
-                logo/menu via <a href="{{ route('admin.path-branding.index') }}">Path Branding</a>,
-                signup/login at <code>/events/login</code> and <code>/events/register</code>,
-                and CMS pages under <code>/events</code>.
+                Manage events, speakers, and agenda under
+                <a href="{{ route('admin.events.index') }}">Events → All events</a>.
+                Public listing: <a href="{{ url('/events') }}" target="_blank"><code>/events</code></a>.
             </p>
             @if($branding)
                 <ul>
@@ -27,15 +27,11 @@
                 </ul>
                 <p>
                     <a class="btn btn-primary" href="{{ route('admin.path-branding.edit', $branding->id) }}">Edit Events branding</a>
-                    <a class="btn btn-white" href="{{ url('/events') }}" target="_blank">Open /events</a>
+                    <a class="btn btn-white" href="{{ route('admin.events.create') }}">Add event</a>
                 </p>
             @else
                 <div class="alert alert-warning">Events path branding not found yet. Open Path Branding and add prefix <code>events</code>.</div>
             @endif
-            <p class="text-muted">
-                Full Events product (listings, registrations, tickets) ships after Journal admin is stable.
-                This hub is intentionally lightweight so LMS features are not disrupted.
-            </p>
         </div>
     </div>
 </div>

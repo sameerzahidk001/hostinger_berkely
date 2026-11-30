@@ -512,6 +512,20 @@ Route::group(['middleware' => ['admin', 'restrict.delete', 'log.admin.activity']
         });
 
         Route::get('/events-hub', [\App\Http\Controllers\Admin\EventsHubController::class, 'index'])->name('admin.events.hub');
+        Route::prefix('events')->name('admin.events.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Admin\EventController::class, 'index'])->name('index');
+            Route::get('/create', [\App\Http\Controllers\Admin\EventController::class, 'create'])->name('create');
+            Route::post('/', [\App\Http\Controllers\Admin\EventController::class, 'store'])->name('store');
+            Route::get('/{id}/edit', [\App\Http\Controllers\Admin\EventController::class, 'edit'])->name('edit');
+            Route::put('/{id}', [\App\Http\Controllers\Admin\EventController::class, 'update'])->name('update');
+            Route::delete('/{id}', [\App\Http\Controllers\Admin\EventController::class, 'destroy'])->name('destroy');
+            Route::post('/{eventId}/speakers', [\App\Http\Controllers\Admin\EventSpeakerController::class, 'store'])->name('speakers.store');
+            Route::put('/{eventId}/speakers/{id}', [\App\Http\Controllers\Admin\EventSpeakerController::class, 'update'])->name('speakers.update');
+            Route::delete('/{eventId}/speakers/{id}', [\App\Http\Controllers\Admin\EventSpeakerController::class, 'destroy'])->name('speakers.destroy');
+            Route::post('/{eventId}/agenda', [\App\Http\Controllers\Admin\EventAgendaController::class, 'store'])->name('agenda.store');
+            Route::put('/{eventId}/agenda/{id}', [\App\Http\Controllers\Admin\EventAgendaController::class, 'update'])->name('agenda.update');
+            Route::delete('/{eventId}/agenda/{id}', [\App\Http\Controllers\Admin\EventAgendaController::class, 'destroy'])->name('agenda.destroy');
+        });
 
         Route::get('/payments/receipts', [AdminPaymentController::class, 'receipt'])->name('admin.payments.receipts');
         Route::prefix('instructor-payments')->name('admin.instructor-payments.')->group(function () {
@@ -815,6 +829,14 @@ Route::get('/{pathPrefix}/register', [\App\Http\Controllers\Auth\RegisterControl
 Route::post('/{pathPrefix}/register', [\App\Http\Controllers\Auth\RegisterController::class, 'register'])
     ->where('pathPrefix', 'journal|events')
     ->name('path.register.submit');
+
+// Events portal (before category + catch-all) — listing + detail with speakers/agenda
+Route::prefix('events')->group(function () {
+    Route::get('/', [\App\Http\Controllers\Event\PublicEventController::class, 'index'])->name('events.index');
+    Route::get('/{slug}', [\App\Http\Controllers\Event\PublicEventController::class, 'show'])
+        ->where('slug', '^(?!login$|register$|about$|upcoming$|contact$)[A-Za-z0-9\-]+$')
+        ->name('events.show');
+});
 
 // Academic Journal portal (before category + catch-all)
 Route::prefix('journal')->group(function () {
