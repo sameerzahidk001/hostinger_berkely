@@ -37,16 +37,22 @@ class EventController extends Controller
         return view('admin.events.form', [
             'row' => new Event([
                 'status' => 'draft',
+                'event_type' => 'physical_conference',
                 'location_type' => 'venue',
                 'timezone' => config('app.timezone'),
                 'show_speakers' => true,
                 'show_agenda' => true,
+                'allow_apply_attend' => true,
+                'allow_apply_speak' => true,
+                'allow_apply_sponsor' => true,
+                'allow_apply_exhibit' => true,
             ]),
         ]);
     }
 
     public function store(Request $request)
     {
+        Event::ensureFeatureColumns();
         $data = $this->validated($request);
         $data['slug'] = Event::uniqueSlug($data['title']);
         $row = Event::query()->create($data);
@@ -58,13 +64,18 @@ class EventController extends Controller
 
     public function edit(string $id)
     {
-        $row = Event::query()->with(['speakers', 'agendaSessions'])->findOrFail($id);
+        $row = Event::query()->with([
+            'speakers',
+            'agendaSessions',
+            'applications' => fn ($q) => $q->with('user')->orderByDesc('id'),
+        ])->findOrFail($id);
 
         return view('admin.events.form', compact('row'));
     }
 
     public function update(Request $request, string $id)
     {
+        Event::ensureFeatureColumns();
         $row = Event::query()->findOrFail($id);
         $data = $this->validated($request);
         $data['slug'] = Event::uniqueSlug($data['title'], (int) $row->id);
@@ -78,6 +89,7 @@ class EventController extends Controller
         $row = Event::query()->findOrFail($id);
         $row->speakers()->delete();
         $row->agendaSessions()->delete();
+        $row->applications()->delete();
         $row->delete();
 
         return redirect()->route('admin.events.index')->with('success', 'Event deleted.');
@@ -91,20 +103,25 @@ class EventController extends Controller
             'summary' => 'nullable|string',
             'body' => 'nullable|string',
             'status' => 'required|in:draft,published,archived',
+            'event_type' => 'required|in:physical_conference,online_conference',
             'starts_at' => 'nullable|date',
             'ends_at' => 'nullable|date',
             'timezone' => 'nullable|string|max:64',
             'venue' => 'nullable|string|max:255',
-            'location_type' => 'required|in:venue,online,hybrid',
             'banner_image' => 'nullable|string|max:255',
             'registration_open_at' => 'nullable|date',
             'registration_close_at' => 'nullable|date',
             'capacity' => 'nullable|integer|min:1',
         ]);
 
+        $data['location_type'] = $data['event_type'] === 'online_conference' ? 'online' : 'venue';
         $data['show_speakers'] = $request->boolean('show_speakers');
         $data['show_agenda'] = $request->boolean('show_agenda');
         $data['show_gallery'] = $request->boolean('show_gallery');
+        $data['allow_apply_attend'] = $request->boolean('allow_apply_attend');
+        $data['allow_apply_speak'] = $request->boolean('allow_apply_speak');
+        $data['allow_apply_sponsor'] = $request->boolean('allow_apply_sponsor');
+        $data['allow_apply_exhibit'] = $request->boolean('allow_apply_exhibit');
 
         return $data;
     }

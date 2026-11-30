@@ -31,6 +31,36 @@
         </a>
     </div>
 
+    @if(($myApplications ?? collect())->isNotEmpty())
+        <section class="mb-10">
+            <h2 class="text-xl font-semibold text-[#000435] mb-4">My applications</h2>
+            <ul class="list-none m-0 p-0 divide-y border border-gray-200 bg-white">
+                @foreach($myApplications as $app)
+                    <li class="p-4 flex flex-col sm:flex-row sm:justify-between gap-3">
+                        <div>
+                            <div class="font-medium">{{ optional($app->event)->title ?: 'Event' }}</div>
+                            <div class="text-sm text-gray-500">
+                                {{ \App\Models\EventApplication::typeLabel($app->apply_as) }}
+                                · {{ ucfirst($app->status) }}
+                            </div>
+                        </div>
+                        <div class="flex gap-3 items-center text-sm">
+                            @if(optional($app->event)->slug)
+                                <a href="{{ route('events.show', $app->event->slug) }}" class="text-[#1c5fb8] underline">Event</a>
+                            @endif
+                            @if($app->status === 'pending')
+                                <form method="POST" action="{{ route('events.applications.withdraw', $app->id) }}" onsubmit="return confirm('Withdraw this application?');">
+                                    @csrf
+                                    <button class="text-red-600 underline bg-transparent border-0 p-0 cursor-pointer">Withdraw</button>
+                                </form>
+                            @endif
+                        </div>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
     @if($mySpeakerSlots->isNotEmpty())
         <section class="mb-10">
             <h2 class="text-xl font-semibold text-[#000435] mb-4">My speaker appearances</h2>
@@ -56,8 +86,13 @@
             @forelse($upcoming as $event)
                 <a href="{{ route('events.show', $event->slug) }}" class="border border-gray-200 bg-white p-4 no-underline hover:shadow-md">
                     <div class="font-semibold text-[#000435]">{{ $event->title }}</div>
+                    <div class="text-xs text-gray-500 mt-1">{{ $event->eventTypeLabel() }}</div>
                     <div class="text-sm text-[#1c5fb8] mt-1">{{ $event->dateRangeLabel() }}</div>
                     <div class="text-xs text-gray-500 mt-1">{{ $event->locationLabel() }}</div>
+                    @php $opts = $event->enabledApplyOptions(); @endphp
+                    @if($opts !== [])
+                        <div class="text-xs text-[#000435] mt-2">Apply: {{ collect($opts)->keys()->map(fn ($k) => \App\Models\EventApplication::typeLabel($k))->implode(' · ') }}</div>
+                    @endif
                 </a>
             @empty
                 <p class="text-gray-500">No upcoming published events.</p>

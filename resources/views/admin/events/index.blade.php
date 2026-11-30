@@ -27,8 +27,10 @@
             <thead>
                 <tr>
                     <th>Title</th>
+                    <th>Type</th>
                     <th>Dates</th>
                     <th>Location</th>
+                    <th>Apply options</th>
                     <th>Status</th>
                     <th></th>
                 </tr>
@@ -37,8 +39,12 @@
             @forelse($rows as $row)
                 <tr>
                     <td>{{ $row->title }}</td>
+                    <td>{{ $row->eventTypeLabel() }}</td>
                     <td>{{ $row->dateRangeLabel() }}</td>
                     <td>{{ $row->locationLabel() }}</td>
+                    <td class="text-muted" style="font-size:12px;">
+                        {{ collect($row->enabledApplyOptions())->keys()->map(fn ($k) => \App\Models\EventApplication::typeLabel($k))->implode(', ') ?: '—' }}
+                    </td>
                     <td>{{ ucfirst($row->status) }}</td>
                     <td>
                         <a href="{{ route('admin.events.edit', $row->id) }}">Edit</a>
@@ -48,7 +54,7 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="5" class="text-center text-muted">No events yet. Click + Add event.</td></tr>
+                <tr><td colspan="7" class="text-center text-muted">No events yet. Click + Add event.</td></tr>
             @endforelse
             </tbody>
         </table>
