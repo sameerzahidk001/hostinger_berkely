@@ -1,0 +1,146 @@
+<?php
+
+namespace App\Http\Controllers\Event;
+
+use App\Http\Controllers\Controller;
+use App\Models\Country;
+use App\Models\EventSpeaker;
+use App\Models\User;
+use App\Services\EventRoleService;
+use App\Services\EventSetupService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Validator;
+
+class ProfileController extends Controller
+{
+    public function __construct()
+    {
+        app(EventSetupService::class)->ensureAll();
+        EventRoleService::ensureRoles();
+        User::ensureEventProfileColumn();
+        User::ensureInstructorExtraColumns(); // education / expertise columns reused (non-teaching)
+    }
+
+    public function edit()
+    {
+        $user = Auth::user();
+        $countries = Country::query()->orderBy('name')->get();
+        $roleNames = $user->roles()->pluck('name')->map(fn ($n) => normalize_role_key($n))->filter(fn ($n) => is_event_role_name($n))->values()->all();
+
+        return view('events.portal.profile', [
+            'user' => $user,
+            'countries' => $countries,
+            'roleNames' => $roleNames,
+            'eventProfile' => $user->eventProfile(),
+        ]);
+    }
+
+    public function update(Request $request)
+    {
+        $user = Auth::user();
+
+        $validator = Validator::make($request->all(), [
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|max:255|unique:users,email,' . $user->id,
+            'mobile_number' => 'required|string|max:20',
+            'gender' => 'nullable|in:Male,Female,Other',
+            'date_of_birth' => 'nullable|date|before_or_equal:today',
+            'city' => 'nullable|string|max:100',
+            'country' => 'nullable|string|max:100',
+            'nationality' => 'nullable|string|max:255',
+            'post_code' => 'nullable|string|max:20',
+            'address' => 'nullable|string|max:255',
+            'image' => lms_profile_image_upload_rule(),
+            'short_description' => 'nullable|string|max:5000',
+            'long_description' => 'nullable|string|max:20000',
+            'experience' => 'nullable|string|max:5000',
+            'linkedin' => 'nullable|url|max:255',
+            'education' => 'nullable|array',
+            'education.*' => 'nullable|string|max:255',
+            'professional_qualifications' => 'nullable|array',
+            'professional_qualifications.*' => 'nullable|string|max:255',
+            'expertise' => 'nullable|array',
+            'expertise.*' => 'nullable|string|max:255',
+            'job_title' => 'nullable|string|max:180',
+            'organisation' => 'nullable|string|max:180',
+            'website_url' => 'nullable|string|max:255',
+            'password' => 'nullable|string|min:4|confirmed',
+        ]);
+
+        if ($validator->fails()) {
+            return back()->withErrors($validator)->withInput();
+        }
+
+        $data = $validator->validated();
+
+        $user->name = $data['name'];
+        $user->email = $data['email'];
+        $user->mobile_number = $data['mobile_number'];
+        $user->gender = $data['gender'] ?? $user->gender;
+        $user->date_of_birth = $data['date_of_birth'] ?? $user->date_of_birth;
+        $user->city = $data['city'] ?? $user->city;
+        $user->country = $data['country'] ?? $user->country;
+        $user->nationality = $data['nationality'] ?? $user->nationality;
+        $user->post_code = $data['post_code'] ?? $user->post_code;
+        $user->address = $data['address'] ?? $user->address;
+        $user->short_description = $data['short_description'] ?? null;
+        $user->long_description = $data['long_description'] ?? null;
+        $user->experience = $data['experience'] ?? null;
+        $user->linkedin = $data['linkedin'] ?? null;
+
+        if (array_key_exists('education', $data)) {
+            $user->education = array_values(array_filter(array_map('strval', $data['education'] ?? [])));
+        }
+        if (array_key_exists('professional_qualifications', $data)) {
+            $user->professional_qualifications = array_values(array_filter(array_map('strval', $data['professional_qualifications'] ?? [])));
+        }
+        if (array_key_exists('expertise', $data)) {
+            $user->expertise = array_values(array_filter(array_map('strval', $data['expertise'] ?? [])));
+        }
+
+        if (! empty($data['password'])) {
+            $user->password = Hash::make($data['password']);
+        }
+
+        if ($request->hasFile('image')) {
+            $file = $request->file('image');
+            $name = 'event-profile-' . $user->id . '-' . time() . '.' . $file->getClientOriginalExtension();
+            $dir = public_path('uploads/profiles');
+            if (! is_dir($dir)) {
+                @mkdir($dir, 0775, true);
+            }
+            public_upload_move($file, $dir, $name);
+            $user->image = 'uploads/profiles/' . $name;
+        }
+
+        User::ensureEventProfileColumn();
+        if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'event_profile')) {
+            $user->event_profile = array_merge(is_array($user->event_profile) ? $user->event_profile : [], [
+                'job_title' => (string) ($data['job_title'] ?? ''),
+                'organisation' => (string) ($data['organisation'] ?? ''),
+                'website_url' => (string) ($data['website_url'] ?? ''),
+            ]);
+        }
+
+        $user->save();
+
+        // Keep linked speaker cards in sync for public event pages.
+        EventSpeaker::ensureTable();
+        EventSpeaker::query()->where('user_id', $user->id)->get()->each(function (EventSpeaker $speaker) use ($user) {
+            $speaker->name = $user->name;
+            $speaker->job_title = (string) $user->eventProfile('job_title', $speaker->job_title);
+            $speaker->organisation = (string) $user->eventProfile('organisation', $speaker->organisation);
+            $speaker->bio = strip_tags((string) ($user->short_description ?? $speaker->bio));
+            $speaker->linkedin_url = $user->linkedin ?: $speaker->linkedin_url;
+            $speaker->website_url = (string) $user->eventProfile('website_url', $speaker->website_url);
+            if (filled($user->image)) {
+                $speaker->photo = $user->image;
+            }
+            $speaker->save();
+        });
+
+        return back()->with('success', 'Profile updated.');
+    }
+}

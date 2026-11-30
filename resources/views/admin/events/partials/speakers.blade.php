@@ -13,6 +13,7 @@
                     <div class="col-md-4 form-group"><label>Job title</label><input name="job_title" class="form-control"></div>
                     <div class="col-md-4 form-group"><label>Organisation</label><input name="organisation" class="form-control"></div>
                 </div>
+                <div class="form-group"><label>Linked Event User ID</label><input type="number" name="user_id" class="form-control" placeholder="Optional — links to /events/speakers/{id}"></div>
                 <div class="form-group"><label>Bio</label><textarea name="bio" class="form-control" rows="3"></textarea></div>
                 <div class="row">
                     <div class="col-md-4 form-group"><label>Photo path</label><input name="photo" class="form-control" placeholder="events/speakers/name.jpg"></div>
@@ -33,6 +34,13 @@
                         <div class="col-md-4 form-group"><label>Name</label><input name="name" class="form-control" required value="{{ $speaker->name }}"></div>
                         <div class="col-md-4 form-group"><label>Job title</label><input name="job_title" class="form-control" value="{{ $speaker->job_title }}"></div>
                         <div class="col-md-4 form-group"><label>Organisation</label><input name="organisation" class="form-control" value="{{ $speaker->organisation }}"></div>
+                    </div>
+                    <div class="form-group">
+                        <label>Linked Event User ID</label>
+                        <input type="number" name="user_id" class="form-control" value="{{ $speaker->user_id }}" placeholder="Optional">
+                        @if($speaker->user_id)
+                            <p class="help-block" style="margin:4px 0 0;"><a href="{{ route('events.speakers.show', $speaker->user_id) }}" target="_blank">Open public profile</a></p>
+                        @endif
                     </div>
                     <div class="form-group"><label>Bio</label><textarea name="bio" class="form-control" rows="3">{{ $speaker->bio }}</textarea></div>
                     <div class="row">

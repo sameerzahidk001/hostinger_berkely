@@ -20,6 +20,7 @@ class EventSpeakerController extends Controller
         $event = Event::query()->findOrFail($eventId);
         $data = $request->validate([
             'name' => 'required|string|max:180',
+            'user_id' => 'nullable|integer|exists:users,id',
             'job_title' => 'nullable|string|max:180',
             'organisation' => 'nullable|string|max:180',
             'bio' => 'nullable|string',
@@ -28,7 +29,9 @@ class EventSpeakerController extends Controller
             'linkedin_url' => 'nullable|string|max:255',
             'sort_order' => 'nullable|integer|min:0',
         ]);
+        EventSpeaker::ensureUserIdColumn();
         $data['event_id'] = $event->id;
+        $data['user_id'] = ! empty($data['user_id']) ? (int) $data['user_id'] : null;
         $data['sort_order'] = (int) ($data['sort_order'] ?? 0);
         $data['is_public'] = $request->boolean('is_public', true);
 
@@ -42,6 +45,7 @@ class EventSpeakerController extends Controller
         $row = EventSpeaker::query()->where('event_id', $eventId)->findOrFail($id);
         $data = $request->validate([
             'name' => 'required|string|max:180',
+            'user_id' => 'nullable|integer|exists:users,id',
             'job_title' => 'nullable|string|max:180',
             'organisation' => 'nullable|string|max:180',
             'bio' => 'nullable|string',
@@ -50,6 +54,8 @@ class EventSpeakerController extends Controller
             'linkedin_url' => 'nullable|string|max:255',
             'sort_order' => 'nullable|integer|min:0',
         ]);
+        EventSpeaker::ensureUserIdColumn();
+        $data['user_id'] = ! empty($data['user_id']) ? (int) $data['user_id'] : null;
         $data['sort_order'] = (int) ($data['sort_order'] ?? 0);
         $row->fill($data);
         $row->is_public = $request->boolean('is_public');

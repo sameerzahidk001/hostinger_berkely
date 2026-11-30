@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use App\Models\Role;
 use App\Models\User;
 use App\Mail\UserMail;
+use App\Services\EventRoleService;
 use App\Services\JournalRoleService;
 use App\Support\JournalRegistrationOptions;
 use App\Models\Country;
@@ -34,12 +35,17 @@ class RegisterController extends Controller
     protected function validator(array $data)
     {
         $pathPrefix = normalize_path_auth_prefix((string) ($data['path_prefix'] ?? path_auth_prefix()));
-        $allowedNames = $pathPrefix === 'journal'
-            ? ['journal_author']
-            : ['student', 'instructor'];
+        $allowedNames = match ($pathPrefix) {
+            'journal' => ['journal_author'],
+            'events' => EventRoleService::names(),
+            default => ['student', 'instructor'],
+        };
 
         if ($pathPrefix === 'journal') {
             JournalRoleService::ensureRoles();
+        }
+        if ($pathPrefix === 'events') {
+            EventRoleService::ensureRoles();
         }
 
         $rules = [
@@ -205,6 +211,11 @@ class RegisterController extends Controller
                 ->with('status', 'Account created. Welcome to the Academic Journal.');
         }
 
+        if ($pathPrefix === 'events' && is_event_user($user)) {
+            return redirect()->route('events.dashboard')
+                ->with('status', 'Account created. Welcome to Berkeley Events.');
+        }
+
         if ($pathPrefix !== '') {
             return redirect()->to(path_auth_home_url($pathPrefix))
                 ->with('status', 'Account created. Welcome.');
@@ -219,6 +230,9 @@ class RegisterController extends Controller
         if ($pathPrefix === 'journal') {
             JournalRoleService::ensureRoles();
             $roles = Role::whereIn('name', ['journal_author'])->get();
+        } elseif ($pathPrefix === 'events') {
+            EventRoleService::ensureRoles();
+            $roles = Role::whereIn('name', EventRoleService::names())->orderBy('id')->get();
         } else {
             $roles = Role::whereIn('name', ['student', 'instructor'])->get();
         }
@@ -241,6 +255,7 @@ class RegisterController extends Controller
             'loginUrl' => $pathPrefix !== '' ? path_login_url($pathPrefix) : route('login'),
             'homeUrl' => $pathPrefix !== '' ? path_auth_home_url($pathPrefix) : route('welcome'),
             'isJournalRegister' => $pathPrefix === 'journal',
+            'isEventsRegister' => $pathPrefix === 'events',
             'countries' => $countries,
             'professions' => JournalRegistrationOptions::professions(),
             'specializations' => JournalRegistrationOptions::specializations(),

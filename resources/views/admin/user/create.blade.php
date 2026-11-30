@@ -57,15 +57,31 @@
 
 <div class="row wrapper border-bottom white-bg page-heading">
     <div class="col">
-        <h2>{{ ($section ?? '') === 'journal' ? 'Add Journal User' : 'Add School User' }}</h2>
+        @php
+            $createSection = $section ?? 'school';
+            $createTitle = match ($createSection) {
+                'journal' => 'Add Journal User',
+                'events' => 'Add Event User',
+                default => 'Add School User',
+            };
+            $createListUrl = match ($createSection) {
+                'journal' => route('users', ['type' => 'journal_author']),
+                'events' => route('users', ['type' => 'event_attendee']),
+                default => route('users', ['type' => 'student']),
+            };
+            $createListLabel = match ($createSection) {
+                'journal' => 'Journal Users',
+                'events' => 'Event Users',
+                default => 'School Users',
+            };
+        @endphp
+        <h2>{{ $createTitle }}</h2>
         <ol class="breadcrumb">
             <li>
                 <a href="{{ route('admin.home') }}">Home</a>
             </li>
             <li>
-                <a href="{{ ($section ?? '') === 'journal' ? route('users', ['type' => 'journal_author']) : route('users', ['type' => 'student']) }}">
-                    {{ ($section ?? '') === 'journal' ? 'Journal Users' : 'School Users' }}
-                </a>
+                <a href="{{ $createListUrl }}">{{ $createListLabel }}</a>
             </li>
             <li class="active">
                 <strong>Create</strong>
@@ -79,12 +95,16 @@
         <div class="col-lg-12">
             <div class="ibox float-e-margins" style="margin-bottom: 0;">
                 <div class="ibox-title">
-                    <h5>{{ ($section ?? '') === 'journal' ? 'Journal roles only' : 'School roles only' }}</h5>
+                    <h5>{{ match ($createSection) { 'journal' => 'Journal roles only', 'events' => 'Event roles only', default => 'School roles only' } }}</h5>
                     <div class="ibox-tools">
-                        @if(($section ?? '') === 'journal')
-                            <a href="{{ route('users.create', ['section' => 'school']) }}" class="btn btn-xs btn-white">Switch to School user</a>
-                        @else
-                            <a href="{{ route('users.create', ['section' => 'journal']) }}" class="btn btn-xs btn-white">Switch to Journal user</a>
+                        @if($createSection !== 'school')
+                            <a href="{{ route('users.create', ['section' => 'school']) }}" class="btn btn-xs btn-white">School</a>
+                        @endif
+                        @if($createSection !== 'journal')
+                            <a href="{{ route('users.create', ['section' => 'journal']) }}" class="btn btn-xs btn-white">Journal</a>
+                        @endif
+                        @if($createSection !== 'events')
+                            <a href="{{ route('users.create', ['section' => 'events']) }}" class="btn btn-xs btn-white">Events</a>
                         @endif
                     </div>
                 </div>
@@ -94,7 +114,7 @@
                         <input type="hidden" name="section" value="{{ $section }}">
                         <div class="row">
                             <div class="col-md-12">
-                                <div class="role-section-title">{{ ($section ?? '') === 'journal' ? 'Journal' : 'School' }} — select one role</div>
+                                <div class="role-section-title">{{ match ($createSection ?? ($section ?? 'school')) { 'journal' => 'Journal', 'events' => 'Events', default => 'School' } }} — select one role</div>
                                 <div class="role-cards-wrap">
                                     @forelse ($roles as $key => $role)
                                         <div class="role-card-col">

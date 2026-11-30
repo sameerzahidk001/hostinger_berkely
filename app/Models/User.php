@@ -58,6 +58,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'student_id',
         'student_number',
         'journal_profile',
+        'event_profile',
     ];
 
     /**
@@ -85,6 +86,7 @@ class User extends Authenticatable implements MustVerifyEmail
     protected $casts = [
         'email_verified_at' => 'datetime',
         'journal_profile' => 'array',
+        'event_profile' => 'array',
     ];
 
     public static function ensureJournalProfileColumn(): bool
@@ -104,6 +106,35 @@ class User extends Authenticatable implements MustVerifyEmail
         } catch (\Throwable $e) {
             return Schema::hasColumn('users', 'journal_profile');
         }
+    }
+
+    public static function ensureEventProfileColumn(): bool
+    {
+        try {
+            if (! Schema::hasTable('users')) {
+                return false;
+            }
+            if (Schema::hasColumn('users', 'event_profile')) {
+                return true;
+            }
+            Schema::table('users', function (Blueprint $table) {
+                $table->json('event_profile')->nullable();
+            });
+
+            return Schema::hasColumn('users', 'event_profile');
+        } catch (\Throwable $e) {
+            return Schema::hasColumn('users', 'event_profile');
+        }
+    }
+
+    public function eventProfile(string $key = null, $default = null)
+    {
+        $profile = is_array($this->event_profile) ? $this->event_profile : [];
+        if ($key === null) {
+            return $profile;
+        }
+
+        return $profile[$key] ?? $default;
     }
 
     public function roles()

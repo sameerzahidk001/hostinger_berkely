@@ -2166,6 +2166,11 @@ if (!function_exists('role_display_name')) {
             'journal_finance' => 'Journal finance',
             'journal_it' => 'Journal IT',
             'journal_quality' => 'Journal quality',
+            'event_attendee' => 'Attendee',
+            'event_speaker' => 'Speaker',
+            'event_sponsor' => 'Sponsor',
+            'event_exhibitor' => 'Exhibitor',
+            'event_award_nominee' => 'Award nominee',
             default => ucfirst(str_replace('_', ' ', $key ?: (string) $role)),
         };
     }
@@ -2246,6 +2251,67 @@ if (!function_exists('ensure_journal_roles')) {
     }
 }
 
+if (!function_exists('event_role_names')) {
+    /**
+     * @return list<string>
+     */
+    function event_role_names(): array
+    {
+        if (class_exists(\App\Services\EventRoleService::class)) {
+            return \App\Services\EventRoleService::names();
+        }
+
+        return [
+            'event_attendee', 'event_speaker', 'event_sponsor', 'event_exhibitor', 'event_award_nominee',
+        ];
+    }
+}
+
+if (!function_exists('is_event_role_name')) {
+    function is_event_role_name(?string $role): bool
+    {
+        $key = normalize_role_key($role);
+        if ($key === '' || ! str_starts_with($key, 'event_')) {
+            return false;
+        }
+
+        return in_array($key, event_role_names(), true);
+    }
+}
+
+if (!function_exists('is_event_user')) {
+    function is_event_user($user = null): bool
+    {
+        $user = $user ?: auth()->user();
+        if (! $user) {
+            return false;
+        }
+
+        try {
+            $names = $user->roles()->pluck('name')->all();
+        } catch (\Throwable $e) {
+            return false;
+        }
+
+        foreach ($names as $name) {
+            if (is_event_role_name($name)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}
+
+if (!function_exists('ensure_event_roles')) {
+    function ensure_event_roles(): void
+    {
+        if (class_exists(\App\Services\EventRoleService::class)) {
+            \App\Services\EventRoleService::ensureRoles();
+        }
+    }
+}
+
 if (!function_exists('user_list_label')) {
     function user_list_label(string $type): string
     {
@@ -2265,6 +2331,11 @@ if (!function_exists('user_list_label')) {
             'journal_author' => 'Journal Authors',
             'journal_reviewer' => 'Journal Reviewers',
             'journal_editor' => 'Journal Editors',
+            'event_attendee' => 'Event Attendees',
+            'event_speaker' => 'Event Speakers',
+            'event_sponsor' => 'Event Sponsors',
+            'event_exhibitor' => 'Event Exhibitors',
+            'event_award_nominee' => 'Award Nominees',
         ];
         if (isset($journalLabels[$normalized])) {
             return $journalLabels[$normalized];
