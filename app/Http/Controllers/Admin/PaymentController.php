@@ -40,6 +40,16 @@ class PaymentController extends Controller
             ->orderByDesc('created_at')
             ->get();
 
+        // Ensure Plan modal JSON shows Paid + RC- even before a second page load.
+        foreach ($payments as $payment) {
+            foreach ($payment->installments as $inst) {
+                if (installment_is_effectively_paid($inst)) {
+                    $inst->setAttribute('status', 'paid');
+                    $inst->setAttribute('remaining_amount', 0);
+                }
+            }
+        }
+
         $filter = $request->query('status');
         if (in_array($filter, ['pending', 'partial'], true)) {
             $payments = $payments

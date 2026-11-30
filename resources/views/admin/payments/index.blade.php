@@ -166,7 +166,13 @@
                                 @endphp
                                 @foreach ($payments as $payment)
                                 @php
-                                $paidInstallmentsCount = $payment->installments->where('status', 'paid')->count();
+                                // Count fully collected installments (FX dust still counts as paid).
+                                $paidInstallmentsCount = $payment->installments->filter(function ($inst) {
+                                    return function_exists('installment_is_effectively_paid')
+                                        ? installment_is_effectively_paid($inst)
+                                        : ((float) ($inst->paid_amount ?? 0) > 0
+                                            && (float) ($inst->remaining_amount ?? 0) <= 0.05);
+                                })->count();
                                 $paidAmountSum = $payment->installments->sum('paid_amount');
                                 $totalPaid = $paidAmountSum;
                                 $paymentStatus = payment_invoice_status($payment);
@@ -618,10 +624,12 @@
             const receipt = installmentId.padStart(6, '0');
             const paidAmt = parseFloat(installment.paid_amount) || 0;
             const remAmt = parseFloat(installment.remaining_amount) || 0;
-            // Receipt row status (not overall invoice). FX dust <= 0.05 AED counts as paid.
+            // Receipt rows: never show "Partial" when the installment is fully collected
+            // (including FX pennies). Invoice-level Partial is separate.
             const hasReceipt = paidAmt > 0;
-            const effectivelyPaid = installment.status === 'paid' || (hasReceipt && remAmt <= 0.05);
-            // Genuine partial receipt: paid something but still owes more than FX dust.
+            const effectivelyPaid = installment.status === 'paid'
+                || (hasReceipt && remAmt <= 0.05)
+                || (hasReceipt && remAmt > 0 && remAmt < 1 && remAmt / Math.max(paidAmt, 1) <= 0.001);
             const displayStatus = effectivelyPaid
                 ? 'paid'
                 : (hasReceipt ? 'partial' : (installment.status || 'pending'));
