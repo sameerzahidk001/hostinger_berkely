@@ -57,9 +57,12 @@
                                         @if($installment->payment->status != 'pending')
                                             <tr>
                                                 @php
-                                                    $dueAed = ($installment->status === 'paid')
-                                                        ? 0.0
-                                                        : (float) ($installment->remaining_amount ?? 0);
+                                                    $paidAmt = (float) ($installment->paid_amount ?? 0);
+                                                    $remAmt = (float) ($installment->remaining_amount ?? 0);
+                                                    $effectivelyPaid = $installment->status === 'paid'
+                                                        || ($paidAmt > 0 && $remAmt <= 0.05);
+                                                    $dueAed = $effectivelyPaid ? 0.0 : $remAmt;
+                                                    $displayStatus = $effectivelyPaid ? 'paid' : $installment->status;
                                                 @endphp
                                                 <td>INV-{{ str_pad($installment->payment_id, 6, '0', STR_PAD_LEFT) }}</td>
                                                 <td>{{ optional($installment->payment->user ?? $installment->user)->displayCountryName() ?? '—' }}</td>
@@ -71,22 +74,22 @@
                                                 <td>{{ $installment->due_date ?? 'N/A' }}</td>
                                                 <td>{{ format_payment_aed_amount($installment->payment, $dueAed) }}</td>
                                                 <td>
-                                                    @if ($installment->status === 'paid')
+                                                    @if ($paidAmt > 0)
                                                         RC-{{ str_pad($installment->id, 6, '0', STR_PAD_LEFT) }}
                                                     @else
                                                         N/A
                                                     @endif
                                                 </td>
-                                                <td>{{ $installment->paid_amount ? format_payment_aed_amount($installment->payment, (float) $installment->paid_amount) : 'N/A' }}</td>
+                                                <td>{{ $paidAmt > 0 ? format_payment_aed_amount($installment->payment, $paidAmt) : 'N/A' }}</td>
                                                 <td>{{ $installment->paid_date ?? 'N/A' }}</td>
                                                 <td>
                                                     <span
-                                                        class="badge badge-{{ $installment->status == 'paid' ? 'success' : 'warning' }}">
-                                                        {{ ucfirst($installment->status) }}
+                                                        class="badge badge-{{ $displayStatus == 'paid' ? 'success' : 'warning' }}">
+                                                        {{ ucfirst($displayStatus) }}
                                                     </span>
                                                 </td>
                                                 <td>
-                                                    @if ($installment->status == 'pending')
+                                                    @if ($installment->status == 'pending' && ! $effectivelyPaid)
                                                         <button type="button"
                                                             class="btn btn-primary btn-sm payNowBtn"
                                                             style="margin-right: 5px; margin-bottom: 5px;"
@@ -95,7 +98,7 @@
                                                         </button>
                                                     @endif
 
-                                                    @if ($installment->status == 'paid')
+                                                    @if ($paidAmt > 0)
                                                         <a href="{{ route('user.installments.receipt', $installment->id) }}"
                                                             class="btn btn-primary btn-sm" style="margin-right: 5px; margin-bottom: 5px;" download>
                                                             <i class="fa fa-file-text-o"></i> Receipt
