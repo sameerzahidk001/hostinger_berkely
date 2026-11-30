@@ -16,11 +16,15 @@
         @forelse($rows as $event)
             <a href="{{ route('events.show', $event->slug) }}"
                class="block border border-gray-200 bg-white p-5 no-underline hover:shadow-md transition-shadow">
-                <div class="text-xs uppercase tracking-wide text-gray-500 mb-2">{{ $event->locationLabel() }}</div>
+                <div class="text-xs uppercase tracking-wide text-gray-500 mb-2">{{ $event->eventTypeLabel() }} · {{ $event->locationLabel() }}</div>
                 <h2 class="text-xl font-semibold text-[#000435] mb-2">{{ $event->title }}</h2>
                 <p class="text-sm text-[#1c5fb8] mb-2">{{ $event->dateRangeLabel() }}</p>
                 @if($event->summary)
-                    <p class="text-sm text-gray-600 mb-0">{{ \Illuminate\Support\Str::limit($event->summary, 140) }}</p>
+                    <p class="text-sm text-gray-600 mb-2">{{ \Illuminate\Support\Str::limit($event->summary, 140) }}</p>
+                @endif
+                @php $opts = $event->enabledApplyOptions(); @endphp
+                @if($opts !== [])
+                    <p class="text-xs text-gray-500 mb-0">Apply: {{ collect($opts)->keys()->map(fn ($k) => \App\Models\EventApplication::typeLabel($k))->implode(' · ') }}</p>
                 @endif
             </a>
         @empty

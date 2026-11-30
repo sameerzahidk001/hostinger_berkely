@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Event;
 
 use App\Http\Controllers\Controller;
 use App\Models\Event;
+use App\Models\EventApplication;
 use App\Models\EventSpeaker;
 use App\Services\EventRoleService;
 use App\Services\EventSetupService;
@@ -44,12 +45,20 @@ class DashboardController extends Controller
             ->limit(8)
             ->get();
 
+        $myApplications = EventApplication::query()
+            ->with('event')
+            ->where('user_id', $user->id)
+            ->orderByDesc('id')
+            ->limit(20)
+            ->get();
+
         return view('events.portal.dashboard', [
             'user' => $user,
             'roleNames' => $roleNames,
             'roleLabels' => $roleLabels,
             'upcoming' => $upcoming,
             'mySpeakerSlots' => $mySpeakerSlots,
+            'myApplications' => $myApplications,
             'publicProfileUrl' => route('events.speakers.show', $user->id),
         ]);
     }

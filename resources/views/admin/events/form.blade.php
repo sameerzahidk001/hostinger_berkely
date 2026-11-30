@@ -66,17 +66,28 @@
                 </div>
                 <div class="row">
                     <div class="col-md-4 form-group">
-                        <label>Location type</label>
-                        <select name="location_type" class="form-control">
-                            @foreach(['venue' => 'Venue', 'online' => 'Online', 'hybrid' => 'Hybrid'] as $k => $label)
-                                <option value="{{ $k }}" @selected(old('location_type', $row->location_type) === $k)>{{ $label }}</option>
+                        <label>Event type *</label>
+                        <select name="event_type" class="form-control" required>
+                            @foreach(\App\Models\Event::TYPES as $k => $label)
+                                <option value="{{ $k }}" @selected(old('event_type', $row->resolvedEventType()) === $k)>{{ $label }}</option>
                             @endforeach
                         </select>
                     </div>
                     <div class="col-md-8 form-group">
-                        <label>Venue / address</label>
+                        <label>Venue / address <span class="text-muted">(physical conferences)</span></label>
                         <input name="venue" class="form-control" value="{{ old('venue', $row->venue) }}">
                     </div>
+                </div>
+                <div class="form-group" style="margin-top:8px;">
+                    <label style="display:block;margin-bottom:8px;">Application options (Event Manager)</label>
+                    <p class="text-muted" style="margin-top:0;">Enable only the apply paths this event needs. Leave sponsor/exhibit off when not offered.</p>
+                    @foreach(\App\Models\Event::APPLY_OPTIONS as $key => $label)
+                        @php $col = 'allow_apply_'.$key; @endphp
+                        <label class="checkbox-inline" style="margin-right:14px;">
+                            <input type="checkbox" name="{{ $col }}" value="1" {{ old($col, $row->{$col} ?? true) ? 'checked' : '' }}>
+                            {{ $label }}
+                        </label>
+                    @endforeach
                 </div>
                 <div class="row">
                     <div class="col-md-6 form-group">
@@ -112,6 +123,7 @@
     </div>
 
     @if($row->exists)
+        @include('admin.events.partials.applications', ['event' => $row])
         @include('admin.events.partials.speakers', ['event' => $row])
         @include('admin.events.partials.agenda', ['event' => $row])
         <form method="POST" action="{{ route('admin.events.destroy', $row->id) }}" onsubmit="return confirm('Delete this event and its speakers/agenda?');">

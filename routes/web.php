@@ -525,6 +525,7 @@ Route::group(['middleware' => ['admin', 'restrict.delete', 'log.admin.activity']
             Route::post('/{eventId}/agenda', [\App\Http\Controllers\Admin\EventAgendaController::class, 'store'])->name('agenda.store');
             Route::put('/{eventId}/agenda/{id}', [\App\Http\Controllers\Admin\EventAgendaController::class, 'update'])->name('agenda.update');
             Route::delete('/{eventId}/agenda/{id}', [\App\Http\Controllers\Admin\EventAgendaController::class, 'destroy'])->name('agenda.destroy');
+            Route::put('/{eventId}/applications/{id}', [\App\Http\Controllers\Admin\EventApplicationController::class, 'update'])->name('applications.update');
         });
 
         Route::get('/payments/receipts', [AdminPaymentController::class, 'receipt'])->name('admin.payments.receipts');
@@ -837,10 +838,22 @@ Route::prefix('events')->group(function () {
         ->where('id', '[0-9]+')
         ->name('events.speakers.show');
 
+    Route::get('/{slug}/apply/{type}', [\App\Http\Controllers\Event\ApplicationController::class, 'create'])
+        ->where('slug', '^(?!login$|register$|about$|upcoming$|contact$|dashboard$|profile$|speakers$)[A-Za-z0-9\-]+$')
+        ->where('type', 'attend|speak|sponsor|exhibit')
+        ->name('events.apply');
+
     Route::middleware(['auth', 'event.user'])->group(function () {
         Route::get('/dashboard', [\App\Http\Controllers\Event\DashboardController::class, 'index'])->name('events.dashboard');
         Route::get('/profile', [\App\Http\Controllers\Event\ProfileController::class, 'edit'])->name('events.profile.edit');
         Route::put('/profile', [\App\Http\Controllers\Event\ProfileController::class, 'update'])->name('events.profile.update');
+        Route::post('/{slug}/apply/{type}', [\App\Http\Controllers\Event\ApplicationController::class, 'store'])
+            ->where('slug', '^(?!login$|register$|about$|upcoming$|contact$|dashboard$|profile$|speakers$)[A-Za-z0-9\-]+$')
+            ->where('type', 'attend|speak|sponsor|exhibit')
+            ->name('events.apply.store');
+        Route::post('/applications/{id}/withdraw', [\App\Http\Controllers\Event\ApplicationController::class, 'withdraw'])
+            ->where('id', '[0-9]+')
+            ->name('events.applications.withdraw');
     });
 
     Route::get('/{slug}', [\App\Http\Controllers\Event\PublicEventController::class, 'show'])

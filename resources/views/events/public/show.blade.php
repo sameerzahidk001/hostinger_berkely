@@ -11,12 +11,37 @@
             <p class="text-primary_orange text-lg mb-2">{{ $row->subtitle }}</p>
         @endif
         <h1 class="text-3xl md:text-4xl font-bold mb-3">{{ $row->title }}</h1>
+        <p class="text-primary_orange text-sm uppercase tracking-wide mb-2">{{ $row->eventTypeLabel() }}</p>
         <p class="text-white/85 mb-1">{{ $row->dateRangeLabel() }}</p>
         <p class="text-white/75 mb-0">{{ $row->locationLabel() }}</p>
     </div>
 </div>
 
 <div class="container mx-auto px-4 py-12 max-w-5xl">
+    @php $applyOptions = $row->enabledApplyOptions(); @endphp
+    @if($applyOptions !== [])
+        <section class="mb-12 border border-gray-200 bg-white p-5">
+            <h2 class="text-2xl font-bold text-[#000435] mb-2">Apply</h2>
+            <p class="text-gray-600 mb-4">
+                @if($row->applicationsOpen())
+                    Choose how you’d like to take part in this event.
+                @else
+                    Application window is closed for this event.
+                @endif
+            </p>
+            <div class="flex flex-wrap gap-3">
+                @foreach($applyOptions as $key => $label)
+                    @if($row->applicationsOpen())
+                        <a href="{{ route('events.apply', [$row->slug, $key]) }}"
+                           class="inline-block bg-[#000435] text-white px-4 py-2 no-underline text-sm">{{ $label }}</a>
+                    @else
+                        <span class="inline-block border border-gray-300 text-gray-400 px-4 py-2 text-sm">{{ $label }}</span>
+                    @endif
+                @endforeach
+            </div>
+        </section>
+    @endif
+
     @if($row->body || $row->summary)
         <section class="mb-12">
             <h2 class="text-2xl font-bold text-[#000435] mb-4">Overview</h2>
