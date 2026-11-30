@@ -618,10 +618,13 @@
             const receipt = installmentId.padStart(6, '0');
             const paidAmt = parseFloat(installment.paid_amount) || 0;
             const remAmt = parseFloat(installment.remaining_amount) || 0;
-            // FX dust (<= 0.05 AED) should still count as fully paid / show receipt no.
-            const effectivelyPaid = installment.status === 'paid' || (paidAmt > 0 && remAmt <= 0.05);
+            // Receipt row status (not overall invoice). FX dust <= 0.05 AED counts as paid.
             const hasReceipt = paidAmt > 0;
-            const displayStatus = effectivelyPaid ? 'paid' : (installment.status || 'pending');
+            const effectivelyPaid = installment.status === 'paid' || (hasReceipt && remAmt <= 0.05);
+            // Genuine partial receipt: paid something but still owes more than FX dust.
+            const displayStatus = effectivelyPaid
+                ? 'paid'
+                : (hasReceipt ? 'partial' : (installment.status || 'pending'));
             const date = new Date(installment.created_at);
             const day = String(date.getUTCDate()).padStart(2, '0');
             const month = date.toLocaleString('default', {

@@ -33,6 +33,8 @@ class PaymentController extends Controller
     {
         Payment::ensureAuditColumns();
         \App\Models\InvoiceTermsTemplate::ensureTable();
+        // Fix receipt rows stuck as "partial" from FX pennies (invoice can still be Partial overall).
+        installment_normalize_fx_dust_paid();
         $installments = Installment::get();
         $payments = Payment::with('user.countryarray', 'course', 'courseFee', 'page', 'pageFeeService', 'pageFeePackage', 'installments', 'installment_request', 'createdBy', 'updatedBy')
             ->orderByDesc('created_at')
@@ -64,6 +66,8 @@ class PaymentController extends Controller
     {
         $dateFrom = trim((string) $request->query('date_from', ''));
         $dateTo = trim((string) $request->query('date_to', ''));
+
+        installment_normalize_fx_dust_paid();
 
         // Receipts = any installment with a paid amount (includes FX-dust "partial" rows).
         $query = Installment::with(['payment.user.countryarray', 'payment.course', 'payment.courseFee', 'user.countryarray'])
