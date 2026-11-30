@@ -13,7 +13,14 @@
         <h1 class="text-3xl md:text-4xl font-bold mb-3">{{ $row->title }}</h1>
         <p class="text-primary_orange text-sm uppercase tracking-wide mb-2">{{ $row->eventTypeLabel() }}</p>
         <p class="text-white/85 mb-1">{{ $row->dateRangeLabel() }}</p>
-        <p class="text-white/75 mb-0">{{ $row->locationLabel() }}</p>
+        <p class="text-white/75 mb-2">{{ $row->locationLabel() }}</p>
+        @if($row->topics->isNotEmpty())
+            <p class="text-white/80 text-sm mb-0">
+                @foreach($row->topics as $topic)
+                    <a href="{{ route('events.topics.show', $topic->slug) }}" class="text-white underline mr-3">{{ $topic->name }}</a>
+                @endforeach
+            </p>
+        @endif
     </div>
 </div>
 

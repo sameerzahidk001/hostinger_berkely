@@ -11,6 +11,7 @@
     </div>
     <div class="col-lg-4" style="text-align:right;padding-top:18px;">
         <a href="{{ route('admin.events.create') }}" class="btn btn-primary btn-sm">+ Add event</a>
+        <a href="{{ route('admin.events.topics.index') }}" class="btn btn-white btn-sm">Topics</a>
         <a href="{{ url('/events') }}" class="btn btn-white btn-sm" target="_blank">Public /events</a>
     </div>
 </div>
@@ -28,6 +29,7 @@
                 <tr>
                     <th>Title</th>
                     <th>Type</th>
+                    <th>Topics</th>
                     <th>Dates</th>
                     <th>Location</th>
                     <th>Apply options</th>
@@ -40,6 +42,7 @@
                 <tr>
                     <td>{{ $row->title }}</td>
                     <td>{{ $row->eventTypeLabel() }}</td>
+                    <td class="text-muted" style="font-size:12px;">{{ $row->topics->pluck('name')->implode(', ') ?: '—' }}</td>
                     <td>{{ $row->dateRangeLabel() }}</td>
                     <td>{{ $row->locationLabel() }}</td>
                     <td class="text-muted" style="font-size:12px;">
@@ -54,7 +57,7 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="7" class="text-center text-muted">No events yet. Click + Add event.</td></tr>
+                <tr><td colspan="8" class="text-center text-muted">No events yet. Click + Add event.</td></tr>
             @endforelse
             </tbody>
         </table>
