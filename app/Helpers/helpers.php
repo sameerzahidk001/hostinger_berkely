@@ -4419,6 +4419,66 @@ if (!function_exists('payment_invoice_status')) {
     }
 }
 
+if (!function_exists('installment_fx_dust_threshold')) {
+    /** Max remaining AED treated as fully paid (currency conversion pennies). */
+    function installment_fx_dust_threshold(): float
+    {
+        return 0.05;
+    }
+}
+
+if (!function_exists('installment_is_effectively_paid')) {
+    /**
+     * Receipt/installment row is fully paid (not the overall invoice status).
+     * Allows tiny FX remainders so status stays "paid" with a receipt number.
+     */
+    function installment_is_effectively_paid($installment): bool
+    {
+        if (! $installment) {
+            return false;
+        }
+
+        $paid = round((float) ($installment->paid_amount ?? 0), 2);
+        $remaining = round((float) ($installment->remaining_amount ?? 0), 2);
+
+        if ($paid <= 0) {
+            return false;
+        }
+
+        if (($installment->status ?? '') === 'paid') {
+            return true;
+        }
+
+        return $remaining <= installment_fx_dust_threshold();
+    }
+}
+
+if (!function_exists('installment_normalize_fx_dust_paid')) {
+    /**
+     * Persist FX-dust "partial" rows as paid so Receipt No / All Receipts match reality.
+     * Does not change overall invoice status (invoice stays Partial while other installments are unpaid).
+     */
+    function installment_normalize_fx_dust_paid(): int
+    {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('installments')) {
+            return 0;
+        }
+
+        $threshold = installment_fx_dust_threshold();
+
+        return (int) \App\Models\Installment::query()
+            ->where('paid_amount', '>', 0)
+            ->where('remaining_amount', '<=', $threshold)
+            ->where(function ($q) {
+                $q->whereNull('status')->orWhere('status', '!=', 'paid');
+            })
+            ->update([
+                'remaining_amount' => 0,
+                'status' => 'paid',
+            ]);
+    }
+}
+
 if (!function_exists('format_payment_amount')) {
     function format_payment_amount($payment): array
     {
