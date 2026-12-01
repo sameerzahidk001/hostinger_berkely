@@ -274,8 +274,21 @@ a {
                         @endif
                         <div class="card2 card border-0 d-flex flex-column justify-content-center px-4 py-5">
                             <div class="row mb-2 px-3">
+                                @php
+                                    $loginLogo = asset('frontend/images/pngs/header-logo.png');
+                                    if (($pathPrefix ?? '') === 'events') {
+                                        // Skip corrupted path-brand PNG recompress; use clean Events fallback.
+                                        $loginLogo = asset('events/images/events-logo-fallback.png');
+                                        $brandLogo = (string) ($authBrand['logo_url'] ?? '');
+                                        if ($brandLogo !== '' && ! str_contains($brandLogo, 'path-brand-')) {
+                                            $loginLogo = $brandLogo;
+                                        }
+                                    } elseif (! empty($authBrand['logo_url'])) {
+                                        $loginLogo = $authBrand['logo_url'];
+                                    }
+                                @endphp
                                 <a href="{{ $homeUrl ?? route('welcome') }}" class="login-logo">
-                                    <img src="{{ ($authBrand['logo_url'] ?? null) ?: asset('frontend/images/pngs/header-logo.png') }}" alt="{{ optional($authBrand['branding'] ?? null)->name ?: 'Berkeley School of Business, Arts &amp; Sciences' }}">
+                                    <img src="{{ $loginLogo }}?v=20261201f" alt="{{ optional($authBrand['branding'] ?? null)->name ?: 'Berkeley' }}">
                                 </a>
                             </div>
                             <div class="row px-3">
@@ -330,12 +343,13 @@ a {
                     <div class="card1" style="height: 100vh;">
                         <div class="row px-0" style="height: 100%; margin: 0;">
                             @php
-                                $loginHero = (($pathPrefix ?? '') === 'events')
-                                    ? asset('images/courses/confident-speaker-at-a-warm-conference-gala-1790162556.jpg')
+                                $isEventsLogin = (($pathPrefix ?? '') === 'events');
+                                $loginHero = $isEventsLogin
+                                    ? asset('events/images/conference-hero.jpg')
                                     : asset('student/images/pngs/login.jpg');
-                                $loginHeroAlt = (($pathPrefix ?? '') === 'events') ? 'Berkeley Events conference' : 'EduBerkeley';
+                                $loginHeroAlt = $isEventsLogin ? 'Berkeley Events conference' : 'EduBerkeley';
                             @endphp
-                            <img src="{{ $loginHero }}?v=20261201e" class="image" style="width: 100%; height: 100%; object-fit: cover;" alt="{{ $loginHeroAlt }}">
+                            <img src="{{ $loginHero }}?v=20261201f" class="image" style="width: 100%; height: 100%; object-fit: cover;" alt="{{ $loginHeroAlt }}">
                         </div>
                     </div>
                 </div>

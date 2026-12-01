@@ -460,11 +460,18 @@
             <div class="row px-0" style="height: 100%; margin: 0;">
               @php
                 $authHero = !empty($isEventsRegister)
-                  ? asset('images/courses/confident-speaker-at-a-warm-conference-gala-1790162556.jpg')
+                  ? asset('events/images/conference-hero.jpg')
                   : asset('student/images/pngs/login.jpg');
                 $authHeroAlt = !empty($isEventsRegister) ? 'Berkeley Events conference' : 'EduBerkeley';
+                $authLogo = !empty($isEventsRegister)
+                  ? asset('events/images/events-logo-fallback.png')
+                  : (($authBrand['logo_url'] ?? null) ?: asset('frontend/images/pngs/header-logo.png'));
+                // Prefer path branding logo only when it is not a previously corrupted path-brand PNG recompress.
+                if (!empty($isEventsRegister) && !empty($authBrand['logo_url']) && !str_contains((string) ($authBrand['logo_url'] ?? ''), 'path-brand-')) {
+                    $authLogo = $authBrand['logo_url'];
+                }
               @endphp
-              <img src="{{ $authHero }}?v=20261201e" class="image"
+              <img src="{{ $authHero }}?v=20261201f" class="image"
                 style="width: 100%; height: 100%; object-fit: cover;" alt="{{ $authHeroAlt }}">
             </div>
           </div>
@@ -478,7 +485,7 @@
             <div class="card2 card border-0 d-flex flex-column justify-content-center px-4 py-5">
               <div class="row mb-2 px-3">
                 <a href="{{ $homeUrl ?? route('welcome') }}" class="login-logo">
-                  <img src="{{ ($authBrand['logo_url'] ?? null) ?: asset('frontend/images/pngs/header-logo.png') }}" alt="{{ optional($authBrand['branding'] ?? null)->name ?: 'Berkeley School of Business, Arts &amp; Sciences' }}">
+                  <img src="{{ $authLogo }}?v=20261201f" alt="{{ optional($authBrand['branding'] ?? null)->name ?: 'Berkeley Events' }}">
                 </a>
               </div>
               <div class="row px-3">
