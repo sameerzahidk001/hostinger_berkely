@@ -2363,7 +2363,8 @@ if (!function_exists('admin_menu_allowed')) {
 
         $contentWriterMenus = [
             'dashboard', 'courses', 'training-calendar', 'school', 'categories',
-            'pages', 'faq', 'seo', 'analytics', 'clients', 'assessments', 'profile', 'logout',
+            'pages', 'faq', 'seo', 'analytics', 'clients', 'assessments',
+            'journal', 'events', 'stories', 'profile', 'logout',
         ];
 
         $accountantMenus = [
