@@ -54,6 +54,18 @@ class ImageOptimizationService
             return [];
         }
 
+        // Path-brand / header logos: never recompress (PNG transparency breaks in GD).
+        $base = strtolower(basename($absolutePath));
+        if (str_starts_with($base, 'path-brand-') || str_contains($base, 'logo')) {
+            return [];
+        }
+
+        $size = (int) (@filesize($absolutePath) ?: 0);
+        // Already small enough — keep original bytes (avoids PNG palette corruption).
+        if ($size > 0 && $size <= 190 * 1024) {
+            return [];
+        }
+
         $this->compressInPlace($absolutePath, $ext);
         $dir = dirname($absolutePath);
         $slug = pathinfo($absolutePath, PATHINFO_FILENAME);
@@ -143,8 +155,15 @@ class ImageOptimizationService
                     if ($ext === 'png') {
                         imagealphablending($canvas, false);
                         imagesavealpha($canvas, true);
+                        $transparent = imagecolorallocatealpha($canvas, 0, 0, 0, 127);
+                        imagefilledrectangle($canvas, 0, 0, $nw, $nh, $transparent);
+                        imagealphablending($canvas, true);
                     }
                     imagecopyresampled($canvas, $image, 0, 0, 0, 0, $nw, $nh, $w, $h);
+                    if ($ext === 'png') {
+                        imagealphablending($canvas, false);
+                        imagesavealpha($canvas, true);
+                    }
                 }
 
                 foreach ($qualities as $q) {
@@ -208,8 +227,15 @@ class ImageOptimizationService
             if ($ext === 'png') {
                 imagealphablending($canvas, false);
                 imagesavealpha($canvas, true);
+                $transparent = imagecolorallocatealpha($canvas, 0, 0, 0, 127);
+                imagefilledrectangle($canvas, 0, 0, $newW, $newH, $transparent);
+                imagealphablending($canvas, true);
             }
             imagecopyresampled($canvas, $source, 0, 0, 0, 0, $newW, $newH, $srcW, $srcH);
+            if ($ext === 'png') {
+                imagealphablending($canvas, false);
+                imagesavealpha($canvas, true);
+            }
 
             $variantName = $slug . '-' . $name . '.' . $ext;
             $variantPath = rtrim($dir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . $variantName;

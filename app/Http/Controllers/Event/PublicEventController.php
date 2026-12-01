@@ -21,7 +21,7 @@ class PublicEventController extends Controller
         $tab = $request->query('tab', 'upcoming') === 'past' ? 'past' : 'upcoming';
         $typeFilter = $request->query('type', '');
         $topicSlug = trim((string) $request->query('topic', ''));
-        $yearMode = $request->query('year', 'this'); // this|next|custom|all
+        $yearMode = $request->query('year', 'all'); // this|next|custom|all
         $from = $request->query('from');
         $to = $request->query('to');
         $location = trim((string) $request->query('location', ''));

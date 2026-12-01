@@ -81,10 +81,11 @@
                 <div class="row">
                     <div class="col-md-6 form-group">
                         <label>Logo image</label>
-                        <input type="file" name="logo_file" class="form-control" accept="image/*">
+                        <input type="file" name="logo_file" class="form-control" accept="image/png,image/jpeg,image/webp,image/svg+xml,.png,.jpg,.jpeg,.webp,.svg">
+                        <p class="help-block">PNG/JPG/WebP/SVG, max 300KB. Re-upload if a previous logo looks corrupted.</p>
                         @if($row->logoUrl())
                             <div style="margin-top:10px;">
-                                <img src="{{ $row->logoUrl() }}" alt="Current logo" style="max-height:60px;max-width:220px;object-fit:contain;">
+                                <img src="{{ $row->logoUrl() }}?v={{ time() }}" alt="Current logo" style="max-height:60px;max-width:220px;object-fit:contain;background:#f5f5f5;padding:6px;">
                                 <div><a href="{{ $row->logoUrl() }}" target="_blank" rel="noopener">View current logo</a></div>
                             </div>
                         @endif
