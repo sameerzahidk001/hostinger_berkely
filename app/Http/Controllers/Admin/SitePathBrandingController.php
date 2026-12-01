@@ -190,7 +190,15 @@ class SitePathBrandingController extends Controller
         if (! is_dir($destination)) {
             @mkdir($destination, 0775, true);
         }
-        public_upload_move($file, $destination, $fileName);
+
+        // Store as-is — ImageOptimizationService GD recompress corrupts PNG logos
+        // (transparency / palette). Path logos are already small (max 300KB).
+        assert_image_upload_size($file, 300);
+        if (! is_dir($destination)) {
+            @mkdir($destination, 0755, true);
+        }
+        $file->move($destination, $fileName);
+        persist_moved_upload($destination, $fileName);
 
         return $fileName;
     }

@@ -31,9 +31,10 @@
                         <label>Status</label>
                         <select name="status" class="form-control">
                             @foreach(['draft','published','archived'] as $st)
-                                <option value="{{ $st }}" @selected(old('status', $row->status) === $st)>{{ ucfirst($st) }}</option>
+                                <option value="{{ $st }}" @selected(old('status', $row->status ?: 'published') === $st)>{{ ucfirst($st) }}</option>
                             @endforeach
                         </select>
+                        <p class="help-block" style="margin-bottom:0;">Must be <strong>Published</strong> to show on public /events.</p>
                     </div>
                 </div>
                 <div class="form-group">
