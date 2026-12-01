@@ -33,8 +33,7 @@
 <nav class="sticky top-[70px] z-20 bg-white border-b border-gray-200 shadow-sm">
     <div class="max-w-5xl mx-auto px-4 flex flex-wrap gap-4 text-sm py-3 overflow-x-auto">
         <a href="#overview" class="text-[#000435] no-underline whitespace-nowrap">Overview</a>
-        @if($row->show_speakers)<a href="#speakers" class="text-[#000435] no-underline whitespace-nowrap">Speakers</a>@endif
-        @if($row->show_agenda)<a href="#agenda" class="text-[#000435] no-underline whitespace-nowrap">Agenda</a>@endif
+        @if($row->show_agenda || $row->show_speakers)<a href="#agenda" class="text-[#000435] no-underline whitespace-nowrap">Agenda &amp; speakers</a>@endif
         @if($applyOptions !== [])<a href="#register" class="text-[#000435] no-underline whitespace-nowrap">Register</a>@endif
         @if($row->sponsorPackages->isNotEmpty())<a href="#sponsors" class="text-[#000435] no-underline whitespace-nowrap">Sponsorship</a>@endif
         @if($row->exhibitorPackages->isNotEmpty())<a href="#exhibitors" class="text-[#000435] no-underline whitespace-nowrap">Exhibitors</a>@endif
@@ -128,23 +127,10 @@
         </section>
     @endif
 
-    @if($row->show_speakers)
-        <section class="mb-12" id="speakers">
-            <h2 class="text-2xl font-bold text-[#000435] mb-6">Speakers</h2>
-            <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                @forelse(($regularSpeakers ?? $row->publicSpeakers) as $speaker)
-                    @include('events.public._speaker-card', ['speaker' => $speaker, 'large' => false])
-                @empty
-                    <p class="text-gray-500 sm:col-span-2 lg:col-span-3">Speakers will be announced soon.</p>
-                @endforelse
-            </div>
-        </section>
-    @endif
-
-    @if($row->show_agenda)
+    @if($row->show_agenda || $row->show_speakers)
         <section class="mb-12" id="agenda">
-            <h2 class="text-2xl font-bold text-[#000435] mb-2">Agenda</h2>
-            <p class="text-sm text-gray-500 mb-6">Times convert to your local timezone. Event timezone: <strong>{{ $tz }}</strong>.</p>
+            <h2 class="text-2xl font-bold text-[#000435] mb-2">Agenda &amp; speakers</h2>
+            <p class="text-sm text-gray-500 mb-6">Speakers appear on their sessions. Times convert to your local timezone. Event timezone: <strong>{{ $tz }}</strong>.</p>
             @forelse($agendaByDay as $dayKey => $sessions)
                 <div class="mb-8">
                     <h3 class="text-lg font-semibold text-[#1c5fb8] mb-3">
@@ -159,30 +145,57 @@
                                      data-agenda-end="{{ $session->ends_at }}"
                                      data-agenda-tz="{{ $tz }}">
                                 <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
-                                    <div>
+                                    <div class="min-w-0 flex-1">
                                         <div class="text-sm font-semibold text-[#000435] mb-1 agenda-local-time">
                                             {{ $session->timeLabel() ?: 'Time TBC' }}
                                             <span class="text-xs font-normal text-gray-500">({{ $tz }})</span>
                                         </div>
                                         <h4 class="text-base font-semibold text-[#222] mb-1">{{ $session->title }}</h4>
                                         @if($session->description)
-                                            <p class="text-sm text-gray-600 mb-2">{{ $session->description }}</p>
+                                            <p class="text-sm text-gray-600 mb-3">{{ $session->description }}</p>
                                         @endif
-                                        @foreach($linked as $sp)
-                                            <p class="text-sm text-gray-700 mb-1">
-                                                <strong>{{ $sp->name }}</strong>
-                                                @if($sp->linkedin_url)
-                                                    <a href="{{ $sp->linkedin_url }}" target="_blank" rel="noopener" class="text-[#0A66C2] ml-1 text-xs underline">LinkedIn</a>
-                                                @endif
-                                                @if($sp->instagram_url)
-                                                    <a href="{{ $sp->instagram_url }}" target="_blank" rel="noopener" class="text-pink-600 ml-1 text-xs underline">Instagram</a>
-                                                @endif
-                                                @if($sp->credentials)<span class="text-gray-500"> — {{ $sp->credentials }}</span>@endif
-                                                @if($sp->job_title || $sp->organisation)
-                                                    <br><span class="text-xs text-gray-500">{{ collect([$sp->job_title, $sp->organisation])->filter()->implode(' · ') }}</span>
-                                                @endif
-                                            </p>
-                                        @endforeach
+                                        @if($linked->isNotEmpty())
+                                            <div class="flex flex-col gap-3 mt-2">
+                                                @foreach($linked as $sp)
+                                                    @php
+                                                        $profileUrl = $sp->user_id ? route('events.speakers.show', $sp->user_id) : null;
+                                                    @endphp
+                                                    <div class="flex gap-3 items-start border border-gray-100 bg-[#f8fafc] p-3">
+                                                        @if($sp->photoUrl())
+                                                            <img src="{{ $sp->photoUrl() }}" alt="{{ $sp->name }}" class="w-14 h-14 rounded-full object-cover shrink-0">
+                                                        @else
+                                                            <div class="w-14 h-14 rounded-full bg-[#eef2f7] text-[#000435] flex items-center justify-center font-bold shrink-0">
+                                                                {{ mb_strtoupper(mb_substr($sp->name, 0, 1)) }}
+                                                            </div>
+                                                        @endif
+                                                        <div class="min-w-0">
+                                                            <div class="font-semibold text-[#000435]">
+                                                                @if($profileUrl)
+                                                                    <a href="{{ $profileUrl }}" class="text-[#000435] no-underline hover:underline">{{ $sp->name }}</a>
+                                                                @else
+                                                                    {{ $sp->name }}
+                                                                @endif
+                                                                @if($sp->linkedin_url)
+                                                                    <a href="{{ $sp->linkedin_url }}" target="_blank" rel="noopener" class="text-[#0A66C2] ml-2 text-xs underline">LinkedIn</a>
+                                                                @endif
+                                                                @if($sp->instagram_url)
+                                                                    <a href="{{ $sp->instagram_url }}" target="_blank" rel="noopener" class="text-pink-600 ml-2 text-xs underline">Instagram</a>
+                                                                @endif
+                                                            </div>
+                                                            @if($sp->job_title || $sp->organisation)
+                                                                <div class="text-xs text-gray-600">{{ collect([$sp->job_title, $sp->organisation])->filter()->implode(' · ') }}</div>
+                                                            @endif
+                                                            @if($sp->bio)
+                                                                <p class="text-sm text-gray-600 mt-1 mb-1">{{ \Illuminate\Support\Str::limit(strip_tags($sp->bio), 160) }}</p>
+                                                            @endif
+                                                            @if($profileUrl)
+                                                                <a href="{{ $profileUrl }}" class="text-xs text-[#1c5fb8] underline">View detailed profile</a>
+                                                            @endif
+                                                        </div>
+                                                    </div>
+                                                @endforeach
+                                            </div>
+                                        @endif
                                     </div>
                                     <div class="text-xs text-gray-500 shrink-0">
                                         @if($session->room)<div>{{ $session->room }}</div>@endif
@@ -194,7 +207,7 @@
                     </div>
                 </div>
             @empty
-                <p class="text-gray-500">Agenda will be published soon.</p>
+                <p class="text-gray-500">Agenda will be published soon. Link speakers to agenda sessions in the admin event editor.</p>
             @endforelse
         </section>
     @endif
