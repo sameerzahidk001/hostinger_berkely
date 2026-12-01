@@ -96,6 +96,20 @@ class EventSpeaker extends Model
         return $this->belongsTo(User::class, 'user_id');
     }
 
+    /** Public detailed profile URL only when the linked user profile is approved. */
+    public function publicProfileUrl(): ?string
+    {
+        if (! $this->user_id) {
+            return null;
+        }
+        $user = $this->relationLoaded('user') ? $this->user : $this->user()->first();
+        if (! $user || ! method_exists($user, 'eventPublicProfileIsVisible') || ! $user->eventPublicProfileIsVisible()) {
+            return null;
+        }
+
+        return route('events.speakers.show', $this->user_id);
+    }
+
     public function photoUrl(): ?string
     {
         $photo = trim((string) $this->photo);

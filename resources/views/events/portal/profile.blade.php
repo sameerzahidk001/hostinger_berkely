@@ -13,10 +13,25 @@
     @include('events.portal._nav')
 
     <h1 class="text-3xl font-bold text-[#000435] mb-2">My Events profile</h1>
-    <p class="text-gray-600 mb-6">
+    <p class="text-gray-600 mb-4">
         One profile for Berkeley Events — used when you attend, speak, sponsor, exhibit, or are nominated.
         Fill what applies; leave the rest blank.
     </p>
+    @php $publicStatus = $user->eventPublicProfileStatus(); @endphp
+    @if($publicStatus === 'approved')
+        <div class="mb-6 p-3 bg-green-50 border border-green-200 text-sm text-green-900">
+            Public profile status: <strong>Approved</strong> — visible on the public Events site.
+            Saving changes will send it back for review.
+        </div>
+    @elseif($publicStatus === 'hidden')
+        <div class="mb-6 p-3 bg-gray-50 border border-gray-200 text-sm text-gray-800">
+            Public profile status: <strong>Hidden</strong> by staff. You can still edit; ask admin/content writer to re-approve.
+        </div>
+    @else
+        <div class="mb-6 p-3 bg-amber-50 border border-amber-200 text-sm text-amber-900">
+            Public profile status: <strong>Pending approval</strong> — not shown publicly until an admin or content writer approves it.
+        </div>
+    @endif
 
     @if(session('success'))<div class="mb-4 p-3 bg-green-50 border border-green-200">{{ session('success') }}</div>@endif
     @if($errors->any())
@@ -142,7 +157,9 @@
 
         <div class="pt-2">
             <button type="submit" class="bg-[#000435] text-white px-5 py-2">Save profile</button>
-            <a href="{{ route('events.speakers.show', $user->id) }}" target="_blank" class="ml-3 text-[#1c5fb8] underline text-sm">View public profile</a>
+            <a href="{{ route('events.speakers.show', $user->id) }}" target="_blank" class="ml-3 text-[#1c5fb8] underline text-sm">
+                {{ $publicStatus === 'approved' ? 'View public profile' : 'Preview my profile' }}
+            </a>
         </div>
     </form>
 </div>

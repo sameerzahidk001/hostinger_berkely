@@ -1,6 +1,6 @@
 @php
     $large = !empty($large);
-    $profileUrl = $speaker->user_id ? route('events.speakers.show', $speaker->user_id) : null;
+    $profileUrl = $speaker->publicProfileUrl();
 @endphp
 <article class="border border-gray-200 bg-white p-5 {{ $large ? 'md:p-6' : '' }}">
     <div class="flex {{ $large ? 'flex-col sm:flex-row gap-4' : 'flex-col' }}">

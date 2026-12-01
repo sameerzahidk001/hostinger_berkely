@@ -446,6 +446,7 @@
                         <li class="{{ request()->routeIs('admin.events.create') ? 'active' : '' }}"><a href="{{ route('admin.events.create') }}">Create event</a></li>
                         <li class="{{ request()->routeIs('admin.events.topics.*') ? 'active' : '' }}"><a href="{{ route('admin.events.topics.index') }}">Topics / subjects</a></li>
                         <li class="{{ request()->routeIs('admin.events.registrations') ? 'active' : '' }}"><a href="{{ route('admin.events.registrations') }}">Registrations</a></li>
+                        <li class="{{ request()->routeIs('admin.events.profiles.*') ? 'active' : '' }}"><a href="{{ route('admin.events.profiles.index') }}">Public profiles</a></li>
                         <li class="{{ request()->routeIs('admin.events.packages.*') ? 'active' : '' }}"><a href="{{ route('admin.events.packages.index') }}">Package templates</a></li>
                         <li><a href="{{ url('/events') }}" target="_blank">Public /events</a></li>
                      </ul>

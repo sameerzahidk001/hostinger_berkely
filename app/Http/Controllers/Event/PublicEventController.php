@@ -129,7 +129,7 @@ class PublicEventController extends Controller
     {
         $row = Event::query()
             ->with([
-                'publicSpeakers',
+                'publicSpeakers.user',
                 'agendaSessions',
                 'topics',
                 'sponsorPackages',
