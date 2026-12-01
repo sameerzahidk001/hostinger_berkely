@@ -33,9 +33,10 @@ class ApplicationController extends Controller
                 ->with('status', 'Sign in or register to apply for this event.');
         }
 
+        ensure_event_portal_access(Auth::user());
         if (! is_event_user(Auth::user())) {
-            return redirect()->to(path_register_url('events'))
-                ->with('status', 'Create an Events account to apply.');
+            return redirect()->guest(path_login_url('events'))
+                ->with('status', 'Sign in to Berkeley Events to apply.');
         }
 
         $packages = collect();
@@ -75,7 +76,11 @@ class ApplicationController extends Controller
         $event = $this->publishedEvent($slug);
         $type = $this->validType($type, $event);
 
-        if (! Auth::check() || ! is_event_user(Auth::user())) {
+        if (! Auth::check()) {
+            return redirect()->guest(path_login_url('events'));
+        }
+        ensure_event_portal_access(Auth::user());
+        if (! is_event_user(Auth::user())) {
             return redirect()->guest(path_login_url('events'));
         }
 

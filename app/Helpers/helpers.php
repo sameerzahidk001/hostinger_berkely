@@ -2166,6 +2166,7 @@ if (!function_exists('role_display_name')) {
             'journal_finance' => 'Journal finance',
             'journal_it' => 'Journal IT',
             'journal_quality' => 'Journal quality',
+            'event_member' => 'Events member',
             'event_attendee' => 'Attendee',
             'event_speaker' => 'Speaker',
             'event_sponsor' => 'Sponsor',
@@ -2262,8 +2263,41 @@ if (!function_exists('event_role_names')) {
         }
 
         return [
-            'event_attendee', 'event_speaker', 'event_sponsor', 'event_exhibitor', 'event_award_nominee',
+            'event_member', 'event_attendee', 'event_speaker', 'event_sponsor', 'event_exhibitor', 'event_award_nominee',
         ];
+    }
+}
+
+if (!function_exists('ensure_event_portal_access')) {
+    /**
+     * Attach base Events membership without removing school/journal roles.
+     * Same email can use LMS and /events with path-scoped dashboards.
+     */
+    function ensure_event_portal_access($user = null): bool
+    {
+        $user = $user ?: auth()->user();
+        if (! $user) {
+            return false;
+        }
+
+        if (is_event_user($user)) {
+            return true;
+        }
+
+        try {
+            ensure_event_roles();
+            $role = \App\Models\Role::query()
+                ->where('name', \App\Services\EventRoleService::signupRoleName())
+                ->first();
+            if (! $role) {
+                return false;
+            }
+            $user->roles()->syncWithoutDetaching([$role->id]);
+
+            return true;
+        } catch (\Throwable $e) {
+            return false;
+        }
     }
 }
 
@@ -2331,6 +2365,7 @@ if (!function_exists('user_list_label')) {
             'journal_author' => 'Journal Authors',
             'journal_reviewer' => 'Journal Reviewers',
             'journal_editor' => 'Journal Editors',
+            'event_member' => 'Events Members',
             'event_attendee' => 'Event Attendees',
             'event_speaker' => 'Event Speakers',
             'event_sponsor' => 'Event Sponsors',

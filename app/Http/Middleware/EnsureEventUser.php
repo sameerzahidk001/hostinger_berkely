@@ -18,6 +18,12 @@ class EnsureEventUser
             return redirect()->guest(path_login_url('events'));
         }
 
+        // School (or other) accounts use the same email — grant Events portal access
+        // without creating a second user or wiping LMS roles.
+        if (! is_event_user(Auth::user())) {
+            ensure_event_portal_access(Auth::user());
+        }
+
         if (! is_event_user(Auth::user())) {
             abort(403, 'Events account required.');
         }

@@ -458,8 +458,14 @@
         <div class="col-lg-6 order-1 order-lg-1 login-hero">
           <div class="card1" style="height: 100vh;">
             <div class="row px-0" style="height: 100%; margin: 0;">
-              <img src="{{ asset('student/images/pngs/login.jpg') }}?v=20260927" class="image"
-                style="width: 100%; height: 100%; object-fit: cover;" alt="EduBerkeley">
+              @php
+                $authHero = !empty($isEventsRegister)
+                  ? asset('images/courses/confident-speaker-at-a-warm-conference-gala-1790162556.jpg')
+                  : asset('student/images/pngs/login.jpg');
+                $authHeroAlt = !empty($isEventsRegister) ? 'Berkeley Events conference' : 'EduBerkeley';
+              @endphp
+              <img src="{{ $authHero }}?v=20261201e" class="image"
+                style="width: 100%; height: 100%; object-fit: cover;" alt="{{ $authHeroAlt }}">
             </div>
           </div>
         </div>
@@ -477,27 +483,31 @@
               </div>
               <div class="row px-3">
                 <h1 class="auth-heading">Sign up</h1>
+                @if(!empty($isEventsRegister))
+                  <p class="text-muted" style="font-size:14px;margin-top:4px;">Create your Events account. You can attend, speak, sponsor, or exhibit later — per event.</p>
+                @endif
               </div>
-              <div class="row px-3 {{ !empty($isEventsRegister) ? 'flex-wrap' : '' }}">
+              @if(!empty($isEventsRegister))
+                {{-- Base Events membership only; attendee/speaker/etc. attach when applying to an event. --}}
+                @if(($roles ?? collect())->isNotEmpty())
+                  <input type="hidden" name="role" value="{{ $roles->first()->id }}">
+                @endif
+              @else
+              <div class="row px-3">
                 @foreach ($roles as $key => $role)
-                  <div class="{{ !empty($isEventsRegister) ? 'col-md-6 mb-2' : 'col' }}">
+                  <div class="col">
                     <label class="card rounded shadow radio-checked" for="{{ $role->name }}-radio">
                     <div class="card-body">
                       <input type="radio" name="role" value="{{ $role->id }}" id="{{ $role->name }}-radio" hidden
                       {{ (string) old('role', $roles->first()->id ?? '') === (string) $role->id ? 'checked' : '' }}>
-                      <h5 class="card-title">
-                        @if(!empty($isEventsRegister) && class_exists(\App\Services\EventRoleService::class))
-                          {{ \App\Services\EventRoleService::label($role->name) }}
-                        @else
-                          {{ ucfirst($role->name) }}
-                        @endif
-                      </h5>
+                      <h5 class="card-title">{{ ucfirst($role->name) }}</h5>
                       <p class="text-muted mb-0">{{ $role->description }}</p>
                     </div>
                     </label>
                   </div>
                 @endforeach
               </div>
+              @endif
               @error('role')
                 <p class="text-danger text-xs italic">{{ $message }}</p>
               @enderror

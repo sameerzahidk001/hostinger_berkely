@@ -455,6 +455,7 @@
                   <li class="{{ request()->is('admin/user*') && (str_starts_with((string) request('type'), 'event_') || request('section') === 'events') ? 'active show' : '' }}">
                      <a href="javascript:void(0)"><i class="fa fa-id-badge"></i> <span class="nav-label">Event Users</span> <span class="fa arrow"></span></a>
                      <ul class="nav nav-second-level">
+                        <li><a href="{{ route('users', ['type' => 'event_member']) }}">Members</a></li>
                         <li><a href="{{ route('users', ['type' => 'event_attendee']) }}">Attendees</a></li>
                         <li><a href="{{ route('users', ['type' => 'event_speaker']) }}">Speakers</a></li>
                         <li><a href="{{ route('users', ['type' => 'event_sponsor']) }}">Sponsors</a></li>

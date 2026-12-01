@@ -55,7 +55,6 @@ class ProfileController extends Controller
             'image' => lms_profile_image_upload_rule(),
             'short_description' => 'nullable|string|max:5000',
             'long_description' => 'nullable|string|max:20000',
-            'experience' => 'nullable|string|max:5000',
             'linkedin' => 'nullable|url|max:255',
             'education' => 'nullable|array',
             'education.*' => 'nullable|string|max:255',
@@ -87,7 +86,6 @@ class ProfileController extends Controller
         $user->address = $data['address'] ?? $user->address;
         $user->short_description = $data['short_description'] ?? null;
         $user->long_description = $data['long_description'] ?? null;
-        $user->experience = $data['experience'] ?? null;
         $user->linkedin = $data['linkedin'] ?? null;
 
         if (array_key_exists('education', $data)) {

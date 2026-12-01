@@ -37,7 +37,7 @@ class RegisterController extends Controller
         $pathPrefix = normalize_path_auth_prefix((string) ($data['path_prefix'] ?? path_auth_prefix()));
         $allowedNames = match ($pathPrefix) {
             'journal' => ['journal_author'],
-            'events' => EventRoleService::names(),
+            'events' => [EventRoleService::signupRoleName()],
             default => ['student', 'instructor'],
         };
 
@@ -79,7 +79,12 @@ class RegisterController extends Controller
             ]);
         }
 
-        return Validator::make($data, $rules);
+        $messages = [];
+        if ($pathPrefix === 'events') {
+            $messages['email.unique'] = 'You already have an account with this email. Sign in to Berkeley Events — your school login works here too.';
+        }
+
+        return Validator::make($data, $rules, $messages);
     }
 
     protected function create(Request $request)
@@ -232,7 +237,7 @@ class RegisterController extends Controller
             $roles = Role::whereIn('name', ['journal_author'])->get();
         } elseif ($pathPrefix === 'events') {
             EventRoleService::ensureRoles();
-            $roles = Role::whereIn('name', EventRoleService::names())->orderBy('id')->get();
+            $roles = Role::whereIn('name', [EventRoleService::signupRoleName()])->get();
         } else {
             $roles = Role::whereIn('name', ['student', 'instructor'])->get();
         }

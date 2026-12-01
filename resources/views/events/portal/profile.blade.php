@@ -72,10 +72,6 @@
             <label class="block text-sm mb-1">About / long profile</label>
             <textarea name="long_description" rows="6" class="w-full border p-2">{{ old('long_description', $user->long_description) }}</textarea>
         </div>
-        <div>
-            <label class="block text-sm mb-1">Experience highlights</label>
-            <textarea name="experience" rows="4" class="w-full border p-2">{{ old('experience', $user->experience) }}</textarea>
-        </div>
 
         @php
             $education = old('education', method_exists($user, 'educationList') ? $user->educationList() : []);
