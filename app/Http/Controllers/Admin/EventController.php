@@ -38,7 +38,7 @@ class EventController extends Controller
     {
         return view('admin.events.form', [
             'row' => new Event([
-                'status' => 'draft',
+                'status' => 'published',
                 'event_type' => 'physical_conference',
                 'location_type' => 'venue',
                 'timezone' => config('app.timezone'),
