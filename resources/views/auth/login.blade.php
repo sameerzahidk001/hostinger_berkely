@@ -329,7 +329,13 @@ a {
                 <div class="col-lg-6 order-1 order-lg-2 login-hero">
                     <div class="card1" style="height: 100vh;">
                         <div class="row px-0" style="height: 100%; margin: 0;">
-                            <img src="{{ asset('student/images/pngs/login.jpg') }}?v=20260927" class="image" style="width: 100%; height: 100%; object-fit: cover;" alt="EduBerkeley">
+                            @php
+                                $loginHero = (($pathPrefix ?? '') === 'events')
+                                    ? asset('images/courses/confident-speaker-at-a-warm-conference-gala-1790162556.jpg')
+                                    : asset('student/images/pngs/login.jpg');
+                                $loginHeroAlt = (($pathPrefix ?? '') === 'events') ? 'Berkeley Events conference' : 'EduBerkeley';
+                            @endphp
+                            <img src="{{ $loginHero }}?v=20261201e" class="image" style="width: 100%; height: 100%; object-fit: cover;" alt="{{ $loginHeroAlt }}">
                         </div>
                     </div>
                 </div>

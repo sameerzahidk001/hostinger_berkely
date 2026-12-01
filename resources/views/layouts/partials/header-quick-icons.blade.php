@@ -1,8 +1,21 @@
 @php
-    $accountUrl = auth()->check()
-        ? route('user.home')
-        : (function_exists('path_login_url') ? path_login_url() : route('login'));
+    $pathRoot = explode('/', trim(request()->path(), '/'))[0] ?? '';
+    $accountUrl = route('login');
+    if (auth()->check()) {
+        if ($pathRoot === 'events' || (function_exists('path_auth_prefix') && path_auth_prefix() === 'events')) {
+            $accountUrl = route('events.dashboard');
+        } elseif ($pathRoot === 'journal' || (function_exists('path_auth_prefix') && path_auth_prefix() === 'journal')) {
+            $accountUrl = route('journal.dashboard');
+        } elseif (function_exists('is_event_user') && is_event_user(auth()->user()) && function_exists('path_auth_prefix') && path_auth_prefix() === 'events') {
+            $accountUrl = route('events.dashboard');
+        } else {
+            $accountUrl = route('user.home');
+        }
+    } elseif (function_exists('path_login_url')) {
+        $accountUrl = path_login_url();
+    }
     $cartCount = cart_item_count();
+    $hideCart = in_array($pathRoot, ['events', 'journal'], true);
 @endphp
 <a href="{{ $accountUrl }}" class="header-quick-icon" title="My Account" aria-label="My Account">
     <span class="header-quick-icon-box">
@@ -10,6 +23,7 @@
     </span>
     <span class="header-quick-icon-label">My Account</span>
 </a>
+@unless($hideCart)
 <a href="{{ route('cart.index') }}" class="header-quick-icon" title="Cart" aria-label="Cart">
     <span class="header-quick-icon-box">
         <i class="fa fa-shopping-cart" aria-hidden="true"></i>
@@ -19,3 +33,4 @@
     </span>
     <span class="header-quick-icon-label">Cart</span>
 </a>
+@endunless

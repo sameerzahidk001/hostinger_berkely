@@ -13,12 +13,20 @@ class EventRoleService
     public static function definitions(): array
     {
         return [
+            // Base account for /events signup — participation roles attach later per application.
+            'event_member' => 'Events account holder — browse and apply to Berkeley events.',
             'event_attendee' => 'Event Attendee — register and attend Berkeley events.',
             'event_speaker' => 'Event Speaker — speak at events and maintain a public profile.',
             'event_sponsor' => 'Event Sponsor — sponsorship enquiries and partner profile.',
             'event_exhibitor' => 'Event Exhibitor — exhibit at Berkeley events.',
             'event_award_nominee' => 'Award Nominee — award nominations and related events.',
         ];
+    }
+
+    /** Role assigned on public /events/register (no picker). */
+    public static function signupRoleName(): string
+    {
+        return 'event_member';
     }
 
     /**
@@ -63,6 +71,7 @@ class EventRoleService
         $key = str_replace(['-', ' '], '_', strtolower(trim((string) $name)));
 
         return match ($key) {
+            'event_member' => 'Events member',
             'event_attendee' => 'Attendee',
             'event_speaker' => 'Speaker',
             'event_sponsor' => 'Sponsor',

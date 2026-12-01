@@ -30,6 +30,16 @@ class LoginController extends Controller
         }
 
         if (Auth::check()) {
+            if ($pathPrefix === 'events') {
+                ensure_event_portal_access(Auth::user());
+                remember_path_auth_prefix('events');
+
+                return redirect()->route('events.dashboard');
+            }
+            if ($pathPrefix === 'journal' && is_journal_user(Auth::user())) {
+                return redirect()->route('journal.dashboard');
+            }
+
             return redirect()->intended($this->redirectTo());
         }
 
@@ -233,8 +243,12 @@ class LoginController extends Controller
                 return redirect()->route('journal.dashboard');
             }
 
-            if ($pathPrefix === 'events' && is_event_user(Auth::user())) {
-                return redirect()->route('events.dashboard');
+            if ($pathPrefix === 'events') {
+                ensure_event_portal_access(Auth::user());
+                remember_path_auth_prefix('events');
+
+                return redirect()->route('events.dashboard')
+                    ->with('status', 'Welcome to Berkeley Events.');
             }
 
             if ($pathPrefix !== '') {
