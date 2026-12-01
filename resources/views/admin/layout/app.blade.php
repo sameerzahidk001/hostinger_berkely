@@ -438,15 +438,15 @@
                   @endif
                   @if(Auth::guard('admin')->check())
                   <li class="nav-section-label"><span>Events</span></li>
-                  <li class="{{ request()->is('admin/events') || request()->is('admin/events/*') ? 'active show' : '' }}">
-                     <a href="javascript:void(0)"><i class="fa fa-calendar"></i> <span class="nav-label">Events</span> <span class="fa arrow"></span></a>
+                  <li class="{{ request()->is('admin/events-hub*') || request()->is('admin/events') || request()->is('admin/events/*') ? 'active show' : '' }}">
+                     <a href="javascript:void(0)"><i class="fa fa-calendar"></i> <span class="nav-label">Events Hub</span> <span class="fa arrow"></span></a>
                      <ul class="nav nav-second-level">
-                        <li><a href="{{ route('admin.events.index') }}">All events</a></li>
-                        <li><a href="{{ route('admin.events.create') }}">Add event</a></li>
-                        <li><a href="{{ route('admin.events.topics.index') }}">Topics</a></li>
-                        <li><a href="{{ route('admin.events.packages.index') }}">Package templates</a></li>
-                        <li><a href="{{ route('admin.events.registrations') }}">Registrations</a></li>
-                        <li><a href="{{ route('admin.events.hub') }}">Path branding hub</a></li>
+                        <li class="{{ request()->routeIs('admin.events.hub') ? 'active' : '' }}"><a href="{{ route('admin.events.hub') }}">Overview</a></li>
+                        <li class="{{ request()->routeIs('admin.events.index') ? 'active' : '' }}"><a href="{{ route('admin.events.index') }}">All events</a></li>
+                        <li class="{{ request()->routeIs('admin.events.create') ? 'active' : '' }}"><a href="{{ route('admin.events.create') }}">Create event</a></li>
+                        <li class="{{ request()->routeIs('admin.events.topics.*') ? 'active' : '' }}"><a href="{{ route('admin.events.topics.index') }}">Topics / subjects</a></li>
+                        <li class="{{ request()->routeIs('admin.events.registrations') ? 'active' : '' }}"><a href="{{ route('admin.events.registrations') }}">Registrations</a></li>
+                        <li class="{{ request()->routeIs('admin.events.packages.*') ? 'active' : '' }}"><a href="{{ route('admin.events.packages.index') }}">Package templates</a></li>
                         <li><a href="{{ url('/events') }}" target="_blank">Public /events</a></li>
                      </ul>
                   </li>

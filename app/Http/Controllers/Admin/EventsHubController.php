@@ -9,11 +9,10 @@ use App\Services\PathSectionSetupService;
 class EventsHubController extends Controller
 {
     /**
-     * Lightweight Events admin hub (path branding parity). Full Events product follows Journal stability.
+     * Events control-panel landing: create events, topics, registrations, speakers/users.
      */
     public function index(PathSectionSetupService $setup)
     {
-        // Ensure Events path branding + blank pages exist without touching LMS data.
         try {
             $setup->ensureDefaults();
         } catch (\Throwable $e) {
