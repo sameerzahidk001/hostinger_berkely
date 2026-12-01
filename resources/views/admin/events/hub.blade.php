@@ -6,32 +6,102 @@
         <h2>Events Hub</h2>
         <ol class="breadcrumb">
             <li><a href="{{ route('admin.home') }}">Home</a></li>
-            <li><a href="{{ route('admin.events.index') }}">Events</a></li>
-            <li class="active"><strong>Path branding</strong></li>
+            <li class="active"><strong>Events</strong></li>
         </ol>
+    </div>
+    <div class="col-lg-2" style="padding-top: 20px; text-align: right;">
+        <a href="{{ route('admin.events.create') }}" class="btn btn-primary btn-sm">+ Create event</a>
     </div>
 </div>
 <div class="wrapper wrapper-content">
-    <div class="ibox">
-        <div class="ibox-content">
-            <p>
-                Manage events, speakers, and agenda under
-                <a href="{{ route('admin.events.index') }}">Events → All events</a>.
-                Public listing: <a href="{{ url('/events') }}" target="_blank"><code>/events</code></a>.
-            </p>
-            @if($branding)
-                <ul>
-                    <li>Path prefix: <code>/{{ $branding->path_prefix }}</code></li>
-                    <li>Menu group: <code>{{ $branding->menu_group ?: '—' }}</code></li>
-                    <li>Status: {{ $branding->is_active ? 'Active' : 'Off' }}</li>
-                </ul>
-                <p>
-                    <a class="btn btn-primary" href="{{ route('admin.path-branding.edit', $branding->id) }}">Edit Events branding</a>
-                    <a class="btn btn-white" href="{{ route('admin.events.create') }}">Add event</a>
-                </p>
-            @else
-                <div class="alert alert-warning">Events path branding not found yet. Open Path Branding and add prefix <code>events</code>.</div>
-            @endif
+    <div class="row">
+        <div class="col-md-4">
+            <div class="ibox">
+                <div class="ibox-title"><h5>Events</h5></div>
+                <div class="ibox-content">
+                    <p class="text-muted">Create and edit conferences, workshops, and awards events.</p>
+                    <p>
+                        <a class="btn btn-primary btn-sm" href="{{ route('admin.events.create') }}">Create event</a>
+                        <a class="btn btn-white btn-sm" href="{{ route('admin.events.index') }}">All events</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="ibox">
+                <div class="ibox-title"><h5>Topics / subjects</h5></div>
+                <div class="ibox-content">
+                    <p class="text-muted">Manage topic tags used on events and the public topics pages.</p>
+                    <p>
+                        <a class="btn btn-primary btn-sm" href="{{ route('admin.events.topics.index') }}">Manage topics</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="ibox">
+                <div class="ibox-title"><h5>Registrations</h5></div>
+                <div class="ibox-content">
+                    <p class="text-muted">Registered attendees, sponsors, exhibitors, and payment status.</p>
+                    <p>
+                        <a class="btn btn-primary btn-sm" href="{{ route('admin.events.registrations') }}">View registrations</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-md-4">
+            <div class="ibox">
+                <div class="ibox-title"><h5>Speakers &amp; event users</h5></div>
+                <div class="ibox-content">
+                    <p class="text-muted">User accounts for speakers, attendees, sponsors, exhibitors, nominees.</p>
+                    <p>
+                        <a class="btn btn-primary btn-sm" href="{{ route('users', ['type' => 'event_speaker']) }}">Speakers</a>
+                        <a class="btn btn-white btn-sm" href="{{ route('users', ['type' => 'event_attendee']) }}">Attendees</a>
+                    </p>
+                    <p>
+                        <a class="btn btn-link btn-sm" href="{{ route('users', ['type' => 'event_sponsor']) }}">Sponsors</a>
+                        <a class="btn btn-link btn-sm" href="{{ route('users', ['type' => 'event_exhibitor']) }}">Exhibitors</a>
+                        <a class="btn btn-link btn-sm" href="{{ route('users.create', ['section' => 'events']) }}">Add event user</a>
+                    </p>
+                    <p class="text-muted" style="margin-top:8px;margin-bottom:0;">
+                        Speakers are also added on each event’s <strong>Edit</strong> page (Speakers section).
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="ibox">
+                <div class="ibox-title"><h5>Packages &amp; fees</h5></div>
+                <div class="ibox-content">
+                    <p class="text-muted">Reusable attend / sponsor / exhibitor package templates.</p>
+                    <p>
+                        <a class="btn btn-primary btn-sm" href="{{ route('admin.events.packages.index') }}">Package templates</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="ibox">
+                <div class="ibox-title"><h5>Public site</h5></div>
+                <div class="ibox-content">
+                    <p class="text-muted">Public listings, apply forms, and checkout.</p>
+                    <p>
+                        <a class="btn btn-primary btn-sm" href="{{ url('/events') }}" target="_blank">Open /events</a>
+                        @if($branding)
+                            <a class="btn btn-white btn-sm" href="{{ route('admin.path-branding.edit', $branding->id) }}">Path branding</a>
+                        @endif
+                    </p>
+                    @if($branding)
+                        <ul class="list-unstyled text-muted" style="margin-bottom:0;font-size:12px;">
+                            <li>Prefix: <code>/{{ $branding->path_prefix }}</code></li>
+                            <li>Menu group: <code>{{ $branding->menu_group ?: '—' }}</code></li>
+                            <li>Status: {{ $branding->is_active ? 'Active' : 'Off' }}</li>
+                        </ul>
+                    @endif
+                </div>
+            </div>
         </div>
     </div>
 </div>
