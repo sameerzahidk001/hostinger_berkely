@@ -53,6 +53,18 @@
     <div class="row">
         <div class="col-md-4">
             <div class="ibox">
+                <div class="ibox-title"><h5>Public profiles</h5></div>
+                <div class="ibox-content">
+                    <p class="text-muted">Approve event-user profiles before they appear on the public site.</p>
+                    <p>
+                        <a class="btn btn-primary btn-sm" href="{{ route('admin.events.profiles.index', ['status' => 'pending']) }}">Review pending</a>
+                        <a class="btn btn-white btn-sm" href="{{ route('admin.events.profiles.index') }}">All profiles</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="ibox">
                 <div class="ibox-title"><h5>Speakers &amp; event users</h5></div>
                 <div class="ibox-content">
                     <p class="text-muted">User accounts for speakers, attendees, sponsors, exhibitors, nominees.</p>
@@ -82,6 +94,8 @@
                 </div>
             </div>
         </div>
+    </div>
+    <div class="row">
         <div class="col-md-4">
             <div class="ibox">
                 <div class="ibox-title"><h5>Public site</h5></div>

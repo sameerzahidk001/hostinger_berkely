@@ -157,9 +157,7 @@
                                         @if($linked->isNotEmpty())
                                             <div class="flex flex-col gap-3 mt-2">
                                                 @foreach($linked as $sp)
-                                                    @php
-                                                        $profileUrl = $sp->user_id ? route('events.speakers.show', $sp->user_id) : null;
-                                                    @endphp
+                                                    @php $profileUrl = $sp->publicProfileUrl(); @endphp
                                                     <div class="flex gap-3 items-start border border-gray-100 bg-[#f8fafc] p-3">
                                                         @if($sp->photoUrl())
                                                             <img src="{{ $sp->photoUrl() }}" alt="{{ $sp->name }}" class="w-14 h-14 rounded-full object-cover shrink-0">

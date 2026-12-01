@@ -522,6 +522,8 @@ Route::group(['middleware' => ['admin', 'restrict.delete', 'log.admin.activity']
             Route::delete('/topics/{id}', [\App\Http\Controllers\Admin\EventTopicController::class, 'destroy'])->name('topics.destroy');
             Route::get('/registrations', [\App\Http\Controllers\Admin\EventRegistrationsController::class, 'index'])->name('registrations');
             Route::put('/registrations/{id}/payment', [\App\Http\Controllers\Admin\EventRegistrationsController::class, 'markPayment'])->name('registrations.payment');
+            Route::get('/profiles', [\App\Http\Controllers\Admin\EventPublicProfileController::class, 'index'])->name('profiles.index');
+            Route::put('/profiles/{userId}', [\App\Http\Controllers\Admin\EventPublicProfileController::class, 'update'])->name('profiles.update');
             Route::get('/packages', [\App\Http\Controllers\Admin\EventPackageController::class, 'index'])->name('packages.index');
             Route::post('/packages/templates', [\App\Http\Controllers\Admin\EventPackageController::class, 'storeTemplate'])->name('packages.templates.store');
             Route::post('/packages/{id}/copy', [\App\Http\Controllers\Admin\EventPackageController::class, 'copyToEvent'])->name('packages.copy');

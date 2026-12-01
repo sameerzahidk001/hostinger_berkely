@@ -137,6 +137,39 @@ class User extends Authenticatable implements MustVerifyEmail
         return $profile[$key] ?? $default;
     }
 
+    /** pending | approved | hidden — missing/unknown treated as pending (not public). */
+    public function eventPublicProfileStatus(): string
+    {
+        $status = strtolower(trim((string) $this->eventProfile('public_status', 'pending')));
+
+        return in_array($status, ['pending', 'approved', 'hidden'], true) ? $status : 'pending';
+    }
+
+    public function eventPublicProfileIsVisible(): bool
+    {
+        return $this->eventPublicProfileStatus() === 'approved';
+    }
+
+    public function setEventPublicProfileStatus(string $status, ?int $actorId = null): void
+    {
+        self::ensureEventProfileColumn();
+        $status = strtolower(trim($status));
+        if (! in_array($status, ['pending', 'approved', 'hidden'], true)) {
+            $status = 'pending';
+        }
+
+        $profile = is_array($this->event_profile) ? $this->event_profile : [];
+        $profile['public_status'] = $status;
+        if ($status === 'approved') {
+            $profile['public_approved_at'] = now()->toIso8601String();
+            $profile['public_approved_by'] = $actorId;
+        } else {
+            $profile['public_approved_at'] = null;
+            $profile['public_approved_by'] = null;
+        }
+        $this->event_profile = $profile;
+    }
+
     public function roles()
     {
         return $this->belongsToMany(Role::class, 'user_has_roles');

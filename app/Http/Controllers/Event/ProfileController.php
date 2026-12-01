@@ -127,6 +127,7 @@ class ProfileController extends Controller
         }
 
         User::ensureEventProfileColumn();
+        $wasApproved = $user->eventPublicProfileIsVisible();
         if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'event_profile')) {
             $user->event_profile = array_merge(is_array($user->event_profile) ? $user->event_profile : [], [
                 'job_title' => (string) ($data['job_title'] ?? ''),
@@ -134,26 +135,31 @@ class ProfileController extends Controller
                 'website_url' => (string) ($data['website_url'] ?? ''),
                 'instagram_url' => (string) ($data['instagram_url'] ?? ''),
             ]);
+            // Edits need re-approval before the public profile is visible again.
+            $user->setEventPublicProfileStatus('pending');
         }
 
         $user->save();
 
-        // Keep linked speaker cards in sync for public event pages.
+        // Keep linked speaker identity in sync; rich bio/photo wait until approval.
         EventSpeaker::ensureTable();
         EventSpeaker::query()->where('user_id', $user->id)->get()->each(function (EventSpeaker $speaker) use ($user) {
             $speaker->name = $user->name;
             $speaker->job_title = (string) $user->eventProfile('job_title', $speaker->job_title);
             $speaker->organisation = (string) $user->eventProfile('organisation', $speaker->organisation);
-            $speaker->bio = \Illuminate\Support\Str::limit(trim(strip_tags((string) ($user->short_description ?? ''))), 500, '') ?: $speaker->bio;
             $speaker->linkedin_url = $user->linkedin ?: $speaker->linkedin_url;
             $speaker->instagram_url = (string) $user->eventProfile('instagram_url', $speaker->instagram_url);
             $speaker->website_url = (string) $user->eventProfile('website_url', $speaker->website_url);
-            if (filled($user->image)) {
-                $speaker->photo = $user->image;
-            }
             $speaker->save();
         });
 
-        return back()->with('success', 'Profile updated.');
+        $msg = 'Profile updated.';
+        if ($wasApproved) {
+            $msg .= ' It is hidden from the public site until an admin or content writer re-approves it.';
+        } else {
+            $msg .= ' It will appear publicly after admin / content writer approval.';
+        }
+
+        return back()->with('success', $msg);
     }
 }

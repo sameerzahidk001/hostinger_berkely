@@ -31,6 +31,12 @@ class PublicSpeakerController extends Controller
         User::ensureEventProfileColumn();
         User::ensureInstructorExtraColumns();
 
+        $isOwner = auth()->check() && (int) auth()->id() === (int) $user->id;
+        $isStaff = auth('admin')->check();
+        if (! $user->eventPublicProfileIsVisible() && ! $isOwner && ! $isStaff) {
+            abort(404);
+        }
+
         $speakingAt = EventSpeaker::query()
             ->with('event')
             ->where('user_id', $user->id)
@@ -51,6 +57,7 @@ class PublicSpeakerController extends Controller
             'speaker' => $user,
             'roleLabels' => $roleLabels,
             'speakingAt' => $speakingAt,
+            'profilePending' => ! $user->eventPublicProfileIsVisible(),
             'upcomingEvents' => Event::query()
                 ->where('status', 'published')
                 ->where(function ($q) {

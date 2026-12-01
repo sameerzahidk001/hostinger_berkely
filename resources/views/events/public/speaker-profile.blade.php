@@ -2,6 +2,13 @@
 @section('title', ($speaker->name ?? 'Profile') . ' — Events')
 
 @section('content')
+@if(!empty($profilePending))
+<div class="container mx-auto px-4 pt-[90px] pb-2 max-w-3xl">
+    <div class="p-3 bg-amber-50 border border-amber-200 text-amber-900 text-sm">
+        This profile is not public yet (pending staff approval). Only you and admin/content writers can see this preview.
+    </div>
+</div>
+@endif
 <style>
     .event-speaker-profile { width: 100%; min-height: 100vh; color: #fff; display: flex; flex-direction: column; align-items: center; overflow-x: hidden; margin-bottom: 40px; padding-top: 28px; }
     .event-speaker-hero {
