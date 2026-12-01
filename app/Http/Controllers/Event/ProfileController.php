@@ -53,11 +53,10 @@ class ProfileController extends Controller
             'post_code' => 'nullable|string|max:20',
             'address' => 'nullable|string|max:255',
             'image' => lms_profile_image_upload_rule(),
-            'short_description' => 'nullable|string|max:5000',
+            'short_description' => 'nullable|string|max:500',
             'long_description' => 'nullable|string|max:20000',
             'linkedin' => 'nullable|url|max:255',
-            'education' => 'nullable|array',
-            'education.*' => 'nullable|string|max:255',
+            'executive_experience' => 'nullable|string|max:5000',
             'professional_qualifications' => 'nullable|array',
             'professional_qualifications.*' => 'nullable|string|max:255',
             'expertise' => 'nullable|array',
@@ -87,10 +86,8 @@ class ProfileController extends Controller
         $user->short_description = $data['short_description'] ?? null;
         $user->long_description = $data['long_description'] ?? null;
         $user->linkedin = $data['linkedin'] ?? null;
+        $user->executive_experience = $data['executive_experience'] ?? null;
 
-        if (array_key_exists('education', $data)) {
-            $user->education = array_values(array_filter(array_map('strval', $data['education'] ?? [])));
-        }
         if (array_key_exists('professional_qualifications', $data)) {
             $user->professional_qualifications = array_values(array_filter(array_map('strval', $data['professional_qualifications'] ?? [])));
         }

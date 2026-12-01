@@ -19,7 +19,7 @@
     <div class="grid md:grid-cols-3 gap-4 mb-10">
         <a href="{{ route('events.profile.edit') }}" class="border border-gray-200 bg-white p-5 no-underline hover:shadow-md">
             <h2 class="text-lg font-semibold text-[#000435] mb-2">Update profile</h2>
-            <p class="text-sm text-gray-600 mb-0">Same style as instructor profiles — without teaching fields. Job title, organisation, bio, qualifications, LinkedIn.</p>
+            <p class="text-sm text-gray-600 mb-0">Events professional profile — job title, organisation, bio, credentials, topics, LinkedIn.</p>
         </a>
         <a href="{{ route('events.speakers.show', $user->id) }}" target="_blank" class="border border-gray-200 bg-white p-5 no-underline hover:shadow-md">
             <h2 class="text-lg font-semibold text-[#000435] mb-2">Public profile</h2>
