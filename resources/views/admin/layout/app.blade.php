@@ -403,7 +403,7 @@
                      </ul>
                   </li>
                   @endif
-                  @if(Auth::guard('admin')->check())
+                  @if(admin_menu_allowed('journal'))
                   <li class="nav-section-label"><span>Journal</span></li>
                   <li class="{{ request()->is('admin/journal*') ? 'active show' : '' }}">
                      <a href="javascript:void(0)"><i class="fa fa-book"></i> <span class="nav-label">Academic Journal</span> <span class="fa arrow"></span></a>
@@ -436,7 +436,7 @@
                      </ul>
                   </li>
                   @endif
-                  @if(Auth::guard('admin')->check())
+                  @if(admin_menu_allowed('events'))
                   <li class="nav-section-label"><span>Events</span></li>
                   <li class="{{ request()->is('admin/events-hub*') || request()->is('admin/events') || request()->is('admin/events/*') ? 'active show' : '' }}">
                      <a href="javascript:void(0)"><i class="fa fa-calendar"></i> <span class="nav-label">Events Hub</span> <span class="fa arrow"></span></a>
