@@ -31,8 +31,14 @@
     # because directory indexes are off — send /user to the app first.
     RewriteRule ^user(/.*)?$ public/index.php [L]
 
-    # Redirect mistaken /public/admin/ URL to Laravel admin login
+    # Events portal is a Laravel route. public/events/ holds static assets only;
+    # treating that folder as the /events URL yields 403 (Options -Indexes).
+    RewriteCond %{DOCUMENT_ROOT}/public%{REQUEST_URI} !-f
+    RewriteRule ^events(/.*)?$ public/index.php [L]
+
+    # Redirect mistaken /public/... URLs to the real app paths
     RewriteRule ^public/admin/?$ admin/login [R=302,L]
+    RewriteRule ^public/events(/.*)?$ /events$1 [R=301,L]
 
     # Serve static files from /public when web root is the Laravel project root (Hostinger)
     RewriteCond %{DOCUMENT_ROOT}/public%{REQUEST_URI} -f
