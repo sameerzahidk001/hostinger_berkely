@@ -53,10 +53,11 @@ class ProfileController extends Controller
             'post_code' => 'nullable|string|max:20',
             'address' => 'nullable|string|max:255',
             'image' => lms_profile_image_upload_rule(),
-            'short_description' => 'nullable|string|max:500',
-            'long_description' => 'nullable|string|max:20000',
+            'short_description' => 'nullable|string|max:20000',
+            'long_description' => 'nullable|string|max:50000',
             'linkedin' => 'nullable|url|max:255',
-            'executive_experience' => 'nullable|string|max:5000',
+            'instagram_url' => 'nullable|url|max:255',
+            'executive_experience' => 'nullable|string|max:50000',
             'professional_qualifications' => 'nullable|array',
             'professional_qualifications.*' => 'nullable|string|max:255',
             'expertise' => 'nullable|array',
@@ -66,6 +67,21 @@ class ProfileController extends Controller
             'website_url' => 'nullable|string|max:255',
             'password' => 'nullable|string|min:4|confirmed',
         ]);
+
+        $validator->after(function ($validator) use ($request) {
+            $plain = static function (?string $html): int {
+                return mb_strlen(trim(html_entity_decode(strip_tags((string) $html), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+            };
+            if ($plain($request->input('short_description')) > 2000) {
+                $validator->errors()->add('short_description', 'Short bio must be 2000 characters or fewer.');
+            }
+            if ($plain($request->input('long_description')) > 5000) {
+                $validator->errors()->add('long_description', 'Full profile must be 5000 characters or fewer.');
+            }
+            if ($plain($request->input('executive_experience')) > 5000) {
+                $validator->errors()->add('executive_experience', 'Industry highlights must be 5000 characters or fewer.');
+            }
+        });
 
         if ($validator->fails()) {
             return back()->withErrors($validator)->withInput();
@@ -116,6 +132,7 @@ class ProfileController extends Controller
                 'job_title' => (string) ($data['job_title'] ?? ''),
                 'organisation' => (string) ($data['organisation'] ?? ''),
                 'website_url' => (string) ($data['website_url'] ?? ''),
+                'instagram_url' => (string) ($data['instagram_url'] ?? ''),
             ]);
         }
 
@@ -127,8 +144,9 @@ class ProfileController extends Controller
             $speaker->name = $user->name;
             $speaker->job_title = (string) $user->eventProfile('job_title', $speaker->job_title);
             $speaker->organisation = (string) $user->eventProfile('organisation', $speaker->organisation);
-            $speaker->bio = strip_tags((string) ($user->short_description ?? $speaker->bio));
+            $speaker->bio = \Illuminate\Support\Str::limit(trim(strip_tags((string) ($user->short_description ?? ''))), 500, '') ?: $speaker->bio;
             $speaker->linkedin_url = $user->linkedin ?: $speaker->linkedin_url;
+            $speaker->instagram_url = (string) $user->eventProfile('instagram_url', $speaker->instagram_url);
             $speaker->website_url = (string) $user->eventProfile('website_url', $speaker->website_url);
             if (filled($user->image)) {
                 $speaker->photo = $user->image;

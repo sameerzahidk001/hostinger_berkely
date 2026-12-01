@@ -39,7 +39,10 @@
                 <p class="text-sm text-gray-500 mb-2">{{ $speaker->organisation }}</p>
             @endif
             @if($speaker->bio)
-                <p class="text-sm text-gray-600 mb-0">{{ \Illuminate\Support\Str::limit($speaker->bio, $large ? 280 : 140) }}</p>
+                <p class="text-sm text-gray-600 mb-2">{{ \Illuminate\Support\Str::limit(strip_tags($speaker->bio), $large ? 280 : 140) }}</p>
+            @endif
+            @if($profileUrl)
+                <a href="{{ $profileUrl }}" class="text-xs text-[#1c5fb8] underline">View detailed profile</a>
             @endif
         </div>
     </div>
