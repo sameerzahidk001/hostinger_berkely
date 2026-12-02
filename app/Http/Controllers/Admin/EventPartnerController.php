@@ -25,7 +25,7 @@ class EventPartnerController extends Controller
         $data['logo'] = $this->storeLogo($request, null);
         EventPartner::query()->create($data);
 
-        return back()->with('success', 'Overview partner added.');
+        return back()->with('success', 'Company credit added.');
     }
 
     public function update(Request $request, string $eventId, string $id)
@@ -39,28 +39,42 @@ class EventPartnerController extends Controller
         }
         $row->fill($data)->save();
 
-        return back()->with('success', 'Overview partner updated.');
+        return back()->with('success', 'Company credit updated.');
     }
 
     public function destroy(string $eventId, string $id)
     {
         EventPartner::query()->where('event_id', $eventId)->where('id', $id)->delete();
 
-        return back()->with('success', 'Overview partner removed.');
+        return back()->with('success', 'Company credit removed.');
     }
 
     private function validated(Request $request): array
     {
         $data = $request->validate([
-            'section_label' => 'required|string|max:120',
+            'display_area' => 'required|in:overview,sponsor,exhibitor',
+            'section_label' => 'nullable|string|max:120',
             'company_name' => 'required|string|max:180',
             'website_url' => 'nullable|string|max:255',
+            'bio' => 'nullable|string|max:2000',
             'logo_file' => function_exists('lms_image_upload_rule') ? lms_image_upload_rule('nullable', false) : 'nullable|image|max:5120',
             'logo' => 'nullable|string|max:255',
             'sort_order' => 'nullable|integer|min:0',
             'remove_logo' => 'nullable|boolean',
         ]);
         unset($data['logo_file'], $data['remove_logo']);
+
+        $area = $data['display_area'];
+        $label = trim((string) ($data['section_label'] ?? ''));
+        if ($label === '') {
+            $label = match ($area) {
+                'sponsor' => 'Sponsors',
+                'exhibitor' => 'Exhibitors',
+                default => 'Partners',
+            };
+        }
+        $data['section_label'] = $label;
+        $data['bio'] = trim((string) ($data['bio'] ?? '')) ?: null;
 
         return $data;
     }

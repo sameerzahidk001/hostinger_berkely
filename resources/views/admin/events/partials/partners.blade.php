@@ -5,37 +5,50 @@
 @endphp
 <div class="ibox" id="partners">
     <div class="ibox-title">
-        <h5>Overview partners / credits</h5>
-        <span class="pull-right text-muted">Shown under Overview on the public event page</span>
+        <h5>Overview / Sponsors / Exhibitors companies</h5>
+        <span class="pull-right text-muted">Logo, name, link, short bio</span>
     </div>
     <div class="ibox-content">
         <p class="text-muted">
-            Add flexible blocks such as <strong>Event by</strong>, <strong>Hosted by</strong>, <strong>Sponsored by</strong>, etc.
-            Each item needs a logo, company name, and optional website link. Desktop shows up to 4 logos per row.
+            Choose where each company appears: <strong>Overview</strong> (grouped by section label),
+            <strong>Sponsors</strong> tab, or <strong>Exhibitors</strong> tab.
+            Desktop shows up to 4 logos per row.
         </p>
 
         <div style="margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid #eee;">
-            <h4>+ Add partner</h4>
+            <h4>+ Add company</h4>
             <form method="POST" action="{{ route('admin.events.partners.store', $event->id) }}" enctype="multipart/form-data">
                 @csrf
                 <div class="row">
-                    <div class="col-md-4 form-group">
-                        <label>Section label *</label>
-                        <input name="section_label" class="form-control" list="partner-section-labels" required placeholder="e.g. Sponsored by">
+                    <div class="col-md-3 form-group">
+                        <label>Show on *</label>
+                        <select name="display_area" class="form-control" required>
+                            @foreach(\App\Models\EventPartner::AREAS as $value => $label)
+                                <option value="{{ $value }}">{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-md-3 form-group">
+                        <label>Section label (Overview)</label>
+                        <input name="section_label" class="form-control" list="partner-section-labels" placeholder="e.g. Sponsored by">
                         <datalist id="partner-section-labels">
                             @foreach($labelSuggestions as $label)
                                 <option value="{{ $label }}"></option>
                             @endforeach
                         </datalist>
                     </div>
-                    <div class="col-md-4 form-group">
+                    <div class="col-md-3 form-group">
                         <label>Company name *</label>
                         <input name="company_name" class="form-control" required>
                     </div>
-                    <div class="col-md-4 form-group">
+                    <div class="col-md-3 form-group">
                         <label>Website URL</label>
                         <input name="website_url" class="form-control" placeholder="https://">
                     </div>
+                </div>
+                <div class="form-group">
+                    <label>Short bio</label>
+                    <textarea name="bio" class="form-control" rows="3" maxlength="2000" placeholder="Brief company description shown under the logo"></textarea>
                 </div>
                 <div class="row">
                     <div class="col-md-6 form-group">
@@ -51,7 +64,7 @@
                         <input type="number" name="sort_order" class="form-control" value="0" min="0">
                     </div>
                 </div>
-                <button class="btn btn-primary btn-sm">Add partner</button>
+                <button class="btn btn-primary btn-sm">Add company</button>
             </form>
         </div>
 
@@ -60,18 +73,30 @@
                 <form method="POST" action="{{ route('admin.events.partners.update', [$event->id, $partner->id]) }}" enctype="multipart/form-data">
                     @csrf @method('PUT')
                     <div class="row">
-                        <div class="col-md-4 form-group">
-                            <label>Section label</label>
-                            <input name="section_label" class="form-control" required value="{{ $partner->section_label }}">
+                        <div class="col-md-3 form-group">
+                            <label>Show on</label>
+                            <select name="display_area" class="form-control" required>
+                                @foreach(\App\Models\EventPartner::AREAS as $value => $label)
+                                    <option value="{{ $value }}" @selected($partner->displayArea() === $value)>{{ $label }}</option>
+                                @endforeach
+                            </select>
                         </div>
-                        <div class="col-md-4 form-group">
+                        <div class="col-md-3 form-group">
+                            <label>Section label</label>
+                            <input name="section_label" class="form-control" value="{{ $partner->section_label }}">
+                        </div>
+                        <div class="col-md-3 form-group">
                             <label>Company name</label>
                             <input name="company_name" class="form-control" required value="{{ $partner->company_name }}">
                         </div>
-                        <div class="col-md-4 form-group">
+                        <div class="col-md-3 form-group">
                             <label>Website URL</label>
                             <input name="website_url" class="form-control" value="{{ $partner->website_url }}">
                         </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Short bio</label>
+                        <textarea name="bio" class="form-control" rows="3" maxlength="2000">{{ $partner->bio }}</textarea>
                     </div>
                     <div class="row">
                         <div class="col-md-4 form-group">
@@ -99,13 +124,13 @@
                         </div>
                     </div>
                 </form>
-                <form method="POST" action="{{ route('admin.events.partners.destroy', [$event->id, $partner->id]) }}" onsubmit="return confirm('Remove this partner?');" style="margin-top:6px;">
+                <form method="POST" action="{{ route('admin.events.partners.destroy', [$event->id, $partner->id]) }}" onsubmit="return confirm('Remove this company?');" style="margin-top:6px;">
                     @csrf @method('DELETE')
                     <button class="btn btn-danger btn-xs">Delete</button>
                 </form>
             </div>
         @empty
-            <p class="text-muted mb-0">No overview partners yet.</p>
+            <p class="text-muted mb-0">No companies yet.</p>
         @endforelse
     </div>
 </div>

@@ -5,6 +5,10 @@
     $tz = $row->timezone ?: config('app.timezone');
     $applyOptions = $row->enabledApplyOptions();
     $open = $row->applicationsOpen();
+    $sponsorCompanies = $row->sponsorCompanies();
+    $exhibitorCompanies = $row->exhibitorCompanies();
+    $showSponsorsTab = $sponsorCompanies->isNotEmpty() || $row->sponsorPackages->isNotEmpty();
+    $showExhibitorsTab = $exhibitorCompanies->isNotEmpty() || $row->exhibitorPackages->isNotEmpty();
 @endphp
 <div class="bg-[#000435] text-white site-content-offset pb-10 px-4 md:px-8 min-[1200px]:px-[72px]">
     <div class="max-w-5xl mx-auto">
@@ -53,8 +57,8 @@
         @if($row->show_agenda || $row->show_speakers)<a href="#agenda" class="px-4 py-2 border no-underline whitespace-nowrap border-crimson text-crimson bg-white hover:bg-crimson hover:text-white">Agenda &amp; speakers</a>@endif
         @if($row->hasVenueSection())<a href="#venue" class="px-4 py-2 border no-underline whitespace-nowrap border-crimson text-crimson bg-white hover:bg-crimson hover:text-white">Venue</a>@endif
         @if($applyOptions !== [])<a href="#register" class="px-4 py-2 border no-underline whitespace-nowrap border-crimson text-crimson bg-white hover:bg-crimson hover:text-white">Register</a>@endif
-        @if($row->sponsorPackages->isNotEmpty())<a href="#sponsors" class="px-4 py-2 border no-underline whitespace-nowrap border-crimson text-crimson bg-white hover:bg-crimson hover:text-white">Sponsorship</a>@endif
-        @if($row->exhibitorPackages->isNotEmpty())<a href="#exhibitors" class="px-4 py-2 border no-underline whitespace-nowrap border-crimson text-crimson bg-white hover:bg-crimson hover:text-white">Exhibitors</a>@endif
+        @if($showSponsorsTab)<a href="#sponsors" class="px-4 py-2 border no-underline whitespace-nowrap border-crimson text-crimson bg-white hover:bg-crimson hover:text-white">Sponsors</a>@endif
+        @if($showExhibitorsTab)<a href="#exhibitors" class="px-4 py-2 border no-underline whitespace-nowrap border-crimson text-crimson bg-white hover:bg-crimson hover:text-white">Exhibitors</a>@endif
         @if($row->show_gallery)<a href="#gallery" class="px-4 py-2 border no-underline whitespace-nowrap border-crimson text-crimson bg-white hover:bg-crimson hover:text-white">Gallery</a>@endif
     </div>
 </nav>
@@ -78,37 +82,14 @@
         @endif
         @if($row->body)
             <div class="prose max-w-none mb-8">{!! $row->body !!}</div>
-        @elseif(! $row->summary && $row->partners->isEmpty())
+        @elseif(! $row->summary && $row->overviewPartners()->isEmpty())
             <p class="text-gray-500">Overview coming soon.</p>
         @endif
 
-        @php
-            $partnerSections = $row->partnersGroupedBySection();
-        @endphp
-        @foreach($partnerSections as $sectionLabel => $partners)
+        @foreach($row->partnersGroupedBySection() as $sectionLabel => $partners)
             <div class="mt-8 mb-6">
                 <h3 class="text-xl font-bold text-[#000435] mb-4">{{ $sectionLabel }}</h3>
-                <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                    @foreach($partners as $partner)
-                        @php $href = $partner->websiteHref(); @endphp
-                        <div class="flex flex-col items-center text-center">
-                            @if($partner->logoUrl())
-                                @if($href)
-                                    <a href="{{ $href }}" target="_blank" rel="noopener noreferrer" class="block mb-3 no-underline">
-                                        <img src="{{ $partner->logoUrl() }}" alt="{{ $partner->company_name }}" class="max-h-16 max-w-full object-contain mx-auto">
-                                    </a>
-                                @else
-                                    <img src="{{ $partner->logoUrl() }}" alt="{{ $partner->company_name }}" class="max-h-16 max-w-full object-contain mx-auto mb-3">
-                                @endif
-                            @endif
-                            @if($href)
-                                <a href="{{ $href }}" target="_blank" rel="noopener noreferrer" class="text-[#000435] font-medium underline text-sm">{{ $partner->company_name }}</a>
-                            @else
-                                <span class="text-[#000435] font-medium text-sm">{{ $partner->company_name }}</span>
-                            @endif
-                        </div>
-                    @endforeach
-                </div>
+                @include('events.public._company-grid', ['companies' => $partners])
             </div>
         @endforeach
     </section>
@@ -162,39 +143,47 @@
         </section>
     @endif
 
-    @if($row->sponsorPackages->isNotEmpty())
+    @if($showSponsorsTab)
         <section class="mb-12" id="sponsors">
-            <h2 class="text-2xl font-bold text-[#000435] mb-4">Sponsorship packages</h2>
-            <div class="grid md:grid-cols-3 gap-4">
-                @foreach($row->sponsorPackages as $pkg)
-                    <article class="border border-gray-200 bg-white p-5">
-                        <h3 class="text-lg font-semibold text-[#000435]">{{ $pkg->name }}</h3>
-                        <p class="text-[#1c5fb8] font-semibold my-2">{{ $pkg->feeLabel() }}</p>
-                        @if($pkg->features)<div class="text-sm text-gray-600 whitespace-pre-line mb-3">{{ $pkg->features }}</div>@endif
-                        @if($open && !empty($applyOptions['sponsor']))
-                            <a href="{{ route('events.apply', [$row->slug, 'sponsor']) }}" class="text-sm text-[#1c5fb8] underline">Apply as sponsor</a>
-                        @endif
-                    </article>
-                @endforeach
-            </div>
+            <h2 class="text-2xl font-bold text-[#000435] mb-4">Sponsors</h2>
+            @include('events.public._company-grid', ['companies' => $sponsorCompanies, 'gridClass' => 'mb-8'])
+            @if($row->sponsorPackages->isNotEmpty())
+                <h3 class="text-xl font-bold text-[#000435] mb-4 {{ $sponsorCompanies->isNotEmpty() ? 'mt-2' : '' }}">Sponsorship packages</h3>
+                <div class="grid md:grid-cols-3 gap-4">
+                    @foreach($row->sponsorPackages as $pkg)
+                        <article class="border border-gray-200 bg-white p-5">
+                            <h3 class="text-lg font-semibold text-[#000435]">{{ $pkg->name }}</h3>
+                            <p class="text-[#1c5fb8] font-semibold my-2">{{ $pkg->feeLabel() }}</p>
+                            @if($pkg->features)<div class="text-sm text-gray-600 whitespace-pre-line mb-3">{{ $pkg->features }}</div>@endif
+                            @if($open && !empty($applyOptions['sponsor']))
+                                <a href="{{ route('events.apply', [$row->slug, 'sponsor']) }}" class="text-sm text-[#1c5fb8] underline">Apply as sponsor</a>
+                            @endif
+                        </article>
+                    @endforeach
+                </div>
+            @endif
         </section>
     @endif
 
-    @if($row->exhibitorPackages->isNotEmpty())
+    @if($showExhibitorsTab)
         <section class="mb-12" id="exhibitors">
-            <h2 class="text-2xl font-bold text-[#000435] mb-4">Exhibitor packages</h2>
-            <div class="grid md:grid-cols-3 gap-4">
-                @foreach($row->exhibitorPackages as $pkg)
-                    <article class="border border-gray-200 bg-white p-5">
-                        <h3 class="text-lg font-semibold text-[#000435]">{{ $pkg->name }}</h3>
-                        <p class="text-[#1c5fb8] font-semibold my-2">{{ $pkg->feeLabel() }}</p>
-                        @if($pkg->features)<div class="text-sm text-gray-600 whitespace-pre-line mb-3">{{ $pkg->features }}</div>@endif
-                        @if($open && !empty($applyOptions['exhibit']))
-                            <a href="{{ route('events.apply', [$row->slug, 'exhibit']) }}" class="text-sm text-[#1c5fb8] underline">Apply as exhibitor</a>
-                        @endif
-                    </article>
-                @endforeach
-            </div>
+            <h2 class="text-2xl font-bold text-[#000435] mb-4">Exhibitors</h2>
+            @include('events.public._company-grid', ['companies' => $exhibitorCompanies, 'gridClass' => 'mb-8'])
+            @if($row->exhibitorPackages->isNotEmpty())
+                <h3 class="text-xl font-bold text-[#000435] mb-4 {{ $exhibitorCompanies->isNotEmpty() ? 'mt-2' : '' }}">Exhibitor packages</h3>
+                <div class="grid md:grid-cols-3 gap-4">
+                    @foreach($row->exhibitorPackages as $pkg)
+                        <article class="border border-gray-200 bg-white p-5">
+                            <h3 class="text-lg font-semibold text-[#000435]">{{ $pkg->name }}</h3>
+                            <p class="text-[#1c5fb8] font-semibold my-2">{{ $pkg->feeLabel() }}</p>
+                            @if($pkg->features)<div class="text-sm text-gray-600 whitespace-pre-line mb-3">{{ $pkg->features }}</div>@endif
+                            @if($open && !empty($applyOptions['exhibit']))
+                                <a href="{{ route('events.apply', [$row->slug, 'exhibit']) }}" class="text-sm text-[#1c5fb8] underline">Apply as exhibitor</a>
+                            @endif
+                        </article>
+                    @endforeach
+                </div>
+            @endif
         </section>
     @endif
 
