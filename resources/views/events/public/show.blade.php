@@ -50,22 +50,29 @@
     </div>
 </div>
 
+@php
+    $tabBase = 'px-4 py-2.5 border no-underline whitespace-nowrap text-base md:text-lg font-semibold';
+    $tabActive = $tabBase . ' bg-crimson text-white border-crimson';
+    $tabIdle = $tabBase . ' border-crimson text-crimson bg-white hover:bg-crimson hover:text-white';
+    $sectionHeading = 'text-3xl md:text-4xl font-bold text-crimson mb-4';
+@endphp
 <nav class="sticky top-[72px] z-20 bg-white border-b border-gray-200 shadow-sm">
-    <div class="max-w-5xl mx-auto px-4 flex flex-wrap gap-2 md:gap-3 text-sm py-3 overflow-x-auto">
-        <a href="#overview" class="px-4 py-2 border no-underline whitespace-nowrap bg-crimson text-white border-crimson">Overview</a>
-        @if($row->show_agenda || $row->show_speakers)<a href="#agenda" class="px-4 py-2 border no-underline whitespace-nowrap border-crimson text-crimson bg-white hover:bg-crimson hover:text-white">Agenda &amp; speakers</a>@endif
-        @if($row->hasVenueSection())<a href="#venue" class="px-4 py-2 border no-underline whitespace-nowrap border-crimson text-crimson bg-white hover:bg-crimson hover:text-white">Venue</a>@endif
-        @if($applyOptions !== [])<a href="#register" class="px-4 py-2 border no-underline whitespace-nowrap border-crimson text-crimson bg-white hover:bg-crimson hover:text-white">Register</a>@endif
-        @if($showSponsorsTab)<a href="#sponsors" class="px-4 py-2 border no-underline whitespace-nowrap border-crimson text-crimson bg-white hover:bg-crimson hover:text-white">Sponsors</a>@endif
-        @if($showExhibitorsTab)<a href="#exhibitors" class="px-4 py-2 border no-underline whitespace-nowrap border-crimson text-crimson bg-white hover:bg-crimson hover:text-white">Exhibitors</a>@endif
-        @if($row->show_gallery)<a href="#gallery" class="px-4 py-2 border no-underline whitespace-nowrap border-crimson text-crimson bg-white hover:bg-crimson hover:text-white">Gallery</a>@endif
+    <div class="max-w-5xl mx-auto px-4 flex flex-wrap gap-2 md:gap-3 py-3 overflow-x-auto">
+        <a href="#overview" class="{{ $tabActive }}">Overview</a>
+        @if($row->show_agenda || $row->show_speakers)<a href="#agenda" class="{{ $tabIdle }}">Agenda &amp; speakers</a>@endif
+        @if($row->hasVenueSection())<a href="#venue" class="{{ $tabIdle }}">Venue</a>@endif
+        @if($applyOptions !== [])<a href="#register" class="{{ $tabIdle }}">Register</a>@endif
+        @if($showSponsorsTab)<a href="#sponsors" class="{{ $tabIdle }}">Sponsors</a>@endif
+        @if($showExhibitorsTab)<a href="#exhibitors" class="{{ $tabIdle }}">Exhibitors</a>@endif
+        @if($row->show_gallery)<a href="#gallery" class="{{ $tabIdle }}">Gallery</a>@endif
+        <a href="#contact" class="{{ $tabIdle }}">Contact</a>
     </div>
 </nav>
 
 <div class="container mx-auto px-4 py-12 max-w-5xl">
     @if(($featured ?? collect())->isNotEmpty())
         <section class="mb-12">
-            <h2 class="text-2xl font-bold text-[#000435] mb-6">Host &amp; guests of honour</h2>
+            <h2 class="{{ $sectionHeading }} mb-6">Host &amp; guests of honour</h2>
             <div class="grid md:grid-cols-2 gap-6">
                 @foreach($featured as $speaker)
                     @include('events.public._speaker-card', ['speaker' => $speaker, 'large' => true])
@@ -75,7 +82,7 @@
     @endif
 
     <section class="mb-12" id="overview">
-        <h2 class="text-2xl font-bold text-[#000435] mb-4">Overview</h2>
+        <h2 class="{{ $sectionHeading }}">Overview</h2>
         @if($row->summary)
             <p class="text-gray-700 text-lg mb-4">{{ $row->summary }}</p>
         @endif
@@ -87,7 +94,7 @@
 
         @foreach($row->partnersGroupedBySection() as $sectionLabel => $partners)
             <div class="mt-8 mb-6">
-                <h3 class="text-xl font-bold text-[#000435] mb-4">{{ $sectionLabel }}</h3>
+                <h3 class="text-2xl font-bold text-crimson mb-4">{{ $sectionLabel }}</h3>
                 @include('events.public._company-grid', ['companies' => $partners])
             </div>
         @endforeach
@@ -95,7 +102,7 @@
 
     @if($row->hasVenueSection())
         <section class="mb-12" id="venue">
-            <h2 class="text-2xl font-bold text-[#000435] mb-4">Venue</h2>
+            <h2 class="{{ $sectionHeading }}">Venue</h2>
             @if($row->venueDisplayLabel() !== '')
                 <p class="text-gray-800 text-lg mb-4"><strong>{{ $row->venueDisplayLabel() }}</strong></p>
             @endif
@@ -118,7 +125,7 @@
 
     @if($applyOptions !== [])
         <section class="mb-12 border border-gray-200 bg-white p-5" id="register">
-            <h2 class="text-2xl font-bold text-[#000435] mb-2">Register</h2>
+            <h2 class="{{ $sectionHeading }} mb-2">Register</h2>
             <p class="text-gray-600 mb-2">Attendee fee: <strong>{{ $row->attendFeeLabel() }}</strong>
                 @if(!empty($applyOptions['award'])) · Award nomination: <strong>{{ $row->awardFeeLabel() }}</strong>@endif
             </p>
@@ -144,10 +151,10 @@
 
     @if($showSponsorsTab)
         <section class="mb-12" id="sponsors">
-            <h2 class="text-2xl font-bold text-[#000435] mb-4">Sponsors</h2>
+            <h2 class="{{ $sectionHeading }}">Sponsors</h2>
             @include('events.public._company-grid', ['companies' => $sponsorCompanies, 'gridClass' => 'mb-8'])
             @if($row->sponsorPackages->isNotEmpty())
-                <h3 class="text-xl font-bold text-[#000435] mb-4 {{ $sponsorCompanies->isNotEmpty() ? 'mt-2' : '' }}">Sponsorship packages</h3>
+                <h3 class="text-2xl font-bold text-crimson mb-4 {{ $sponsorCompanies->isNotEmpty() ? 'mt-2' : '' }}">Sponsorship packages</h3>
                 <div class="grid md:grid-cols-3 gap-4">
                     @foreach($row->sponsorPackages as $pkg)
                         <article class="border border-gray-200 bg-white p-5">
@@ -166,10 +173,10 @@
 
     @if($showExhibitorsTab)
         <section class="mb-12" id="exhibitors">
-            <h2 class="text-2xl font-bold text-[#000435] mb-4">Exhibitors</h2>
+            <h2 class="{{ $sectionHeading }}">Exhibitors</h2>
             @include('events.public._company-grid', ['companies' => $exhibitorCompanies, 'gridClass' => 'mb-8'])
             @if($row->exhibitorPackages->isNotEmpty())
-                <h3 class="text-xl font-bold text-[#000435] mb-4 {{ $exhibitorCompanies->isNotEmpty() ? 'mt-2' : '' }}">Exhibitor packages</h3>
+                <h3 class="text-2xl font-bold text-crimson mb-4 {{ $exhibitorCompanies->isNotEmpty() ? 'mt-2' : '' }}">Exhibitor packages</h3>
                 <div class="grid md:grid-cols-3 gap-4">
                     @foreach($row->exhibitorPackages as $pkg)
                         <article class="border border-gray-200 bg-white p-5">
@@ -188,7 +195,7 @@
 
     @if($row->show_agenda || $row->show_speakers)
         <section class="mb-12" id="agenda">
-            <h2 class="text-2xl font-bold text-[#000435] mb-2">Agenda &amp; speakers</h2>
+            <h2 class="{{ $sectionHeading }} mb-2">Agenda &amp; speakers</h2>
             <p class="text-sm text-gray-500 mb-6">Speakers appear on their sessions. All times shown in <strong>{{ $tz }}</strong>.</p>
             @forelse($agendaByDay as $dayKey => $sessions)
                 <div class="mb-8">
@@ -284,7 +291,7 @@
 
     @if($row->show_gallery)
         <section class="mb-12" id="gallery">
-            <h2 class="text-2xl font-bold text-[#000435] mb-6">Gallery</h2>
+            <h2 class="{{ $sectionHeading }} mb-6">Gallery</h2>
             <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 @forelse($row->publicGalleryItems as $item)
                     <figure class="border border-gray-200 bg-white overflow-hidden">
@@ -310,6 +317,40 @@
             </div>
         </section>
     @endif
+
+    <section class="mb-12" id="contact">
+        <h2 class="{{ $sectionHeading }}">Contact</h2>
+        @if($row->hasContactSection())
+            <div class="border border-gray-200 bg-white p-5 space-y-3">
+                @if($row->contactName() !== '')
+                    <p class="text-gray-800 text-lg mb-0"><strong>{{ $row->contactName() }}</strong></p>
+                @endif
+                @if($row->contactEmail() !== '')
+                    <p class="mb-0">
+                        <strong class="text-gray-700">Email:</strong>
+                        <a href="mailto:{{ $row->contactEmail() }}" class="text-crimson underline">{{ $row->contactEmail() }}</a>
+                    </p>
+                @endif
+                @if($row->contactPhone() !== '')
+                    <p class="mb-0">
+                        <strong class="text-gray-700">Phone:</strong>
+                        <a href="tel:{{ preg_replace('/\s+/', '', $row->contactPhone()) }}" class="text-crimson underline">{{ $row->contactPhone() }}</a>
+                    </p>
+                @endif
+                @if($row->contactWhatsappHref())
+                    <p class="mb-0">
+                        <strong class="text-gray-700">WhatsApp:</strong>
+                        <a href="{{ $row->contactWhatsappHref() }}" target="_blank" rel="noopener noreferrer" class="text-crimson underline">{{ $row->contactWhatsapp() }}</a>
+                    </p>
+                @endif
+                @if($row->contactNotes() !== '')
+                    <p class="text-gray-600 whitespace-pre-line mb-0 mt-2">{{ $row->contactNotes() }}</p>
+                @endif
+            </div>
+        @else
+            <p class="text-gray-500">Contact details will be published soon.</p>
+        @endif
+    </section>
 
     <p class="text-sm"><a href="{{ route('events.index') }}" class="text-[#1c5fb8] underline">← All events</a></p>
 </div>

@@ -197,6 +197,32 @@
                                value="{{ old('registration_close_at', optional($row->registration_close_at)->format('Y-m-d\\TH:i')) }}">
                     </div>
                 </div>
+                <hr>
+                <h4>Contact (public Contact tab)</h4>
+                <div class="row">
+                    <div class="col-md-4 form-group">
+                        <label>Contact name</label>
+                        <input name="contact_name" class="form-control" value="{{ old('contact_name', $row->contact_name ?? '') }}" placeholder="Events desk">
+                    </div>
+                    <div class="col-md-4 form-group">
+                        <label>Email</label>
+                        <input type="email" name="contact_email" class="form-control" value="{{ old('contact_email', $row->contact_email ?? '') }}" placeholder="events@example.com">
+                    </div>
+                    <div class="col-md-4 form-group">
+                        <label>Phone</label>
+                        <input name="contact_phone" class="form-control" value="{{ old('contact_phone', $row->contact_phone ?? '') }}" placeholder="+971 …">
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-4 form-group">
+                        <label>WhatsApp</label>
+                        <input name="contact_whatsapp" class="form-control" value="{{ old('contact_whatsapp', $row->contact_whatsapp ?? '') }}" placeholder="+971… or https://wa.me/…">
+                    </div>
+                    <div class="col-md-8 form-group">
+                        <label>Contact notes</label>
+                        <textarea name="contact_notes" class="form-control" rows="2" maxlength="2000" placeholder="Office hours, preferred contact method, etc.">{{ old('contact_notes', $row->contact_notes ?? '') }}</textarea>
+                    </div>
+                </div>
                 <label class="checkbox-inline"><input type="checkbox" name="show_speakers" value="1" {{ old('show_speakers', $row->show_speakers) ? 'checked' : '' }}> Show Speakers card</label>
                 <label class="checkbox-inline" style="margin-left:12px;"><input type="checkbox" name="show_agenda" value="1" {{ old('show_agenda', $row->show_agenda) ? 'checked' : '' }}> Show Agenda card</label>
                 <label class="checkbox-inline" style="margin-left:12px;"><input type="checkbox" name="show_gallery" value="1" {{ old('show_gallery', $row->show_gallery) ? 'checked' : '' }}> Show Gallery (placeholder)</label>
