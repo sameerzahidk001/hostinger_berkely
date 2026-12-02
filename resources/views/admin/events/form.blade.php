@@ -211,6 +211,7 @@
     @if($row->exists)
         @include('admin.events.partials.applications', ['event' => $row])
         @include('admin.events.partials.packages', ['event' => $row])
+        @include('admin.events.partials.partners', ['event' => $row])
         @include('admin.events.partials.speakers', ['event' => $row])
         @include('admin.events.partials.agenda', ['event' => $row])
         @include('admin.events.partials.gallery', ['event' => $row])

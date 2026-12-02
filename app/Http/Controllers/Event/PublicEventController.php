@@ -136,9 +136,11 @@ class PublicEventController extends Controller
 
     public function show(string $slug)
     {
+        \App\Models\EventPartner::ensureTable();
         $row = Event::query()
             ->with([
                 'publicSpeakers.user',
+                'partners',
                 'agendaSessions',
                 'topics',
                 'sponsorPackages',

@@ -533,6 +533,9 @@ Route::group(['middleware' => ['admin', 'restrict.delete', 'log.admin.activity']
             Route::post('/{eventId}/speakers', [\App\Http\Controllers\Admin\EventSpeakerController::class, 'store'])->name('speakers.store');
             Route::put('/{eventId}/speakers/{id}', [\App\Http\Controllers\Admin\EventSpeakerController::class, 'update'])->name('speakers.update');
             Route::delete('/{eventId}/speakers/{id}', [\App\Http\Controllers\Admin\EventSpeakerController::class, 'destroy'])->name('speakers.destroy');
+            Route::post('/{eventId}/partners', [\App\Http\Controllers\Admin\EventPartnerController::class, 'store'])->name('partners.store');
+            Route::put('/{eventId}/partners/{id}', [\App\Http\Controllers\Admin\EventPartnerController::class, 'update'])->name('partners.update');
+            Route::delete('/{eventId}/partners/{id}', [\App\Http\Controllers\Admin\EventPartnerController::class, 'destroy'])->name('partners.destroy');
             Route::post('/{eventId}/agenda', [\App\Http\Controllers\Admin\EventAgendaController::class, 'store'])->name('agenda.store');
             Route::put('/{eventId}/agenda/{id}', [\App\Http\Controllers\Admin\EventAgendaController::class, 'update'])->name('agenda.update');
             Route::delete('/{eventId}/agenda/{id}', [\App\Http\Controllers\Admin\EventAgendaController::class, 'destroy'])->name('agenda.destroy');

@@ -146,6 +146,21 @@ class Event extends Model
         return $this->hasMany(EventSpeaker::class, 'event_id')->orderBy('sort_order')->orderBy('id');
     }
 
+    public function partners()
+    {
+        return $this->hasMany(EventPartner::class, 'event_id')->orderBy('sort_order')->orderBy('id');
+    }
+
+    /** @return \Illuminate\Support\Collection<string, \Illuminate\Support\Collection<int, EventPartner>> */
+    public function partnersGroupedBySection()
+    {
+        return $this->partners->groupBy(function (EventPartner $partner) {
+            $label = trim((string) $partner->section_label);
+
+            return $label !== '' ? $label : 'Partners';
+        });
+    }
+
     public function publicSpeakers()
     {
         return $this->speakers()->where('is_public', true);

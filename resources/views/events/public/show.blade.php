@@ -40,7 +40,7 @@
         @if($row->topics->isNotEmpty())
             <p class="text-white/80 text-sm mb-0">
                 @foreach($row->topics as $topic)
-                    <a href="{{ route('events.topics.show', $topic->slug) }}" class="text-white underline mr-3">{{ $topic->name }}</a>
+                    <a href="{{ route('events.topics.show', $topic->slug) }}" class="text-white underline mr-3">Explore {{ $topic->name }}</a>
                 @endforeach
             </p>
         @endif
@@ -48,14 +48,14 @@
 </div>
 
 <nav class="sticky top-[72px] z-20 bg-white border-b border-gray-200 shadow-sm">
-    <div class="max-w-5xl mx-auto px-4 flex flex-wrap gap-4 text-sm py-3 overflow-x-auto">
-        <a href="#overview" class="text-[#000435] no-underline whitespace-nowrap">Overview</a>
-        @if($row->show_agenda || $row->show_speakers)<a href="#agenda" class="text-[#000435] no-underline whitespace-nowrap">Agenda &amp; speakers</a>@endif
-        @if($row->hasVenueSection())<a href="#venue" class="text-[#000435] no-underline whitespace-nowrap">Venue</a>@endif
-        @if($applyOptions !== [])<a href="#register" class="text-[#000435] no-underline whitespace-nowrap">Register</a>@endif
-        @if($row->sponsorPackages->isNotEmpty())<a href="#sponsors" class="text-[#000435] no-underline whitespace-nowrap">Sponsorship</a>@endif
-        @if($row->exhibitorPackages->isNotEmpty())<a href="#exhibitors" class="text-[#000435] no-underline whitespace-nowrap">Exhibitors</a>@endif
-        @if($row->show_gallery)<a href="#gallery" class="text-[#000435] no-underline whitespace-nowrap">Gallery</a>@endif
+    <div class="max-w-5xl mx-auto px-4 flex flex-wrap gap-2 md:gap-3 text-sm py-3 overflow-x-auto">
+        <a href="#overview" class="px-4 py-2 border no-underline whitespace-nowrap bg-crimson text-white border-crimson">Overview</a>
+        @if($row->show_agenda || $row->show_speakers)<a href="#agenda" class="px-4 py-2 border no-underline whitespace-nowrap border-crimson text-crimson bg-white hover:bg-crimson hover:text-white">Agenda &amp; speakers</a>@endif
+        @if($row->hasVenueSection())<a href="#venue" class="px-4 py-2 border no-underline whitespace-nowrap border-crimson text-crimson bg-white hover:bg-crimson hover:text-white">Venue</a>@endif
+        @if($applyOptions !== [])<a href="#register" class="px-4 py-2 border no-underline whitespace-nowrap border-crimson text-crimson bg-white hover:bg-crimson hover:text-white">Register</a>@endif
+        @if($row->sponsorPackages->isNotEmpty())<a href="#sponsors" class="px-4 py-2 border no-underline whitespace-nowrap border-crimson text-crimson bg-white hover:bg-crimson hover:text-white">Sponsorship</a>@endif
+        @if($row->exhibitorPackages->isNotEmpty())<a href="#exhibitors" class="px-4 py-2 border no-underline whitespace-nowrap border-crimson text-crimson bg-white hover:bg-crimson hover:text-white">Exhibitors</a>@endif
+        @if($row->show_gallery)<a href="#gallery" class="px-4 py-2 border no-underline whitespace-nowrap border-crimson text-crimson bg-white hover:bg-crimson hover:text-white">Gallery</a>@endif
     </div>
 </nav>
 
@@ -77,10 +77,40 @@
             <p class="text-gray-700 text-lg mb-4">{{ $row->summary }}</p>
         @endif
         @if($row->body)
-            <div class="prose max-w-none">{!! $row->body !!}</div>
-        @elseif(! $row->summary)
+            <div class="prose max-w-none mb-8">{!! $row->body !!}</div>
+        @elseif(! $row->summary && $row->partners->isEmpty())
             <p class="text-gray-500">Overview coming soon.</p>
         @endif
+
+        @php
+            $partnerSections = $row->partnersGroupedBySection();
+        @endphp
+        @foreach($partnerSections as $sectionLabel => $partners)
+            <div class="mt-8 mb-6">
+                <h3 class="text-xl font-bold text-[#000435] mb-4">{{ $sectionLabel }}</h3>
+                <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                    @foreach($partners as $partner)
+                        @php $href = $partner->websiteHref(); @endphp
+                        <div class="flex flex-col items-center text-center">
+                            @if($partner->logoUrl())
+                                @if($href)
+                                    <a href="{{ $href }}" target="_blank" rel="noopener noreferrer" class="block mb-3 no-underline">
+                                        <img src="{{ $partner->logoUrl() }}" alt="{{ $partner->company_name }}" class="max-h-16 max-w-full object-contain mx-auto">
+                                    </a>
+                                @else
+                                    <img src="{{ $partner->logoUrl() }}" alt="{{ $partner->company_name }}" class="max-h-16 max-w-full object-contain mx-auto mb-3">
+                                @endif
+                            @endif
+                            @if($href)
+                                <a href="{{ $href }}" target="_blank" rel="noopener noreferrer" class="text-[#000435] font-medium underline text-sm">{{ $partner->company_name }}</a>
+                            @else
+                                <span class="text-[#000435] font-medium text-sm">{{ $partner->company_name }}</span>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        @endforeach
     </section>
 
     @if($row->hasVenueSection())
