@@ -3,13 +3,13 @@
 @section('content')
 <div class="container mx-auto px-4 site-content-offset pb-16 max-w-6xl">
     <h1 class="text-3xl font-bold text-[#000435] mb-2">What’s On</h1>
-    <p class="text-gray-600 mb-5">Upcoming and past Berkeley conferences — filter by type, year, topic, or location.</p>
+    <p class="text-gray-600 mb-5">Upcoming and past Berkeley conferences — filter by type, year, topic, or venue.</p>
 
     <div class="flex gap-3 mb-6 text-sm">
         <a href="{{ route('events.index', array_merge(request()->except('page'), ['tab' => 'upcoming'])) }}"
-           class="px-4 py-2 border no-underline {{ $tab === 'upcoming' ? 'bg-[#bc1701] text-white border-[#bc1701]' : 'border-[#bc1701] text-[#bc1701] bg-white' }}">Upcoming</a>
+           class="px-4 py-2 border no-underline {{ $tab === 'upcoming' ? 'bg-crimson text-white border-crimson' : 'border-crimson text-crimson bg-white' }}">Upcoming</a>
         <a href="{{ route('events.index', array_merge(request()->except('page'), ['tab' => 'past'])) }}"
-           class="px-4 py-2 border no-underline {{ $tab === 'past' ? 'bg-[#bc1701] text-white border-[#bc1701]' : 'border-[#bc1701] text-[#bc1701] bg-white' }}">Past</a>
+           class="px-4 py-2 border no-underline {{ $tab === 'past' ? 'bg-crimson text-white border-crimson' : 'border-crimson text-crimson bg-white' }}">Past</a>
     </div>
 
     <div class="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 mb-10">
@@ -28,8 +28,11 @@
                     @endif
                     <p class="text-sm text-gray-800 mb-1"><strong>Date:</strong> {{ $event->listingDateLabel() }}</p>
                     <p class="text-sm text-gray-800 mb-1"><strong>Time:</strong> {{ $event->listingTimeLabel() }}</p>
-                    @if($event->isPhysical())
-                        <p class="text-sm text-gray-900 mb-1"><strong>Location:</strong> {{ $event->physicalLocationShort() }}</p>
+                    @if($event->isPhysical() && $event->venueDisplayLabel() !== '')
+                        <p class="text-sm text-gray-900 mb-1">
+                            <strong>Venue:</strong> {{ $event->venueDisplayLabel() }}
+                            <a href="{{ route('events.show', $event->slug) }}#venue" class="text-[#1c5fb8] underline ml-1">(Map)</a>
+                        </p>
                     @endif
                     <p class="text-sm text-gray-800 mb-3"><strong>Joining fee:</strong> {{ $event->attendFeeLabel() }}</p>
                     <a href="{{ route('events.show', $event->slug) }}"

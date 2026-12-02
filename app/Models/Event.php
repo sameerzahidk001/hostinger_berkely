@@ -29,7 +29,7 @@ class Event extends Model
     protected $fillable = [
         'title', 'slug', 'subtitle', 'summary', 'body',
         'status', 'event_type', 'starts_at', 'ends_at', 'timezone',
-        'venue', 'city', 'country', 'location_type', 'banner_image', 'cpd_credits',
+        'venue', 'venue_address', 'venue_map_url', 'city', 'country', 'location_type', 'banner_image', 'cpd_credits',
         'registration_open_at', 'registration_close_at', 'capacity',
         'show_speakers', 'show_agenda', 'show_gallery',
         'allow_apply_attend', 'allow_apply_speak', 'allow_apply_sponsor', 'allow_apply_exhibit', 'allow_apply_award',
@@ -125,6 +125,8 @@ class Event extends Model
             'award_currency' => fn (Blueprint $table) => $table->string('award_currency', 8)->default('AED')->after('attend_amount'),
             'award_amount' => fn (Blueprint $table) => $table->decimal('award_amount', 12, 2)->default(0)->after('award_currency'),
             'cpd_credits' => fn (Blueprint $table) => $table->string('cpd_credits', 120)->nullable()->after('banner_image'),
+            'venue_address' => fn (Blueprint $table) => $table->string('venue_address', 500)->nullable()->after('venue'),
+            'venue_map_url' => fn (Blueprint $table) => $table->string('venue_map_url', 500)->nullable()->after('venue_address'),
         ];
 
         foreach ($columns as $name => $adder) {
@@ -364,10 +366,81 @@ class Event extends Model
             return 'Online';
         }
 
-        return collect([
-            trim((string) ($this->city ?? '')),
-            trim((string) ($this->country ?? '')),
-        ])->filter()->implode(', ') ?: ($this->venue ?: 'Venue TBC');
+        return $this->venueDisplayLabel() ?: 'Venue TBC';
+    }
+
+    /** Full venue line for cards / hero, e.g. hotel + street + city + country. */
+    public function venueDisplayLabel(): string
+    {
+        if (! $this->isPhysical()) {
+            return '';
+        }
+
+        $parts = [];
+        $name = trim((string) ($this->venue ?? ''));
+        $address = Schema::hasColumn('events', 'venue_address')
+            ? trim((string) ($this->venue_address ?? ''))
+            : '';
+        $city = trim((string) ($this->city ?? ''));
+        $country = trim((string) ($this->country ?? ''));
+
+        if ($name !== '') {
+            $parts[] = $name;
+        }
+        if ($address !== '' && ! in_array($address, $parts, true)) {
+            $parts[] = $address;
+        }
+        foreach ([$city, $country] as $part) {
+            if ($part !== '' && ! in_array($part, $parts, true)) {
+                $parts[] = $part;
+            }
+        }
+
+        return implode(', ', $parts);
+    }
+
+    public function hasVenueSection(): bool
+    {
+        if (! $this->isPhysical()) {
+            return false;
+        }
+
+        return $this->venueDisplayLabel() !== '' || $this->venueMapEmbedSrc() !== null;
+    }
+
+    public function venueMapEmbedSrc(): ?string
+    {
+        if (! Schema::hasColumn('events', 'venue_map_url')) {
+            return null;
+        }
+        $raw = trim((string) ($this->venue_map_url ?? ''));
+        if ($raw === '') {
+            $query = $this->venueDisplayLabel();
+            if ($query === '') {
+                return null;
+            }
+
+            return 'https://maps.google.com/maps?q=' . rawurlencode($query) . '&z=15&output=embed';
+        }
+
+        if (preg_match('#google\.[^/]+/maps/embed#i', $raw) || str_contains($raw, 'output=embed')) {
+            return $raw;
+        }
+
+        // Share / place URLs: prefer coordinates, else the venue address text.
+        if (preg_match('#@(-?\d+\.\d+),(-?\d+\.\d+)#', $raw, $m)) {
+            return 'https://maps.google.com/maps?q=' . rawurlencode($m[1] . ',' . $m[2]) . '&z=15&output=embed';
+        }
+
+        $query = $this->venueDisplayLabel();
+        if ($query === '') {
+            $query = preg_match('#^https?://#i', $raw) ? $this->venueDisplayLabel() : $raw;
+        }
+        if ($query === '') {
+            $query = $raw;
+        }
+
+        return 'https://maps.google.com/maps?q=' . rawurlencode($query) . '&z=15&output=embed';
     }
 
     public function dateRangeLabel(): string

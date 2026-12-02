@@ -22,8 +22,13 @@
         @endif
         <p class="text-white/85 mb-1"><strong>Date:</strong> {{ $row->listingDateLabel() }}</p>
         <p class="text-white/85 mb-1"><strong>Time:</strong> {{ $row->listingTimeLabel() }}</p>
-        @if($row->isPhysical())
-            <p class="text-white mb-2"><strong>Location:</strong> {{ $row->physicalLocationShort() }}</p>
+        @if($row->isPhysical() && $row->venueDisplayLabel() !== '')
+            <p class="text-white mb-2">
+                <strong>Venue:</strong> {{ $row->venueDisplayLabel() }}
+                @if($row->hasVenueSection())
+                    <a href="#venue" class="text-white underline ml-1">(Map)</a>
+                @endif
+            </p>
         @endif
         <p class="text-white font-semibold mb-2"><strong>Joining fee:</strong> {{ $row->attendFeeLabel() }}</p>
         @if($row->topics->isNotEmpty())
@@ -40,6 +45,7 @@
     <div class="max-w-5xl mx-auto px-4 flex flex-wrap gap-4 text-sm py-3 overflow-x-auto">
         <a href="#overview" class="text-[#000435] no-underline whitespace-nowrap">Overview</a>
         @if($row->show_agenda || $row->show_speakers)<a href="#agenda" class="text-[#000435] no-underline whitespace-nowrap">Agenda &amp; speakers</a>@endif
+        @if($row->hasVenueSection())<a href="#venue" class="text-[#000435] no-underline whitespace-nowrap">Venue</a>@endif
         @if($applyOptions !== [])<a href="#register" class="text-[#000435] no-underline whitespace-nowrap">Register</a>@endif
         @if($row->sponsorPackages->isNotEmpty())<a href="#sponsors" class="text-[#000435] no-underline whitespace-nowrap">Sponsorship</a>@endif
         @if($row->exhibitorPackages->isNotEmpty())<a href="#exhibitors" class="text-[#000435] no-underline whitespace-nowrap">Exhibitors</a>@endif
@@ -70,6 +76,29 @@
             <p class="text-gray-500">Overview coming soon.</p>
         @endif
     </section>
+
+    @if($row->hasVenueSection())
+        <section class="mb-12" id="venue">
+            <h2 class="text-2xl font-bold text-[#000435] mb-4">Venue</h2>
+            @if($row->venueDisplayLabel() !== '')
+                <p class="text-gray-800 text-lg mb-4"><strong>{{ $row->venueDisplayLabel() }}</strong></p>
+            @endif
+            @if($row->venueMapEmbedSrc())
+                <div class="border border-gray-200 bg-white overflow-hidden">
+                    <iframe
+                        title="Venue map"
+                        src="{{ $row->venueMapEmbedSrc() }}"
+                        width="100%"
+                        height="360"
+                        style="border:0;display:block;"
+                        loading="lazy"
+                        referrerpolicy="no-referrer-when-downgrade"
+                        allowfullscreen>
+                    </iframe>
+                </div>
+            @endif
+        </section>
+    @endif
 
     @if($applyOptions !== [])
         <section class="mb-12 border border-gray-200 bg-white p-5" id="register">
