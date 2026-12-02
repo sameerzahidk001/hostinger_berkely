@@ -55,8 +55,14 @@ class ImageOptimizationService
         }
 
         // Path-brand / header logos: never recompress (PNG transparency breaks in GD).
+        $norm = strtolower(str_replace('\\', '/', $absolutePath));
         $base = strtolower(basename($absolutePath));
-        if (str_starts_with($base, 'path-brand-') || str_contains($base, 'logo')) {
+        if (
+            str_starts_with($base, 'path-brand-')
+            || str_contains($base, 'logo')
+            || str_contains($norm, '/images/path-brand')
+            || str_contains($norm, '/images/events/')
+        ) {
             return [];
         }
 

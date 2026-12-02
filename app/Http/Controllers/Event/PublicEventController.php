@@ -80,9 +80,18 @@ class PublicEventController extends Controller
         }
 
         $rows = $query->paginate(20)->withQueryString();
+        $now = now();
         $topics = EventTopic::query()
             ->where('is_active', true)
-            ->withCount(['publishedEvents as published_events_count'])
+            ->withCount(['publishedEvents as upcoming_events_count' => function ($q) use ($now) {
+                $q->where(function ($q2) use ($now) {
+                    $q2->whereNull('starts_at')
+                        ->orWhere('starts_at', '>=', $now)
+                        ->orWhere(function ($q3) use ($now) {
+                            $q3->whereNotNull('ends_at')->where('ends_at', '>=', $now);
+                        });
+                });
+            }])
             ->orderBy('sort_order')
             ->orderBy('name')
             ->get();

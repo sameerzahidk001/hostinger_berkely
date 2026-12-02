@@ -182,6 +182,13 @@ class SitePathBranding extends Model
             return $logo;
         }
 
-        return asset('images/' . ltrim($logo, '/'));
+        $relative = 'images/' . ltrim($logo, '/');
+        $url = asset($relative);
+        $absolute = public_path($relative);
+        if (is_file($absolute)) {
+            $url .= (str_contains($url, '?') ? '&' : '?') . 'v=' . filemtime($absolute);
+        }
+
+        return $url;
     }
 }

@@ -33,9 +33,9 @@
                     <div class="text-xs uppercase tracking-wide text-gray-500 mb-2">{{ $event->eventTypeLabel() }}</div>
                     <h2 class="text-xl font-semibold text-[#000435] mb-2">{{ $event->title }}</h2>
                     <p class="text-sm text-[#1c5fb8] mb-2">{{ $event->dateRangeLabel() }}</p>
-                    <p class="text-xs text-gray-500 mb-2">
-                        Location: {{ $event->isPhysical() ? $event->physicalLocationShort() : 'Online' }}
-                    </p>
+                    @if($event->isPhysical())
+                        <p class="text-xs text-gray-500 mb-2">Location: {{ $event->physicalLocationShort() }}</p>
+                    @endif
                     @if($event->summary)
                         <p class="text-sm text-gray-600 mb-0">{{ \Illuminate\Support\Str::limit($event->summary, 140) }}</p>
                     @endif
