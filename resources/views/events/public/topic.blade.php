@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', $topic->name)
 @section('content')
-<div class="container mx-auto px-4 pt-[100px] pb-16 max-w-5xl">
+<div class="container mx-auto px-4 site-content-offset pb-16 max-w-5xl">
     <p class="text-sm text-gray-500 mb-3">
         <a href="{{ route('events.index') }}" class="text-[#1c5fb8] underline">Events</a>
         <span class="mx-1">›</span> {{ $topic->name }}
@@ -15,32 +15,34 @@
 
     <div class="flex gap-3 mb-8 text-sm">
         <a href="{{ route('events.topics.show', ['slug' => $topic->slug, 'tab' => 'upcoming']) }}"
-           class="px-4 py-2 border {{ $tab === 'upcoming' ? 'bg-[#000435] text-white border-[#000435]' : 'border-gray-300' }} no-underline">Upcoming</a>
+           class="px-4 py-2 border no-underline {{ $tab === 'upcoming' ? 'bg-[#bc1701] text-white border-[#bc1701]' : 'border-[#bc1701] text-[#bc1701] bg-white' }}">Upcoming</a>
         <a href="{{ route('events.topics.show', ['slug' => $topic->slug, 'tab' => 'past']) }}"
-           class="px-4 py-2 border {{ $tab === 'past' ? 'bg-[#000435] text-white border-[#000435]' : 'border-gray-300' }} no-underline">Past</a>
+           class="px-4 py-2 border no-underline {{ $tab === 'past' ? 'bg-[#bc1701] text-white border-[#bc1701]' : 'border-[#bc1701] text-[#bc1701] bg-white' }}">Past</a>
     </div>
 
     <div class="grid md:grid-cols-2 gap-5">
         @forelse($rows as $event)
-            <a href="{{ route('events.show', $event->slug) }}"
-               class="block border border-gray-200 bg-white overflow-hidden no-underline hover:shadow-md transition-shadow">
+            <article class="border border-gray-200 bg-white overflow-hidden flex flex-col">
                 @if($event->bannerUrl())
                     <img src="{{ $event->bannerUrl() }}" alt="{{ $event->title }}" class="w-full h-40 object-cover bg-[#eef2f7]">
                 @else
                     <div class="w-full h-40 bg-[#eef2f7] flex items-center justify-center text-gray-400 text-xs uppercase tracking-wide">Featured image</div>
                 @endif
-                <div class="p-5">
+                <div class="p-5 flex flex-col flex-1">
                     <div class="text-xs uppercase tracking-wide text-gray-500 mb-2">{{ $event->eventTypeLabel() }}</div>
                     <h2 class="text-xl font-semibold text-[#000435] mb-2">{{ $event->title }}</h2>
-                    <p class="text-sm text-[#1c5fb8] mb-2">{{ $event->dateRangeLabel() }}</p>
+                    @if($event->cpdCreditsLabel())
+                        <p class="text-sm text-gray-800 mb-1"><strong>CPD:</strong> {{ $event->cpdCreditsLabel() }}</p>
+                    @endif
+                    <p class="text-sm text-gray-800 mb-1"><strong>Date:</strong> {{ $event->listingDateLabel() }}</p>
+                    <p class="text-sm text-gray-800 mb-1"><strong>Time:</strong> {{ $event->listingTimeLabel() }}</p>
                     @if($event->isPhysical())
-                        <p class="text-xs text-gray-500 mb-2">Location: {{ $event->physicalLocationShort() }}</p>
+                        <p class="text-sm text-gray-900 mb-1"><strong>Location:</strong> {{ $event->physicalLocationShort() }}</p>
                     @endif
-                    @if($event->summary)
-                        <p class="text-sm text-gray-600 mb-0">{{ \Illuminate\Support\Str::limit($event->summary, 140) }}</p>
-                    @endif
+                    <p class="text-sm text-gray-800 mb-3"><strong>Joining fee:</strong> {{ $event->attendFeeLabel() }}</p>
+                    <a href="{{ route('events.show', $event->slug) }}" class="mt-auto inline-block text-center bg-[#000435] text-white text-sm px-4 py-2 no-underline">Read more</a>
                 </div>
-            </a>
+            </article>
         @empty
             <p class="text-gray-500 md:col-span-2">No {{ $tab }} events in this topic yet.</p>
         @endforelse

@@ -140,6 +140,7 @@ class EventController extends Controller
             'city' => 'nullable|string|max:120',
             'country' => 'nullable|string|max:120',
             'banner_image' => 'nullable|string|max:255',
+            'cpd_credits' => 'nullable|string|max:120',
             'featured_image' => function_exists('lms_image_upload_rule') ? lms_image_upload_rule('nullable', false) : 'nullable|image|max:5120',
             'remove_featured_image' => 'nullable|boolean',
             'registration_open_at' => 'nullable|date',

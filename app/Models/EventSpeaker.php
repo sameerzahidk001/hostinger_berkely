@@ -110,6 +110,53 @@ class EventSpeaker extends Model
         return route('events.speakers.show', $this->user_id);
     }
 
+    public function agendaRoleLabel(): string
+    {
+        $role = strtolower(trim((string) ($this->featured_role ?? '')));
+
+        return match ($role) {
+            'host' => 'Host',
+            'guest_of_honour', 'guest of honour' => 'Guest of Honour',
+            'keynote' => 'Keynote Speaker',
+            'moderator' => 'Moderator',
+            default => 'Guest Speaker',
+        };
+    }
+
+    public function primaryTitleLabel(): string
+    {
+        return collect([
+            trim((string) ($this->job_title ?? '')),
+            trim((string) ($this->organisation ?? '')),
+        ])->filter()->implode(' · ');
+    }
+
+    /** Bio / credentials lines shown as affiliation bullets on agenda cards. */
+    public function affiliationLines(): array
+    {
+        $lines = [];
+        $credentials = trim((string) ($this->credentials ?? ''));
+        if ($credentials !== '') {
+            foreach (preg_split('/\r\n|\r|\n|;/', $credentials) ?: [] as $line) {
+                $line = trim((string) $line);
+                if ($line !== '') {
+                    $lines[] = $line;
+                }
+            }
+        }
+        $bio = trim(html_entity_decode(strip_tags((string) ($this->bio ?? '')), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        if ($bio !== '') {
+            foreach (preg_split('/\r\n|\r|\n/', $bio) ?: [] as $line) {
+                $line = trim((string) $line);
+                if ($line !== '' && ! in_array($line, $lines, true)) {
+                    $lines[] = $line;
+                }
+            }
+        }
+
+        return array_values($lines);
+    }
+
     public function photoUrl(): ?string
     {
         $photo = trim((string) $this->photo);

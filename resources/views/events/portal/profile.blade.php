@@ -9,7 +9,7 @@
     if ($topics === []) { $topics = ['']; }
 @endphp
 <link href="https://cdn.jsdelivr.net/npm/summernote@0.8.18/dist/summernote-lite.min.css" rel="stylesheet">
-<div class="container mx-auto px-4 pt-[100px] pb-16 max-w-3xl">
+<div class="container mx-auto px-4 site-content-offset pb-16 max-w-3xl">
     @include('events.portal._nav')
 
     <h1 class="text-3xl font-bold text-[#000435] mb-2">My Events profile</h1>

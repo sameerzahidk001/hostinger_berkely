@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Events dashboard')
 @section('content')
-<div class="container mx-auto px-4 pt-[100px] pb-16 max-w-5xl">
+<div class="container mx-auto px-4 site-content-offset pb-16 max-w-5xl">
     @include('events.portal._nav')
 
     <h1 class="text-3xl font-bold text-[#000435] mb-2">Events workspace</h1>

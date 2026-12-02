@@ -140,8 +140,10 @@
             flex-shrink: 0;
         }
         #navbar {
-            min-height: 56px;
-            height: 56px;
+            min-height: 72px;
+            height: auto;
+            padding-top: 8px;
+            padding-bottom: 8px;
             align-items: center;
             overflow: visible;
         }
@@ -159,6 +161,14 @@
             aspect-ratio: auto !important;
             min-height: 0 !important;
             object-fit: contain;
+        }
+        .site-content-offset {
+            padding-top: 96px;
+        }
+        @media (min-width: 768px) {
+            .site-content-offset {
+                padding-top: 104px;
+            }
         }
         .footer-copyright {
             display: block;
