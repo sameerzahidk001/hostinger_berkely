@@ -157,6 +157,11 @@ class EventController extends Controller
             'attend_amount' => 'nullable|numeric|min:0',
             'award_currency' => 'nullable|in:USD,AED,SAR',
             'award_amount' => 'nullable|numeric|min:0',
+            'contact_name' => 'nullable|string|max:180',
+            'contact_email' => 'nullable|email|max:180',
+            'contact_phone' => 'nullable|string|max:80',
+            'contact_whatsapp' => 'nullable|string|max:80',
+            'contact_notes' => 'nullable|string|max:2000',
         ]);
 
         unset($data['featured_image'], $data['remove_featured_image']);
@@ -174,6 +179,11 @@ class EventController extends Controller
         $data['allow_apply_sponsor'] = $request->boolean('allow_apply_sponsor');
         $data['allow_apply_exhibit'] = $request->boolean('allow_apply_exhibit');
         $data['allow_apply_award'] = $request->boolean('allow_apply_award');
+        foreach (['contact_name', 'contact_email', 'contact_phone', 'contact_whatsapp', 'contact_notes'] as $contactField) {
+            if (array_key_exists($contactField, $data)) {
+                $data[$contactField] = trim((string) ($data[$contactField] ?? '')) ?: null;
+            }
+        }
 
         return $data;
     }

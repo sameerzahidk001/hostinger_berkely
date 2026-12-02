@@ -34,6 +34,7 @@ class Event extends Model
         'show_speakers', 'show_agenda', 'show_gallery',
         'allow_apply_attend', 'allow_apply_speak', 'allow_apply_sponsor', 'allow_apply_exhibit', 'allow_apply_award',
         'attend_currency', 'attend_amount', 'award_currency', 'award_amount',
+        'contact_name', 'contact_email', 'contact_phone', 'contact_whatsapp', 'contact_notes',
     ];
 
     protected $casts = [
@@ -127,6 +128,11 @@ class Event extends Model
             'cpd_credits' => fn (Blueprint $table) => $table->string('cpd_credits', 120)->nullable()->after('banner_image'),
             'venue_address' => fn (Blueprint $table) => $table->string('venue_address', 500)->nullable()->after('venue'),
             'venue_map_url' => fn (Blueprint $table) => $table->string('venue_map_url', 500)->nullable()->after('venue_address'),
+            'contact_name' => fn (Blueprint $table) => $table->string('contact_name', 180)->nullable()->after('award_amount'),
+            'contact_email' => fn (Blueprint $table) => $table->string('contact_email', 180)->nullable()->after('contact_name'),
+            'contact_phone' => fn (Blueprint $table) => $table->string('contact_phone', 80)->nullable()->after('contact_email'),
+            'contact_whatsapp' => fn (Blueprint $table) => $table->string('contact_whatsapp', 80)->nullable()->after('contact_phone'),
+            'contact_notes' => fn (Blueprint $table) => $table->text('contact_notes')->nullable()->after('contact_whatsapp'),
         ];
 
         foreach ($columns as $name => $adder) {
@@ -539,6 +545,67 @@ class Event extends Model
         $value = trim((string) ($this->cpd_credits ?? ''));
 
         return $value !== '' ? $value : null;
+    }
+
+    public function contactName(): string
+    {
+        return Schema::hasColumn('events', 'contact_name')
+            ? trim((string) ($this->contact_name ?? ''))
+            : '';
+    }
+
+    public function contactEmail(): string
+    {
+        return Schema::hasColumn('events', 'contact_email')
+            ? trim((string) ($this->contact_email ?? ''))
+            : '';
+    }
+
+    public function contactPhone(): string
+    {
+        return Schema::hasColumn('events', 'contact_phone')
+            ? trim((string) ($this->contact_phone ?? ''))
+            : '';
+    }
+
+    public function contactWhatsapp(): string
+    {
+        return Schema::hasColumn('events', 'contact_whatsapp')
+            ? trim((string) ($this->contact_whatsapp ?? ''))
+            : '';
+    }
+
+    public function contactNotes(): string
+    {
+        return Schema::hasColumn('events', 'contact_notes')
+            ? trim((string) ($this->contact_notes ?? ''))
+            : '';
+    }
+
+    public function contactWhatsappHref(): ?string
+    {
+        $raw = $this->contactWhatsapp();
+        if ($raw === '') {
+            return null;
+        }
+        if (preg_match('#^https?://#i', $raw)) {
+            return $raw;
+        }
+        $digits = preg_replace('/\D+/', '', $raw) ?: '';
+        if ($digits === '') {
+            return null;
+        }
+
+        return 'https://wa.me/' . $digits;
+    }
+
+    public function hasContactSection(): bool
+    {
+        return $this->contactName() !== ''
+            || $this->contactEmail() !== ''
+            || $this->contactPhone() !== ''
+            || $this->contactWhatsapp() !== ''
+            || $this->contactNotes() !== '';
     }
 
     public static function uniqueSlug(string $title, ?int $ignoreId = null): string
