@@ -66,6 +66,7 @@ class EventController extends Controller
         $data = $this->validated($request);
         $topicIds = $this->validatedTopicIds($request);
         $data['slug'] = Event::uniqueSlug($data['title']);
+        $data['banner_image'] = $this->resolveBannerImage($request, null, $data['banner_image'] ?? null);
         $row = Event::query()->create($data);
         $this->syncTopics($row, $topicIds);
 
@@ -100,6 +101,7 @@ class EventController extends Controller
         $data = $this->validated($request);
         $topicIds = $this->validatedTopicIds($request);
         $data['slug'] = Event::uniqueSlug($data['title'], (int) $row->id);
+        $data['banner_image'] = $this->resolveBannerImage($request, $row->banner_image, $data['banner_image'] ?? null);
         $row->fill($data)->save();
         $this->syncTopics($row, $topicIds);
 
@@ -138,6 +140,8 @@ class EventController extends Controller
             'city' => 'nullable|string|max:120',
             'country' => 'nullable|string|max:120',
             'banner_image' => 'nullable|string|max:255',
+            'featured_image' => function_exists('lms_image_upload_rule') ? lms_image_upload_rule('nullable', false) : 'nullable|image|max:5120',
+            'remove_featured_image' => 'nullable|boolean',
             'registration_open_at' => 'nullable|date',
             'registration_close_at' => 'nullable|date',
             'capacity' => 'nullable|integer|min:1',
@@ -146,6 +150,8 @@ class EventController extends Controller
             'award_currency' => 'nullable|in:USD,AED,SAR',
             'award_amount' => 'nullable|numeric|min:0',
         ]);
+
+        unset($data['featured_image'], $data['remove_featured_image']);
 
         $data['location_type'] = $data['event_type'] === 'online_conference' ? 'online' : 'venue';
         $data['attend_currency'] = $data['attend_currency'] ?? 'AED';
@@ -162,6 +168,33 @@ class EventController extends Controller
         $data['allow_apply_award'] = $request->boolean('allow_apply_award');
 
         return $data;
+    }
+
+    private function resolveBannerImage(Request $request, ?string $current, ?string $pathInput): ?string
+    {
+        if ($request->boolean('remove_featured_image') && ! $request->hasFile('featured_image')) {
+            return null;
+        }
+
+        if ($request->hasFile('featured_image')) {
+            $file = $request->file('featured_image');
+            $name = 'event-featured-' . time() . '-' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
+            $dir = public_path('images/events');
+            if (! is_dir($dir)) {
+                @mkdir($dir, 0775, true);
+            }
+            if (function_exists('public_upload_move')) {
+                public_upload_move($file, $dir, $name);
+            } else {
+                $file->move($dir, $name);
+            }
+
+            return 'images/events/' . $name;
+        }
+
+        $path = trim((string) $pathInput);
+
+        return $path !== '' ? $path : ($current ?: null);
     }
 
     /**

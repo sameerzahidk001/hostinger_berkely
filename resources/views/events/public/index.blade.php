@@ -81,16 +81,18 @@
             <a href="{{ route('events.show', $event->slug) }}"
                class="block border border-gray-200 bg-white overflow-hidden no-underline hover:shadow-md transition-shadow">
                 @if($event->bannerUrl())
-                    <img src="{{ $event->bannerUrl() }}" alt="" class="w-full h-36 object-cover">
+                    <img src="{{ $event->bannerUrl() }}" alt="{{ $event->title }}" class="w-full h-40 object-cover bg-[#eef2f7]">
                 @else
-                    <div class="w-full h-36 bg-[#eef2f7] flex items-center justify-center text-[#000435] font-semibold text-sm px-3 text-center">{{ $event->title }}</div>
+                    <div class="w-full h-40 bg-[#eef2f7] flex items-center justify-center text-gray-400 text-xs uppercase tracking-wide">Featured image</div>
                 @endif
                 <div class="p-4">
                     <div class="text-xs uppercase tracking-wide text-gray-500 mb-1">{{ $event->eventTypeLabel() }}</div>
                     <h2 class="text-base font-semibold text-[#000435] mb-2 leading-snug">{{ $event->title }}</h2>
                     <p class="text-sm text-[#1c5fb8] mb-1">{{ $event->dateRangeLabel() }}</p>
                     <p class="text-sm text-gray-700 mb-1"><strong>Attendee fee:</strong> {{ $event->attendFeeLabel() }}</p>
-                    <p class="text-xs text-gray-500 mb-0">{{ $event->isPhysical() ? $event->physicalLocationShort() : 'Online' }}</p>
+                    <p class="text-xs text-gray-500 mb-0">
+                        Location: {{ $event->isPhysical() ? $event->physicalLocationShort() : 'Online' }}
+                    </p>
                 </div>
             </a>
         @empty
