@@ -27,9 +27,14 @@
     # Student portal is a Laravel route, not a static folder.
     RewriteRule ^user(/.*)?$ index.php [L]
 
-    # Events listing/portal are Laravel routes; keep real files under /events/images/.
+    # Events listing/portal are Laravel routes (static files: /images/events/).
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^events(/.*)?$ index.php [L]
+
+    # Old mistaken /public/... URLs when docroot is already /public.
+    RewriteRule ^public/events/?$ /events [R=301,L]
+    RewriteRule ^public/events/(.*)$ /events/$1 [R=301,L]
+    RewriteRule ^public/(.*)$ /$1 [R=301,L]
 
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .

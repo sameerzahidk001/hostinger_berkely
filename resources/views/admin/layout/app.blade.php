@@ -448,7 +448,7 @@
                         <li class="{{ request()->routeIs('admin.events.registrations') ? 'active' : '' }}"><a href="{{ route('admin.events.registrations') }}">Registrations</a></li>
                         <li class="{{ request()->routeIs('admin.events.profiles.*') ? 'active' : '' }}"><a href="{{ route('admin.events.profiles.index') }}">Public profiles</a></li>
                         <li class="{{ request()->routeIs('admin.events.packages.*') ? 'active' : '' }}"><a href="{{ route('admin.events.packages.index') }}">Package templates</a></li>
-                        <li><a href="{{ url('/events') }}" target="_blank">Public /events</a></li>
+                        <li><a href="{{ route('events.index') }}" target="_blank">Public /events</a></li>
                      </ul>
                   </li>
                   @endif

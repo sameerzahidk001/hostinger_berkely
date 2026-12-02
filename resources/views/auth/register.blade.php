@@ -460,11 +460,11 @@
             <div class="row px-0" style="height: 100%; margin: 0;">
               @php
                 $authHero = !empty($isEventsRegister)
-                  ? asset('events/images/conference-hero.jpg')
+                  ? asset('images/events/conference-hero.jpg')
                   : asset('student/images/pngs/login.jpg');
                 $authHeroAlt = !empty($isEventsRegister) ? 'Berkeley Events conference' : 'EduBerkeley';
                 $authLogo = !empty($isEventsRegister)
-                  ? asset('events/images/events-logo-fallback.png')
+                  ? asset('images/events/events-logo-fallback.png')
                   : (($authBrand['logo_url'] ?? null) ?: asset('frontend/images/pngs/header-logo.png'));
                 // Prefer path branding logo only when it is not a previously corrupted path-brand PNG recompress.
                 if (!empty($isEventsRegister) && !empty($authBrand['logo_url']) && !str_contains((string) ($authBrand['logo_url'] ?? ''), 'path-brand-')) {

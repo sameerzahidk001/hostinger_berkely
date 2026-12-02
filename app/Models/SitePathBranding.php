@@ -154,8 +154,13 @@ class SitePathBranding extends Model
     {
         $custom = trim((string) $this->home_url);
         if ($custom !== '') {
+            // Never keep a mistaken /public/ segment in path-brand home links.
+            $custom = preg_replace('#^(https?://[^/]+)/public(/|$)#i', '$1$2', $custom) ?: $custom;
+            $custom = preg_replace('#^/public(/|$)#i', '/$1', $custom) ?: $custom;
+            $custom = preg_replace('#/public/#i', '/', $custom) ?: $custom;
+
             if (preg_match('#^https?://#i', $custom)) {
-                return $custom;
+                return rtrim($custom, '/') ?: $custom;
             }
 
             return url('/' . trim($custom, '/'));
