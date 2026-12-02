@@ -14,7 +14,6 @@
     <div class="max-w-5xl mx-auto">
         <p class="text-sm text-white/70 mb-3">
             <a href="{{ route('events.index') }}" class="text-white/80 underline">Events</a>
-            <span class="mx-1">›</span> {{ $row->title }}
         </p>
         @php
             $subtitle = trim((string) ($row->subtitle ?? ''));
