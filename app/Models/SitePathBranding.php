@@ -14,6 +14,7 @@ class SitePathBranding extends Model
         'name',
         'path_prefix',
         'logo',
+        'login_hero',
         'menu_group',
         'home_url',
         'is_active',
@@ -51,10 +52,28 @@ class SitePathBranding extends Model
             }
 
             self::ensureFooterColumns();
+            self::ensureLoginHeroColumn();
 
             return Schema::hasTable('site_path_brandings');
         } catch (\Throwable $e) {
             return Schema::hasTable('site_path_brandings');
+        }
+    }
+
+    public static function ensureLoginHeroColumn(): void
+    {
+        if (! Schema::hasTable('site_path_brandings')) {
+            return;
+        }
+
+        try {
+            if (! Schema::hasColumn('site_path_brandings', 'login_hero')) {
+                Schema::table('site_path_brandings', function (Blueprint $table) {
+                    $table->string('login_hero', 255)->nullable()->after('logo');
+                });
+            }
+        } catch (\Throwable $e) {
+            // keep additive & safe on partial schemas
         }
     }
 
@@ -173,16 +192,29 @@ class SitePathBranding extends Model
 
     public function logoUrl(): ?string
     {
-        $logo = trim((string) $this->logo);
-        if ($logo === '') {
+        return $this->mediaUrl($this->logo);
+    }
+
+    public function loginHeroUrl(): ?string
+    {
+        return $this->mediaUrl($this->login_hero ?? null);
+    }
+
+    private function mediaUrl(?string $path): ?string
+    {
+        $path = trim((string) $path);
+        if ($path === '') {
             return null;
         }
 
-        if (preg_match('#^https?://#i', $logo) || str_starts_with($logo, '/')) {
-            return $logo;
+        if (preg_match('#^https?://#i', $path) || str_starts_with($path, '/')) {
+            return $path;
         }
 
-        $relative = 'images/' . ltrim($logo, '/');
+        // Stored either as bare filename under images/ or as a full public-relative path.
+        $relative = str_contains($path, '/')
+            ? ltrim($path, '/')
+            : ('images/' . ltrim($path, '/'));
         $url = asset($relative);
         $absolute = public_path($relative);
         if (is_file($absolute)) {

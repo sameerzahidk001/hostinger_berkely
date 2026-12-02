@@ -1406,6 +1406,48 @@ if (! function_exists('site_header_branding')) {
     }
 }
 
+if (! function_exists('auth_login_hero_url')) {
+    /**
+     * Login/register side image: path branding override → site setting → built-in default.
+     */
+    function auth_login_hero_url(?string $pathPrefix = null, $settings = null): string
+    {
+        $pathPrefix = trim((string) $pathPrefix);
+        $branding = function_exists('resolve_site_path_branding')
+            ? resolve_site_path_branding($pathPrefix !== '' ? $pathPrefix : null)
+            : null;
+        if ($branding && method_exists($branding, 'loginHeroUrl')) {
+            $custom = $branding->loginHeroUrl();
+            if ($custom) {
+                return $custom;
+            }
+        }
+
+        $settings = $settings ?: (class_exists(\App\Models\SiteSettings::class)
+            ? \App\Models\SiteSettings::query()->first()
+            : null);
+        if ($settings && \Illuminate\Support\Facades\Schema::hasColumn('site_settings', 'login_hero')) {
+            $hero = trim((string) ($settings->login_hero ?? ''));
+            if ($hero !== '') {
+                $relative = str_contains($hero, '/') ? ltrim($hero, '/') : ('images/' . ltrim($hero, '/'));
+                $url = asset($relative);
+                $absolute = public_path($relative);
+                if (is_file($absolute)) {
+                    $url .= (str_contains($url, '?') ? '&' : '?') . 'v=' . filemtime($absolute);
+                }
+
+                return $url;
+            }
+        }
+
+        if ($pathPrefix === 'events') {
+            return asset('images/events/conference-hero.jpg');
+        }
+
+        return asset('student/images/pngs/login.jpg');
+    }
+}
+
 if (!function_exists('demote_page_headings')) {
     /**
      * CMS/editor HTML often contains extra H1 tags. Keep a single page H1 in the template only.

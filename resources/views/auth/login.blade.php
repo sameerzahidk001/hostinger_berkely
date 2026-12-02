@@ -344,12 +344,14 @@ a {
                         <div class="row px-0" style="height: 100%; margin: 0;">
                             @php
                                 $isEventsLogin = (($pathPrefix ?? '') === 'events');
-                                $loginHero = $isEventsLogin
-                                    ? asset('images/events/conference-hero.jpg')
-                                    : asset('student/images/pngs/login.jpg');
+                                $loginHero = function_exists('auth_login_hero_url')
+                                    ? auth_login_hero_url($pathPrefix ?? null)
+                                    : ($isEventsLogin
+                                        ? asset('images/events/conference-hero.jpg')
+                                        : asset('student/images/pngs/login.jpg'));
                                 $loginHeroAlt = $isEventsLogin ? 'Berkeley Events conference' : 'EduBerkeley';
                             @endphp
-                            <img src="{{ $loginHero }}?v=20261201f" class="image" style="width: 100%; height: 100%; object-fit: cover;" alt="{{ $loginHeroAlt }}">
+                            <img src="{{ $loginHero }}" class="image" style="width: 100%; height: 100%; object-fit: cover;" alt="{{ $loginHeroAlt }}">
                         </div>
                     </div>
                 </div>
