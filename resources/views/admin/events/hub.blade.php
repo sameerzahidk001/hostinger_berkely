@@ -102,7 +102,7 @@
                 <div class="ibox-content">
                     <p class="text-muted">Public listings, apply forms, and checkout.</p>
                     <p>
-                        <a class="btn btn-primary btn-sm" href="{{ url('/events') }}" target="_blank">Open /events</a>
+                        <a class="btn btn-primary btn-sm" href="{{ route('events.index') }}" target="_blank">Open /events</a>
                         @if($branding)
                             <a class="btn btn-white btn-sm" href="{{ route('admin.path-branding.edit', $branding->id) }}">Path branding</a>
                         @endif

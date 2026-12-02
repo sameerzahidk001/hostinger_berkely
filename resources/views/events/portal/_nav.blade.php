@@ -6,7 +6,7 @@
     <a href="{{ route('events.profile.edit') }}" class="no-underline {{ request()->routeIs('events.profile.*') ? 'font-semibold text-[#000435]' : 'text-[#1c5fb8]' }}">My profile</a>
     <a href="{{ route('events.speakers.show', auth()->id()) }}" class="no-underline text-[#1c5fb8]" target="_blank">Public profile</a>
     <a href="{{ route('events.index') }}" class="no-underline text-[#1c5fb8]">Browse events</a>
-    <a href="{{ url('/events') }}" class="no-underline text-[#1c5fb8]">Events home</a>
+    <a href="{{ route('events.index') }}" class="no-underline text-[#1c5fb8]">Events home</a>
     <span class="text-gray-400">|</span>
     <span class="text-gray-600">{{ $eventRoles->map(fn ($r) => \App\Services\EventRoleService::label($r))->implode(', ') }}</span>
 </nav>

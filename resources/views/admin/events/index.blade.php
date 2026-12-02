@@ -12,7 +12,7 @@
     <div class="col-lg-4" style="text-align:right;padding-top:18px;">
         <a href="{{ route('admin.events.create') }}" class="btn btn-primary btn-sm">+ Add event</a>
         <a href="{{ route('admin.events.topics.index') }}" class="btn btn-white btn-sm">Topics</a>
-        <a href="{{ url('/events') }}" class="btn btn-white btn-sm" target="_blank">Public /events</a>
+        <a href="{{ route('events.index') }}" class="btn btn-white btn-sm" target="_blank">Public /events</a>
     </div>
 </div>
 <div class="wrapper wrapper-content">

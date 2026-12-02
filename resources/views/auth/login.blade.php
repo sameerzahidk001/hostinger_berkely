@@ -278,7 +278,7 @@ a {
                                     $loginLogo = asset('frontend/images/pngs/header-logo.png');
                                     if (($pathPrefix ?? '') === 'events') {
                                         // Skip corrupted path-brand PNG recompress; use clean Events fallback.
-                                        $loginLogo = asset('events/images/events-logo-fallback.png');
+                                        $loginLogo = asset('images/events/events-logo-fallback.png');
                                         $brandLogo = (string) ($authBrand['logo_url'] ?? '');
                                         if ($brandLogo !== '' && ! str_contains($brandLogo, 'path-brand-')) {
                                             $loginLogo = $brandLogo;
@@ -345,7 +345,7 @@ a {
                             @php
                                 $isEventsLogin = (($pathPrefix ?? '') === 'events');
                                 $loginHero = $isEventsLogin
-                                    ? asset('events/images/conference-hero.jpg')
+                                    ? asset('images/events/conference-hero.jpg')
                                     : asset('student/images/pngs/login.jpg');
                                 $loginHeroAlt = $isEventsLogin ? 'Berkeley Events conference' : 'EduBerkeley';
                             @endphp
