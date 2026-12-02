@@ -96,18 +96,30 @@ class EventSpeaker extends Model
         return $this->belongsTo(User::class, 'user_id');
     }
 
-    /** Public detailed profile URL only when the linked user profile is approved. */
+    /**
+     * Detailed speaker profile URL when a linked event user is approved for public view.
+     * No user_id / pending / hidden → null (name stays plain text).
+     */
     public function publicProfileUrl(): ?string
     {
         if (! $this->user_id) {
             return null;
         }
+
         $user = $this->relationLoaded('user') ? $this->user : $this->user()->first();
-        if (! $user || ! method_exists($user, 'eventPublicProfileIsVisible') || ! $user->eventPublicProfileIsVisible()) {
+        if (! $user) {
             return null;
         }
 
-        return route('events.speakers.show', $this->user_id);
+        if ((int) ($user->approved ?? 0) !== 1) {
+            return null;
+        }
+
+        if (! method_exists($user, 'eventPublicProfileIsVisible') || ! $user->eventPublicProfileIsVisible()) {
+            return null;
+        }
+
+        return route('events.speakers.show', $user->id);
     }
 
     public function agendaRoleLabel(): string

@@ -5,8 +5,15 @@
 <article class="border border-gray-200 bg-white p-5 {{ $large ? 'md:p-6' : '' }}">
     <div class="flex {{ $large ? 'flex-col sm:flex-row gap-4' : 'flex-col' }}">
         @if($speaker->photoUrl())
-            <img src="{{ $speaker->photoUrl() }}" alt="{{ $speaker->name }}"
-                 class="{{ $large ? 'w-28 h-28' : 'w-20 h-20' }} object-cover rounded-full mb-3 shrink-0">
+            @if($profileUrl)
+                <a href="{{ $profileUrl }}" class="shrink-0 mb-3 inline-block">
+                    <img src="{{ $speaker->photoUrl() }}" alt="{{ $speaker->name }}"
+                         class="{{ $large ? 'w-28 h-28' : 'w-20 h-20' }} object-cover rounded-full">
+                </a>
+            @else
+                <img src="{{ $speaker->photoUrl() }}" alt="{{ $speaker->name }}"
+                     class="{{ $large ? 'w-28 h-28' : 'w-20 h-20' }} object-cover rounded-full mb-3 shrink-0">
+            @endif
         @else
             <div class="{{ $large ? 'w-28 h-28 text-2xl' : 'w-20 h-20' }} rounded-full bg-[#eef2f7] text-[#000435] flex items-center justify-center font-bold mb-3 shrink-0">
                 {{ mb_strtoupper(mb_substr($speaker->name, 0, 1)) }}
@@ -18,7 +25,7 @@
             @endif
             <h3 class="{{ $large ? 'text-xl' : 'text-lg' }} font-semibold text-[#000435] mb-1 flex flex-wrap items-center gap-2">
                 @if($profileUrl)
-                    <a href="{{ $profileUrl }}" class="text-[#000435] no-underline hover:underline">{{ $speaker->name }}</a>
+                    <a href="{{ $profileUrl }}" class="text-[#000435] underline hover:opacity-90">{{ $speaker->name }}</a>
                 @else
                     {{ $speaker->name }}
                 @endif
