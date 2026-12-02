@@ -105,8 +105,8 @@
                         </select>
                     </div>
                     <div class="col-md-4 form-group">
-                        <label>Venue <span class="text-muted">(physical)</span></label>
-                        <input name="venue" class="form-control" value="{{ old('venue', $row->venue) }}">
+                        <label>Venue name <span class="text-muted">(physical)</span></label>
+                        <input name="venue" class="form-control" value="{{ old('venue', $row->venue) }}" placeholder="e.g. Dusit Thani Hotel">
                     </div>
                     <div class="col-md-2 form-group">
                         <label>City</label>
@@ -115,6 +115,18 @@
                     <div class="col-md-2 form-group">
                         <label>Country</label>
                         <input name="country" class="form-control" value="{{ old('country', $row->country) }}">
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6 form-group">
+                        <label>Venue address</label>
+                        <input name="venue_address" class="form-control" value="{{ old('venue_address', $row->venue_address ?? '') }}" placeholder="Sheikh Zayed Road, Dubai">
+                        <p class="help-block">Street / area line shown on public cards and the Venue section.</p>
+                    </div>
+                    <div class="col-md-6 form-group">
+                        <label>Google Map location</label>
+                        <input name="venue_map_url" class="form-control" value="{{ old('venue_map_url', $row->venue_map_url ?? '') }}" placeholder="Paste Google Maps share link or embed URL">
+                        <p class="help-block">Used for the Venue tab map embed. Leave blank to auto-map from the address.</p>
                     </div>
                 </div>
                 <div class="form-group" style="margin-top:8px;">

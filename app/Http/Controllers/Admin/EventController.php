@@ -137,6 +137,8 @@ class EventController extends Controller
             'ends_at' => 'nullable|date',
             'timezone' => 'nullable|string|max:64',
             'venue' => 'nullable|string|max:255',
+            'venue_address' => 'nullable|string|max:500',
+            'venue_map_url' => 'nullable|string|max:500',
             'city' => 'nullable|string|max:120',
             'country' => 'nullable|string|max:120',
             'banner_image' => 'nullable|string|max:255',
