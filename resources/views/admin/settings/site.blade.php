@@ -107,6 +107,24 @@
                                                     </div>
                                                 </div>
                                             </div>
+                                            <div class="row" style="margin-top:16px;">
+                                                <div class="col-md-6">
+                                                    <div class="form-group">
+                                                        <label for="login_hero">Login / Register hero image</label>
+                                                        <input type="file" name="login_hero" id="login_hero" class="form-control" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp">
+                                                        <small class="help-block">Side banner on the main Sign in and Register pages. JPG/PNG/WebP up to 4MB. Path-specific pages (Events/Journal) can override this under Path Branding.</small>
+                                                        @if(!empty($settings->login_hero))
+                                                            <div class="mt-2">
+                                                                <img src="{{ asset('images/' . $settings->login_hero) }}" alt="Login hero" style="max-height:120px;max-width:100%;object-fit:cover;background:#f5f5f5;">
+                                                                <div><small>Current Image: <a href="{{ asset('images/' . $settings->login_hero) }}" target="_blank">View</a></small></div>
+                                                                <label class="checkbox-inline" style="display:block;margin-top:8px;padding-left:0;">
+                                                                    <input type="checkbox" name="remove_login_hero" value="1"> Remove custom hero (use default)
+                                                                </label>
+                                                            </div>
+                                                        @endif
+                                                    </div>
+                                                </div>
+                                            </div>
                                             <button type="submit" class="btn btn-primary">Save</button>
                                         </form>
                                     </div>

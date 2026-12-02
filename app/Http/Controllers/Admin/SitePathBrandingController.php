@@ -55,8 +55,12 @@ class SitePathBrandingController extends Controller
             return back()->withInput()->with('fail', 'That path prefix already has branding.');
         }
 
+        SitePathBranding::ensureLoginHeroColumn();
         if ($request->hasFile('logo_file')) {
             $data['logo'] = $this->storeLogo($request->file('logo_file'));
+        }
+        if ($request->hasFile('login_hero_file')) {
+            $data['login_hero'] = $this->storeLoginHero($request->file('login_hero_file'));
         }
 
         SitePathBranding::create($data);
@@ -93,8 +97,14 @@ class SitePathBrandingController extends Controller
             return back()->withInput()->with('fail', 'That path prefix already has branding.');
         }
 
+        SitePathBranding::ensureLoginHeroColumn();
         if ($request->hasFile('logo_file')) {
             $data['logo'] = $this->storeLogo($request->file('logo_file'));
+        }
+        if ($request->hasFile('login_hero_file')) {
+            $data['login_hero'] = $this->storeLoginHero($request->file('login_hero_file'));
+        } elseif ($request->boolean('remove_login_hero')) {
+            $data['login_hero'] = null;
         }
 
         $row->fill($data)->save();
@@ -119,6 +129,7 @@ class SitePathBrandingController extends Controller
     private function validated(Request $request): array
     {
         SitePathBranding::ensureFooterColumns();
+        SitePathBranding::ensureLoginHeroColumn();
 
         $validator = Validator::make($request->all(), [
             'name' => 'required|string|max:120',
@@ -127,6 +138,8 @@ class SitePathBrandingController extends Controller
             'home_url' => 'nullable|string|max:255',
             'is_active' => 'nullable|boolean',
             'logo_file' => 'nullable|image|mimes:jpeg,png,jpg,webp,svg|max:300',
+            'login_hero_file' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:4096',
+            'remove_login_hero' => 'nullable|boolean',
             'custom_footer' => 'nullable|boolean',
             'footer_menu_group' => 'nullable|string|max:120',
             'footer_copyright' => 'nullable|string|max:255',
@@ -178,7 +191,7 @@ class SitePathBrandingController extends Controller
         }
         $data['footer_whatsapp'] = $wa !== [] ? $wa : null;
 
-        unset($data['wa_label'], $data['wa_url']);
+        unset($data['wa_label'], $data['wa_url'], $data['login_hero_file'], $data['remove_login_hero']);
 
         return $data;
     }
@@ -199,6 +212,25 @@ class SitePathBrandingController extends Controller
         }
         $file->move($destination, $fileName);
         persist_moved_upload($destination, $fileName);
+
+        return $fileName;
+    }
+
+    private function storeLoginHero($file): string
+    {
+        $fileName = generateFileName($file, 'login-hero-');
+        $destination = public_path('images');
+        if (! is_dir($destination)) {
+            @mkdir($destination, 0755, true);
+        }
+        if (function_exists('public_upload_move')) {
+            public_upload_move($file, $destination, $fileName);
+        } else {
+            $file->move($destination, $fileName);
+            if (function_exists('persist_moved_upload')) {
+                persist_moved_upload($destination, $fileName);
+            }
+        }
 
         return $fileName;
     }

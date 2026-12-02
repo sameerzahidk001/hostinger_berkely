@@ -92,6 +92,7 @@ class SettingController extends Controller
     public function siteSettings()
     {
         $this->ensureRegionalWhatsappColumns();
+        $this->ensureLoginHeroColumn();
         $settings = SiteSettings::first();
         $menus = Menu::get();
         $pages = Page::get();
@@ -129,6 +130,8 @@ class SettingController extends Controller
             'header_button_url' => 'nullable|url|max:500',
             'header_search' => 'nullable|boolean',
             'header_search_image' => 'nullable|image|mimes:jpeg,png,jpg,webp,svg|max:300',
+            'login_hero' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:4096',
+            'remove_login_hero' => 'nullable|boolean',
             'login' => 'nullable|boolean',
             'login_text' => 'nullable|string|max:255',
             'register' => 'nullable|boolean',
@@ -171,11 +174,12 @@ class SettingController extends Controller
         }
 
         $this->ensureRegionalWhatsappColumns();
+        $this->ensureLoginHeroColumn();
 
         // Proceed with updating the settings
         $settings = SiteSettings::firstOrNew([]);
 
-        $logoFields = ['logo', 'white_logo', 'favicon', 'header_search_image'];
+        $logoFields = ['logo', 'white_logo', 'favicon', 'header_search_image', 'login_hero'];
         foreach ($logoFields as $field) {
             if ($request->hasFile($field)) {
                 $uploadedFile = $request->file($field);
@@ -188,6 +192,14 @@ class SettingController extends Controller
 
                 $settings->$field = $filename;
             }
+        }
+
+        if (
+            \Illuminate\Support\Facades\Schema::hasColumn('site_settings', 'login_hero')
+            && $request->boolean('remove_login_hero')
+            && ! $request->hasFile('login_hero')
+        ) {
+            $settings->login_hero = null;
         }
 
         // Update text and boolean fields
@@ -254,6 +266,23 @@ class SettingController extends Controller
                 $table->string('whatsapp_middle_east_url')->nullable();
             }
         });
+    }
+
+    protected function ensureLoginHeroColumn(): void
+    {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('site_settings')) {
+            return;
+        }
+
+        try {
+            if (! \Illuminate\Support\Facades\Schema::hasColumn('site_settings', 'login_hero')) {
+                \Illuminate\Support\Facades\Schema::table('site_settings', function ($table) {
+                    $table->string('login_hero')->nullable();
+                });
+            }
+        } catch (\Throwable $e) {
+            // keep additive & safe on partial schemas
+        }
     }
 
     public function getHeaderSettings()

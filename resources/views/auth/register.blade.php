@@ -459,9 +459,11 @@
           <div class="card1" style="height: 100vh;">
             <div class="row px-0" style="height: 100%; margin: 0;">
               @php
-                $authHero = !empty($isEventsRegister)
-                  ? asset('images/events/conference-hero.jpg')
-                  : asset('student/images/pngs/login.jpg');
+                $authHero = function_exists('auth_login_hero_url')
+                  ? auth_login_hero_url($pathPrefix ?? (!empty($isEventsRegister) ? 'events' : null))
+                  : (!empty($isEventsRegister)
+                    ? asset('images/events/conference-hero.jpg')
+                    : asset('student/images/pngs/login.jpg'));
                 $authHeroAlt = !empty($isEventsRegister) ? 'Berkeley Events conference' : 'EduBerkeley';
                 $authLogo = !empty($isEventsRegister)
                   ? asset('images/events/events-logo-fallback.png')
@@ -471,7 +473,7 @@
                     $authLogo = $authBrand['logo_url'];
                 }
               @endphp
-              <img src="{{ $authHero }}?v=20261201f" class="image"
+              <img src="{{ $authHero }}" class="image"
                 style="width: 100%; height: 100%; object-fit: cover;" alt="{{ $authHeroAlt }}">
             </div>
           </div>

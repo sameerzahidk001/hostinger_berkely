@@ -102,6 +102,25 @@
                     </div>
                 </div>
 
+                <div class="row">
+                    <div class="col-md-6 form-group">
+                        <label>Login / Register hero image</label>
+                        <input type="file" name="login_hero_file" class="form-control" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp">
+                        <p class="help-block">
+                            Side banner on Sign in and Register for this path (e.g. <code>/events/login</code>). JPG/PNG/WebP up to 4MB.
+                        </p>
+                        @if($row->loginHeroUrl())
+                            <div style="margin-top:10px;">
+                                <img src="{{ $row->loginHeroUrl() }}" alt="Current login hero" style="max-height:120px;max-width:100%;object-fit:cover;background:#f5f5f5;">
+                                <div><a href="{{ $row->loginHeroUrl() }}" target="_blank" rel="noopener">View current hero</a></div>
+                                <label class="checkbox-inline" style="display:block;margin-top:8px;padding-left:0;">
+                                    <input type="checkbox" name="remove_login_hero" value="1"> Remove custom hero (use default)
+                                </label>
+                            </div>
+                        @endif
+                    </div>
+                </div>
+
                 <hr>
                 <h3 style="margin-top:8px;">Path footer (optional)</h3>
                 <p class="text-muted">Enable a custom footer for this path (e.g. <code>/journal</code>) including social links and WhatsApp. Other paths like <code>/events</code> can use the same setup later.</p>
