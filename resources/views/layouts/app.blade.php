@@ -143,10 +143,17 @@
             min-height: 56px;
             height: 56px;
             align-items: center;
+            overflow: visible;
         }
-        #navbar > a img {
-            max-height: 52px;
-            max-width: 210px;
+        #navbar > a {
+            display: flex;
+            align-items: center;
+            max-height: 56px;
+        }
+        #navbar > a img,
+        #navbar .header-brand-logo {
+            max-height: 44px !important;
+            max-width: 180px !important;
             width: auto !important;
             height: auto !important;
             aspect-ratio: auto !important;

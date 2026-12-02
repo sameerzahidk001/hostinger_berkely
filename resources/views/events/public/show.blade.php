@@ -18,7 +18,9 @@
         <h1 class="text-3xl md:text-4xl font-bold mb-3">{{ $row->title }}</h1>
         <p class="text-primary_orange text-sm uppercase tracking-wide mb-2">{{ $row->eventTypeLabel() }}</p>
         <p class="text-white/85 mb-1">{{ $row->dateRangeLabel() }}</p>
-        <p class="text-white/75 mb-2">{{ $row->locationLabel() }}</p>
+        @if($row->isPhysical())
+            <p class="text-white/75 mb-2">Location: {{ $row->physicalLocationShort() }}</p>
+        @endif
         <p class="text-white font-semibold mb-2">Attendee registration: {{ $row->attendFeeLabel() }}</p>
         @if($row->topics->isNotEmpty())
             <p class="text-white/80 text-sm mb-0">
