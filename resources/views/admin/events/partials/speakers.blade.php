@@ -18,7 +18,10 @@
                     <div class="col-md-4 form-group"><label>Credentials / education</label><input name="credentials" class="form-control" placeholder="MBA, FCCA…"></div>
                     <div class="col-md-4 form-group"><label>Featured role</label><input name="featured_role" class="form-control" placeholder="host / guest_of_honour"></div>
                 </div>
-                <div class="form-group"><label>Bio</label><textarea name="bio" class="form-control" rows="3"></textarea></div>
+                <div class="form-group">
+                    <label>Bio / affiliations (one per line for agenda bullets)</label>
+                    <textarea name="bio" class="form-control" rows="4" placeholder="RAK Insurance Company – Board Member&#10;Emirates Sports &amp; Cultural Club – Board Member"></textarea>
+                </div>
                 <div class="row">
                     <div class="col-md-3 form-group"><label>Photo path</label><input name="photo" class="form-control" placeholder="events/speakers/name.jpg"></div>
                     <div class="col-md-3 form-group"><label>LinkedIn</label><input name="linkedin_url" class="form-control"></div>
@@ -51,7 +54,10 @@
                         <div class="col-md-6 form-group"><label>Credentials</label><input name="credentials" class="form-control" value="{{ $speaker->credentials }}"></div>
                         <div class="col-md-6 form-group"><label>Featured role</label><input name="featured_role" class="form-control" value="{{ $speaker->featured_role }}"></div>
                     </div>
-                    <div class="form-group"><label>Bio</label><textarea name="bio" class="form-control" rows="3">{{ $speaker->bio }}</textarea></div>
+                    <div class="form-group">
+                        <label>Bio / affiliations (one per line for agenda bullets)</label>
+                        <textarea name="bio" class="form-control" rows="4">{{ $speaker->bio }}</textarea>
+                    </div>
                     <div class="row">
                         <div class="col-md-3 form-group"><label>Photo path</label><input name="photo" class="form-control" value="{{ $speaker->photo }}"></div>
                         <div class="col-md-3 form-group"><label>LinkedIn</label><input name="linkedin_url" class="form-control" value="{{ $speaker->linkedin_url }}"></div>

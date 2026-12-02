@@ -90,6 +90,13 @@
                 </div>
                 <div class="row">
                     <div class="col-md-4 form-group">
+                        <label>CPD Credits</label>
+                        <input name="cpd_credits" class="form-control" value="{{ old('cpd_credits', $row->cpd_credits ?? '') }}" placeholder="e.g. 4 CPD hours">
+                        <p class="help-block">Shown on public listing cards as <strong>CPD:</strong></p>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-4 form-group">
                         <label>Event type *</label>
                         <select name="event_type" class="form-control" required>
                             @foreach(\App\Models\Event::TYPES as $k => $label)

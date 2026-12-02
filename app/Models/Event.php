@@ -29,7 +29,7 @@ class Event extends Model
     protected $fillable = [
         'title', 'slug', 'subtitle', 'summary', 'body',
         'status', 'event_type', 'starts_at', 'ends_at', 'timezone',
-        'venue', 'city', 'country', 'location_type', 'banner_image',
+        'venue', 'city', 'country', 'location_type', 'banner_image', 'cpd_credits',
         'registration_open_at', 'registration_close_at', 'capacity',
         'show_speakers', 'show_agenda', 'show_gallery',
         'allow_apply_attend', 'allow_apply_speak', 'allow_apply_sponsor', 'allow_apply_exhibit', 'allow_apply_award',
@@ -124,6 +124,7 @@ class Event extends Model
             'attend_amount' => fn (Blueprint $table) => $table->decimal('attend_amount', 12, 2)->default(0)->after('attend_currency'),
             'award_currency' => fn (Blueprint $table) => $table->string('award_currency', 8)->default('AED')->after('attend_amount'),
             'award_amount' => fn (Blueprint $table) => $table->decimal('award_amount', 12, 2)->default(0)->after('award_currency'),
+            'cpd_credits' => fn (Blueprint $table) => $table->string('cpd_credits', 120)->nullable()->after('banner_image'),
         ];
 
         foreach ($columns as $name => $adder) {
@@ -377,16 +378,64 @@ class Event extends Model
         $tz = $this->timezone ?: config('app.timezone');
         $start = $this->starts_at->timezone($tz);
         if (! $this->ends_at) {
-            return $start->format('d M Y, H:i') . ($this->timezone ? ' ' . $this->timezone : '');
+            return $start->format('l, d M Y, H:i') . ($this->timezone ? ' ' . $this->timezone : '');
         }
         $end = $this->ends_at->timezone($tz);
         if ($start->isSameDay($end)) {
-            return $start->format('d M Y') . ', ' . $start->format('H:i') . '–' . $end->format('H:i')
+            return $start->format('l, d M Y') . ', ' . $start->format('H:i') . '–' . $end->format('H:i')
                 . ($this->timezone ? ' ' . $this->timezone : '');
         }
 
-        return $start->format('d M Y H:i') . ' – ' . $end->format('d M Y H:i')
+        return $start->format('l, d M Y H:i') . ' – ' . $end->format('l, d M Y H:i')
             . ($this->timezone ? ' ' . $this->timezone : '');
+    }
+
+    /** e.g. Sunday, 27 Dec 2026 */
+    public function listingDateLabel(): string
+    {
+        if (! $this->starts_at) {
+            return 'Date TBC';
+        }
+        $tz = $this->timezone ?: config('app.timezone');
+        $start = $this->starts_at->timezone($tz);
+        if ($this->ends_at) {
+            $end = $this->ends_at->timezone($tz);
+            if (! $start->isSameDay($end)) {
+                return $start->format('l, d M Y') . ' – ' . $end->format('l, d M Y');
+            }
+        }
+
+        return $start->format('l, d M Y');
+    }
+
+    /** e.g. 10:00–14:30 Asia/Dubai */
+    public function listingTimeLabel(): string
+    {
+        if (! $this->starts_at) {
+            return 'Time TBC';
+        }
+        $tz = $this->timezone ?: config('app.timezone');
+        $start = $this->starts_at->timezone($tz);
+        $tzLabel = $this->timezone ? ' ' . $this->timezone : '';
+        if (! $this->ends_at) {
+            return $start->format('H:i') . $tzLabel;
+        }
+        $end = $this->ends_at->timezone($tz);
+        if ($start->isSameDay($end)) {
+            return $start->format('H:i') . '–' . $end->format('H:i') . $tzLabel;
+        }
+
+        return $start->format('d M H:i') . ' – ' . $end->format('d M H:i') . $tzLabel;
+    }
+
+    public function cpdCreditsLabel(): ?string
+    {
+        if (! Schema::hasColumn('events', 'cpd_credits')) {
+            return null;
+        }
+        $value = trim((string) ($this->cpd_credits ?? ''));
+
+        return $value !== '' ? $value : null;
     }
 
     public static function uniqueSlug(string $title, ?int $ignoreId = null): string
