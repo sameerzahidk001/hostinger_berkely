@@ -202,8 +202,15 @@
                                                     <div class="text-center border border-gray-100 bg-white p-4 sm:p-5">
                                                         <div class="text-xl font-bold text-[#c9a227] mb-3">{{ $sp->agendaRoleLabel() }}:</div>
                                                         @if($sp->photoUrl())
-                                                            <img src="{{ $sp->photoUrl() }}" alt="{{ $sp->name }}"
-                                                                 class="mx-auto mb-3 w-40 h-48 object-cover object-top">
+                                                            @if($profileUrl)
+                                                                <a href="{{ $profileUrl }}" class="inline-block mx-auto mb-3">
+                                                                    <img src="{{ $sp->photoUrl() }}" alt="{{ $sp->name }}"
+                                                                         class="w-40 h-48 object-cover object-top">
+                                                                </a>
+                                                            @else
+                                                                <img src="{{ $sp->photoUrl() }}" alt="{{ $sp->name }}"
+                                                                     class="mx-auto mb-3 w-40 h-48 object-cover object-top">
+                                                            @endif
                                                         @else
                                                             <div class="mx-auto mb-3 w-40 h-48 bg-[#eef2f7] text-[#000435] flex items-center justify-center text-3xl font-bold">
                                                                 {{ mb_strtoupper(mb_substr($sp->name, 0, 1)) }}
@@ -211,7 +218,7 @@
                                                         @endif
                                                         <div class="text-lg font-bold text-[#8b1e1e] mb-1">
                                                             @if($profileUrl)
-                                                                <a href="{{ $profileUrl }}" class="text-[#8b1e1e] no-underline hover:underline">{{ $sp->name }}</a>
+                                                                <a href="{{ $profileUrl }}" class="text-[#8b1e1e] underline hover:opacity-90">{{ $sp->name }}</a>
                                                             @else
                                                                 {{ $sp->name }}
                                                             @endif
