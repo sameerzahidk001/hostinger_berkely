@@ -19,7 +19,7 @@
     <div class="ibox">
         <div class="ibox-title"><h5>Event details</h5></div>
         <div class="ibox-content">
-            <form method="POST" action="{{ $row->exists ? route('admin.events.update', $row->id) : route('admin.events.store') }}">
+            <form method="POST" action="{{ $row->exists ? route('admin.events.update', $row->id) : route('admin.events.store') }}" enctype="multipart/form-data">
                 @csrf
                 @if($row->exists) @method('PUT') @endif
                 <div class="row">
@@ -149,8 +149,17 @@
                 </div>
                 <div class="row">
                     <div class="col-md-6 form-group">
-                        <label>Banner image path (optional)</label>
-                        <input name="banner_image" class="form-control" value="{{ old('banner_image', $row->banner_image) }}" placeholder="events/banner.jpg">
+                        <label>Featured image (listing cards)</label>
+                        <input type="file" name="featured_image" class="form-control" accept="image/*">
+                        <p class="help-block" style="margin-bottom:6px;">Shown at the top of public event cards. Recommended landscape image.</p>
+                        @if($row->bannerUrl())
+                            <img src="{{ $row->bannerUrl() }}" alt="Featured" style="max-width:100%;max-height:140px;object-fit:cover;border:1px solid #e7eaec;">
+                            <label class="checkbox-inline" style="display:block;margin-top:8px;">
+                                <input type="checkbox" name="remove_featured_image" value="1"> Remove current featured image
+                            </label>
+                        @endif
+                        <label class="help-block" style="margin-top:10px;">Or media path / URL</label>
+                        <input name="banner_image" class="form-control" value="{{ old('banner_image', $row->banner_image) }}" placeholder="images/events/my-event.jpg">
                     </div>
                     <div class="col-md-3 form-group">
                         <label>Capacity</label>
