@@ -313,7 +313,7 @@
   @if(!empty($isJournalRegister))
   <div class="journal-register-wrap">
     <div class="journal-register-hero">
-      <img src="{{ asset('student/images/pngs/login.jpg') }}?v=20261127j" alt="Berkeley Journal">
+      <img src="{{ function_exists('auth_login_hero_url') ? auth_login_hero_url($pathPrefix ?? 'journal') : asset('student/images/pngs/login.jpg') }}" alt="Berkeley Journal">
     </div>
     <div class="journal-register-body">
       <form method="POST" action="{{ $registerAction ?? route('register') }}">
