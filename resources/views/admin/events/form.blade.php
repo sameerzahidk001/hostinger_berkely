@@ -241,6 +241,7 @@
         @include('admin.events.partials.speakers', ['event' => $row])
         @include('admin.events.partials.agenda', ['event' => $row])
         @include('admin.events.partials.gallery', ['event' => $row])
+        @include('admin.events.partials.livestreams', ['event' => $row])
         <form method="POST" action="{{ route('admin.events.destroy', $row->id) }}" onsubmit="return confirm('Delete this event and its speakers/agenda?');">
             @csrf @method('DELETE')
             <button class="btn btn-danger btn-sm">Delete event</button>

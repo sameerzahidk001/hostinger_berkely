@@ -231,6 +231,22 @@ class Event extends Model
         return $this->galleryItems()->where('is_public', true);
     }
 
+    public function livestreams()
+    {
+        return $this->hasMany(EventLivestream::class, 'event_id')->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function publicLivestreams()
+    {
+        return $this->livestreams()->where('is_public', true);
+    }
+
+    public function showLivestreamGalleryTab(): bool
+    {
+        return $this->resolvedEventType() === 'online_conference'
+            && $this->publicLivestreams->isNotEmpty();
+    }
+
     public function topics()
     {
         return $this->belongsToMany(EventTopic::class, 'event_topic_event', 'event_id', 'event_topic_id')

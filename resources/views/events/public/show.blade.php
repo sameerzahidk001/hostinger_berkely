@@ -9,6 +9,8 @@
     $exhibitorCompanies = $row->exhibitorCompanies();
     $showSponsorsTab = $sponsorCompanies->isNotEmpty() || $row->sponsorPackages->isNotEmpty();
     $showExhibitorsTab = $exhibitorCompanies->isNotEmpty() || $row->exhibitorPackages->isNotEmpty();
+    $showLivestreamTab = $row->showLivestreamGalleryTab();
+    $livestreams = $showLivestreamTab ? $row->publicLivestreams : collect();
 @endphp
 <div class="bg-[#000435] text-white site-content-offset pb-10 px-4 md:px-8 min-[1200px]:px-[72px]">
     <div class="max-w-5xl mx-auto">
@@ -64,6 +66,7 @@
         @if($applyOptions !== [])<a href="#register" class="{{ $tabIdle }}">Register</a>@endif
         @if($showSponsorsTab)<a href="#sponsors" class="{{ $tabIdle }}">Sponsors</a>@endif
         @if($showExhibitorsTab)<a href="#exhibitors" class="{{ $tabIdle }}">Exhibitors</a>@endif
+        @if($showLivestreamTab)<a href="#livestream-gallery" class="{{ $tabIdle }}">Livestream Gallery</a>@endif
         @if($row->show_gallery)<a href="#gallery" class="{{ $tabIdle }}">Gallery</a>@endif
         <a href="#contact" class="{{ $tabIdle }}">Contact</a>
     </div>
@@ -287,6 +290,75 @@
                 <p class="text-gray-500">Agenda will be published soon. Link speakers to agenda sessions in the admin event editor.</p>
             @endforelse
         </section>
+    @endif
+
+    @if($showLivestreamTab)
+        <section class="mb-12" id="livestream-gallery">
+            <h2 class="{{ $sectionHeading }} mb-6">Livestream Gallery</h2>
+            <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                @foreach($livestreams as $stream)
+                    @php
+                        $thumb = $stream->resolvedThumbnailUrl();
+                        $embed = $stream->youtubeEmbedUrl();
+                        $isYoutube = $stream->platform === 'youtube' && $embed;
+                    @endphp
+                    <article class="border border-gray-200 bg-white overflow-hidden flex flex-col" data-livestream-card>
+                        <div class="relative bg-[#0b1020] aspect-video">
+                            @if($isYoutube)
+                                <button type="button"
+                                    class="group absolute inset-0 w-full h-full border-0 p-0 cursor-pointer bg-transparent"
+                                    data-yt-play
+                                    data-embed="{{ $embed }}"
+                                    aria-label="Play {{ $stream->title ?: 'YouTube livestream' }}">
+                                    @if($thumb)
+                                        <img src="{{ $thumb }}" alt="{{ $stream->title ?: 'YouTube' }}" class="w-full h-full object-cover" loading="lazy">
+                                    @else
+                                        <div class="w-full h-full flex items-center justify-center text-white/70 text-sm">YouTube</div>
+                                    @endif
+                                    <span class="absolute inset-0 flex items-center justify-center">
+                                        <span class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-crimson text-white text-xl shadow-lg group-hover:scale-105 transition-transform">▶</span>
+                                    </span>
+                                </button>
+                                <div class="hidden w-full h-full" data-yt-frame-wrap></div>
+                            @else
+                                <a href="{{ $stream->watchUrl() }}" target="_blank" rel="noopener noreferrer" class="block w-full h-full no-underline relative">
+                                    @if($thumb)
+                                        <img src="{{ $thumb }}" alt="{{ $stream->title ?: $stream->platformLabel() }}" class="w-full h-full object-cover" loading="lazy">
+                                    @else
+                                        <div class="w-full h-full flex items-center justify-center text-white/80 text-sm px-4 text-center">{{ $stream->platformLabel() }} stream</div>
+                                    @endif
+                                    <span class="absolute inset-0 flex items-center justify-center">
+                                        <span class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-crimson text-white text-xl shadow-lg">▶</span>
+                                    </span>
+                                </a>
+                            @endif
+                        </div>
+                        <div class="p-4 flex flex-col grow">
+                            <p class="text-xs uppercase tracking-wide text-crimson font-semibold mb-1">{{ $stream->platformLabel() }}</p>
+                            <h3 class="text-lg font-semibold text-[#000435] mb-3">{{ $stream->title ?: $stream->platformLabel() . ' livestream' }}</h3>
+                            <a href="{{ $stream->watchUrl() }}" target="_blank" rel="noopener noreferrer"
+                               class="mt-auto inline-block text-center bg-crimson text-white px-4 py-2 no-underline text-sm font-semibold">Watch</a>
+                        </div>
+                    </article>
+                @endforeach
+            </div>
+        </section>
+        <script>
+            (function () {
+                document.querySelectorAll('[data-yt-play]').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        var card = btn.closest('[data-livestream-card]');
+                        if (!card) return;
+                        var wrap = card.querySelector('[data-yt-frame-wrap]');
+                        var embed = btn.getAttribute('data-embed');
+                        if (!wrap || !embed) return;
+                        btn.classList.add('hidden');
+                        wrap.classList.remove('hidden');
+                        wrap.innerHTML = '<iframe src="' + embed + '" title="YouTube livestream" class="w-full h-full" style="border:0;display:block;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>';
+                    });
+                });
+            })();
+        </script>
     @endif
 
     @if($row->show_gallery)

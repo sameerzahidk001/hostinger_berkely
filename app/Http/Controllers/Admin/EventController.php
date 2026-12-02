@@ -78,6 +78,7 @@ class EventController extends Controller
     public function edit(string $id)
     {
         \App\Models\EventPartner::ensureTable();
+        \App\Models\EventLivestream::ensureTable();
         $row = Event::query()->with([
             'speakers',
             'partners',
@@ -85,6 +86,7 @@ class EventController extends Controller
             'topics',
             'packages',
             'galleryItems',
+            'livestreams',
             'applications' => fn ($q) => $q->with(['user', 'package'])->orderByDesc('id'),
         ])->findOrFail($id);
 
@@ -121,6 +123,9 @@ class EventController extends Controller
         $row->applications()->delete();
         $row->packages()->delete();
         $row->galleryItems()->delete();
+        if (Schema::hasTable('event_livestreams')) {
+            $row->livestreams()->delete();
+        }
         if (Schema::hasTable('event_topic_event')) {
             $row->topics()->detach();
         }

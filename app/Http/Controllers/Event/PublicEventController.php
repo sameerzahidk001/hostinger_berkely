@@ -137,6 +137,7 @@ class PublicEventController extends Controller
     public function show(string $slug)
     {
         \App\Models\EventPartner::ensureTable();
+        \App\Models\EventLivestream::ensureTable();
         $row = Event::query()
             ->with([
                 'publicSpeakers.user',
@@ -146,6 +147,7 @@ class PublicEventController extends Controller
                 'sponsorPackages',
                 'exhibitorPackages',
                 'publicGalleryItems',
+                'publicLivestreams',
             ])
             ->where('slug', $slug)
             ->where('status', 'published')
