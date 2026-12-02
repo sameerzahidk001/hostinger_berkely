@@ -547,6 +547,9 @@ Route::group(['middleware' => ['admin', 'restrict.delete', 'log.admin.activity']
             Route::post('/{eventId}/gallery', [\App\Http\Controllers\Admin\EventGalleryController::class, 'store'])->name('gallery.store');
             Route::put('/{eventId}/gallery/{id}', [\App\Http\Controllers\Admin\EventGalleryController::class, 'update'])->name('gallery.update');
             Route::delete('/{eventId}/gallery/{id}', [\App\Http\Controllers\Admin\EventGalleryController::class, 'destroy'])->name('gallery.destroy');
+            Route::post('/{eventId}/livestreams', [\App\Http\Controllers\Admin\EventLivestreamController::class, 'store'])->name('livestreams.store');
+            Route::put('/{eventId}/livestreams/{id}', [\App\Http\Controllers\Admin\EventLivestreamController::class, 'update'])->name('livestreams.update');
+            Route::delete('/{eventId}/livestreams/{id}', [\App\Http\Controllers\Admin\EventLivestreamController::class, 'destroy'])->name('livestreams.destroy');
         });
 
         Route::get('/payments/receipts', [AdminPaymentController::class, 'receipt'])->name('admin.payments.receipts');
