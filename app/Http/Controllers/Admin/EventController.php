@@ -77,8 +77,10 @@ class EventController extends Controller
 
     public function edit(string $id)
     {
+        \App\Models\EventPartner::ensureTable();
         $row = Event::query()->with([
             'speakers',
+            'partners',
             'agendaSessions',
             'topics',
             'packages',
@@ -112,6 +114,9 @@ class EventController extends Controller
     {
         $row = Event::query()->findOrFail($id);
         $row->speakers()->delete();
+        if (Schema::hasTable('event_partners')) {
+            $row->partners()->delete();
+        }
         $row->agendaSessions()->delete();
         $row->applications()->delete();
         $row->packages()->delete();

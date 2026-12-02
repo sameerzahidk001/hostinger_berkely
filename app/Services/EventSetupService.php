@@ -7,6 +7,7 @@ use App\Models\EventAgendaSession;
 use App\Models\EventApplication;
 use App\Models\EventGalleryItem;
 use App\Models\EventPackage;
+use App\Models\EventPartner;
 use App\Models\EventSpeaker;
 use App\Models\EventTopic;
 
@@ -20,6 +21,7 @@ class EventSetupService
         EventApplication::ensureTable();
         EventTopic::ensureTable();
         EventPackage::ensureTable();
+        EventPartner::ensureTable();
         EventGalleryItem::ensureTable();
         EventRoleService::ensureRoles();
     }
