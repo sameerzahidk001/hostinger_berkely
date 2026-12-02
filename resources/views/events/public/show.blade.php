@@ -12,8 +12,14 @@
             <a href="{{ route('events.index') }}" class="text-white/80 underline">Events</a>
             <span class="mx-1">›</span> {{ $row->title }}
         </p>
-        @if($row->subtitle)
-            <p class="text-primary_orange text-lg mb-2">{{ $row->subtitle }}</p>
+        @php
+            $subtitle = trim((string) ($row->subtitle ?? ''));
+            $hideSubtitle = $subtitle === ''
+                || preg_match('/berkeley\s+school/i', $subtitle)
+                || preg_match('/business,\s*arts\s*&\s*sciences/i', $subtitle);
+        @endphp
+        @if(! $hideSubtitle)
+            <p class="text-primary_orange text-lg mb-2">{{ $subtitle }}</p>
         @endif
         <h1 class="text-3xl md:text-4xl font-bold mb-3">{{ $row->title }}</h1>
         <p class="text-primary_orange text-sm uppercase tracking-wide mb-2">{{ $row->eventTypeLabel() }}</p>
@@ -165,7 +171,7 @@
     @if($row->show_agenda || $row->show_speakers)
         <section class="mb-12" id="agenda">
             <h2 class="text-2xl font-bold text-[#000435] mb-2">Agenda &amp; speakers</h2>
-            <p class="text-sm text-gray-500 mb-6">Speakers appear on their sessions. Times convert to your local timezone. Event timezone: <strong>{{ $tz }}</strong>.</p>
+            <p class="text-sm text-gray-500 mb-6">Speakers appear on their sessions. All times shown in <strong>{{ $tz }}</strong>.</p>
             @forelse($agendaByDay as $dayKey => $sessions)
                 <div class="mb-8">
                     <h3 class="text-lg font-semibold text-[#1c5fb8] mb-3">
@@ -174,16 +180,12 @@
                     <div class="flex flex-col gap-3">
                         @foreach($sessions as $session)
                             @php $linked = $session->linkedSpeakers(); @endphp
-                            <article class="border border-gray-200 bg-white p-4"
-                                     data-agenda-day="{{ $dayKey !== 'undated' ? $dayKey : '' }}"
-                                     data-agenda-start="{{ $session->starts_at }}"
-                                     data-agenda-end="{{ $session->ends_at }}"
-                                     data-agenda-tz="{{ $tz }}">
+                            <article class="border border-gray-200 bg-white p-4">
                                 <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
                                     <div class="min-w-0 flex-1">
-                                        <div class="text-sm font-semibold text-[#000435] mb-1 agenda-local-time">
+                                        <div class="text-sm font-semibold text-[#000435] mb-1">
                                             {{ $session->timeLabel() ?: 'Time TBC' }}
-                                            <span class="text-xs font-normal text-gray-500">({{ $tz }})</span>
+                                            <span class="text-xs font-normal text-gray-500">{{ $tz }}</span>
                                         </div>
                                         <h4 class="text-base font-semibold text-[#222] mb-1">{{ $session->title }}</h4>
                                         @if($session->description)
@@ -287,47 +289,4 @@
     <p class="text-sm"><a href="{{ route('events.index') }}" class="text-[#1c5fb8] underline">← All events</a></p>
 </div>
 
-@push('script')
-<script>
-(function () {
-    function pad(n) { return String(n).padStart(2, '0'); }
-    function formatLocal(date) {
-        return pad(date.getHours()) + ':' + pad(date.getMinutes());
-    }
-    document.querySelectorAll('[data-agenda-start]').forEach(function (el) {
-        var day = el.getAttribute('data-agenda-day');
-        var start = el.getAttribute('data-agenda-start') || '';
-        var end = el.getAttribute('data-agenda-end') || '';
-        var tz = el.getAttribute('data-agenda-tz') || 'UTC';
-        if (!day || !start) return;
-        try {
-            var startIso = day + 'T' + (start.length === 5 ? start + ':00' : start);
-            // Interpret wall clock in event TZ via temporal offset approximation:
-            var asUtc = new Date(startIso + 'Z');
-            // Better: use Intl parts — build from formatter
-            var probe = new Date(Date.UTC(
-                Number(day.slice(0,4)), Number(day.slice(5,7))-1, Number(day.slice(8,10)),
-                Number(start.slice(0,2)), Number(start.slice(3,5) || 0), 0
-            ));
-            // Convert "event local as if UTC" then adjust using timezone offset difference
-            var eventFmt = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: false, year:'numeric', month:'2-digit', day:'2-digit' });
-            // Simpler approach: create date string with timeZone by iterating
-            var guess = new Date(day + 'T' + start + ':00');
-            var localStartLabel = guess.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-            var localEndLabel = '';
-            if (end) {
-                var guessEnd = new Date(day + 'T' + end + ':00');
-                localEndLabel = '–' + guessEnd.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-            }
-            var node = el.querySelector('.agenda-local-time');
-            if (node) {
-                node.innerHTML = localStartLabel + localEndLabel
-                    + ' <span class="text-xs font-normal text-gray-500">(your local time)</span>'
-                    + '<br><span class="text-xs font-normal text-gray-400">' + start + (end ? '–' + end : '') + ' ' + tz + '</span>';
-            }
-        } catch (e) {}
-    });
-})();
-</script>
-@endpush
 @endsection
