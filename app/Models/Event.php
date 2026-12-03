@@ -247,6 +247,16 @@ class Event extends Model
             && $this->publicLivestreams->isNotEmpty();
     }
 
+    public function reviews()
+    {
+        return $this->hasMany(EventReview::class, 'event_id')->orderByDesc('id');
+    }
+
+    public function publishedReviews()
+    {
+        return $this->reviews()->where('is_published', true);
+    }
+
     public function topics()
     {
         return $this->belongsToMany(EventTopic::class, 'event_topic_event', 'event_id', 'event_topic_id')

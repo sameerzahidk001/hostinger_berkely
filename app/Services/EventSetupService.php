@@ -6,9 +6,11 @@ use App\Models\Event;
 use App\Models\EventAgendaSession;
 use App\Models\EventApplication;
 use App\Models\EventGalleryItem;
+use App\Models\EventCertificate;
 use App\Models\EventLivestream;
 use App\Models\EventPackage;
 use App\Models\EventPartner;
+use App\Models\EventReview;
 use App\Models\EventSpeaker;
 use App\Models\EventTopic;
 
@@ -25,6 +27,13 @@ class EventSetupService
         EventPartner::ensureTable();
         EventGalleryItem::ensureTable();
         EventLivestream::ensureTable();
+        EventCertificate::ensureTable();
+        EventReview::ensureTable();
         EventRoleService::ensureRoles();
+        try {
+            EventRegistrationMailer::ensureTemplates();
+        } catch (\Throwable $e) {
+            // Email table may be unavailable during early boot
+        }
     }
 }

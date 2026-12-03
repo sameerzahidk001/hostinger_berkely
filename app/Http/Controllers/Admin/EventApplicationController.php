@@ -7,6 +7,7 @@ use App\Models\Event;
 use App\Models\EventApplication;
 use App\Models\EventSpeaker;
 use App\Models\Role;
+use App\Services\EventRegistrationMailer;
 use App\Services\EventRoleService;
 use App\Services\EventSetupService;
 use Illuminate\Http\Request;
@@ -42,6 +43,12 @@ class EventApplicationController extends Controller
 
         if ($row->status === 'approved') {
             $this->onApproved($event, $row);
+        }
+
+        $row->loadMissing(['user', 'event']);
+        if ($row->canIssueTicket()) {
+            $row->ensureTicket();
+            EventRegistrationMailer::sendConfirmation($row, true);
         }
 
         return back()->with('success', 'Application updated (' . $row->status . ').');

@@ -1,0 +1,60 @@
+@extends('admin.layout.app')
+@section('title', 'Event reviews')
+@section('content')
+<div class="row wrapper border-bottom white-bg page-heading">
+    <div class="col-lg-8">
+        <h2>Event reviews</h2>
+        <ol class="breadcrumb">
+            <li><a href="{{ route('admin.events.hub') }}">Events Hub</a></li>
+            <li class="active"><strong>Reviews</strong></li>
+        </ol>
+    </div>
+</div>
+<div class="wrapper wrapper-content">
+    @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
+    <div class="ibox">
+        <div class="ibox-content">
+            <form method="GET" class="form-inline" style="margin-bottom:12px;">
+                <select name="published" class="form-control">
+                    <option value="">All</option>
+                    <option value="0" @selected($published==='0')>Pending</option>
+                    <option value="1" @selected($published==='1')>Published</option>
+                </select>
+                <button class="btn btn-primary btn-sm" style="margin-left:8px;">Filter</button>
+            </form>
+            <div class="table-responsive">
+                <table class="table table-bordered">
+                    <thead>
+                    <tr><th>Event</th><th>User</th><th>Stars</th><th>Comment</th><th>Status</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                    @forelse($rows as $row)
+                        <tr>
+                            <td>{{ optional($row->event)->title }}</td>
+                            <td>{{ optional($row->user)->name }}<br><small>{{ optional($row->user)->email }}</small></td>
+                            <td>{{ $row->stars }}/5</td>
+                            <td>{{ \Illuminate\Support\Str::limit((string) $row->comment, 120) }}</td>
+                            <td>{{ $row->is_published ? 'Published' : 'Pending' }}</td>
+                            <td>
+                                <form method="POST" action="{{ route('admin.events.reviews.update', $row->id) }}" style="display:inline;">
+                                    @csrf @method('PUT')
+                                    <input type="hidden" name="is_published" value="{{ $row->is_published ? 0 : 1 }}">
+                                    <button class="btn btn-xs btn-primary">{{ $row->is_published ? 'Unpublish' : 'Publish' }}</button>
+                                </form>
+                                <form method="POST" action="{{ route('admin.events.reviews.destroy', $row->id) }}" style="display:inline;" onsubmit="return confirm('Delete review?');">
+                                    @csrf @method('DELETE')
+                                    <button class="btn btn-xs btn-danger">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="6" class="text-center text-muted">No reviews.</td></tr>
+                    @endforelse
+                    </tbody>
+                </table>
+                {{ $rows->links() }}
+            </div>
+        </div>
+    </div>
+</div>
+@endsection

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\EventApplication;
+use App\Services\EventRegistrationMailer;
 use App\Services\EventSetupService;
 use Illuminate\Http\Request;
 
@@ -69,13 +70,30 @@ class EventRegistrationsController extends Controller
 
     public function markPayment(Request $request, string $id)
     {
-        $row = EventApplication::query()->findOrFail($id);
+        $row = EventApplication::query()->with(['event', 'user'])->findOrFail($id);
         $data = $request->validate([
             'payment_status' => 'required|in:free,unpaid,paid,pending',
         ]);
         $row->payment_status = $data['payment_status'];
         $row->save();
 
+        if ($row->canIssueTicket()) {
+            $row->ensureTicket();
+            EventRegistrationMailer::sendConfirmation($row, true);
+        }
+
         return back()->with('success', 'Payment status updated.');
+    }
+
+    public function issueTicket(string $id)
+    {
+        $row = EventApplication::query()->with(['event', 'user'])->findOrFail($id);
+        if (! $row->canIssueTicket()) {
+            return back()->with('fail', 'Ticket can only be issued for approved, paid/free attend registrations on physical events.');
+        }
+        $row->ensureTicket(true);
+        EventRegistrationMailer::sendTicketOnly($row);
+
+        return back()->with('success', 'Ticket issued and emailed.');
     }
 }

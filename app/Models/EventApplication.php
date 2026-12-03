@@ -4,7 +4,9 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 class EventApplication extends Model
 {
@@ -20,10 +22,12 @@ class EventApplication extends Model
         'event_id', 'user_id', 'apply_as', 'status', 'message',
         'organisation', 'job_title', 'reviewed_by', 'reviewed_at', 'admin_note',
         'event_package_id', 'currency', 'amount', 'payment_status', 'payment_id',
+        'ticket_code', 'ticket_issued_at',
     ];
 
     protected $casts = [
         'reviewed_at' => 'datetime',
+        'ticket_issued_at' => 'datetime',
         'amount' => 'decimal:2',
     ];
 
@@ -52,6 +56,8 @@ class EventApplication extends Model
                 $table->decimal('amount', 12, 2)->default(0);
                 $table->string('payment_status', 20)->default('pending')->index();
                 $table->unsignedBigInteger('payment_id')->nullable();
+                $table->string('ticket_code', 40)->nullable()->unique();
+                $table->timestamp('ticket_issued_at')->nullable();
                 $table->timestamps();
                 $table->unique(['event_id', 'user_id', 'apply_as']);
             });
@@ -75,6 +81,8 @@ class EventApplication extends Model
             'amount' => fn (Blueprint $t) => $t->decimal('amount', 12, 2)->default(0)->after('currency'),
             'payment_status' => fn (Blueprint $t) => $t->string('payment_status', 20)->default('pending')->index()->after('amount'),
             'payment_id' => fn (Blueprint $t) => $t->unsignedBigInteger('payment_id')->nullable()->after('payment_status'),
+            'ticket_code' => fn (Blueprint $t) => $t->string('ticket_code', 40)->nullable()->unique()->after('payment_id'),
+            'ticket_issued_at' => fn (Blueprint $t) => $t->timestamp('ticket_issued_at')->nullable()->after('ticket_code'),
         ];
         foreach ($columns as $name => $adder) {
             try {
@@ -125,6 +133,111 @@ class EventApplication extends Model
     public function isPaidOrFree(): bool
     {
         return in_array($this->payment_status, ['paid', 'free'], true);
+    }
+
+    public function canIssueTicket(): bool
+    {
+        if ($this->apply_as !== 'attend' || $this->status !== 'approved' || ! $this->isPaidOrFree()) {
+            return false;
+        }
+        $event = $this->relationLoaded('event') ? $this->event : $this->event()->first();
+        if (! $event) {
+            return false;
+        }
+
+        return method_exists($event, 'isPhysical') ? $event->isPhysical() : ($event->resolvedEventType() === 'physical_conference');
+    }
+
+    public function hasTicket(): bool
+    {
+        return Schema::hasColumn('event_applications', 'ticket_code')
+            && trim((string) ($this->ticket_code ?? '')) !== '';
+    }
+
+    public function ensureTicket(bool $force = false): ?string
+    {
+        self::ensurePaymentColumns();
+        if (! Schema::hasColumn('event_applications', 'ticket_code')) {
+            return null;
+        }
+        if (! $force && ! $this->canIssueTicket()) {
+            return $this->hasTicket() ? $this->ticket_code : null;
+        }
+        if ($this->hasTicket() && ! $force) {
+            return $this->ticket_code;
+        }
+
+        do {
+            $code = 'EVT-' . strtoupper(Str::random(10));
+        } while (self::query()->where('ticket_code', $code)->where('id', '!=', $this->id)->exists());
+
+        $this->ticket_code = $code;
+        $this->ticket_issued_at = now();
+        $this->save();
+
+        return $code;
+    }
+
+    public function ticketVerifyUrl(): ?string
+    {
+        if (! $this->hasTicket()) {
+            return null;
+        }
+
+        return url('/events/ticket/verify/' . rawurlencode((string) $this->ticket_code));
+    }
+
+    public function ticketPortalUrl(): ?string
+    {
+        if (! $this->hasTicket()) {
+            return null;
+        }
+
+        return url('/events/tickets/' . (int) $this->id);
+    }
+
+    public function qrImageUrl(int $size = 220): ?string
+    {
+        $verify = $this->ticketVerifyUrl();
+        if (! $verify) {
+            return null;
+        }
+
+        return 'https://api.qrserver.com/v1/create-qr-code/?size=' . $size . 'x' . $size . '&data=' . rawurlencode($verify);
+    }
+
+    public function ensureQrImageFile(): ?string
+    {
+        $code = trim((string) ($this->ticket_code ?? ''));
+        $verify = $this->ticketVerifyUrl();
+        if ($code === '' || ! $verify) {
+            return null;
+        }
+
+        $dir = public_path('images/events/tickets/qr');
+        if (! is_dir($dir)) {
+            @mkdir($dir, 0775, true);
+        }
+        $path = $dir . DIRECTORY_SEPARATOR . $code . '.png';
+        $relative = 'images/events/tickets/qr/' . $code . '.png';
+        if (is_file($path) && filesize($path) > 0) {
+            return $relative;
+        }
+
+        try {
+            $response = Http::timeout(12)->get('https://api.qrserver.com/v1/create-qr-code/', [
+                'size' => '280x280',
+                'data' => $verify,
+            ]);
+            if ($response->successful() && $response->body() !== '') {
+                file_put_contents($path, $response->body());
+
+                return $relative;
+            }
+        } catch (\Throwable $e) {
+        }
+
+        return null;
     }
 
     public function event()

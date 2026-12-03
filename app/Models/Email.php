@@ -34,6 +34,8 @@ class Email extends Model
             'lms-test-submitted' => 'LMS Test Submitted',
             'lms-test-result-published' => 'LMS Test Result Published',
             'certificate-issued' => 'Certificate Issued',
+            'event-registration-confirmation' => 'Event Registration Confirmation',
+            'event-ticket-qr' => 'Event Ticket / QR Pass',
         ];
     }
 
@@ -89,6 +91,9 @@ class Email extends Model
                 return $lmsAssign . '<br><strong>{result_url}</strong> result page';
             case 'certificate-issued':
                 return 'You can use: <strong>{name}</strong> <strong>{email}</strong> <strong>{student_id}</strong> <strong>{course_name}</strong> <strong>{certificate_code}</strong> <strong>{issued_at}</strong> <strong>{completion_date}</strong> <strong>{verify_url}</strong> <strong>{portal_url}</strong> <strong>{login_url}</strong>';
+            case 'event-registration-confirmation':
+            case 'event-ticket-qr':
+                return 'Events: <strong>{name}</strong> <strong>{email}</strong> <strong>{event_title}</strong> <strong>{apply_type}</strong> <strong>{fee}</strong> <strong>{status}</strong> <strong>{payment_status}</strong> <strong>{event_url}</strong> <strong>{ticket_code}</strong> <strong>{ticket_url}</strong> <strong>{qr_img}</strong> <strong>{portal_url}</strong> <strong>{login_url}</strong>';
             default:
                 return '';
         }

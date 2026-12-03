@@ -14,6 +14,8 @@ class CertificateTemplate extends Model
 
     protected $fillable = [
         'name',
+        'module',
+        'cert_type',
         'eyebrow',
         'title',
         'school_name',
@@ -115,6 +117,8 @@ class CertificateTemplate extends Model
             'verify_heading' => fn (Blueprint $t) => $t->string('verify_heading', 255)->nullable(),
             'default_duration' => fn (Blueprint $t) => $t->string('default_duration', 255)->nullable(),
             'default_cpd_hours' => fn (Blueprint $t) => $t->string('default_cpd_hours', 100)->nullable(),
+            'module' => fn (Blueprint $t) => $t->string('module', 20)->default('school')->index(),
+            'cert_type' => fn (Blueprint $t) => $t->string('cert_type', 80)->nullable(),
         ];
 
         foreach ($adds as $col => $cb) {
@@ -122,6 +126,18 @@ class CertificateTemplate extends Model
                 Schema::table('certificate_templates', $cb);
             }
         }
+    }
+
+    public function scopeForSchool($query)
+    {
+        return $query->where(function ($q) {
+            $q->whereNull('module')->orWhere('module', '')->orWhere('module', 'school');
+        });
+    }
+
+    public function scopeForEvents($query)
+    {
+        return $query->where('module', 'events');
     }
 
     public static function berkeleyDefaults(): array

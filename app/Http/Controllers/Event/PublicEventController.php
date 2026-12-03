@@ -148,6 +148,7 @@ class PublicEventController extends Controller
                 'exhibitorPackages',
                 'publicGalleryItems',
                 'publicLivestreams',
+                'publishedReviews.user',
             ])
             ->where('slug', $slug)
             ->where('status', 'published')
@@ -159,7 +160,17 @@ class PublicEventController extends Controller
 
         $featured = $row->publicSpeakers->where('is_featured', true)->values();
         $regularSpeakers = $row->publicSpeakers->where('is_featured', false)->values();
+        $canReview = false;
+        $myReview = null;
+        if (\Illuminate\Support\Facades\Auth::check()) {
+            \App\Models\EventReview::ensureTable();
+            $canReview = \App\Models\EventReview::userCanReview((int) $row->id, (int) \Illuminate\Support\Facades\Auth::id());
+            $myReview = \App\Models\EventReview::query()
+                ->where('event_id', $row->id)
+                ->where('user_id', \Illuminate\Support\Facades\Auth::id())
+                ->first();
+        }
 
-        return view('events.public.show', compact('row', 'agendaByDay', 'featured', 'regularSpeakers'));
+        return view('events.public.show', compact('row', 'agendaByDay', 'featured', 'regularSpeakers', 'canReview', 'myReview'));
     }
 }

@@ -96,7 +96,7 @@
             <table class="table table-bordered">
                 <thead>
                 <tr>
-                    <th>ID</th><th>Event</th><th>Person</th><th>Type</th><th>Fee</th><th>Payment</th><th>Status</th><th></th>
+                    <th>ID</th><th>Event</th><th>Person</th><th>Type</th><th>Fee</th><th>Payment</th><th>Status</th><th>Ticket</th><th></th>
                 </tr>
                 </thead>
                 <tbody>
@@ -120,10 +120,23 @@
                             </form>
                         </td>
                         <td>{{ ucfirst($row->status) }}</td>
+                        <td>
+                            @if($row->hasTicket())
+                                <code>{{ $row->ticket_code }}</code><br>
+                                <a href="{{ $row->ticketVerifyUrl() }}" target="_blank" rel="noopener">Verify</a>
+                            @elseif($row->canIssueTicket())
+                                <form method="POST" action="{{ route('admin.events.registrations.ticket', $row->id) }}">
+                                    @csrf
+                                    <button class="btn btn-xs btn-primary">Issue ticket</button>
+                                </form>
+                            @else
+                                <span class="text-muted">—</span>
+                            @endif
+                        </td>
                         <td>@if(optional($row->event)->id)<a href="{{ route('admin.events.edit', $row->event->id) }}#applications">Open event</a>@endif</td>
                     </tr>
                 @empty
-                    <tr><td colspan="8" class="text-center text-muted">No registrations.</td></tr>
+                    <tr><td colspan="9" class="text-center text-muted">No registrations.</td></tr>
                 @endforelse
                 </tbody>
             </table>

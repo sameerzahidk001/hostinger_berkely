@@ -98,6 +98,31 @@
     <div class="row">
         <div class="col-md-4">
             <div class="ibox">
+                <div class="ibox-title"><h5>Event certificates</h5></div>
+                <div class="ibox-content">
+                    <p class="text-muted">Templates and certificates for event-registered users (Attendance, CPD, Speaker, etc.).</p>
+                    <p>
+                        <a class="btn btn-primary btn-sm" href="{{ route('admin.events.certificates.create') }}">Issue certificate</a>
+                        <a class="btn btn-white btn-sm" href="{{ route('admin.events.certificates.templates') }}">Templates</a>
+                        <a class="btn btn-link btn-sm" href="{{ route('admin.events.certificates.index') }}">Issued</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="ibox">
+                <div class="ibox-title"><h5>Reviews</h5></div>
+                <div class="ibox-content">
+                    <p class="text-muted">Moderate attendee star ratings and comments before they appear publicly.</p>
+                    <p>
+                        <a class="btn btn-primary btn-sm" href="{{ route('admin.events.reviews.index', ['published' => 0]) }}">Pending reviews</a>
+                        <a class="btn btn-white btn-sm" href="{{ route('admin.events.reviews.index') }}">All reviews</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="ibox">
                 <div class="ibox-title"><h5>Public site</h5></div>
                 <div class="ibox-content">
                     <p class="text-muted">Public listings, apply forms, and checkout.</p>
