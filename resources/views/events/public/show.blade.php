@@ -68,6 +68,7 @@
         @if($showExhibitorsTab)<a href="#exhibitors" class="{{ $tabIdle }}">Exhibitors</a>@endif
         @if($showLivestreamTab)<a href="#livestream-gallery" class="{{ $tabIdle }}">Livestream Gallery</a>@endif
         @if($row->show_gallery)<a href="#gallery" class="{{ $tabIdle }}">Gallery</a>@endif
+        <a href="#reviews" class="{{ $tabIdle }}">Reviews</a>
         <a href="#contact" class="{{ $tabIdle }}">Contact</a>
     </div>
 </nav>
@@ -389,6 +390,47 @@
             </div>
         </section>
     @endif
+
+    <section class="mb-12" id="reviews">
+        <h2 class="{{ $sectionHeading }}">Reviews</h2>
+        @if(session('status'))
+            <div class="mb-4 p-3 bg-green-50 border border-green-200 text-green-800">{{ session('status') }}</div>
+        @endif
+        @if($errors->has('review'))
+            <div class="mb-4 p-3 bg-red-50 border border-red-200 text-red-800">{{ $errors->first('review') }}</div>
+        @endif
+
+        @if(($canReview ?? false))
+            <form method="POST" action="{{ route('events.reviews.store', $row->slug) }}" class="border border-gray-200 bg-white p-5 mb-6">
+                @csrf
+                <h3 class="text-lg font-semibold text-[#000435] mb-3">{{ $myReview ? 'Update your review' : 'Leave a review' }}</h3>
+                <label class="block text-sm mb-1">Stars</label>
+                <select name="stars" class="border p-2 mb-3" required>
+                    @for($i = 5; $i >= 1; $i--)
+                        <option value="{{ $i }}" @selected((int) old('stars', optional($myReview)->stars ?: 5) === $i)>{{ $i }} / 5</option>
+                    @endfor
+                </select>
+                <label class="block text-sm mb-1">Comment</label>
+                <textarea name="comment" rows="3" class="w-full border p-2 mb-3" maxlength="2000" placeholder="Share your experience…">{{ old('comment', optional($myReview)->comment) }}</textarea>
+                <p class="text-xs text-gray-500 mb-3">Reviews appear publicly after admin approval.</p>
+                <button class="bg-crimson text-white px-4 py-2 border-0 cursor-pointer">Submit review</button>
+            </form>
+        @elseif(!auth()->check())
+            <p class="text-gray-600 mb-4"><a href="{{ path_login_url('events') }}" class="text-crimson underline">Sign in</a> as a registered attendee to leave a review.</p>
+        @endif
+
+        @php $publishedReviews = $row->publishedReviews ?? collect(); @endphp
+        @forelse($publishedReviews as $review)
+            <article class="border border-gray-200 bg-white p-4 mb-3">
+                <p class="mb-1 font-semibold text-[#000435]">{{ optional($review->user)->name ?: 'Attendee' }} · {{ $review->stars }}/5</p>
+                @if($review->comment)
+                    <p class="text-gray-700 mb-0 whitespace-pre-line">{{ $review->comment }}</p>
+                @endif
+            </article>
+        @empty
+            <p class="text-gray-500">No published reviews yet.</p>
+        @endforelse
+    </section>
 
     <section class="mb-12" id="contact">
         <h2 class="{{ $sectionHeading }}">Contact</h2>

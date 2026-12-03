@@ -1,0 +1,46 @@
+@extends('admin.layout.app')
+@section('title', 'Issued event certificates')
+@section('content')
+<div class="row wrapper border-bottom white-bg page-heading">
+    <div class="col-lg-8">
+        <h2>Issued event certificates</h2>
+        <ol class="breadcrumb">
+            <li><a href="{{ route('admin.events.hub') }}">Events Hub</a></li>
+            <li class="active"><strong>Certificates</strong></li>
+        </ol>
+    </div>
+    <div class="col-lg-4" style="padding-top:20px;text-align:right;">
+        <a href="{{ route('admin.events.certificates.create') }}" class="btn btn-primary btn-sm">Issue certificate</a>
+        <a href="{{ route('admin.events.certificates.templates') }}" class="btn btn-white btn-sm">Templates</a>
+    </div>
+</div>
+<div class="wrapper wrapper-content">
+    @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
+    @if(session('fail'))<div class="alert alert-danger">{{ session('fail') }}</div>@endif
+    <div class="ibox"><div class="ibox-content table-responsive">
+        <table class="table table-bordered">
+            <thead>
+            <tr><th>Code</th><th>Recipient</th><th>Event</th><th>Type</th><th>Issued</th><th></th></tr>
+            </thead>
+            <tbody>
+            @forelse($rows as $row)
+                <tr>
+                    <td><code>{{ $row->certificate_code }}</code></td>
+                    <td>{{ $row->recipient_name }}<br><small>{{ optional($row->user)->email }}</small></td>
+                    <td>{{ $row->event_title }}</td>
+                    <td>{{ $row->cert_type }}</td>
+                    <td>{{ optional($row->issued_at)->format('d M Y') }}</td>
+                    <td>
+                        <a href="{{ route('admin.events.certificates.download', $row->id) }}" class="btn btn-xs btn-primary">PDF</a>
+                        <a href="{{ $row->verifyUrl() }}" target="_blank" class="btn btn-xs btn-white">Verify</a>
+                    </td>
+                </tr>
+            @empty
+                <tr><td colspan="6" class="text-center text-muted">No certificates issued yet.</td></tr>
+            @endforelse
+            </tbody>
+        </table>
+        {{ $rows->links() }}
+    </div></div>
+</div>
+@endsection

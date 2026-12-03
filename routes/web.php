@@ -522,6 +522,19 @@ Route::group(['middleware' => ['admin', 'restrict.delete', 'log.admin.activity']
             Route::delete('/topics/{id}', [\App\Http\Controllers\Admin\EventTopicController::class, 'destroy'])->name('topics.destroy');
             Route::get('/registrations', [\App\Http\Controllers\Admin\EventRegistrationsController::class, 'index'])->name('registrations');
             Route::put('/registrations/{id}/payment', [\App\Http\Controllers\Admin\EventRegistrationsController::class, 'markPayment'])->name('registrations.payment');
+            Route::post('/registrations/{id}/ticket', [\App\Http\Controllers\Admin\EventRegistrationsController::class, 'issueTicket'])->name('registrations.ticket');
+            Route::get('/certificates', [\App\Http\Controllers\Admin\EventCertificateController::class, 'index'])->name('certificates.index');
+            Route::get('/certificates/issue', [\App\Http\Controllers\Admin\EventCertificateController::class, 'create'])->name('certificates.create');
+            Route::post('/certificates', [\App\Http\Controllers\Admin\EventCertificateController::class, 'store'])->name('certificates.store');
+            Route::get('/certificates/{id}/download', [\App\Http\Controllers\Admin\EventCertificateController::class, 'download'])->whereNumber('id')->name('certificates.download');
+            Route::get('/certificate-templates', [\App\Http\Controllers\Admin\EventCertificateController::class, 'templates'])->name('certificates.templates');
+            Route::get('/certificate-templates/create', [\App\Http\Controllers\Admin\EventCertificateController::class, 'createTemplate'])->name('certificates.create-template');
+            Route::post('/certificate-templates', [\App\Http\Controllers\Admin\EventCertificateController::class, 'storeTemplate'])->name('certificates.store-template');
+            Route::get('/certificate-templates/{id}/edit', [\App\Http\Controllers\Admin\EventCertificateController::class, 'editTemplate'])->whereNumber('id')->name('certificates.edit-template');
+            Route::put('/certificate-templates/{id}', [\App\Http\Controllers\Admin\EventCertificateController::class, 'updateTemplate'])->whereNumber('id')->name('certificates.update-template');
+            Route::get('/reviews', [\App\Http\Controllers\Admin\EventReviewController::class, 'index'])->name('reviews.index');
+            Route::put('/reviews/{id}', [\App\Http\Controllers\Admin\EventReviewController::class, 'update'])->whereNumber('id')->name('reviews.update');
+            Route::delete('/reviews/{id}', [\App\Http\Controllers\Admin\EventReviewController::class, 'destroy'])->whereNumber('id')->name('reviews.destroy');
             Route::get('/profiles', [\App\Http\Controllers\Admin\EventPublicProfileController::class, 'index'])->name('profiles.index');
             Route::put('/profiles/{userId}', [\App\Http\Controllers\Admin\EventPublicProfileController::class, 'update'])->name('profiles.update');
             Route::get('/packages', [\App\Http\Controllers\Admin\EventPackageController::class, 'index'])->name('packages.index');
@@ -864,9 +877,12 @@ Route::prefix('events')->group(function () {
     Route::get('/topics/{slug}', [\App\Http\Controllers\Event\PublicEventController::class, 'topic'])
         ->where('slug', '[A-Za-z0-9\-]+')
         ->name('events.topics.show');
+    Route::get('/ticket/verify/{code}', [\App\Http\Controllers\Event\TicketController::class, 'verify'])
+        ->where('code', '[A-Za-z0-9\-]+')
+        ->name('events.tickets.verify');
 
     Route::get('/{slug}/apply/{type}', [\App\Http\Controllers\Event\ApplicationController::class, 'create'])
-        ->where('slug', '^(?!login$|register$|about$|upcoming$|contact$|dashboard$|profile$|speakers$|topics$|checkout$)[A-Za-z0-9\-]+$')
+        ->where('slug', '^(?!login$|register$|about$|upcoming$|contact$|dashboard$|profile$|speakers$|topics$|checkout$|tickets$|ticket$)[A-Za-z0-9\-]+$')
         ->where('type', 'attend|speak|sponsor|exhibit|award')
         ->name('events.apply');
 
@@ -874,8 +890,17 @@ Route::prefix('events')->group(function () {
         Route::get('/dashboard', [\App\Http\Controllers\Event\DashboardController::class, 'index'])->name('events.dashboard');
         Route::get('/profile', [\App\Http\Controllers\Event\ProfileController::class, 'edit'])->name('events.profile.edit');
         Route::put('/profile', [\App\Http\Controllers\Event\ProfileController::class, 'update'])->name('events.profile.update');
+        Route::get('/tickets/{id}', [\App\Http\Controllers\Event\TicketController::class, 'show'])
+            ->where('id', '[0-9]+')
+            ->name('events.tickets.show');
+        Route::post('/tickets/{id}/resend', [\App\Http\Controllers\Event\TicketController::class, 'resend'])
+            ->where('id', '[0-9]+')
+            ->name('events.tickets.resend');
+        Route::post('/{slug}/reviews', [\App\Http\Controllers\Event\ReviewController::class, 'store'])
+            ->where('slug', '^(?!login$|register$|about$|upcoming$|contact$|dashboard$|profile$|speakers$|topics$|checkout$|tickets$|ticket$)[A-Za-z0-9\-]+$')
+            ->name('events.reviews.store');
         Route::post('/{slug}/apply/{type}', [\App\Http\Controllers\Event\ApplicationController::class, 'store'])
-            ->where('slug', '^(?!login$|register$|about$|upcoming$|contact$|dashboard$|profile$|speakers$|topics$|checkout$)[A-Za-z0-9\-]+$')
+            ->where('slug', '^(?!login$|register$|about$|upcoming$|contact$|dashboard$|profile$|speakers$|topics$|checkout$|tickets$|ticket$)[A-Za-z0-9\-]+$')
             ->where('type', 'attend|speak|sponsor|exhibit|award')
             ->name('events.apply.store');
         Route::post('/applications/{id}/withdraw', [\App\Http\Controllers\Event\ApplicationController::class, 'withdraw'])
@@ -893,7 +918,7 @@ Route::prefix('events')->group(function () {
     });
 
     Route::get('/{slug}', [\App\Http\Controllers\Event\PublicEventController::class, 'show'])
-        ->where('slug', '^(?!login$|register$|about$|upcoming$|contact$|dashboard$|profile$|speakers$|topics$|checkout$)[A-Za-z0-9\-]+$')
+        ->where('slug', '^(?!login$|register$|about$|upcoming$|contact$|dashboard$|profile$|speakers$|topics$|checkout$|tickets$|ticket$)[A-Za-z0-9\-]+$')
         ->name('events.show');
 });
 

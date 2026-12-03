@@ -1,0 +1,53 @@
+@extends('admin.layout.app')
+@section('title', 'Issue event certificate')
+@section('content')
+<div class="row wrapper border-bottom white-bg page-heading">
+    <div class="col-lg-10">
+        <h2>Issue event certificate</h2>
+        <ol class="breadcrumb">
+            <li><a href="{{ route('admin.events.certificates.index') }}">Certificates</a></li>
+            <li class="active"><strong>Issue</strong></li>
+        </ol>
+    </div>
+</div>
+<div class="wrapper wrapper-content">
+    <div class="ibox"><div class="ibox-content">
+        @if($templates->isEmpty())
+            <p class="text-muted">Create an <a href="{{ route('admin.events.certificates.create-template') }}">event certificate template</a> first.</p>
+        @elseif($applications->isEmpty())
+            <p class="text-muted">No eligible approved registrations found.</p>
+        @else
+            <form method="POST" action="{{ route('admin.events.certificates.store') }}">
+                @csrf
+                <div class="form-group">
+                    <label>Registration *</label>
+                    <select name="event_application_id" class="form-control" required>
+                        @foreach($applications as $app)
+                            <option value="{{ $app->id }}">
+                                #{{ $app->id }} · {{ optional($app->user)->name }} · {{ \App\Models\EventApplication::typeLabel($app->apply_as) }} · {{ optional($app->event)->title }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Template *</label>
+                    <select name="template_id" class="form-control" required>
+                        @foreach($templates as $t)
+                            <option value="{{ $t->id }}">{{ $t->name }} ({{ $t->cert_type ?: 'Attendance' }})</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Override type (optional)</label>
+                    <input name="cert_type" class="form-control" placeholder="Leave blank to use template type">
+                </div>
+                <label><input type="checkbox" name="send_email" value="1" checked> Email recipient</label>
+                <div style="margin-top:12px;">
+                    <button class="btn btn-primary">Issue certificate</button>
+                    <a href="{{ route('admin.events.certificates.index') }}" class="btn btn-white">Cancel</a>
+                </div>
+            </form>
+        @endif
+    </div></div>
+</div>
+@endsection

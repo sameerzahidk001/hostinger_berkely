@@ -372,9 +372,46 @@ class VerifyCertificateController extends Controller
             ->orWhereRaw('LOWER(certificate_code) = ?', [strtolower($code)])
             ->get();
 
-        return $candidates->first(function (LmsCertificate $cert) use ($codeNorm) {
+        $found = $candidates->first(function (LmsCertificate $cert) use ($codeNorm) {
             return $this->normId((string) $cert->certificate_code) === $codeNorm;
         });
+        if ($found) {
+            return $found;
+        }
+
+        // Event certificates share the public verify page; adapt into LmsCertificate-like display via redirect payload.
+        if (class_exists(\App\Models\EventCertificate::class)) {
+            \App\Models\EventCertificate::ensureTable();
+            $eventCert = \App\Models\EventCertificate::query()
+                ->where('certificate_code', $code)
+                ->orWhereRaw('LOWER(certificate_code) = ?', [strtolower($code)])
+                ->get()
+                ->first(function ($cert) use ($codeNorm) {
+                    return $this->normId((string) $cert->certificate_code) === $codeNorm;
+                });
+            if ($eventCert) {
+                // Store a synthetic LMS-shaped object on request for verify views that expect LmsCertificate fields.
+                $proxy = new LmsCertificate([
+                    'certificate_code' => $eventCert->certificate_code,
+                    'student_name' => $eventCert->recipient_name,
+                    'course_title' => $eventCert->event_title,
+                    'course_subtitle' => $eventCert->cert_type,
+                    'cpd_hours' => $eventCert->cpd_hours,
+                    'status' => $eventCert->status,
+                    'qr_payload' => $eventCert->qr_payload,
+                    'pdf_path' => $eventCert->pdf_path,
+                    'issued_at' => $eventCert->issued_at,
+                    'completion_date' => $eventCert->completion_date,
+                    'student_number' => '',
+                ]);
+                $proxy->id = $eventCert->id;
+                $proxy->exists = true;
+
+                return $proxy;
+            }
+        }
+
+        return null;
     }
 
     protected function matchCertificate(string $code, string $studentNumber): ?LmsCertificate

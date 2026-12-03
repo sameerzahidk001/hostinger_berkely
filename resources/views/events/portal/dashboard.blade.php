@@ -53,6 +53,9 @@
                             @if(optional($app->event)->slug)
                                 <a href="{{ route('events.show', $app->event->slug) }}" class="text-[#1c5fb8] underline">Event</a>
                             @endif
+                            @if($app->hasTicket() || $app->canIssueTicket())
+                                <a href="{{ route('events.tickets.show', $app->id) }}" class="text-crimson underline">Ticket</a>
+                            @endif
                             @if($app->status === 'pending')
                                 <form method="POST" action="{{ route('events.applications.withdraw', $app->id) }}" onsubmit="return confirm('Withdraw this application?');">
                                     @csrf

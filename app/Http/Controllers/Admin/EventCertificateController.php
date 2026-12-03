@@ -1,0 +1,200 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\CertificateTemplate;
+use App\Models\Event;
+use App\Models\EventApplication;
+use App\Models\EventCertificate;
+use App\Services\EventCertificateIssuerService;
+use App\Services\EventSetupService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\File;
+
+class EventCertificateController extends Controller
+{
+    public function __construct()
+    {
+        app(EventSetupService::class)->ensureAll();
+        CertificateTemplate::ensureTable();
+        EventCertificate::ensureTable();
+    }
+
+    public function templates()
+    {
+        $templates = CertificateTemplate::query()->forEvents()->orderBy('name')->get();
+
+        return view('admin.events.certificates.templates', compact('templates'));
+    }
+
+    public function createTemplate()
+    {
+        CertificateTemplate::ensureDefaultBackgroundFile();
+        $defaults = CertificateTemplate::berkeleyDefaults();
+        $defaults['module'] = 'events';
+        $defaults['cert_type'] = 'Attendance';
+        $defaults['name'] = 'Events — Certificate of Attendance';
+        $defaults['is_default'] = false;
+        $defaults['body_text'] = 'having attended and successfully completed the event programme, has been awarded this certificate for';
+
+        return view('admin.events.certificates.template-form', [
+            'template' => new CertificateTemplate($defaults),
+            'mode' => 'create',
+        ]);
+    }
+
+    public function storeTemplate(Request $request)
+    {
+        $data = $this->validatedTemplate($request);
+        $data['module'] = 'events';
+        $template = CertificateTemplate::query()->create($data);
+        $this->storeImages($request, $template);
+
+        return redirect()->route('admin.events.certificates.templates')
+            ->with('success', 'Event certificate template created.');
+    }
+
+    public function editTemplate(string $id)
+    {
+        $template = CertificateTemplate::query()->forEvents()->findOrFail($id);
+
+        return view('admin.events.certificates.template-form', [
+            'template' => $template,
+            'mode' => 'edit',
+        ]);
+    }
+
+    public function updateTemplate(Request $request, string $id)
+    {
+        $template = CertificateTemplate::query()->forEvents()->findOrFail($id);
+        $data = $this->validatedTemplate($request);
+        $data['module'] = 'events';
+        $template->fill($data)->save();
+        $this->storeImages($request, $template);
+
+        return redirect()->route('admin.events.certificates.templates')
+            ->with('success', 'Template updated.');
+    }
+
+    public function index()
+    {
+        $rows = EventCertificate::query()
+            ->with(['event', 'user', 'template'])
+            ->orderByDesc('id')
+            ->paginate(40);
+
+        return view('admin.events.certificates.index', compact('rows'));
+    }
+
+    public function create()
+    {
+        $templates = CertificateTemplate::query()->forEvents()->where('is_active', true)->orderBy('name')->get();
+        $applications = EventApplication::query()
+            ->with(['event', 'user'])
+            ->where('status', 'approved')
+            ->orderByDesc('id')
+            ->limit(300)
+            ->get()
+            ->filter(fn (EventApplication $a) => app(EventCertificateIssuerService::class)->isEligible($a))
+            ->values();
+
+        return view('admin.events.certificates.issue', compact('templates', 'applications'));
+    }
+
+    public function store(Request $request, EventCertificateIssuerService $issuer)
+    {
+        $data = $request->validate([
+            'event_application_id' => 'required|integer|exists:event_applications,id',
+            'template_id' => 'required|integer|exists:certificate_templates,id',
+            'cert_type' => 'nullable|string|max:80',
+            'send_email' => 'nullable|boolean',
+        ]);
+        $application = EventApplication::query()->with(['event', 'user'])->findOrFail($data['event_application_id']);
+        $template = CertificateTemplate::query()->forEvents()->findOrFail($data['template_id']);
+        $cert = $issuer->issueFromApplication(
+            $application,
+            $template,
+            $data['cert_type'] ?? $template->cert_type,
+            $request->boolean('send_email')
+        );
+
+        return redirect()->route('admin.events.certificates.index')
+            ->with('success', 'Certificate issued: ' . $cert->certificate_code);
+    }
+
+    public function download(string $id)
+    {
+        $cert = EventCertificate::query()->findOrFail($id);
+        $path = public_path((string) $cert->pdf_path);
+        if (! is_file($path)) {
+            app(EventCertificateIssuerService::class)->refreshPdf($cert);
+            $path = public_path((string) $cert->pdf_path);
+        }
+        if (! is_file($path)) {
+            return back()->with('fail', 'PDF not available.');
+        }
+
+        return response()->download($path, $cert->certificate_code . '.pdf');
+    }
+
+    private function validatedTemplate(Request $request): array
+    {
+        $data = $request->validate([
+            'name' => 'required|string|max:255',
+            'cert_type' => 'nullable|string|max:80',
+            'heading_line' => 'nullable|string|max:255',
+            'body_text' => 'nullable|string|max:2000',
+            'school_name' => 'nullable|string|max:255',
+            'orientation' => 'required|in:landscape,portrait',
+            'primary_color' => 'nullable|string|max:20',
+            'accent_color' => 'nullable|string|max:20',
+            'signer_left_name' => 'nullable|string|max:255',
+            'signer_left_title' => 'nullable|string|max:255',
+            'signer_right_name' => 'nullable|string|max:255',
+            'signer_right_title' => 'nullable|string|max:255',
+            'footer_org_line' => 'nullable|string|max:500',
+            'footer_email' => 'nullable|string|max:255',
+            'footer_website' => 'nullable|string|max:255',
+            'verify_heading' => 'nullable|string|max:255',
+            'default_cpd_hours' => 'nullable|string|max:100',
+            'is_active' => 'nullable|boolean',
+        ]);
+        $data['is_active'] = $request->boolean('is_active', true);
+        $data['is_default'] = false;
+        $data['eyebrow'] = 'CERTIFICATE';
+        $data['title'] = 'OF COMPLETION';
+        $data['cert_type'] = trim((string) ($data['cert_type'] ?? '')) ?: 'Attendance';
+
+        return $data;
+    }
+
+    private function storeImages(Request $request, CertificateTemplate $template): void
+    {
+        $map = [
+            'background_image' => 'background_path',
+            'logo_image' => 'logo_path',
+            'seal_image' => 'seal_path',
+            'signer_left_image' => 'signer_left_signature',
+            'signer_right_image' => 'signer_right_signature',
+        ];
+        $dir = public_path('certificates/templates');
+        if (! is_dir($dir)) {
+            @mkdir($dir, 0775, true);
+        }
+        foreach ($map as $input => $column) {
+            if (! $request->hasFile($input)) {
+                continue;
+            }
+            $file = $request->file($input);
+            $name = 'events-' . $column . '-' . $template->id . '-' . time() . '.' . $file->getClientOriginalExtension();
+            if (function_exists('public_upload_move')) {
+                public_upload_move($file, $dir, $name);
+            } else {
+                $file->move($dir, $name);
+            }
+            $template->{$column} = 'certificates/templates/' . $name;
+        }
+        $template->save();
+    }
+}

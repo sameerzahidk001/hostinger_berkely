@@ -14,6 +14,7 @@ class CertificateTemplateController extends Controller
     {
         CertificateTemplate::ensureTable();
         $templates = CertificateTemplate::query()
+            ->forSchool()
             ->orderByDesc('is_default')
             ->orderBy('name')
             ->get();
