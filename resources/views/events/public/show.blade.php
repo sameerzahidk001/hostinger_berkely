@@ -12,67 +12,84 @@
     $showLivestreamTab = $row->showLivestreamGalleryTab();
     $livestreams = $showLivestreamTab ? $row->publicLivestreams : collect();
 @endphp
-<div class="bg-[#000435] text-white site-content-offset pb-10 px-4 md:px-8 min-[1200px]:px-[72px]">
-    <div class="max-w-5xl mx-auto">
-        <p class="text-sm text-white/70 mb-3">
-            <a href="{{ route('events.index') }}" class="text-white/80 underline">Events</a>
-        </p>
-        @php
-            $subtitle = trim((string) ($row->subtitle ?? ''));
-            $hideSubtitle = $subtitle === ''
-                || preg_match('/berkeley\s+school/i', $subtitle)
-                || preg_match('/business,\s*arts\s*&\s*sciences/i', $subtitle);
-        @endphp
-        @if(! $hideSubtitle)
-            <p class="text-primary_orange text-lg mb-2">{{ $subtitle }}</p>
-        @endif
-        <h1 class="text-3xl md:text-4xl font-bold mb-3">{{ $row->title }}</h1>
-        <p class="text-primary_orange text-sm uppercase tracking-wide mb-2">{{ $row->eventTypeLabel() }}</p>
-        @if($row->cpdCreditsLabel())
-            <p class="text-white/90 mb-1"><strong>CPD:</strong> {{ $row->cpdCreditsLabel() }}</p>
-        @endif
-        <p class="text-white/85 mb-1"><strong>Date:</strong> {{ $row->listingDateLabel() }}</p>
-        <p class="text-white/85 mb-1"><strong>Time:</strong> {{ $row->listingTimeLabel() }}</p>
-        @if($row->isPhysical() && $row->venueDisplayLabel() !== '')
-            <p class="text-white mb-2">
-                <strong>Venue:</strong> {{ $row->venueDisplayLabel() }}
-                @if($row->hasVenueSection())
-                    <a href="#venue" class="text-white underline ml-1">(Map)</a>
+@php
+    $tabBase = 'px-3 md:px-4 py-2 border no-underline whitespace-nowrap text-sm md:text-base font-semibold';
+    $tabActive = $tabBase . ' bg-crimson text-white border-crimson';
+    $tabIdle = $tabBase . ' border-white/80 text-white bg-transparent hover:bg-crimson hover:border-crimson hover:text-white';
+    $sectionHeading = 'text-3xl md:text-4xl font-bold text-crimson mb-4';
+@endphp
+{{-- Spacer so content clears the fixed site nav; sticky navy sits flush under it when frozen --}}
+<div class="h-[96px] md:h-[104px] bg-[#000435]" aria-hidden="true"></div>
+<div class="sticky top-[70px] md:top-[72px] z-30 bg-[#000435] text-white shadow-md">
+    <div class="px-4 md:px-8 min-[1200px]:px-[72px] pt-3 pb-4">
+        <div class="max-w-5xl mx-auto">
+            <p class="text-sm text-white/70 mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+                <a href="{{ route('events.index') }}" class="text-white/80 underline">Events</a>
+                @if($row->topics->isNotEmpty())
+                    @foreach($row->topics as $topic)
+                        <span class="text-white/40 hidden sm:inline">|</span>
+                        <a href="{{ route('events.topics.show', $topic->slug) }}" class="text-white underline">Explore {{ $topic->name }}</a>
+                    @endforeach
                 @endif
             </p>
-        @endif
-        <p class="text-white font-semibold mb-2"><strong>Joining fee:</strong> {{ $row->attendFeeLabel() }}</p>
-        @if($row->topics->isNotEmpty())
-            <p class="text-white/80 text-sm mb-0">
-                @foreach($row->topics as $topic)
-                    <a href="{{ route('events.topics.show', $topic->slug) }}" class="text-white underline mr-3">Explore {{ $topic->name }}</a>
-                @endforeach
-            </p>
-        @endif
+            @php
+                $subtitle = trim((string) ($row->subtitle ?? ''));
+                $hideSubtitle = $subtitle === ''
+                    || preg_match('/berkeley\s+school/i', $subtitle)
+                    || preg_match('/business,\s*arts\s*&\s*sciences/i', $subtitle);
+            @endphp
+            @if(! $hideSubtitle)
+                <p class="text-primary_orange text-lg mb-1">{{ $subtitle }}</p>
+            @endif
+            <h1 class="text-2xl sm:text-3xl md:text-4xl font-bold mb-2 leading-tight">{{ $row->title }}</h1>
+            <p class="text-primary_orange text-sm uppercase tracking-wide mb-3">{{ $row->eventTypeLabel() }}</p>
+
+            <div class="flex flex-col md:flex-row md:flex-wrap md:items-baseline gap-y-1 md:gap-x-8 text-white/90 mb-4">
+                @if($row->cpdCreditsLabel())
+                    <p class="mb-0"><strong>CPD:</strong> {{ $row->cpdCreditsLabel() }}</p>
+                @endif
+                <p class="mb-0"><strong>Date:</strong> {{ $row->listingDateLabel() }}</p>
+                <p class="mb-0"><strong>Time:</strong> {{ $row->listingTimeLabel() }}</p>
+                @if($row->isPhysical() && $row->venueDisplayLabel() !== '')
+                    <p class="mb-0">
+                        <strong>Venue:</strong> {{ $row->venueDisplayLabel() }}
+                        @if($row->hasVenueSection())
+                            <a href="#venue" class="text-white underline ml-1">(Map)</a>
+                        @endif
+                    </p>
+                @endif
+                <p class="mb-0 font-semibold"><strong>Joining fee:</strong> {{ $row->attendFeeLabel() }}</p>
+            </div>
+
+            <nav class="flex flex-wrap gap-2 md:gap-3 pt-1 overflow-x-auto">
+                <a href="#overview" class="{{ $tabActive }}">Overview</a>
+                @if($row->show_agenda || $row->show_speakers)<a href="#agenda" class="{{ $tabIdle }}">Agenda &amp; speakers</a>@endif
+                @if($row->hasVenueSection())<a href="#venue" class="{{ $tabIdle }}">Venue</a>@endif
+                @if($applyOptions !== [])<a href="#register" class="{{ $tabIdle }}">Register</a>@endif
+                @if($showSponsorsTab)<a href="#sponsors" class="{{ $tabIdle }}">Sponsors</a>@endif
+                @if($showExhibitorsTab)<a href="#exhibitors" class="{{ $tabIdle }}">Exhibitors</a>@endif
+                @if($showLivestreamTab)<a href="#livestream-gallery" class="{{ $tabIdle }}">Livestream Gallery</a>@endif
+                @if($row->show_gallery)<a href="#gallery" class="{{ $tabIdle }}">Gallery</a>@endif
+                <a href="#reviews" class="{{ $tabIdle }}">Reviews</a>
+                <a href="#contact" class="{{ $tabIdle }}">Contact</a>
+            </nav>
+        </div>
     </div>
 </div>
 
-@php
-    $tabBase = 'px-4 py-2.5 border no-underline whitespace-nowrap text-base md:text-lg font-semibold';
-    $tabActive = $tabBase . ' bg-crimson text-white border-crimson';
-    $tabIdle = $tabBase . ' border-crimson text-crimson bg-white hover:bg-crimson hover:text-white';
-    $sectionHeading = 'text-3xl md:text-4xl font-bold text-crimson mb-4';
-@endphp
-<nav class="sticky top-[72px] z-20 bg-white border-b border-gray-200 shadow-sm">
-    <div class="max-w-5xl mx-auto px-4 flex flex-wrap gap-2 md:gap-3 py-3 overflow-x-auto">
-        <a href="#overview" class="{{ $tabActive }}">Overview</a>
-        @if($row->show_agenda || $row->show_speakers)<a href="#agenda" class="{{ $tabIdle }}">Agenda &amp; speakers</a>@endif
-        @if($row->hasVenueSection())<a href="#venue" class="{{ $tabIdle }}">Venue</a>@endif
-        @if($applyOptions !== [])<a href="#register" class="{{ $tabIdle }}">Register</a>@endif
-        @if($showSponsorsTab)<a href="#sponsors" class="{{ $tabIdle }}">Sponsors</a>@endif
-        @if($showExhibitorsTab)<a href="#exhibitors" class="{{ $tabIdle }}">Exhibitors</a>@endif
-        @if($showLivestreamTab)<a href="#livestream-gallery" class="{{ $tabIdle }}">Livestream Gallery</a>@endif
-        @if($row->show_gallery)<a href="#gallery" class="{{ $tabIdle }}">Gallery</a>@endif
-        <a href="#reviews" class="{{ $tabIdle }}">Reviews</a>
-        <a href="#contact" class="{{ $tabIdle }}">Contact</a>
-    </div>
-</nav>
-
+<style>
+    /* Clear sticky event header + site nav when jumping to section tabs */
+    #overview, #agenda, #venue, #register, #sponsors, #exhibitors,
+    #livestream-gallery, #gallery, #reviews, #contact {
+        scroll-margin-top: 18rem;
+    }
+    @media (min-width: 768px) {
+        #overview, #agenda, #venue, #register, #sponsors, #exhibitors,
+        #livestream-gallery, #gallery, #reviews, #contact {
+            scroll-margin-top: 16rem;
+        }
+    }
+</style>
 <div class="container mx-auto px-4 py-12 max-w-5xl">
     @if(($featured ?? collect())->isNotEmpty())
         <section class="mb-12">
@@ -228,50 +245,56 @@
                                                         $affiliations = $sp->affiliationLines();
                                                         $primaryTitle = $sp->primaryTitleLabel();
                                                     @endphp
-                                                    <div class="text-center border border-gray-100 bg-white p-4 sm:p-5">
+                                                    <div class="border border-gray-100 bg-white p-4 sm:p-5">
                                                         <div class="text-xl font-bold text-[#c9a227] mb-3">{{ $sp->agendaRoleLabel() }}:</div>
-                                                        @if($sp->photoUrl())
-                                                            @if($profileUrl)
-                                                                <a href="{{ $profileUrl }}" class="inline-block mx-auto mb-3">
-                                                                    <img src="{{ $sp->photoUrl() }}" alt="{{ $sp->name }}"
-                                                                         class="w-40 h-48 object-cover object-top">
-                                                                </a>
-                                                            @else
-                                                                <img src="{{ $sp->photoUrl() }}" alt="{{ $sp->name }}"
-                                                                     class="mx-auto mb-3 w-40 h-48 object-cover object-top">
-                                                            @endif
-                                                        @else
-                                                            <div class="mx-auto mb-3 w-40 h-48 bg-[#eef2f7] text-[#000435] flex items-center justify-center text-3xl font-bold">
-                                                                {{ mb_strtoupper(mb_substr($sp->name, 0, 1)) }}
+                                                        <div class="flex flex-col md:flex-row md:items-start gap-4 md:gap-6">
+                                                            <div class="shrink-0 mx-auto md:mx-0">
+                                                                @if($sp->photoUrl())
+                                                                    @if($profileUrl)
+                                                                        <a href="{{ $profileUrl }}" class="inline-block">
+                                                                            <img src="{{ $sp->photoUrl() }}" alt="{{ $sp->name }}"
+                                                                                 class="w-40 h-48 object-cover object-top">
+                                                                        </a>
+                                                                    @else
+                                                                        <img src="{{ $sp->photoUrl() }}" alt="{{ $sp->name }}"
+                                                                             class="w-40 h-48 object-cover object-top">
+                                                                    @endif
+                                                                @else
+                                                                    <div class="w-40 h-48 bg-[#eef2f7] text-[#000435] flex items-center justify-center text-3xl font-bold">
+                                                                        {{ mb_strtoupper(mb_substr($sp->name, 0, 1)) }}
+                                                                    </div>
+                                                                @endif
                                                             </div>
-                                                        @endif
-                                                        <div class="text-lg font-bold text-[#8b1e1e] mb-1">
-                                                            @if($profileUrl)
-                                                                <a href="{{ $profileUrl }}" class="text-[#8b1e1e] underline hover:opacity-90">{{ $sp->name }}</a>
-                                                            @else
-                                                                {{ $sp->name }}
-                                                            @endif
-                                                        </div>
-                                                        @if($primaryTitle !== '')
-                                                            <div class="text-base font-bold text-[#111] mb-2">{{ $primaryTitle }}</div>
-                                                        @endif
-                                                        @if($affiliations !== [])
-                                                            <ul class="text-left text-sm text-[#222] list-disc pl-5 max-w-xl mx-auto mb-2 space-y-1">
-                                                                @foreach($affiliations as $line)
-                                                                    <li>{{ $line }}</li>
-                                                                @endforeach
-                                                            </ul>
-                                                        @endif
-                                                        <div class="text-sm">
-                                                            @if($sp->linkedin_url)
-                                                                <a href="{{ $sp->linkedin_url }}" target="_blank" rel="noopener" class="text-[#0A66C2] underline mr-3">LinkedIn</a>
-                                                            @endif
-                                                            @if($sp->instagram_url)
-                                                                <a href="{{ $sp->instagram_url }}" target="_blank" rel="noopener" class="text-pink-600 underline mr-3">Instagram</a>
-                                                            @endif
-                                                            @if($profileUrl)
-                                                                <a href="{{ $profileUrl }}" class="text-[#1c5fb8] underline">View detailed profile</a>
-                                                            @endif
+                                                            <div class="min-w-0 flex-1 text-center md:text-left">
+                                                                <div class="text-lg font-bold text-[#8b1e1e] mb-1">
+                                                                    @if($profileUrl)
+                                                                        <a href="{{ $profileUrl }}" class="text-[#8b1e1e] underline hover:opacity-90">{{ $sp->name }}</a>
+                                                                    @else
+                                                                        {{ $sp->name }}
+                                                                    @endif
+                                                                </div>
+                                                                @if($primaryTitle !== '')
+                                                                    <div class="text-base font-bold text-[#111] mb-2">{{ $primaryTitle }}</div>
+                                                                @endif
+                                                                @if($affiliations !== [])
+                                                                    <ul class="text-left text-sm text-[#222] list-disc pl-5 max-w-xl mx-auto md:mx-0 mb-2 space-y-1">
+                                                                        @foreach($affiliations as $line)
+                                                                            <li>{{ $line }}</li>
+                                                                        @endforeach
+                                                                    </ul>
+                                                                @endif
+                                                                <div class="text-sm">
+                                                                    @if($sp->linkedin_url)
+                                                                        <a href="{{ $sp->linkedin_url }}" target="_blank" rel="noopener" class="text-[#0A66C2] underline mr-3">LinkedIn</a>
+                                                                    @endif
+                                                                    @if($sp->instagram_url)
+                                                                        <a href="{{ $sp->instagram_url }}" target="_blank" rel="noopener" class="text-pink-600 underline mr-3">Instagram</a>
+                                                                    @endif
+                                                                    @if($profileUrl)
+                                                                        <a href="{{ $profileUrl }}" class="text-[#1c5fb8] underline">View detailed profile</a>
+                                                                    @endif
+                                                                </div>
+                                                            </div>
                                                         </div>
                                                     </div>
                                                 @endforeach
