@@ -23,7 +23,7 @@
     @endforeach
 
     <link rel="preload" href="{{ asset('frontend/fonts/Trade_Gothic/Trade-Gothic.woff2') }}" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="{{ asset('frontend/output.css') }}?v=20261205a">
+    <link rel="stylesheet" href="{{ asset('frontend/output.css') }}?v=20261205b">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css"></noscript>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -154,8 +154,8 @@
         }
         #navbar > a img,
         #navbar .header-brand-logo {
-            max-height: 56px !important;
-            max-width: 240px !important;
+            max-height: 52px !important;
+            max-width: 220px !important;
             width: auto !important;
             height: auto !important;
             aspect-ratio: auto !important;
@@ -165,17 +165,8 @@
         @media (min-width: 768px) {
             #navbar > a img,
             #navbar .header-brand-logo {
-                max-height: 68px !important;
-                max-width: 280px !important;
-            }
-        }
-        /* Homepage/CMS banners sit under the fixed navbar — keep first lines visible */
-        .cms-banner-section {
-            padding-top: 88px;
-        }
-        @media (min-width: 768px) {
-            .cms-banner-section {
-                padding-top: 96px;
+                max-height: 64px !important;
+                max-width: 260px !important;
             }
         }
         /* Beat Vite hashed CSS: .card-hidden {opacity:0} was winning over .show and hiding navy section titles */
