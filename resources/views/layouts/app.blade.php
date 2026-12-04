@@ -150,12 +150,12 @@
         #navbar > a {
             display: flex;
             align-items: center;
-            max-height: 56px;
+            max-height: 72px;
         }
         #navbar > a img,
         #navbar .header-brand-logo {
-            max-height: 44px !important;
-            max-width: 180px !important;
+            max-height: 58px !important;
+            max-width: 240px !important;
             width: auto !important;
             height: auto !important;
             aspect-ratio: auto !important;
@@ -261,8 +261,8 @@
             class="flex fixed bg bg-white z-[999] w-full top-0 justify-between items-center px-4 md:px-8 lg:px-[30px] my-0 py-0 ">
             <a href="{{ $headerHomeUrl }}" class="self-center shrink-0">
                 <img src="{{ $headerLogoUrl }}"
-                    class="header-brand-logo max-w-[180px] lg:max-w-[210px] self-center object-contain"
-                    width="210" height="63" decoding="async" fetchpriority="high"
+                    class="header-brand-logo max-w-[220px] lg:max-w-[240px] self-center object-contain"
+                    width="240" height="72" decoding="async" fetchpriority="high"
                     alt="{{ optional($headerBrand['branding'])->name ?: config('app.name') }}"
                     style="aspect-ratio:auto">
             </a>
