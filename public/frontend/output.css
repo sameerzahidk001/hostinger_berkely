@@ -3086,8 +3086,14 @@ video {
 .card-hidden {
   opacity: 0;
   filter: blur(2px);
-  transition: all 0.5s ease-in;
+  transition: opacity 0.5s ease-in, filter 0.5s ease-in, transform 0.5s ease-in;
   transform: translateY(20px);
+}
+
+.card-hidden.show {
+  filter: blur(0);
+  opacity: 1;
+  transform: translateY(0);
 }
 
 .show {
@@ -3096,8 +3102,11 @@ video {
   transform: translateY(0);
 }
 
-@media (prefer-reduced-motion) {
+@media (prefers-reduced-motion: reduce) {
   .card-hidden {
+    opacity: 1;
+    filter: none;
+    transform: none;
     transition: none;
   }
 }
