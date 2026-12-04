@@ -154,13 +154,20 @@
         }
         #navbar > a img,
         #navbar .header-brand-logo {
-            max-height: 58px !important;
-            max-width: 240px !important;
+            max-height: 52px !important;
+            max-width: 220px !important;
             width: auto !important;
             height: auto !important;
             aspect-ratio: auto !important;
             min-height: 0 !important;
             object-fit: contain;
+        }
+        @media (min-width: 768px) {
+            #navbar > a img,
+            #navbar .header-brand-logo {
+                max-height: 64px !important;
+                max-width: 260px !important;
+            }
         }
         .site-content-offset {
             padding-top: 96px;

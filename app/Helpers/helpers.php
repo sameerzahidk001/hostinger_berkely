@@ -1058,13 +1058,86 @@ if (!function_exists('restore_persistent_uploads_if_needed')) {
     }
 }
 
+if (! function_exists('resolve_course_media_alternate')) {
+    /**
+     * When a course image was renamed/compressed (stem-123.webp), find a local alternate.
+     */
+    function resolve_course_media_alternate(mixed $path): ?string
+    {
+        $relative = normalize_public_media_relative_path($path);
+        if ($relative === null || ! str_starts_with($relative, 'images/courses/')) {
+            return null;
+        }
+
+        $dir = str_replace('\\', '/', (string) dirname($relative));
+        $stem = (string) pathinfo($relative, PATHINFO_FILENAME);
+        if ($stem === '' || $dir === '.' || $dir === '') {
+            return null;
+        }
+
+        $absDir = public_path($dir);
+        if (! is_dir($absDir)) {
+            $legacyDir = public_path('admin/courses');
+            if (is_dir($legacyDir)) {
+                $absDir = $legacyDir;
+                $dir = 'admin/courses';
+            } else {
+                return null;
+            }
+        }
+
+        foreach (['webp', 'jpg', 'jpeg', 'png', 'gif'] as $ext) {
+            $cand = $dir . '/' . $stem . '.' . $ext;
+            if (is_file(public_path($cand))) {
+                return $cand;
+            }
+        }
+
+        $pattern = $absDir . DIRECTORY_SEPARATOR . $stem . '-*.{webp,jpg,jpeg,png,gif}';
+        $matches = glob($pattern, GLOB_BRACE) ?: [];
+        if ($matches === []) {
+            $matches = array_values(array_filter(
+                scandir($absDir) ?: [],
+                static fn ($name) => is_string($name)
+                    && str_starts_with($name, $stem . '-')
+                    && (bool) preg_match('/\.(webp|jpe?g|png|gif)$/i', $name)
+            ));
+            $matches = array_map(
+                static fn ($name) => $absDir . DIRECTORY_SEPARATOR . $name,
+                $matches
+            );
+        }
+
+        if ($matches === []) {
+            return null;
+        }
+
+        usort($matches, static fn ($a, $b) => filesize($b) <=> filesize($a));
+        $best = basename((string) $matches[0]);
+
+        return $dir . '/' . $best;
+    }
+}
+
 if (!function_exists('displayable_media_url')) {
-    /** URL for frontend display. Restores from backup when possible; does not hide a valid path. */
+    /** URL for frontend display. Restores from backup when possible; returns null if the file is missing. */
     function displayable_media_url(mixed $path): ?string
     {
         restore_public_upload_if_missing($path);
 
-        return media_url($path);
+        if (local_media_exists($path)) {
+            return media_url($path);
+        }
+
+        $alternate = resolve_course_media_alternate($path);
+        if ($alternate !== null) {
+            restore_public_upload_if_missing($alternate);
+
+            return media_url($alternate);
+        }
+
+        // Avoid emitting broken <img> tags for paths that 404 on disk.
+        return null;
     }
 }
 
