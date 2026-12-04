@@ -17,12 +17,12 @@
     $tabActive = $tabBase . ' bg-crimson text-white border-crimson';
     $tabIdle = $tabBase . ' border-white/80 text-white bg-transparent hover:bg-crimson hover:border-crimson hover:text-white';
     $sectionHeading = 'text-3xl md:text-4xl font-bold text-crimson mb-4';
-    $gold = 'text-[#d4a017]';
+    $gold = 'text-primary_orange';
     $primaryTopic = $row->topics->first();
 @endphp
 {{-- Spacer so content clears the fixed site nav; sticky navy sits flush under it when frozen --}}
-<div class="h-[96px] md:h-[104px] bg-[#000435]" aria-hidden="true"></div>
-<div class="sticky top-[70px] md:top-[72px] z-30 bg-[#000435] text-white shadow-md">
+<div class="h-[96px] md:h-[104px]" style="background:#000435" aria-hidden="true"></div>
+<div class="sticky top-[70px] md:top-[72px] z-30 text-white shadow-md" style="background:#000435">
     <div class="px-4 md:px-8 min-[1200px]:px-[72px] pt-3 pb-4">
         <div class="max-w-5xl mx-auto">
             <p class="text-xs sm:text-sm {{ $gold }} mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
