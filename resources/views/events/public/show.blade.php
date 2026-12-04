@@ -17,7 +17,7 @@
     $tabActive = $tabBase . ' bg-crimson text-white border-crimson';
     $tabIdle = $tabBase . ' border-white/80 text-white bg-transparent hover:bg-crimson hover:border-crimson hover:text-white';
     $sectionHeading = 'text-3xl md:text-4xl font-bold text-crimson mb-4';
-    $gold = 'text-primary_orange';
+    $goldStyle = 'color:#f8961f';
     $primaryTopic = $row->topics->first();
 @endphp
 {{-- Spacer so content clears the fixed site nav; sticky navy sits flush under it when frozen --}}
@@ -25,13 +25,13 @@
 <div class="sticky top-[70px] md:top-[72px] z-30 text-white shadow-md" style="background:#000435">
     <div class="px-4 md:px-8 min-[1200px]:px-[72px] pt-3 pb-4">
         <div class="max-w-5xl mx-auto">
-            <p class="text-xs sm:text-sm {{ $gold }} mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
-                <a href="{{ route('events.index') }}" class="{{ $gold }} underline">Events</a>
+            <p class="text-xs sm:text-sm mb-2 flex flex-wrap items-center gap-x-2 gap-y-1" style="{{ $goldStyle }}">
+                <a href="{{ route('events.index') }}" class="underline" style="{{ $goldStyle }}">Events</a>
                 @if($primaryTopic)
-                    <span class="opacity-70" aria-hidden="true">|</span>
-                    <a href="{{ route('events.topics.show', $primaryTopic->slug) }}" class="{{ $gold }} underline">{{ $primaryTopic->name }}</a>
+                    <span style="opacity:.7" aria-hidden="true">|</span>
+                    <a href="{{ route('events.topics.show', $primaryTopic->slug) }}" class="underline" style="{{ $goldStyle }}">{{ $primaryTopic->name }}</a>
                 @endif
-                <span class="opacity-70" aria-hidden="true">|</span>
+                <span style="opacity:.7" aria-hidden="true">|</span>
                 <span>{{ $row->eventTypeLabel() }}</span>
             </p>
             @php
@@ -41,28 +41,28 @@
                     || preg_match('/business,\s*arts\s*&\s*sciences/i', $subtitle);
             @endphp
             @if(! $hideSubtitle)
-                <p class="{{ $gold }} text-sm sm:text-base mb-1">{{ $subtitle }}</p>
+                <p class="text-sm sm:text-base mb-1" style="{{ $goldStyle }}">{{ $subtitle }}</p>
             @endif
             <h1 class="text-2xl sm:text-3xl md:text-4xl font-bold mb-3 leading-tight">{{ $row->title }}</h1>
 
-            <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1 {{ $gold }} text-xs sm:text-sm mb-4">
+            <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs sm:text-sm mb-4" style="{{ $goldStyle }}">
                 @if($row->cpdCreditsLabel())
                     <span><strong class="font-semibold">CPD:</strong> {{ $row->cpdCreditsLabel() }}</span>
-                    <span class="opacity-60" aria-hidden="true">|</span>
+                    <span style="opacity:.6" aria-hidden="true">|</span>
                 @endif
                 <span><strong class="font-semibold">Date:</strong> {{ $row->listingDateLabel() }}</span>
-                <span class="opacity-60" aria-hidden="true">|</span>
+                <span style="opacity:.6" aria-hidden="true">|</span>
                 <span><strong class="font-semibold">Time:</strong> {{ $row->listingTimeLabel() }}</span>
                 @if($row->isPhysical() && $row->venueDisplayLabel() !== '')
-                    <span class="opacity-60" aria-hidden="true">|</span>
+                    <span style="opacity:.6" aria-hidden="true">|</span>
                     <span>
                         <strong class="font-semibold">Venue:</strong> {{ $row->venueDisplayLabel() }}
                         @if($row->hasVenueSection())
-                            <a href="#venue" data-event-scroll class="underline ml-1 {{ $gold }}">(Map)</a>
+                            <a href="#venue" data-event-scroll class="underline ml-1" style="{{ $goldStyle }}">(Map)</a>
                         @endif
                     </span>
                 @endif
-                <span class="opacity-60" aria-hidden="true">|</span>
+                <span style="opacity:.6" aria-hidden="true">|</span>
                 <span><strong class="font-semibold">Joining fee:</strong> {{ $row->attendFeeLabel() }}</span>
             </div>
 
