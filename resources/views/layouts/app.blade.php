@@ -154,8 +154,8 @@
         }
         #navbar > a img,
         #navbar .header-brand-logo {
-            max-height: 52px !important;
-            max-width: 220px !important;
+            max-height: 56px !important;
+            max-width: 240px !important;
             width: auto !important;
             height: auto !important;
             aspect-ratio: auto !important;
@@ -165,8 +165,17 @@
         @media (min-width: 768px) {
             #navbar > a img,
             #navbar .header-brand-logo {
-                max-height: 64px !important;
-                max-width: 260px !important;
+                max-height: 68px !important;
+                max-width: 280px !important;
+            }
+        }
+        /* Homepage/CMS banners sit under the fixed navbar — keep first lines visible */
+        .cms-banner-section {
+            padding-top: 88px;
+        }
+        @media (min-width: 768px) {
+            .cms-banner-section {
+                padding-top: 96px;
             }
         }
         .site-content-offset {
@@ -844,24 +853,29 @@
             }
         });
 
-        // For Animation effect of Section
+        // Reveal sections once — do not re-hide when scrolling away (was leaving navy blocks empty)
         const hidenElement = document.querySelectorAll(".card-hidden");
-        const obsarver = new IntersectionObserver((entries) => {
-            entries.forEach((entry) => {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add("show");
+        const preferReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (preferReduced) {
+            hidenElement.forEach((el) => el.classList.add('show'));
+        } else {
+            const obsarver = new IntersectionObserver((entries) => {
+                entries.forEach((entry) => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add("show");
+                        obsarver.unobserve(entry.target);
+                    }
+                });
+            }, { rootMargin: '180px 0px', threshold: 0.01 });
+            hidenElement.forEach((el) => {
+                const rect = el.getBoundingClientRect();
+                if (rect.top < window.innerHeight + 180) {
+                    el.classList.add('show');
                 } else {
-                    entry.target.classList.remove("show");
+                    obsarver.observe(el);
                 }
             });
-        });
-        hidenElement.forEach((el) => {
-            obsarver.observe(el);
-            const rect = el.getBoundingClientRect();
-            if (rect.top < window.innerHeight) {
-                el.classList.add('show');
-            }
-        });
+        }
 
         // tel End
     </script>

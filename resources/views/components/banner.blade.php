@@ -19,8 +19,8 @@
     $bannerIsArabic = (bool) preg_match('/\p{Arabic}/u', trim(strip_tags((string) ($fixedTitle . ' ' . $fixedSubtitle . ' ' . ($description ?? '')))));
 @endphp
 
-<section class="cms-banner-section flex flex-col-reverse justify-between relative min-h-[491px] md:max-h-[491px] bg-black overflow-hidden" style="background-color: {{ $resolvedBannerBg }}" id="section-{{$id}}">
-    <div class="relative z-20 flex text-white min-[1200px]:pl-[72px] md:pr-12 py-[30px] px-6 md:w-[50%] m-0 flex-1 flex-col{{ $bannerIsArabic ? ' arabic-copy' : '' }}">
+<section class="cms-banner-section flex flex-col-reverse justify-between relative min-h-0 md:min-h-[491px] md:max-h-[491px] bg-black overflow-visible md:overflow-hidden" style="background-color: {{ $resolvedBannerBg }}" id="section-{{$id}}">
+    <div class="relative z-20 flex text-white min-[1200px]:pl-[72px] md:pr-12 pt-4 pb-[30px] md:py-[30px] px-6 md:w-[50%] m-0 flex-1 flex-col{{ $bannerIsArabic ? ' arabic-copy' : '' }}">
         @if (isset($breadcrumb) && count($breadcrumb) > 0)
             <nav aria-label="Breadcrumb" class="items-center gap-1 flex flex-wrap text-[11px] md:text-[12px] text-white/70 font-normal leading-tight tracking-wide mb-3 md:mb-4">
                 @foreach ($breadcrumb as $index => $crumb)
@@ -53,7 +53,7 @@
                     <h2 class="text-[20px] leading-8 text-primary_orange">{{ $fixedSubtitle }}</h2>
                 @endif
                 @if ($bannerTitleText !== '')
-                    <h1 class="text-[42px] md:text-[48px] leading-tight md:leading-[52px] font-canela break-words" style="color: {{ $color ?: '#ffffff' }}">{{ $fixedTitle }}</h1>
+                    <h1 class="text-[32px] sm:text-[40px] md:text-[48px] leading-tight md:leading-[52px] font-canela break-words" style="color: {{ $color ?: '#ffffff' }}">{{ $fixedTitle }}</h1>
                 @endif
             </div>
         @endif
@@ -62,7 +62,7 @@
         @endif
         
         @if (!empty($solidButtonUrl) || !empty($outlineButtonUrl)) 
-            <div class="flex gap-6 mt-4 md:mt-auto">
+            <div class="flex gap-4 sm:gap-6 mt-6 mb-2 md:mb-0 md:mt-auto">
                 @if (!empty($solidButtonUrl) && !empty($solidButtonText))
                     <a href="{{ $solidButtonUrl }}"
                         class="text-center border py-4 px-3 {{ $buttonWidth }} border-primary_orange bg-primary_orange hover:text-dark text-[20px] leading-[20px] font-semibold transition-all delay-300 duration-300"
