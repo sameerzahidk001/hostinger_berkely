@@ -13,7 +13,7 @@
     </div>
 
     <form method="GET" action="{{ route('events.index') }}"
-          class="mb-8 border border-gray-200 bg-white p-3 flex flex-col xl:flex-row xl:flex-nowrap xl:items-end gap-3 text-sm overflow-x-auto">
+          class="mb-8 border border-gray-200 bg-white p-3 flex flex-col lg:flex-row lg:flex-nowrap lg:items-end gap-3 text-sm overflow-x-auto">
         <input type="hidden" name="tab" value="{{ $tab }}">
         <div class="min-w-[8.5rem] flex-1">
             <label class="block text-xs text-gray-500 mb-1">When</label>
