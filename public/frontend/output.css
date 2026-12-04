@@ -3091,9 +3091,9 @@ video {
 }
 
 .card-hidden.show {
-  filter: blur(0);
-  opacity: 1;
-  transform: translateY(0);
+  filter: none !important;
+  opacity: 1 !important;
+  transform: none !important;
 }
 
 .show {
@@ -3104,9 +3104,9 @@ video {
 
 @media (prefers-reduced-motion: reduce) {
   .card-hidden {
-    opacity: 1;
-    filter: none;
-    transform: none;
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
     transition: none;
   }
 }
