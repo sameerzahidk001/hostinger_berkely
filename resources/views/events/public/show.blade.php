@@ -13,19 +13,45 @@
     $livestreams = $showLivestreamTab ? $row->publicLivestreams : collect();
 @endphp
 @php
-    $tabBase = 'px-2 md:px-4 py-1.5 md:py-2 border no-underline whitespace-nowrap text-[10px] leading-tight sm:text-xs md:text-base font-semibold';
+    $tabBase = 'px-3 md:px-4 py-2 border no-underline whitespace-nowrap text-[11px] leading-tight sm:text-xs md:text-sm font-semibold';
     $tabActive = $tabBase . ' bg-crimson text-white border-crimson';
     $tabIdle = $tabBase . ' border-white/80 text-white bg-transparent hover:bg-crimson hover:border-crimson hover:text-white';
     $sectionHeading = 'text-3xl md:text-4xl font-bold text-crimson mb-4';
     $goldStyle = 'color:#f8961f';
     $primaryTopic = $row->topics->first();
 @endphp
-{{-- Spacer so content clears the fixed site nav; sticky navy sits flush under it when frozen --}}
-<div class="h-[96px] md:h-[104px]" style="background:#000435" aria-hidden="true"></div>
-<div class="sticky top-[70px] md:top-[72px] z-30 text-white shadow-md" style="background:#000435">
-    <div class="px-4 md:px-8 min-[1200px]:px-[72px] pt-3 pb-4">
+<style>
+    /* Inline heights — Tailwind arbitrary h-[96px] was compiling to 0 on live and collapsing the spacer */
+    #event-hero-spacer {
+        background: #000435;
+        height: 80px;
+    }
+    #event-sticky-hero {
+        background: #000435;
+        top: 80px;
+    }
+    @media (min-width: 768px) {
+        #event-hero-spacer { height: 84px; }
+        #event-sticky-hero { top: 84px; }
+    }
+    /* Clear sticky event header + site nav when jumping to section tabs */
+    #overview, #agenda, #venue, #register, #sponsors, #exhibitors,
+    #livestream-gallery, #gallery, #reviews, #contact {
+        scroll-margin-top: 22rem;
+    }
+    @media (min-width: 768px) {
+        #overview, #agenda, #venue, #register, #sponsors, #exhibitors,
+        #livestream-gallery, #gallery, #reviews, #contact {
+            scroll-margin-top: 20rem;
+        }
+    }
+</style>
+{{-- Spacer clears fixed site nav; sticky navy freezes flush under it --}}
+<div id="event-hero-spacer" aria-hidden="true"></div>
+<div id="event-sticky-hero" class="sticky z-30 text-white shadow-md w-full">
+    <div class="px-4 md:px-8 min-[1200px]:px-[72px] pt-5 pb-5">
         <div class="max-w-5xl mx-auto">
-            <p class="text-xs sm:text-sm mb-2 flex flex-wrap items-center gap-x-2 gap-y-1" style="{{ $goldStyle }}">
+            <p class="text-xs sm:text-sm mb-3 flex flex-wrap items-center gap-x-2 gap-y-1" style="{{ $goldStyle }}">
                 <a href="{{ route('events.index') }}" class="underline" style="{{ $goldStyle }}">Events</a>
                 @if($primaryTopic)
                     <span style="opacity:.7" aria-hidden="true">|</span>
@@ -41,11 +67,11 @@
                     || preg_match('/business,\s*arts\s*&\s*sciences/i', $subtitle);
             @endphp
             @if(! $hideSubtitle)
-                <p class="text-sm sm:text-base mb-1" style="{{ $goldStyle }}">{{ $subtitle }}</p>
+                <p class="text-sm sm:text-base mb-2" style="{{ $goldStyle }}">{{ $subtitle }}</p>
             @endif
-            <h1 class="text-2xl sm:text-3xl md:text-4xl font-bold mb-3 leading-tight">{{ $row->title }}</h1>
+            <h1 class="text-2xl sm:text-3xl md:text-4xl font-bold mb-4 leading-tight">{{ $row->title }}</h1>
 
-            <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs sm:text-sm mb-4" style="{{ $goldStyle }}">
+            <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs sm:text-sm mb-5" style="{{ $goldStyle }}">
                 @if($row->cpdCreditsLabel())
                     <span><strong class="font-semibold">CPD:</strong> {{ $row->cpdCreditsLabel() }}</span>
                     <span style="opacity:.6" aria-hidden="true">|</span>
@@ -66,7 +92,7 @@
                 <span><strong class="font-semibold">Joining fee:</strong> {{ $row->attendFeeLabel() }}</span>
             </div>
 
-            <nav id="event-section-tabs" class="flex flex-wrap gap-1.5 md:gap-3 pt-1">
+            <nav id="event-section-tabs" class="flex flex-wrap gap-2 md:gap-3 pt-3 border-t border-white/15">
                 <a href="#overview" data-event-tab class="{{ $tabActive }}">Overview</a>
                 @if($row->show_agenda || $row->show_speakers)<a href="#agenda" data-event-tab class="{{ $tabIdle }}">Agenda &amp; speakers</a>@endif
                 @if($row->hasVenueSection())<a href="#venue" data-event-tab class="{{ $tabIdle }}">Venue</a>@endif
@@ -85,6 +111,9 @@
 (function () {
     var activeCls = @json($tabActive);
     var idleCls = @json($tabIdle);
+    function navOffset() {
+        return window.matchMedia('(min-width: 768px)').matches ? 84 : 80;
+    }
     function setActive(hash) {
         document.querySelectorAll('#event-section-tabs [data-event-tab]').forEach(function (a) {
             var target = a.getAttribute('href');
@@ -96,7 +125,10 @@
         if (href.charAt(0) !== '#') return;
         var el = document.getElementById(href.slice(1));
         if (!el) return;
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        var stickyEl = document.getElementById('event-sticky-hero');
+        var stickyH = stickyEl ? stickyEl.offsetHeight : 0;
+        var y = el.getBoundingClientRect().top + window.pageYOffset - stickyH - navOffset() - 16;
+        window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
         if (window.history && window.history.replaceState) {
             window.history.replaceState(null, '', window.location.pathname + window.location.search);
         }
@@ -113,20 +145,7 @@
 })();
 </script>
 
-<style>
-    /* Clear sticky event header + site nav when jumping to section tabs */
-    #overview, #agenda, #venue, #register, #sponsors, #exhibitors,
-    #livestream-gallery, #gallery, #reviews, #contact {
-        scroll-margin-top: 18rem;
-    }
-    @media (min-width: 768px) {
-        #overview, #agenda, #venue, #register, #sponsors, #exhibitors,
-        #livestream-gallery, #gallery, #reviews, #contact {
-            scroll-margin-top: 16rem;
-        }
-    }
-</style>
-<div class="container mx-auto px-4 py-12 max-w-5xl">
+<div class="container mx-auto px-4 pt-10 pb-12 max-w-5xl">
     @if(($featured ?? collect())->isNotEmpty())
         <section class="mb-12">
             <h2 class="{{ $sectionHeading }} mb-6">Host &amp; guests of honour</h2>
