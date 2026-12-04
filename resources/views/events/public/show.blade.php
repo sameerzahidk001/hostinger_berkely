@@ -13,24 +13,26 @@
     $livestreams = $showLivestreamTab ? $row->publicLivestreams : collect();
 @endphp
 @php
-    $tabBase = 'px-3 md:px-4 py-2 border no-underline whitespace-nowrap text-sm md:text-base font-semibold';
+    $tabBase = 'px-2 md:px-4 py-1.5 md:py-2 border no-underline whitespace-nowrap text-[10px] leading-tight sm:text-xs md:text-base font-semibold';
     $tabActive = $tabBase . ' bg-crimson text-white border-crimson';
     $tabIdle = $tabBase . ' border-white/80 text-white bg-transparent hover:bg-crimson hover:border-crimson hover:text-white';
     $sectionHeading = 'text-3xl md:text-4xl font-bold text-crimson mb-4';
+    $gold = 'text-[#d4a017]';
+    $primaryTopic = $row->topics->first();
 @endphp
 {{-- Spacer so content clears the fixed site nav; sticky navy sits flush under it when frozen --}}
 <div class="h-[96px] md:h-[104px] bg-[#000435]" aria-hidden="true"></div>
 <div class="sticky top-[70px] md:top-[72px] z-30 bg-[#000435] text-white shadow-md">
     <div class="px-4 md:px-8 min-[1200px]:px-[72px] pt-3 pb-4">
         <div class="max-w-5xl mx-auto">
-            <p class="text-sm text-white/70 mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-                <a href="{{ route('events.index') }}" class="text-white/80 underline">Events</a>
-                @if($row->topics->isNotEmpty())
-                    @foreach($row->topics as $topic)
-                        <span class="text-white/40 hidden sm:inline">|</span>
-                        <a href="{{ route('events.topics.show', $topic->slug) }}" class="text-white underline">Explore {{ $topic->name }}</a>
-                    @endforeach
+            <p class="text-xs sm:text-sm {{ $gold }} mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+                <a href="{{ route('events.index') }}" class="{{ $gold }} underline">Events</a>
+                @if($primaryTopic)
+                    <span class="opacity-70" aria-hidden="true">|</span>
+                    <a href="{{ route('events.topics.show', $primaryTopic->slug) }}" class="{{ $gold }} underline">{{ $primaryTopic->name }}</a>
                 @endif
+                <span class="opacity-70" aria-hidden="true">|</span>
+                <span>{{ $row->eventTypeLabel() }}</span>
             </p>
             @php
                 $subtitle = trim((string) ($row->subtitle ?? ''));
@@ -39,43 +41,77 @@
                     || preg_match('/business,\s*arts\s*&\s*sciences/i', $subtitle);
             @endphp
             @if(! $hideSubtitle)
-                <p class="text-primary_orange text-lg mb-1">{{ $subtitle }}</p>
+                <p class="{{ $gold }} text-sm sm:text-base mb-1">{{ $subtitle }}</p>
             @endif
-            <h1 class="text-2xl sm:text-3xl md:text-4xl font-bold mb-2 leading-tight">{{ $row->title }}</h1>
-            <p class="text-primary_orange text-sm uppercase tracking-wide mb-3">{{ $row->eventTypeLabel() }}</p>
+            <h1 class="text-2xl sm:text-3xl md:text-4xl font-bold mb-3 leading-tight">{{ $row->title }}</h1>
 
-            <div class="flex flex-col md:flex-row md:flex-wrap md:items-baseline gap-y-1 md:gap-x-8 text-white/90 mb-4">
+            <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1 {{ $gold }} text-xs sm:text-sm mb-4">
                 @if($row->cpdCreditsLabel())
-                    <p class="mb-0"><strong>CPD:</strong> {{ $row->cpdCreditsLabel() }}</p>
+                    <span><strong class="font-semibold">CPD:</strong> {{ $row->cpdCreditsLabel() }}</span>
+                    <span class="opacity-60" aria-hidden="true">|</span>
                 @endif
-                <p class="mb-0"><strong>Date:</strong> {{ $row->listingDateLabel() }}</p>
-                <p class="mb-0"><strong>Time:</strong> {{ $row->listingTimeLabel() }}</p>
+                <span><strong class="font-semibold">Date:</strong> {{ $row->listingDateLabel() }}</span>
+                <span class="opacity-60" aria-hidden="true">|</span>
+                <span><strong class="font-semibold">Time:</strong> {{ $row->listingTimeLabel() }}</span>
                 @if($row->isPhysical() && $row->venueDisplayLabel() !== '')
-                    <p class="mb-0">
-                        <strong>Venue:</strong> {{ $row->venueDisplayLabel() }}
+                    <span class="opacity-60" aria-hidden="true">|</span>
+                    <span>
+                        <strong class="font-semibold">Venue:</strong> {{ $row->venueDisplayLabel() }}
                         @if($row->hasVenueSection())
-                            <a href="#venue" class="text-white underline ml-1">(Map)</a>
+                            <a href="#venue" data-event-scroll class="underline ml-1 {{ $gold }}">(Map)</a>
                         @endif
-                    </p>
+                    </span>
                 @endif
-                <p class="mb-0 font-semibold"><strong>Joining fee:</strong> {{ $row->attendFeeLabel() }}</p>
+                <span class="opacity-60" aria-hidden="true">|</span>
+                <span><strong class="font-semibold">Joining fee:</strong> {{ $row->attendFeeLabel() }}</span>
             </div>
 
-            <nav class="flex flex-wrap gap-2 md:gap-3 pt-1 overflow-x-auto">
-                <a href="#overview" class="{{ $tabActive }}">Overview</a>
-                @if($row->show_agenda || $row->show_speakers)<a href="#agenda" class="{{ $tabIdle }}">Agenda &amp; speakers</a>@endif
-                @if($row->hasVenueSection())<a href="#venue" class="{{ $tabIdle }}">Venue</a>@endif
-                @if($applyOptions !== [])<a href="#register" class="{{ $tabIdle }}">Register</a>@endif
-                @if($showSponsorsTab)<a href="#sponsors" class="{{ $tabIdle }}">Sponsors</a>@endif
-                @if($showExhibitorsTab)<a href="#exhibitors" class="{{ $tabIdle }}">Exhibitors</a>@endif
-                @if($showLivestreamTab)<a href="#livestream-gallery" class="{{ $tabIdle }}">Livestream Gallery</a>@endif
-                @if($row->show_gallery)<a href="#gallery" class="{{ $tabIdle }}">Gallery</a>@endif
-                <a href="#reviews" class="{{ $tabIdle }}">Reviews</a>
-                <a href="#contact" class="{{ $tabIdle }}">Contact</a>
+            <nav id="event-section-tabs" class="flex flex-wrap gap-1.5 md:gap-3 pt-1">
+                <a href="#overview" data-event-tab class="{{ $tabActive }}">Overview</a>
+                @if($row->show_agenda || $row->show_speakers)<a href="#agenda" data-event-tab class="{{ $tabIdle }}">Agenda &amp; speakers</a>@endif
+                @if($row->hasVenueSection())<a href="#venue" data-event-tab class="{{ $tabIdle }}">Venue</a>@endif
+                @if($applyOptions !== [])<a href="#register" data-event-tab class="{{ $tabIdle }}">Register</a>@endif
+                @if($showSponsorsTab)<a href="#sponsors" data-event-tab class="{{ $tabIdle }}">Sponsors</a>@endif
+                @if($showExhibitorsTab)<a href="#exhibitors" data-event-tab class="{{ $tabIdle }}">Exhibitors</a>@endif
+                @if($showLivestreamTab)<a href="#livestream-gallery" data-event-tab class="{{ $tabIdle }}">Livestream Gallery</a>@endif
+                @if($row->show_gallery)<a href="#gallery" data-event-tab class="{{ $tabIdle }}">Gallery</a>@endif
+                <a href="#contact" data-event-tab class="{{ $tabIdle }}">Contact</a>
+                <a href="#reviews" data-event-tab class="{{ $tabIdle }}">Reviews</a>
             </nav>
         </div>
     </div>
 </div>
+<script>
+(function () {
+    var activeCls = @json($tabActive);
+    var idleCls = @json($tabIdle);
+    function setActive(hash) {
+        document.querySelectorAll('#event-section-tabs [data-event-tab]').forEach(function (a) {
+            var target = a.getAttribute('href');
+            a.className = (target === hash) ? activeCls : idleCls;
+        });
+    }
+    function softScroll(a) {
+        var href = a.getAttribute('href') || '';
+        if (href.charAt(0) !== '#') return;
+        var el = document.getElementById(href.slice(1));
+        if (!el) return;
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (window.history && window.history.replaceState) {
+            window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        }
+        if (a.hasAttribute('data-event-tab')) {
+            setActive(href);
+        }
+    }
+    document.querySelectorAll('#event-section-tabs [data-event-tab], [data-event-scroll]').forEach(function (a) {
+        a.addEventListener('click', function (e) {
+            e.preventDefault();
+            softScroll(a);
+        });
+    });
+})();
+</script>
 
 <style>
     /* Clear sticky event header + site nav when jumping to section tabs */
@@ -235,7 +271,7 @@
                                         </div>
                                         <h4 class="text-base font-semibold text-[#222] mb-1">{{ $session->title }}</h4>
                                         @if($session->description)
-                                            <p class="text-sm text-gray-600 mb-3">{{ $session->description }}</p>
+                                            <p class="hidden md:block text-sm text-gray-600 mb-3">{{ $session->description }}</p>
                                         @endif
                                         @if($linked->isNotEmpty())
                                             <div class="flex flex-col gap-8 mt-4">
@@ -246,27 +282,27 @@
                                                         $primaryTitle = $sp->primaryTitleLabel();
                                                     @endphp
                                                     <div class="border border-gray-100 bg-white p-4 sm:p-5">
-                                                        <div class="text-xl font-bold text-[#c9a227] mb-3">{{ $sp->agendaRoleLabel() }}:</div>
-                                                        <div class="flex flex-col md:flex-row md:items-start gap-4 md:gap-6">
-                                                            <div class="shrink-0 mx-auto md:mx-0">
+                                                        <div class="text-lg sm:text-xl font-bold text-[#c9a227] mb-3">{{ $sp->agendaRoleLabel() }}:</div>
+                                                        <div class="flex flex-row items-start gap-3 sm:gap-5">
+                                                            <div class="shrink-0">
                                                                 @if($sp->photoUrl())
                                                                     @if($profileUrl)
                                                                         <a href="{{ $profileUrl }}" class="inline-block">
                                                                             <img src="{{ $sp->photoUrl() }}" alt="{{ $sp->name }}"
-                                                                                 class="w-40 h-48 object-cover object-top">
+                                                                                 class="w-24 h-28 sm:w-40 sm:h-48 object-cover object-top">
                                                                         </a>
                                                                     @else
                                                                         <img src="{{ $sp->photoUrl() }}" alt="{{ $sp->name }}"
-                                                                             class="w-40 h-48 object-cover object-top">
+                                                                             class="w-24 h-28 sm:w-40 sm:h-48 object-cover object-top">
                                                                     @endif
                                                                 @else
-                                                                    <div class="w-40 h-48 bg-[#eef2f7] text-[#000435] flex items-center justify-center text-3xl font-bold">
+                                                                    <div class="w-24 h-28 sm:w-40 sm:h-48 bg-[#eef2f7] text-[#000435] flex items-center justify-center text-2xl sm:text-3xl font-bold">
                                                                         {{ mb_strtoupper(mb_substr($sp->name, 0, 1)) }}
                                                                     </div>
                                                                 @endif
                                                             </div>
-                                                            <div class="min-w-0 flex-1 text-center md:text-left">
-                                                                <div class="text-lg font-bold text-[#8b1e1e] mb-1">
+                                                            <div class="min-w-0 flex-1 text-left">
+                                                                <div class="text-base sm:text-lg font-bold text-[#8b1e1e] mb-1">
                                                                     @if($profileUrl)
                                                                         <a href="{{ $profileUrl }}" class="text-[#8b1e1e] underline hover:opacity-90">{{ $sp->name }}</a>
                                                                     @else
@@ -274,16 +310,16 @@
                                                                     @endif
                                                                 </div>
                                                                 @if($primaryTitle !== '')
-                                                                    <div class="text-base font-bold text-[#111] mb-2">{{ $primaryTitle }}</div>
+                                                                    <div class="text-sm sm:text-base font-bold text-[#111] mb-2">{{ $primaryTitle }}</div>
                                                                 @endif
                                                                 @if($affiliations !== [])
-                                                                    <ul class="text-left text-sm text-[#222] list-disc pl-5 max-w-xl mx-auto md:mx-0 mb-2 space-y-1">
+                                                                    <ul class="text-left text-sm text-[#222] list-disc pl-5 max-w-xl mb-2 space-y-1">
                                                                         @foreach($affiliations as $line)
                                                                             <li>{{ $line }}</li>
                                                                         @endforeach
                                                                     </ul>
                                                                 @endif
-                                                                <div class="text-sm">
+                                                                <div class="text-sm hidden sm:block">
                                                                     @if($sp->linkedin_url)
                                                                         <a href="{{ $sp->linkedin_url }}" target="_blank" rel="noopener" class="text-[#0A66C2] underline mr-3">LinkedIn</a>
                                                                     @endif
@@ -301,7 +337,7 @@
                                             </div>
                                         @endif
                                     </div>
-                                    <div class="text-xs text-gray-500 shrink-0">
+                                    <div class="hidden md:block text-xs text-gray-500 shrink-0">
                                         @if($session->room)<div>{{ $session->room }}</div>@endif
                                         @if($session->track)<div>{{ $session->track }}</div>@endif
                                     </div>
@@ -414,6 +450,40 @@
         </section>
     @endif
 
+    <section class="mb-12" id="contact">
+        <h2 class="{{ $sectionHeading }}">Contact</h2>
+        @if($row->hasContactSection())
+            <div class="border border-gray-200 bg-white p-5 space-y-3">
+                @if($row->contactName() !== '')
+                    <p class="text-gray-800 text-lg mb-0"><strong>{{ $row->contactName() }}</strong></p>
+                @endif
+                @if($row->contactEmail() !== '')
+                    <p class="mb-0">
+                        <strong class="text-gray-700">Email:</strong>
+                        <a href="mailto:{{ $row->contactEmail() }}" class="text-crimson underline">{{ $row->contactEmail() }}</a>
+                    </p>
+                @endif
+                @if($row->contactPhone() !== '')
+                    <p class="mb-0">
+                        <strong class="text-gray-700">Phone:</strong>
+                        <a href="tel:{{ preg_replace('/\s+/', '', $row->contactPhone()) }}" class="text-crimson underline">{{ $row->contactPhone() }}</a>
+                    </p>
+                @endif
+                @if($row->contactWhatsappHref())
+                    <p class="mb-0">
+                        <strong class="text-gray-700">WhatsApp:</strong>
+                        <a href="{{ $row->contactWhatsappHref() }}" target="_blank" rel="noopener noreferrer" class="text-crimson underline">{{ $row->contactWhatsapp() }}</a>
+                    </p>
+                @endif
+                @if($row->contactNotes() !== '')
+                    <p class="text-gray-600 whitespace-pre-line mb-0 mt-2">{{ $row->contactNotes() }}</p>
+                @endif
+            </div>
+        @else
+            <p class="text-gray-500">Contact details will be published soon.</p>
+        @endif
+    </section>
+
     <section class="mb-12" id="reviews">
         <h2 class="{{ $sectionHeading }}">Reviews</h2>
         @if(session('status'))
@@ -453,40 +523,6 @@
         @empty
             <p class="text-gray-500">No published reviews yet.</p>
         @endforelse
-    </section>
-
-    <section class="mb-12" id="contact">
-        <h2 class="{{ $sectionHeading }}">Contact</h2>
-        @if($row->hasContactSection())
-            <div class="border border-gray-200 bg-white p-5 space-y-3">
-                @if($row->contactName() !== '')
-                    <p class="text-gray-800 text-lg mb-0"><strong>{{ $row->contactName() }}</strong></p>
-                @endif
-                @if($row->contactEmail() !== '')
-                    <p class="mb-0">
-                        <strong class="text-gray-700">Email:</strong>
-                        <a href="mailto:{{ $row->contactEmail() }}" class="text-crimson underline">{{ $row->contactEmail() }}</a>
-                    </p>
-                @endif
-                @if($row->contactPhone() !== '')
-                    <p class="mb-0">
-                        <strong class="text-gray-700">Phone:</strong>
-                        <a href="tel:{{ preg_replace('/\s+/', '', $row->contactPhone()) }}" class="text-crimson underline">{{ $row->contactPhone() }}</a>
-                    </p>
-                @endif
-                @if($row->contactWhatsappHref())
-                    <p class="mb-0">
-                        <strong class="text-gray-700">WhatsApp:</strong>
-                        <a href="{{ $row->contactWhatsappHref() }}" target="_blank" rel="noopener noreferrer" class="text-crimson underline">{{ $row->contactWhatsapp() }}</a>
-                    </p>
-                @endif
-                @if($row->contactNotes() !== '')
-                    <p class="text-gray-600 whitespace-pre-line mb-0 mt-2">{{ $row->contactNotes() }}</p>
-                @endif
-            </div>
-        @else
-            <p class="text-gray-500">Contact details will be published soon.</p>
-        @endif
     </section>
 
     <p class="text-sm"><a href="{{ route('events.index') }}" class="text-[#1c5fb8] underline">← All events</a></p>

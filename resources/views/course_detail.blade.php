@@ -269,16 +269,16 @@
                 <div class="text-[18px] text-white editor course-banner-copy">
                     {!! demote_page_headings($course->short_description) !!}
                 </div>
-                <div class="flex gap-6 mt-4 md:mt-auto">
+                <div class="flex gap-4 sm:gap-6 mt-6 mb-2 md:mb-0">
                     @if ($course->dynamicLabel->banner_button_1_text && $course->dynamicLabel->banner_button_1_url)
                         <a href="{{ $course->dynamicLabel->banner_button_1_url }}"
-                            class="text-center border py-4 px-3 w-full border-primary_orange bg-primary_orange hover:text-dark text-[20px] leading-[20px] font-semibold transition-all delay-300 duration-300">
+                            class="text-center border py-3 md:py-4 px-3 w-full border-primary_orange bg-primary_orange hover:text-dark text-[18px] md:text-[20px] leading-[20px] font-semibold transition-all delay-300 duration-300">
                             {{ $course->dynamicLabel->banner_button_1_text }}
                         </a>
                     @endif
-                    @if ($course->dynamicLabel->banner_button_1_text && $course->dynamicLabel->banner_button_1_url)
+                    @if ($course->dynamicLabel->banner_button_2_text && $course->dynamicLabel->banner_button_2_url)
                         <a href="{{ $course->dynamicLabel->banner_button_2_url }}"
-                            class="text-center border py-4 px-3 w-full border-primary_orange hover:bg-primary_orange hover:text-dark text-[20px] leading-[20px] font-semibold transition-all delay-300 duration-300">
+                            class="text-center border py-3 md:py-4 px-3 w-full border-primary_orange hover:bg-primary_orange hover:text-dark text-[18px] md:text-[20px] leading-[20px] font-semibold transition-all delay-300 duration-300">
                             {{ $course->dynamicLabel->banner_button_2_text }}
                         </a>
                     @endif

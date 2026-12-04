@@ -5,12 +5,59 @@
     <h1 class="text-3xl font-bold text-[#000435] mb-2">What’s On</h1>
     <p class="text-gray-600 mb-5">Upcoming and past Berkeley conferences — filter by type, year, topic, or venue.</p>
 
-    <div class="flex gap-3 mb-6 text-sm">
+    <div class="flex gap-3 mb-5 text-sm">
         <a href="{{ route('events.index', array_merge(request()->except('page'), ['tab' => 'upcoming'])) }}"
            class="px-4 py-2 border no-underline {{ $tab === 'upcoming' ? 'bg-crimson text-white border-crimson' : 'border-crimson text-crimson bg-white' }}">Upcoming</a>
         <a href="{{ route('events.index', array_merge(request()->except('page'), ['tab' => 'past'])) }}"
            class="px-4 py-2 border no-underline {{ $tab === 'past' ? 'bg-crimson text-white border-crimson' : 'border-crimson text-crimson bg-white' }}">Past</a>
     </div>
+
+    <form method="GET" action="{{ route('events.index') }}"
+          class="mb-8 border border-gray-200 bg-white p-3 flex flex-col xl:flex-row xl:flex-nowrap xl:items-end gap-3 text-sm overflow-x-auto">
+        <input type="hidden" name="tab" value="{{ $tab }}">
+        <div class="min-w-[8.5rem] flex-1">
+            <label class="block text-xs text-gray-500 mb-1">When</label>
+            <select name="year" class="w-full border p-2">
+                <option value="all" @selected(($yearMode ?? 'all')==='all')>All years</option>
+                <option value="this" @selected(($yearMode ?? '')==='this')>This year ({{ $year ?? date('Y') }})</option>
+                <option value="next" @selected(($yearMode ?? '')==='next')>Next year</option>
+                <option value="custom" @selected(($yearMode ?? '')==='custom')>Custom range</option>
+            </select>
+        </div>
+        <div class="min-w-[8.5rem] flex-1">
+            <label class="block text-xs text-gray-500 mb-1">Type</label>
+            <select name="type" class="w-full border p-2">
+                <option value="">All types</option>
+                <option value="physical_conference" @selected(($typeFilter ?? '')==='physical_conference')>Physical conference</option>
+                <option value="online_conference" @selected(($typeFilter ?? '')==='online_conference')>Online conference</option>
+            </select>
+        </div>
+        <div class="min-w-[8.5rem] flex-1">
+            <label class="block text-xs text-gray-500 mb-1">Topic</label>
+            <select name="topic" class="w-full border p-2">
+                <option value="">All topics</option>
+                @foreach(($topics ?? []) as $topic)
+                    <option value="{{ $topic->slug }}" @selected(($topicSlug ?? '')===$topic->slug)>{{ $topic->name }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="min-w-[9rem] flex-1">
+            <label class="block text-xs text-gray-500 mb-1">Location</label>
+            <input name="location" class="w-full border p-2" value="{{ $location ?? '' }}" placeholder="City or country">
+        </div>
+        <div class="min-w-[8.5rem] flex-1">
+            <label class="block text-xs text-gray-500 mb-1">From</label>
+            <input type="date" name="from" class="w-full border p-2" value="{{ $from ?? '' }}">
+        </div>
+        <div class="min-w-[8.5rem] flex-1">
+            <label class="block text-xs text-gray-500 mb-1">To</label>
+            <input type="date" name="to" class="w-full border p-2" value="{{ $to ?? '' }}">
+        </div>
+        <div class="flex items-end gap-2 shrink-0 pb-0.5">
+            <button class="bg-[#000435] text-white px-4 py-2">Filter</button>
+            <a href="{{ route('events.index', ['tab' => $tab]) }}" class="border px-4 py-2 no-underline text-[#000435]">Reset</a>
+        </div>
+    </form>
 
     <div class="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 mb-10">
         @forelse($rows as $event)
@@ -44,55 +91,6 @@
         @endforelse
     </div>
     <div class="mb-10">{{ $rows->links() }}</div>
-
-    <details class="border border-gray-200 bg-white mb-10">
-        <summary class="cursor-pointer px-4 py-3 font-semibold text-[#000435]">Filters</summary>
-        <form method="GET" action="{{ route('events.index') }}" class="p-4 grid md:grid-cols-4 gap-3 text-sm border-t border-gray-100">
-            <input type="hidden" name="tab" value="{{ $tab }}">
-            <div>
-                <label class="block text-xs text-gray-500 mb-1">When</label>
-                <select name="year" class="w-full border p-2">
-                    <option value="all" @selected(($yearMode ?? 'all')==='all')>All years</option>
-                    <option value="this" @selected(($yearMode ?? '')==='this')>This year ({{ $year ?? date('Y') }})</option>
-                    <option value="next" @selected(($yearMode ?? '')==='next')>Next year</option>
-                    <option value="custom" @selected(($yearMode ?? '')==='custom')>Custom range</option>
-                </select>
-            </div>
-            <div>
-                <label class="block text-xs text-gray-500 mb-1">Type</label>
-                <select name="type" class="w-full border p-2">
-                    <option value="">All types</option>
-                    <option value="physical_conference" @selected(($typeFilter ?? '')==='physical_conference')>Physical conference</option>
-                    <option value="online_conference" @selected(($typeFilter ?? '')==='online_conference')>Online conference</option>
-                </select>
-            </div>
-            <div>
-                <label class="block text-xs text-gray-500 mb-1">Topic</label>
-                <select name="topic" class="w-full border p-2">
-                    <option value="">All topics</option>
-                    @foreach(($topics ?? []) as $topic)
-                        <option value="{{ $topic->slug }}" @selected(($topicSlug ?? '')===$topic->slug)>{{ $topic->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div>
-                <label class="block text-xs text-gray-500 mb-1">Location (physical)</label>
-                <input name="location" class="w-full border p-2" value="{{ $location ?? '' }}" placeholder="City or country">
-            </div>
-            <div>
-                <label class="block text-xs text-gray-500 mb-1">From</label>
-                <input type="date" name="from" class="w-full border p-2" value="{{ $from ?? '' }}">
-            </div>
-            <div>
-                <label class="block text-xs text-gray-500 mb-1">To</label>
-                <input type="date" name="to" class="w-full border p-2" value="{{ $to ?? '' }}">
-            </div>
-            <div class="md:col-span-2 flex items-end gap-2">
-                <button class="bg-[#000435] text-white px-4 py-2">Filter</button>
-                <a href="{{ route('events.index', ['tab' => $tab]) }}" class="border px-4 py-2 no-underline text-[#000435]">Reset</a>
-            </div>
-        </form>
-    </details>
 
     @if(($topics ?? collect())->isNotEmpty())
         <section class="mb-4">
