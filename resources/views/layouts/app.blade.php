@@ -23,7 +23,7 @@
     @endforeach
 
     <link rel="preload" href="{{ asset('frontend/fonts/Trade_Gothic/Trade-Gothic.woff2') }}" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="{{ asset('frontend/output.css') }}?v=20261205b">
+    <link rel="stylesheet" href="{{ asset('frontend/output.css') }}?v=20261205c">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css"></noscript>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -167,6 +167,15 @@
             #navbar .header-brand-logo {
                 max-height: 64px !important;
                 max-width: 260px !important;
+            }
+        }
+        /* Fixed navbar sits over page content — push CMS banners below it (margin, not inner pad, so 491px hero stays shaped) */
+        .cms-banner-section {
+            margin-top: 70px;
+        }
+        @media (min-width: 1024px) {
+            .cms-banner-section {
+                margin-top: 72px;
             }
         }
         /* Beat Vite hashed CSS: .card-hidden {opacity:0} was winning over .show and hiding navy section titles */
