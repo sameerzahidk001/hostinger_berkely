@@ -232,8 +232,9 @@
             ]));
             $bannerIsArabic = (bool) preg_match('/\p{Arabic}/u', $bannerCopyText);
         @endphp
-        <section class="flex flex-col-reverse justify-between relative min-h-[500px] md:max-h-[500px] bg-[#000435] overflow-hidden">
-            <div class="relative z-20 flex text-white min-[1200px]:pl-[72px] md:pr-12 pt-5 pb-[30px] md:pt-6 px-6 md:w-[50%] m-0 flex-1 flex-col{{ $bannerIsArabic ? ' arabic-copy' : '' }}">
+        @php $bannerUrl = displayable_media_url($course->dynamicLabel->banner_image ?? null); @endphp
+        <section class="flex flex-col-reverse justify-between relative {{ $bannerUrl ? 'min-h-[500px] md:max-h-[500px]' : 'min-h-0' }} bg-[#000435] overflow-hidden">
+            <div class="relative z-20 flex text-white min-[1200px]:pl-[72px] md:pr-12 pt-5 pb-[30px] md:pt-6 px-6 {{ $bannerUrl ? 'md:w-[50%]' : 'md:w-full max-w-5xl' }} m-0 flex-1 flex-col{{ $bannerIsArabic ? ' arabic-copy' : '' }}">
                 @if (($course->dynamicLabel->banner_breadcrumb ?? 0) == 1)
                     @php
                         $crumbCurrent = trim((string) ($course->dynamicLabel->banner_title ?? ''));
@@ -285,9 +286,8 @@
                 </div>
 
             </div>
+            @if($bannerUrl)
             <div class="flex xl:px-0 md:top-0 md:absolute md:right-0 z-10 md:w-[50%] m-0 flex-1 flex-col gap-4 md:h-full pointer-events-none">
-                @php $bannerUrl = displayable_media_url($course->dynamicLabel->banner_image); @endphp
-                @if($bannerUrl)
                 {!! optimized_image_tag($bannerUrl, course_image_alt($course, 'banner_image', $course->dynamicLabel?->banner_title ?? $course->title), [
                     'width' => 1200,
                     'height' => 800,
@@ -295,8 +295,8 @@
                     'class' => 'object-cover h-full md:max-h-full md:w-full md:h-full',
                     'sizes' => '(max-width: 768px) 100vw, 50vw',
                 ]) !!}
-                @endif
             </div>
+            @endif
         </section>
     @endif
 
