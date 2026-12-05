@@ -160,8 +160,10 @@
                         BM+
                      </div>
                   </li>--}}
-                  <li>
-                    <a href="{{route('welcome')}}" style="padding:0px;"> <img src="{{ asset('frontend/images/pngs/header-logo-white.png') }}" alt="" style="width: 220px; padding: 8px 12px;"></a>
+                  <li class="sidebar-brand-logo">
+                    <a href="{{ route('welcome') }}" class="sidebar-brand-link">
+                        <img src="{{ asset('frontend/images/pngs/header-logo-white.png') }}" alt="Berkeley School of Business, Arts &amp; Sciences" class="sidebar-brand-img">
+                    </a>
                   </li>
                   @if(panel_profile_user())
                   <li style="padding: 8px 12px 12px;">
