@@ -220,8 +220,19 @@
 @endpush
 
 @section('content')
-    {{-- Clear fixed site header (mobile ~70px, desktop ~83px) --}}
-    <div class="h-[70px] lg:h-[83px]" aria-hidden="true"></div>
+    {{-- Clear fixed site header (matches #navbar min-height 80/84 after logo padding fix) --}}
+    <div id="course-header-spacer" aria-hidden="true" style="height:80px"></div>
+    <style>
+        @media (min-width: 768px) {
+            #course-header-spacer { height: 84px; }
+        }
+        #course-sticky-nav {
+            top: 80px;
+        }
+        @media (min-width: 768px) {
+            #course-sticky-nav { top: 84px; }
+        }
+    </style>
     @if ($course->banner_section === 1)
         <!-- Add Slider Here start -->
         @php
@@ -235,7 +246,7 @@
         @php $bannerUrl = displayable_media_url($course->dynamicLabel->banner_image ?? null); @endphp
         {{-- No max-height: long titles + CTAs were clipped by md:max-h-[500px] overflow-hidden --}}
         <section class="flex flex-col-reverse justify-between relative {{ $bannerUrl ? 'min-h-0 md:min-h-[500px]' : 'min-h-0' }} bg-[#000435] overflow-hidden">
-            <div class="relative z-20 flex text-white min-[1200px]:pl-[72px] md:pr-12 pt-6 pb-8 md:py-8 px-6 {{ $bannerUrl ? 'md:w-[50%]' : 'md:w-full max-w-5xl' }} m-0 flex-1 flex-col{{ $bannerIsArabic ? ' arabic-copy' : '' }}">
+            <div class="relative z-20 flex text-white min-[1200px]:pl-[72px] md:pr-12 pt-8 pb-8 md:pt-10 md:pb-8 px-6 {{ $bannerUrl ? 'md:w-[50%]' : 'md:w-full max-w-5xl' }} m-0 flex-1 flex-col{{ $bannerIsArabic ? ' arabic-copy' : '' }}">
                 @if (($course->dynamicLabel->banner_breadcrumb ?? 0) == 1)
                     @php
                         $crumbCurrent = trim((string) ($course->dynamicLabel->banner_title ?? ''));
@@ -303,7 +314,8 @@
 
     @if ($course->contact_us_section == 1)
         <section
-            class="flex sticky top-[69px] z-[99] lg:top-[83px] items-center px-4 md:px-8 lg:px-[120px] gap-3 md:gap-[120px] my-0 {{ $course->contact_us_section == 1 ? 'py-0' : 'py-[12px]' }} mt-4 bg-[#000435] hidden lg:block">
+            id="course-sticky-nav"
+            class="flex sticky z-[99] items-center px-4 md:px-8 lg:px-[120px] gap-3 md:gap-[120px] my-0 {{ $course->contact_us_section == 1 ? 'py-0' : 'py-[12px]' }} mt-4 bg-[#000435] hidden lg:block">
             <div class="flex justify-center flex-1 font-ghothic text-[15px] gap-2 md:gap-6 items-center text-white">
                 @if (!empty($course->description) && $course->overview_section == 1)
                     <a href="#one" class="underline decoration-crimson hidden sm:block">Overview</a>
