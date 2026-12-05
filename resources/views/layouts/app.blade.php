@@ -23,7 +23,7 @@
     @endforeach
 
     <link rel="preload" href="{{ asset('frontend/fonts/Trade_Gothic/Trade-Gothic.woff2') }}" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="{{ asset('frontend/output.css') }}?v=20261205g">
+    <link rel="stylesheet" href="{{ asset('frontend/output.css') }}?v=20261205h">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css"></noscript>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -176,11 +176,11 @@
         }
         /* Fixed navbar overlays content — CMS banners only (course heroes use their own spacer) */
         .cms-banner-section {
-            margin-top: 80px;
+            margin-top: 96px !important;
         }
         @media (min-width: 768px) {
             .cms-banner-section {
-                margin-top: 84px;
+                margin-top: 104px !important;
             }
         }
         /* Beat Vite hashed CSS: .card-hidden {opacity:0} was winning over .show and hiding navy section titles */

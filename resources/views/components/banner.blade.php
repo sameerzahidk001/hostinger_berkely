@@ -7,7 +7,7 @@
         $buttonCount++;
     }
 
-    $buttonWidth = $buttonCount === 1 ? 'w-full md:w-[50%]' : 'w-full';
+    $buttonWidth = $buttonCount === 1 ? 'w-full md:w-1/2' : 'w-full';
 
     $fixedTitle = $title ?? null;
     $fixedSubtitle = $subtitle ?? null;
@@ -17,11 +17,16 @@
     $resolvedImage = !empty($image) ? $image : ($useFallbackImage ? $fallbackBannerImage : '');
     $resolvedBannerBg = banner_bg_color($backgroundColor ?? null);
     $bannerIsArabic = (bool) preg_match('/\p{Arabic}/u', trim(strip_tags((string) ($fixedTitle . ' ' . $fixedSubtitle . ' ' . ($description ?? '')))));
+    $hasImage = !empty($resolvedImage);
 @endphp
 
-{{-- 50/50 columns; image absolute so height follows text. No top pad here — layout margin clears fixed nav. --}}
-<section class="cms-banner-section flex flex-col-reverse justify-between relative min-h-[491px] md:min-h-[491px] md:max-h-none bg-black overflow-hidden" style="background-color: {{ $resolvedBannerBg }}" id="section-{{$id}}">
-    <div class="relative z-20 flex text-white min-[1200px]:pl-[72px] md:pr-12 py-[30px] px-6 {{ !empty($resolvedImage) ? 'md:w-[50%]' : 'md:w-full max-w-5xl' }} m-0 flex-1 flex-col{{ $bannerIsArabic ? ' arabic-copy' : '' }}">
+{{-- True 50/50 flex columns (equal height). Nav clearance via .cms-banner-section margin in layout. --}}
+<section
+    class="cms-banner-section flex flex-col-reverse md:flex-row md:items-stretch relative min-h-0 md:min-h-[491px] overflow-hidden"
+    style="background-color: {{ $resolvedBannerBg }}"
+    id="section-{{$id}}"
+>
+    <div class="relative z-20 flex text-white min-[1200px]:pl-[72px] md:pr-12 py-[30px] px-6 {{ $hasImage ? 'w-full md:w-1/2' : 'w-full max-w-5xl' }} m-0 flex-col justify-center{{ $bannerIsArabic ? ' arabic-copy' : '' }}">
         @if (isset($breadcrumb) && count($breadcrumb) > 0)
             <nav aria-label="Breadcrumb" class="items-center gap-1 flex flex-wrap text-[11px] md:text-[12px] text-white/70 font-normal leading-tight tracking-wide mb-3 md:mb-4">
                 @foreach ($breadcrumb as $index => $crumb)
@@ -49,21 +54,21 @@
             $bannerDescriptionText = trim(strip_tags((string) ($description ?? '')));
         @endphp
         @if ($bannerTitleText !== '' || $bannerSubtitleText !== '')
-            <div class="flex flex-col gap-1 mt-1 mb-4 md:mb-8">
+            <div class="flex flex-col gap-2 mt-1 mb-4 md:mb-8">
                 @if ($bannerSubtitleText !== '')
                     <h2 class="text-[20px] leading-8 text-primary_orange">{{ $fixedSubtitle }}</h2>
                 @endif
                 @if ($bannerTitleText !== '')
-                    <h1 class="text-[42px] md:text-[48px] leading-tight md:leading-[52px] font-canela break-words" style="color: {{ $color ?: '#ffffff' }}">{{ $fixedTitle }}</h1>
+                    <h1 class="text-[36px] sm:text-[42px] md:text-[48px] leading-[1.2] font-canela break-words pt-1" style="color: {{ $color ?: '#ffffff' }}">{{ $fixedTitle }}</h1>
                 @endif
             </div>
         @endif
         @if ($bannerDescriptionText !== '')
             <div class="cms-html" style="color: {{ $color }}">{!! render_cms_html($description) !!}</div>
         @endif
-        
-        @if (!empty($solidButtonUrl) || !empty($outlineButtonUrl)) 
-            <div class="flex gap-6 mt-4 md:mt-auto">
+
+        @if (!empty($solidButtonUrl) || !empty($outlineButtonUrl))
+            <div class="flex gap-4 sm:gap-6 mt-6 md:mt-8">
                 @if (!empty($solidButtonUrl) && !empty($solidButtonText))
                     <a href="{{ $solidButtonUrl }}"
                         class="text-center border py-4 px-3 {{ $buttonWidth }} border-primary_orange bg-primary_orange hover:text-dark text-[20px] leading-[20px] font-semibold transition-all delay-300 duration-300"
@@ -71,7 +76,7 @@
                         {{ $solidButtonText }}
                     </a>
                 @endif
-                
+
                 @if (!empty($outlineButtonUrl) && !empty($outlineButtonText))
                     <a href="{{ $outlineButtonUrl }}"
                         class="text-center border py-4 px-3 {{ $buttonWidth }} border-primary_orange hover:bg-primary_orange hover:text-dark text-[20px] leading-[20px] font-semibold transition-all delay-300 duration-300"
@@ -82,10 +87,16 @@
             </div>
         @endif
     </div>
-    
-    @if (!empty($resolvedImage))
-        <div class="flex xl:px-0 md:top-0 md:absolute md:right-0 z-10 md:w-[50%] m-0 flex-1 flex-col gap-4 md:h-full pointer-events-none">
-            {!! optimized_image_tag($resolvedImage, image_alt($altText ?? null, $fixedTitle ?? 'Banner image'), ['width' => 1200, 'height' => 800, 'loading' => 'eager', 'class' => 'object-cover h-full md:max-h-full md:w-full md:h-full']) !!}
+
+    @if ($hasImage)
+        <div class="relative w-full md:w-1/2 min-h-[280px] md:min-h-0 self-stretch overflow-hidden pointer-events-none">
+            {!! optimized_image_tag($resolvedImage, image_alt($altText ?? null, $fixedTitle ?? 'Banner image'), [
+                'width' => 1200,
+                'height' => 800,
+                'loading' => 'eager',
+                'class' => 'absolute inset-0 w-full h-full object-cover object-center',
+                'sizes' => '(max-width: 768px) 100vw, 50vw',
+            ]) !!}
         </div>
     @endif
 </section>
