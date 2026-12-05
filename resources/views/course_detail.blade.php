@@ -220,14 +220,14 @@
 @endpush
 
 @section('content')
-    {{-- Clear fixed site header (matches #navbar 80/84 after logo padding fix) --}}
+    {{-- Clear fixed site header (match .site-content-offset / padded #navbar) --}}
     <div id="course-header-spacer" aria-hidden="true"></div>
     <style>
-        #course-header-spacer { height: 80px; }
-        #course-sticky-nav { top: 80px; }
+        #course-header-spacer { height: 96px; }
+        #course-sticky-nav { top: 96px; }
         @media (min-width: 768px) {
-            #course-header-spacer { height: 84px; }
-            #course-sticky-nav { top: 84px; }
+            #course-header-spacer { height: 104px; }
+            #course-sticky-nav { top: 104px; }
         }
     </style>
     @if ($course->banner_section === 1)
@@ -241,9 +241,9 @@
             $bannerIsArabic = (bool) preg_match('/\p{Arabic}/u', $bannerCopyText);
         @endphp
         @php $bannerUrl = displayable_media_url($course->dynamicLabel->banner_image ?? null); @endphp
-        {{-- No max-height: long titles + CTAs were clipped by md:max-h-[500px] overflow-hidden --}}
-        <section class="flex flex-col-reverse justify-between relative {{ $bannerUrl ? 'min-h-0 md:min-h-[500px]' : 'min-h-0' }} bg-[#000435] overflow-hidden">
-            <div class="relative z-20 flex text-white min-[1200px]:pl-[72px] md:pr-12 pt-8 pb-8 md:pt-10 md:pb-8 px-6 {{ $bannerUrl ? 'md:w-[50%]' : 'md:w-full max-w-5xl' }} m-0 flex-1 flex-col{{ $bannerIsArabic ? ' arabic-copy' : '' }}">
+        {{-- True 50/50 flex columns; no max-height so titles/CTAs are not clipped --}}
+        <section class="flex flex-col-reverse md:flex-row md:items-stretch relative {{ $bannerUrl ? 'min-h-0 md:min-h-[500px]' : 'min-h-0' }} bg-[#000435] overflow-hidden">
+            <div class="relative z-20 flex text-white min-[1200px]:pl-[72px] md:pr-12 pt-8 pb-8 md:pt-10 md:pb-8 px-6 {{ $bannerUrl ? 'w-full md:w-1/2' : 'w-full max-w-5xl' }} m-0 flex-col justify-center{{ $bannerIsArabic ? ' arabic-copy' : '' }}">
                 @if (($course->dynamicLabel->banner_breadcrumb ?? 0) == 1)
                     @php
                         $crumbCurrent = trim((string) ($course->dynamicLabel->banner_title ?? ''));
@@ -269,7 +269,7 @@
                         <h2 class="text-[20px] leading-8 text-primary_orange">{{ $course->dynamicLabel->banner_sub_title }}
                         </h2>
                     @endif
-                    <h1 class="text-[32px] md:text-[36px] leading-tight md:leading-[48px] font-canela text-white break-words">
+                    <h1 class="text-[32px] md:text-[36px] leading-[1.25] md:leading-[1.3] font-canela text-white break-words pt-1">
                         {{ $course->dynamicLabel->banner_title }}</h1>
                     @if ($course->dynamicLabel->banner_sub_title_placement !== 1)
                         <h2 class="text-[20px] leading-8 text-primary_orange">{{ $course->dynamicLabel->banner_sub_title }}
@@ -296,12 +296,12 @@
 
             </div>
             @if($bannerUrl)
-            <div class="flex xl:px-0 md:top-0 md:absolute md:right-0 z-10 md:w-[50%] m-0 flex-1 flex-col gap-4 md:h-full pointer-events-none">
+            <div class="relative w-full md:w-1/2 min-h-[280px] md:min-h-0 self-stretch overflow-hidden pointer-events-none">
                 {!! optimized_image_tag($bannerUrl, course_image_alt($course, 'banner_image', $course->dynamicLabel?->banner_title ?? $course->title), [
                     'width' => 1200,
                     'height' => 800,
                     'loading' => 'eager',
-                    'class' => 'object-cover h-full md:max-h-full md:w-full md:h-full',
+                    'class' => 'absolute inset-0 w-full h-full object-cover object-center',
                     'sizes' => '(max-width: 768px) 100vw, 50vw',
                 ]) !!}
             </div>
