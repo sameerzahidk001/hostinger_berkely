@@ -233,8 +233,9 @@
             $bannerIsArabic = (bool) preg_match('/\p{Arabic}/u', $bannerCopyText);
         @endphp
         @php $bannerUrl = displayable_media_url($course->dynamicLabel->banner_image ?? null); @endphp
-        <section class="flex flex-col-reverse justify-between relative {{ $bannerUrl ? 'min-h-[500px] md:max-h-[500px]' : 'min-h-0' }} bg-[#000435] overflow-hidden">
-            <div class="relative z-20 flex text-white min-[1200px]:pl-[72px] md:pr-12 pt-5 pb-[30px] md:pt-6 px-6 {{ $bannerUrl ? 'md:w-[50%]' : 'md:w-full max-w-5xl' }} m-0 flex-1 flex-col{{ $bannerIsArabic ? ' arabic-copy' : '' }}">
+        {{-- No max-height: long titles + CTAs were clipped by md:max-h-[500px] overflow-hidden --}}
+        <section class="flex flex-col-reverse justify-between relative {{ $bannerUrl ? 'min-h-0 md:min-h-[500px]' : 'min-h-0' }} bg-[#000435] overflow-hidden">
+            <div class="relative z-20 flex text-white min-[1200px]:pl-[72px] md:pr-12 pt-6 pb-8 md:py-8 px-6 {{ $bannerUrl ? 'md:w-[50%]' : 'md:w-full max-w-5xl' }} m-0 flex-1 flex-col{{ $bannerIsArabic ? ' arabic-copy' : '' }}">
                 @if (($course->dynamicLabel->banner_breadcrumb ?? 0) == 1)
                     @php
                         $crumbCurrent = trim((string) ($course->dynamicLabel->banner_title ?? ''));
@@ -270,7 +271,7 @@
                 <div class="text-[18px] text-white editor course-banner-copy">
                     {!! demote_page_headings($course->short_description) !!}
                 </div>
-                <div class="flex gap-4 sm:gap-6 mt-6 mb-2 md:mb-0">
+                <div class="flex gap-4 sm:gap-6 mt-6 md:mt-auto pt-2 pb-1">
                     @if ($course->dynamicLabel->banner_button_1_text && $course->dynamicLabel->banner_button_1_url)
                         <a href="{{ $course->dynamicLabel->banner_button_1_url }}"
                             class="text-center border py-3 md:py-4 px-3 w-full border-primary_orange bg-primary_orange hover:text-dark text-[18px] md:text-[20px] leading-[20px] font-semibold transition-all delay-300 duration-300">
@@ -360,9 +361,9 @@
                     <div class="bg-yellow w-[50px] h-[2px]"></div>
                 </div>
 
-                <div class="flex flex-col lg:flex-row-reverse items-stretch lg:items-start gap-x-24 gap-y-10 w-full max-w-full">
+                <div class="flex flex-col lg:flex-row-reverse items-stretch lg:items-start gap-x-10 xl:gap-x-16 gap-y-10 w-full max-w-full min-w-0">
 
-                    <div class="flex-1 w-full min-w-0 max-w-full">
+                    <div class="flex-1 w-full min-w-0 max-w-full overflow-hidden">
                         @if ($course->overview_video_url)
                             @php
 
@@ -414,7 +415,7 @@
                             class="w-full max-w-full min-h-[300px] xl:min-h-[500px] object-cover"> -->
                     </div>
 
-                    <div class="flex-1 w-full min-w-0 max-w-full">
+                    <div class="flex-1 w-full min-w-0 max-w-full overflow-hidden">
                         <div class="editor">
                             {!! $course->description !!}
                         </div>
