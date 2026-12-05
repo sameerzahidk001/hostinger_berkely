@@ -373,9 +373,10 @@
                     <div class="bg-yellow w-[50px] h-[2px]"></div>
                 </div>
 
-                <div class="flex flex-col lg:flex-row-reverse items-stretch lg:items-start gap-x-10 xl:gap-x-16 gap-y-10 w-full max-w-full min-w-0">
+                {{-- Image column stretches to text height on desktop (no forced min-h-[500px]) --}}
+                <div class="flex flex-col lg:flex-row-reverse items-stretch gap-x-10 xl:gap-x-16 gap-y-10 w-full max-w-full min-w-0">
 
-                    <div class="flex-1 w-full min-w-0 max-w-full overflow-hidden">
+                    <div class="course-media-col flex-1 w-full min-w-0 max-w-full overflow-hidden relative min-h-[220px] lg:min-h-0 self-stretch">
                         @if ($course->overview_video_url)
                             @php
 
@@ -399,7 +400,7 @@
                             @endphp
 
                             @if ($embedUrl)
-                                <iframe class="w-full max-w-full min-h-[300px] xl:min-h-[500px] object-cover"
+                                <iframe class="absolute inset-0 w-full h-full object-cover"
                                     src="{{ $embedUrl }}" frameborder="0"
                                     allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
                                     allowfullscreen></iframe>
@@ -411,7 +412,7 @@
                                 'loading' => 'lazy',
                                 'width' => 1200,
                                 'height' => 800,
-                                'class' => 'w-full max-w-full min-h-[300px] xl:min-h-[500px] object-cover',
+                                'class' => 'absolute inset-0 w-full h-full object-cover',
                                 'sizes' => '(max-width: 1024px) 100vw, 50vw',
                             ]) !!}
                         @else
@@ -419,12 +420,10 @@
                                 'loading' => 'lazy',
                                 'width' => 1200,
                                 'height' => 800,
-                                'class' => 'w-full max-w-full min-h-[300px] xl:min-h-[500px] object-cover',
+                                'class' => 'absolute inset-0 w-full h-full object-cover',
                                 'sizes' => '(max-width: 1024px) 100vw, 50vw',
                             ]) !!}
                         @endif
-                        <!-- <img src="{{ asset($course->overview_img ? $course->overview_img : 'admin/courses/course.png') }}" alt=""
-                            class="w-full max-w-full min-h-[300px] xl:min-h-[500px] object-cover"> -->
                     </div>
 
                     <div class="flex-1 w-full min-w-0 max-w-full overflow-hidden">
@@ -550,10 +549,10 @@
                 <div class="bg-yellow w-[50px] h-[2px]"></div>
             </div>
 
-            <div class="card flex flex-col lg:flex-row items-stretch lg:items-start py-6 gap-x-16 gap-y-10 w-full max-w-full">
-                <div class="flex-1 w-full min-w-0 max-w-full">
+            <div class="card flex flex-col lg:flex-row items-stretch py-6 gap-x-16 gap-y-10 w-full max-w-full">
+                <div class="course-media-col flex-1 w-full min-w-0 max-w-full relative min-h-[220px] lg:min-h-0 self-stretch overflow-hidden">
                     <img src="{{ isset($course->dynamicLabel) && $course->dynamicLabel->who_can_do_img ? media_url($course->dynamicLabel->who_can_do_img) : (media_url('images/courses/cma2.jpeg') ?: media_url('admin/courses/cma2.jpeg')) }}"
-                        alt="{{ course_image_alt($course, 'who_can_do_img', $course->dynamicLabel?->who_can_do ?? $course->title) }}" class="w-full object-cover min-h-[300px] xl:min-h-[400px]">
+                        alt="{{ course_image_alt($course, 'who_can_do_img', $course->dynamicLabel?->who_can_do ?? $course->title) }}" class="absolute inset-0 w-full h-full object-cover">
                 </div>
                 <div class="flex-1 w-full min-w-0 max-w-full text-white">
 
@@ -1109,9 +1108,9 @@
                     <div class="bg-yellow w-[50px] h-[2px]"></div>
                 </div>
 
-                <div class="flex flex-col lg:flex-row-reverse items-start gap-x-12 gap-y-10 w-full max-w-full">
+                <div class="flex flex-col lg:flex-row-reverse items-stretch gap-x-12 gap-y-10 w-full max-w-full">
 
-                    <div class="flex-1 w-full min-w-0 max-w-full">
+                    <div class="course-media-col flex-1 w-full min-w-0 max-w-full relative min-h-[220px] lg:min-h-0 self-stretch overflow-hidden">
                         @if (isset($course->dynamicLabel) && $course->dynamicLabel->exam_information_section_video_url)
                             @php
 
@@ -1134,7 +1133,7 @@
                             @endphp
 
                             @if ($embedUrl)
-                                <iframe class="w-full max-w-full min-h-[300px] xl:min-h-[500px] object-cover"
+                                <iframe class="absolute inset-0 w-full h-full object-cover"
                                     src="{{ $embedUrl }}" frameborder="0"
                                     allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
                                     allowfullscreen></iframe>
@@ -1143,13 +1142,11 @@
                             @endif
                         @elseif(isset($course->dynamicLabel) && $course->dynamicLabel->exam_information_section_img)
                             <img src="{{ media_url($course->dynamicLabel->exam_information_section_img) }}" alt="{{ course_image_alt($course, 'exam_information_section_img', $course->dynamicLabel?->exam_information_section ?? $course->title) }}"
-                                class="w-full max-w-full min-h-[300px] xl:min-h-[500px] object-cover">
+                                class="absolute inset-0 w-full h-full object-cover">
                         @else
                             <img src="{{ media_url('images/courses/cma1.jpeg') ?: media_url('admin/courses/cma1.jpeg') }}" alt="{{ course_image_alt($course, 'exam_information_section_img', $course->title . ' exam information') }}"
-                                class="w-full max-w-full min-h-[300px] xl:min-h-[500px] object-cover">
+                                class="absolute inset-0 w-full h-full object-cover">
                         @endif
-                        <!-- <img src="{{ isset($course->dynamicLabel) && $course->dynamicLabel->exam_information_section_img ? media_url($course->dynamicLabel->exam_information_section_img) : asset('admin/courses/cma1.jpeg') }}" alt=""
-                            class="w-full max-w-full min-h-[300px] xl:min-h-[500px] object-cover"> -->
                     </div>
                     <div class="flex-1 w-full min-w-0 max-w-full">
                         <div class="editor pb-4">
