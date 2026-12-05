@@ -46,6 +46,7 @@
                 :outlineButtonUrl="$section->data['outline_button_url'] ?? ''"
                 :outlineUrlTarget="$section->data['outline_button_url'] ?? '1'"
                 :outlineButtonText="$section->data['outline_button_text'] ?? ''"
+                split="30-70"
             />
         @elseif($section->section_type === 'separator')
             <x-separator 

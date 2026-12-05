@@ -23,7 +23,7 @@
     @endforeach
 
     <link rel="preload" href="{{ asset('frontend/fonts/Trade_Gothic/Trade-Gothic.woff2') }}" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="{{ asset('frontend/output.css') }}?v=20261205h">
+    <link rel="stylesheet" href="{{ asset('frontend/output.css') }}?v=20261205i">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css"></noscript>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -181,6 +181,17 @@
         @media (min-width: 768px) {
             .cms-banner-section {
                 margin-top: 104px !important;
+            }
+            /* Homepage hero only (split="30-70"): narrower text card, wider image */
+            .cms-banner-section.cms-banner-30-70 > .cms-banner-copy-col {
+                width: 30% !important;
+                max-width: 30%;
+                flex: 0 0 30%;
+            }
+            .cms-banner-section.cms-banner-30-70 > .cms-banner-media-col {
+                width: 70% !important;
+                max-width: 70%;
+                flex: 0 0 70%;
             }
         }
         /* Beat Vite hashed CSS: .card-hidden {opacity:0} was winning over .show and hiding navy section titles */
