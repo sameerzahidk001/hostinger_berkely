@@ -202,10 +202,10 @@
          <div class="sidebar-collapse">
             <ul class="nav metismenu" id="side-menu">
 
-               <li>
-                  <a href="{{route('welcome')}}" style="padding:0px;"><img
-                        src="{{ asset('frontend/images/pngs/header-logo-white.png') }}" alt=""
-                        style="width: 220px; padding: 8px 12px;"></a>
+               <li class="sidebar-brand-logo">
+                  <a href="{{ route('welcome') }}" class="sidebar-brand-link">
+                     <img src="{{ asset('frontend/images/pngs/header-logo-white.png') }}" alt="Berkeley School of Business, Arts &amp; Sciences" class="sidebar-brand-img">
+                  </a>
                </li>
                <li style="padding: 8px 12px 12px;">
                   <div style="display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;">

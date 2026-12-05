@@ -23,7 +23,7 @@
     @endforeach
 
     <link rel="preload" href="{{ asset('frontend/fonts/Trade_Gothic/Trade-Gothic.woff2') }}" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="{{ asset('frontend/output.css') }}?v=20261205e">
+    <link rel="stylesheet" href="{{ asset('frontend/output.css') }}?v=20261205f">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css"></noscript>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -140,32 +140,37 @@
             flex-shrink: 0;
         }
         #navbar {
-            min-height: 72px;
+            min-height: 80px;
             height: auto;
-            padding-top: 8px;
-            padding-bottom: 8px;
+            padding-top: 10px;
+            padding-bottom: 10px;
             align-items: center;
             overflow: visible;
         }
         #navbar > a {
             display: flex;
             align-items: center;
-            max-height: 72px;
+            max-height: none;
+            overflow: visible;
+            padding-top: 2px;
+            padding-bottom: 2px;
         }
         #navbar > a img,
         #navbar .header-brand-logo {
-            max-height: 52px !important;
-            max-width: 220px !important;
+            /* Keep crest + wordmark fully inside the padded bar (was clipping at top) */
+            max-height: 56px !important;
+            max-width: 240px !important;
             width: auto !important;
             height: auto !important;
             aspect-ratio: auto !important;
             min-height: 0 !important;
             object-fit: contain;
+            object-position: left center;
         }
         @media (min-width: 768px) {
             #navbar > a img,
             #navbar .header-brand-logo {
-                max-height: 64px !important;
+                max-height: 60px !important;
                 max-width: 260px !important;
             }
         }

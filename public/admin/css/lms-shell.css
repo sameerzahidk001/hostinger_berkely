@@ -13,6 +13,28 @@
    background-color: #000435;
 }
 
+/* Sidebar brand logo — keep crest fully visible inside 220px rail */
+.navbar-static-side #side-menu > li.sidebar-brand-logo > a.sidebar-brand-link {
+   padding: 14px 12px 10px !important;
+   margin: 0 !important;
+   display: block !important;
+   line-height: 0 !important;
+   min-height: 0 !important;
+   overflow: visible !important;
+   background: transparent !important;
+}
+.navbar-static-side #side-menu > li.sidebar-brand-logo img.sidebar-brand-img {
+   display: block !important;
+   width: auto !important;
+   max-width: 196px !important;
+   height: auto !important;
+   max-height: 64px !important;
+   margin: 0 auto !important;
+   padding: 0 !important;
+   object-fit: contain !important;
+   object-position: center top !important;
+}
+
 /* Compact sidebar menu gaps (admin + user panels) */
 .navbar-static-side .nav-header {
    padding: 10px 12px 8px !important;
