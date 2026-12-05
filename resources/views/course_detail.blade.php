@@ -220,16 +220,13 @@
 @endpush
 
 @section('content')
-    {{-- Clear fixed site header (matches #navbar min-height 80/84 after logo padding fix) --}}
-    <div id="course-header-spacer" aria-hidden="true" style="height:80px"></div>
+    {{-- Clear fixed site header (matches #navbar 80/84 after logo padding fix) --}}
+    <div id="course-header-spacer" aria-hidden="true"></div>
     <style>
+        #course-header-spacer { height: 80px; }
+        #course-sticky-nav { top: 80px; }
         @media (min-width: 768px) {
             #course-header-spacer { height: 84px; }
-        }
-        #course-sticky-nav {
-            top: 80px;
-        }
-        @media (min-width: 768px) {
             #course-sticky-nav { top: 84px; }
         }
     </style>
