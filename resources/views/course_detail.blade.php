@@ -1442,10 +1442,10 @@
     @endif
 
     @if ($course->success_stories == 1)
-        <section id="nine" class="card-hidden px-6 min-[1200px]:px-[72px] mb-8 mt-8 show">
+        <section id="nine" class="success-stories-section card-hidden px-6 min-[1200px]:px-[72px] mb-8 mt-8 show">
             <div class="flex flex-col sm:flex-row items-stretch gap-8 lg:gap-10 w-full max-w-full">
-                {{-- Left: image — 50% width, height matches text column --}}
-                <div class="course-media-col w-full sm:w-1/2 min-w-0 relative min-h-[220px] sm:min-h-0 self-stretch overflow-hidden rounded-xl bg-gray-100">
+                {{-- Left: image 30% — height matches text column --}}
+                <div class="success-stories-media course-media-col w-full min-w-0 relative min-h-[220px] sm:min-h-0 self-stretch overflow-hidden rounded-xl bg-gray-100">
                     <img src="{{ isset($course->dynamicLabel) && $course->dynamicLabel->learner_stories_img
                         ? media_url($course->dynamicLabel->learner_stories_img)
                         : asset('frontend/images/jpg/sheikh.jpg') }}"
@@ -1454,8 +1454,8 @@
                         alt="{{ course_image_alt($course, 'learner_stories_img', $course->dynamicLabel?->success_stories ?? 'Learner stories') }}">
                 </div>
 
-                {{-- Right: title, quote, benefits, link --}}
-                <div class="w-full sm:w-1/2 flex flex-col gap-4 min-w-0">
+                {{-- Right: title, quote, benefits, link — 70% --}}
+                <div class="success-stories-copy w-full flex flex-col gap-4 min-w-0">
                     <h2 class="font-canela text-[26px] md:text-[32px] lg:text-[36px] text-dark leading-tight">
                         {{ $course->dynamicLabel->success_stories ?? 'Success Stories' }}
                     </h2>

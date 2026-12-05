@@ -18,17 +18,15 @@
     $resolvedBannerBg = banner_bg_color($backgroundColor ?? null);
     $bannerIsArabic = (bool) preg_match('/\p{Arabic}/u', trim(strip_tags((string) ($fixedTitle . ' ' . $fixedSubtitle . ' ' . ($description ?? '')))));
     $hasImage = !empty($resolvedImage);
-    $bannerSplit = $split ?? '50-50';
-    $isImageHeavy = $bannerSplit === '30-70';
 @endphp
 
-{{-- Equal-height flex columns. Default 50/50; homepage can pass split="30-70". --}}
+{{-- 50/50 equal-height flex columns. Nav clearance via .cms-banner-section margin in layout. --}}
 <section
-    class="cms-banner-section {{ $isImageHeavy ? 'cms-banner-30-70' : '' }} flex flex-col-reverse md:flex-row md:items-stretch relative min-h-0 md:min-h-[491px] overflow-hidden"
+    class="cms-banner-section flex flex-col-reverse md:flex-row md:items-stretch relative min-h-0 md:min-h-[491px] overflow-hidden"
     style="background-color: {{ $resolvedBannerBg }}"
     id="section-{{$id}}"
 >
-    <div class="cms-banner-copy-col relative z-20 flex text-white min-[1200px]:pl-[72px] md:pr-12 py-[30px] px-6 {{ $hasImage ? ($isImageHeavy ? 'w-full' : 'w-full md:w-1/2') : 'w-full max-w-5xl' }} m-0 flex-col justify-center{{ $bannerIsArabic ? ' arabic-copy' : '' }}">
+    <div class="cms-banner-copy-col relative z-20 flex text-white min-[1200px]:pl-[72px] md:pr-12 py-[30px] px-6 {{ $hasImage ? 'w-full md:w-1/2' : 'w-full max-w-5xl' }} m-0 flex-col justify-center{{ $bannerIsArabic ? ' arabic-copy' : '' }}">
         @if (isset($breadcrumb) && count($breadcrumb) > 0)
             <nav aria-label="Breadcrumb" class="items-center gap-1 flex flex-wrap text-[11px] md:text-[12px] text-white/70 font-normal leading-tight tracking-wide mb-3 md:mb-4">
                 @foreach ($breadcrumb as $index => $crumb)
@@ -91,13 +89,13 @@
     </div>
 
     @if ($hasImage)
-        <div class="cms-banner-media-col relative w-full {{ $isImageHeavy ? '' : 'md:w-1/2' }} min-h-[280px] md:min-h-0 self-stretch overflow-hidden pointer-events-none">
+        <div class="cms-banner-media-col relative w-full md:w-1/2 min-h-[280px] md:min-h-0 self-stretch overflow-hidden pointer-events-none">
             {!! optimized_image_tag($resolvedImage, image_alt($altText ?? null, $fixedTitle ?? 'Banner image'), [
                 'width' => 1200,
                 'height' => 800,
                 'loading' => 'eager',
                 'class' => 'absolute inset-0 w-full h-full object-cover object-center',
-                'sizes' => $isImageHeavy ? '(max-width: 768px) 100vw, 70vw' : '(max-width: 768px) 100vw, 50vw',
+                'sizes' => '(max-width: 768px) 100vw, 50vw',
             ]) !!}
         </div>
     @endif

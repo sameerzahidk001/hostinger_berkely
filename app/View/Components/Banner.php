@@ -22,13 +22,11 @@ class Banner extends Component
     public $outlineButtonText;
     public $outlineButtonUrl;
     public $outlineUrlTarget;
-    /** @var string '50-50' (default) or '30-70' (text:image) — homepage hero only */
-    public $split;
 
     /**
      * Create a new component instance.
      */
-    public function __construct($id, $breadcrumb, $title, $subtitle, $description, $backgroundColor, $image, $color, $solidButtonText, $solidButtonUrl, $solidUrlTarget, $outlineButtonText, $outlineButtonUrl, $outlineUrlTarget, $split = '50-50')
+    public function __construct($id, $breadcrumb, $title, $subtitle, $description, $backgroundColor, $image, $color, $solidButtonText, $solidButtonUrl, $solidUrlTarget, $outlineButtonText, $outlineButtonUrl, $outlineUrlTarget)
     {
         $this->id = $id;
         $this->breadcrumb = $breadcrumb;
@@ -44,7 +42,6 @@ class Banner extends Component
         $this->outlineButtonText = $outlineButtonText;
         $this->outlineButtonUrl = $outlineButtonUrl;
         $this->outlineUrlTarget = $outlineUrlTarget;
-        $this->split = in_array($split, ['50-50', '30-70'], true) ? $split : '50-50';
     }
 
     /**
