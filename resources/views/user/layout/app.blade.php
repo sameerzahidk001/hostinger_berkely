@@ -91,9 +91,12 @@
       #side-menu > :not(li) {
          display: none !important;
       }
-      .navbar-static-side .pace,
-      .navbar-static-side #lms-idle-overlay {
+      .navbar-static-side .pace {
          display: none !important;
+      }
+      /* Never hide the idle/session popup if a copy is nested under the sidebar */
+      .navbar-static-side #lms-idle-overlay.is-open {
+         display: flex !important;
       }
    </style>
 

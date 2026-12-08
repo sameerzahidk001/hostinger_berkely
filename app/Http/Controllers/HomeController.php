@@ -38,6 +38,12 @@ class HomeController extends Controller
     {
         Auth::logout();
 
+        $login = route('login');
+        if (request()->boolean('session_expired') || request()->boolean('idle')) {
+            return redirect()->to($login . (str_contains($login, '?') ? '&' : '?') . 'session_expired=1')
+                ->with('session_expired', true);
+        }
+
         return redirect()->route('login');
     }
 }
