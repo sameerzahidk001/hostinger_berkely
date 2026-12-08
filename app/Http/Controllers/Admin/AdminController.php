@@ -1580,6 +1580,12 @@ class AdminController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
+        $login = route('admin.login');
+        if ($request->boolean('session_expired') || $request->boolean('idle')) {
+            return redirect()->to($login . (str_contains($login, '?') ? '&' : '?') . 'session_expired=1')
+                ->with('session_expired', true);
+        }
+
         return redirect()->to(public_login_url());
     }
 }

@@ -4,9 +4,15 @@
     $warnSeconds = 120;
     $idleMs = $idleMinutes * 60 * 1000;
     $warnMs = $warnSeconds * 1000;
-    $pingUrl = $pingUrl ?? (Auth::guard('admin')->check()
+    $isAdminIdle = Auth::guard('admin')->check();
+    $pingUrl = $pingUrl ?? ($isAdminIdle
         ? route('admin.session.ping')
         : route('session.ping'));
+    $loginUrl = $loginUrl ?? ($isAdminIdle
+        ? route('admin.login', ['session_expired' => 1])
+        : (function_exists('path_login_url')
+            ? path_login_url() . (str_contains(path_login_url(), '?') ? '&' : '?') . 'session_expired=1'
+            : route('login', ['session_expired' => 1])));
 @endphp
 <style>
     #lms-idle-overlay {
@@ -19,7 +25,9 @@
         justify-content: center;
         padding: 16px;
     }
-    #lms-idle-overlay.is-open { display: flex; }
+    #lms-idle-overlay.is-open {
+        display: flex !important;
+    }
     #lms-idle-dialog {
         width: 100%;
         max-width: 420px;
@@ -62,15 +70,21 @@
     }
     #lms-idle-leave { background: #eef1f4; color: #334155; }
     #lms-idle-resume { background: #1ab394; color: #fff; }
+    #lms-idle-signin { background: #e6a60b; color: #000435; display: none; }
+    #lms-idle-overlay.is-ended #lms-idle-leave,
+    #lms-idle-overlay.is-ended #lms-idle-resume { display: none; }
+    #lms-idle-overlay.is-ended #lms-idle-signin { display: inline-block; }
+    #lms-idle-overlay.is-ended #lms-idle-countdown-line { display: none; }
 </style>
 <div id="lms-idle-overlay" role="dialog" aria-modal="true" aria-labelledby="lms-idle-title" aria-hidden="true">
     <div id="lms-idle-dialog">
         <h3 id="lms-idle-title">Session about to end</h3>
-        <p>You have been idle. Unsaved page edits will be lost if this session ends.</p>
-        <p>Ends in <span id="lms-idle-count">2:00</span>.</p>
+        <p id="lms-idle-body">You have been idle. Unsaved page edits will be lost if this session ends.</p>
+        <p id="lms-idle-countdown-line">Ends in <span id="lms-idle-count">2:00</span>.</p>
         <div id="lms-idle-actions">
             <button type="button" id="lms-idle-leave">Leave session</button>
             <button type="button" id="lms-idle-resume">Resume session</button>
+            <button type="button" id="lms-idle-signin">Sign in again</button>
         </div>
     </div>
 </div>
@@ -79,22 +93,65 @@
     var idleLimitMs = {{ $idleMs }};
     var warnMs = {{ $warnMs }};
     var logoutUrl = @json($logoutUrl ?? url('/login'));
+    var loginUrl = @json($loginUrl);
     var pingUrl = @json($pingUrl);
     var lastActivity = Date.now();
     var timer = null;
     var ignoreActivity = false;
     var warningOpen = false;
+    var sessionEnded = false;
     var countdownTimer = null;
+    var redirectTimer = null;
     var ckBound = {};
 
     var overlay = document.getElementById('lms-idle-overlay');
+    var titleEl = document.getElementById('lms-idle-title');
+    var bodyEl = document.getElementById('lms-idle-body');
     var countEl = document.getElementById('lms-idle-count');
     var resumeBtn = document.getElementById('lms-idle-resume');
     var leaveBtn = document.getElementById('lms-idle-leave');
+    var signinBtn = document.getElementById('lms-idle-signin');
 
-    function logoutNow() {
-        hideWarning();
-        window.location.href = logoutUrl;
+    function goToLogin() {
+        window.location.href = loginUrl;
+    }
+
+    function endSessionQuietly() {
+        // Best-effort server logout (may 401 if already expired — still show popup + login).
+        try {
+            if (logoutUrl && navigator.sendBeacon) {
+                navigator.sendBeacon(logoutUrl);
+            } else if (logoutUrl && window.fetch) {
+                fetch(logoutUrl, {
+                    method: 'GET',
+                    credentials: 'same-origin',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+                    keepalive: true
+                }).catch(function () {});
+            }
+        } catch (e) {}
+    }
+
+    function showSessionEnded() {
+        if (sessionEnded) return;
+        sessionEnded = true;
+        warningOpen = true;
+        hideCountdownOnly();
+        if (overlay) {
+            overlay.classList.add('is-open', 'is-ended');
+            overlay.setAttribute('aria-hidden', 'false');
+        }
+        if (titleEl) titleEl.textContent = 'Session expired';
+        if (bodyEl) {
+            bodyEl.textContent = 'Your session timed out due to inactivity. Please sign in again to continue.';
+        }
+        endSessionQuietly();
+        if (signinBtn) {
+            try { signinBtn.focus(); } catch (e) {}
+        }
+        if (redirectTimer) clearTimeout(redirectTimer);
+        // Keep the popup visible, then land on login with the same message.
+        redirectTimer = setTimeout(goToLogin, 4000);
     }
 
     function isViewingMaterial() {
@@ -122,22 +179,31 @@
         return m + ':' + (r < 10 ? '0' : '') + r;
     }
 
-    function hideWarning() {
-        warningOpen = false;
-        if (overlay) {
-            overlay.classList.remove('is-open');
-            overlay.setAttribute('aria-hidden', 'true');
-        }
+    function hideCountdownOnly() {
         if (countdownTimer) {
             clearInterval(countdownTimer);
             countdownTimer = null;
         }
     }
 
+    function hideWarning() {
+        warningOpen = false;
+        if (overlay) {
+            overlay.classList.remove('is-open', 'is-ended');
+            overlay.setAttribute('aria-hidden', 'true');
+        }
+        hideCountdownOnly();
+        if (titleEl) titleEl.textContent = 'Session about to end';
+        if (bodyEl) {
+            bodyEl.textContent = 'You have been idle. Unsaved page edits will be lost if this session ends.';
+        }
+    }
+
     function showWarning() {
-        if (warningOpen || !overlay) return;
+        if (sessionEnded || warningOpen || !overlay) return;
         warningOpen = true;
         overlay.classList.add('is-open');
+        overlay.classList.remove('is-ended');
         overlay.setAttribute('aria-hidden', 'false');
         pingSession();
         if (countEl) countEl.textContent = formatRemain(remainingMs());
@@ -146,7 +212,7 @@
             var left = remainingMs();
             if (countEl) countEl.textContent = formatRemain(left);
             if (left <= 0) {
-                logoutNow();
+                showSessionEnded();
             }
         }, 250);
         if (resumeBtn) {
@@ -155,6 +221,7 @@
     }
 
     function resumeSession() {
+        if (sessionEnded) return;
         hideWarning();
         lastActivity = Date.now();
         pingSession();
@@ -162,12 +229,13 @@
     }
 
     function markActivity() {
-        if (ignoreActivity || warningOpen) return;
+        if (ignoreActivity || warningOpen || sessionEnded) return;
         lastActivity = Date.now();
         scheduleCheck();
     }
 
     function scheduleCheck() {
+        if (sessionEnded) return;
         if (timer) clearTimeout(timer);
         var left = remainingMs();
         if (left <= 0) {
@@ -179,6 +247,7 @@
     }
 
     function checkIdle() {
+        if (sessionEnded) return;
         if (isViewingMaterial()) {
             lastActivity = Date.now();
             hideWarning();
@@ -188,7 +257,7 @@
         }
         var left = remainingMs();
         if (left <= 0) {
-            logoutNow();
+            showSessionEnded();
             return;
         }
         if (left <= warnMs) {
@@ -198,20 +267,24 @@
     }
 
     function pingSession() {
-        if (!pingUrl) return;
+        if (!pingUrl || sessionEnded) return;
         fetch(pingUrl, {
             method: 'GET',
             credentials: 'same-origin',
             headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+        }).then(function (res) {
+            if (res && (res.status === 401 || res.status === 419)) {
+                showSessionEnded();
+            }
         }).catch(function () {});
     }
 
     function onUserReturn() {
-        if (warningOpen) return;
+        if (sessionEnded) return;
         ignoreActivity = true;
         checkIdle();
         ignoreActivity = false;
-        if (isViewingMaterial()) {
+        if (!sessionEnded && isViewingMaterial()) {
             markActivity();
         }
     }
@@ -248,11 +321,60 @@
     if (leaveBtn) leaveBtn.addEventListener('click', function (e) {
         e.preventDefault();
         e.stopPropagation();
-        logoutNow();
+        showSessionEnded();
     });
+    if (signinBtn) signinBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (redirectTimer) clearTimeout(redirectTimer);
+        goToLogin();
+    });
+
+    // Intercept in-app clicks after the session already ended so we show the popup
+    // instead of a silent jump to the login page.
+    document.addEventListener('click', function (e) {
+        if (!sessionEnded) return;
+        var a = e.target && e.target.closest ? e.target.closest('a, button, [type="submit"]') : null;
+        if (!a) return;
+        if (a.id === 'lms-idle-signin') return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (redirectTimer) clearTimeout(redirectTimer);
+        goToLogin();
+    }, true);
+
+    // After long idle (near/past warn window), verify session before navigating.
+    // Prevents a silent redirect to login when the server session already died.
+    document.addEventListener('click', function (e) {
+        if (sessionEnded || warningOpen) return;
+        if ((Date.now() - lastActivity) < (warnMs * 0.5)) return;
+        var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+        if (!a || a.id === 'lms-idle-signin') return;
+        var href = a.getAttribute('href') || '';
+        if (!href || href.charAt(0) === '#' || href.indexOf('javascript:') === 0) return;
+        if (a.target === '_blank' || a.hasAttribute('download')) return;
+        if (!pingUrl) return;
+
+        e.preventDefault();
+        e.stopPropagation();
+        fetch(pingUrl, {
+            method: 'GET',
+            credentials: 'same-origin',
+            headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+        }).then(function (res) {
+            if (!res || res.status === 401 || res.status === 419) {
+                showSessionEnded();
+                return;
+            }
+            window.location.href = a.href;
+        }).catch(function () {
+            window.location.href = a.href;
+        });
+    }, true);
 
     setInterval(function () {
         bindCkeditor();
+        if (sessionEnded) return;
         if (isViewingMaterial()) {
             lastActivity = Date.now();
             hideWarning();

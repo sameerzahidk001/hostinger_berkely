@@ -88,21 +88,49 @@ class Handler extends ExceptionHandler
 
     protected function sessionExpiredReturnUrl(Request $request): string
     {
-        $home = url('/');
+        $path = trim($request->path(), '/');
         $previous = (string) url()->previous();
+        $previousPath = trim((string) (parse_url($previous, PHP_URL_PATH) ?: ''), '/');
 
-        if ($previous !== '' && $this->isSameOriginUrl($previous) && $previous !== $request->fullUrl()) {
-            return $previous;
+        // Auth panels: land on login so the session-expired popup can render
+        // (redirecting back to a protected URL loses the flash via Authenticate).
+        if (
+            str_starts_with($path, 'admin')
+            || str_starts_with($previousPath, 'admin')
+            || $request->routeIs('admin.*')
+        ) {
+            return route('admin.login', ['session_expired' => 1]);
+        }
+
+        if (
+            str_starts_with($path, 'user')
+            || str_starts_with($previousPath, 'user')
+            || $request->routeIs('user.*')
+        ) {
+            return route('login', ['session_expired' => 1]);
+        }
+
+        if (str_starts_with($path, 'events') || str_starts_with($previousPath, 'events')) {
+            return url('/events/login?session_expired=1');
+        }
+
+        if (
+            str_starts_with($path, 'journal')
+            || str_starts_with($path, 'academic-journal')
+            || str_starts_with($previousPath, 'journal')
+        ) {
+            return url('/journal/login?session_expired=1');
         }
 
         if ($request->is('admin/login') || $request->routeIs('admin.auth', 'admin.login')) {
-            return route('admin.login');
+            return route('admin.login', ['session_expired' => 1]);
         }
 
         if ($request->is('login') || $request->is('*/login')) {
-            return url('/login');
+            return url('/login?session_expired=1');
         }
 
+        // Still authenticated somehow — return to the panel home.
         if (Auth::guard('admin')->check()) {
             return route('admin.home');
         }
@@ -111,7 +139,12 @@ class Handler extends ExceptionHandler
             return route('user.home');
         }
 
-        return $home;
+        // Public forms: stay on the page they came from so Refresh can reload CSRF.
+        if ($previous !== '' && $this->isSameOriginUrl($previous) && $previous !== $request->fullUrl()) {
+            return $previous;
+        }
+
+        return url('/');
     }
 
     protected function isSameOriginUrl(string $url): bool
