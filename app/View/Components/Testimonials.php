@@ -5,6 +5,9 @@ namespace App\View\Components;
 use Illuminate\View\Component;
 use App\Models\CourseTestimonial;
 use App\Models\Category;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator as LengthAwarePaginatorContract;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection;
 
 class Testimonials extends Component
 {
@@ -142,12 +145,13 @@ class Testimonials extends Component
             $testimonialQuery->whereHas('course.categories', function ($q) use ($categorySlug) {
                 $q->where('slug', $categorySlug);
             });
-            $data['category_testimonial'] = $testimonialQuery->paginate($pagination);
+            // Dedupe clones created when courses were duplicated (same person/text on CIMA UK vs FLP, etc.)
+            $data['category_testimonial'] = $this->paginateUniqueTestimonials($testimonialQuery, $pagination);
         } elseif ($courseSlug) {
             $testimonialQuery->whereHas('course', function ($q) use ($courseSlug) {
                 $q->where('slug', $courseSlug);
             });
-            $data['course_testimonial'] = $testimonialQuery->paginate($pagination);
+            $data['course_testimonial'] = $this->paginateUniqueTestimonials($testimonialQuery, $pagination);
         } elseif ($testimonialId) {
             $decryptedId = decrypt($testimonialId);
             $data['testimonial'] = CourseTestimonial::with([
@@ -155,9 +159,44 @@ class Testimonials extends Component
                 'course.categories'
             ])->where('id', $decryptedId)->first();
         } else {
-            $data['all_testimonial'] = $testimonialQuery->paginate($pagination);
+            $data['all_testimonial'] = $this->paginateUniqueTestimonials($testimonialQuery, $pagination);
         }
 
         return $data;
+    }
+
+    /**
+     * Course duplication copies testimonials onto each clone. On listing pages that
+     * show every course, the same story appears many times — keep one per person+content.
+     */
+    protected function paginateUniqueTestimonials($query, int $perPage): LengthAwarePaginatorContract
+    {
+        $page = max(1, (int) request()->integer('page', 1));
+        $rows = (clone $query)->limit(1000)->get();
+        $unique = $this->uniqueTestimonials($rows);
+        $total = $unique->count();
+        $slice = $unique->forPage($page, max(1, $perPage))->values();
+
+        return new LengthAwarePaginator(
+            $slice,
+            $total,
+            max(1, $perPage),
+            $page,
+            [
+                'path' => request()->url(),
+                'query' => request()->query(),
+            ]
+        );
+    }
+
+    protected function uniqueTestimonials(Collection $rows): Collection
+    {
+        return $rows->unique(function ($t) {
+            $name = mb_strtolower(trim((string) ($t->name ?? '')));
+            $text = preg_replace('/\s+/u', ' ', mb_strtolower(trim(strip_tags((string) ($t->text ?? ''))))) ?: '';
+            $asset = trim((string) ($t->asset_path ?? ''));
+
+            return $name . '|' . md5($text) . '|' . md5($asset);
+        })->values();
     }
 }

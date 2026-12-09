@@ -9,6 +9,7 @@ use App\Models\{Course, Subject, LearnerStory, Category};
 use GuzzleHttp\Client;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Pagination\LengthAwarePaginator;
 //use SEOTools;
 class FrontendController extends Controller
 {
@@ -272,7 +273,7 @@ class FrontendController extends Controller
 
         if ($categorySlug) {
 
-            $data['category_testimonial'] = CourseTestimonial::with([
+            $categoryQuery = CourseTestimonial::with([
                 'course' => function ($query) {
                     $query->select('id', 'title', 'slug', 'short_name') // Select necessary fields from course
                         ->with('categories:id,name,slug');   // Include category names as well
@@ -283,15 +284,15 @@ class FrontendController extends Controller
                         $query->where('categories.slug', $categorySlug);
                     }
                 })
-                ->orderByRaw('ISNULL(priority), priority ASC')
-                ->paginate(6);
+                ->orderByRaw('ISNULL(priority), priority ASC');
+            $data['category_testimonial'] = $this->paginateUniqueCourseTestimonials($categoryQuery, 6);
 
 
         }
 
         if ($courseSlug) {
             // Step 3: Fetch the course directly
-            $data['course_testimonial'] = CourseTestimonial::with([
+            $courseQuery = CourseTestimonial::with([
                 'course' => function ($query) {
                     $query->select('id', 'title', 'slug', 'short_name'); // Select necessary fields from course
                 }
@@ -301,8 +302,8 @@ class FrontendController extends Controller
                         $query->where('slug', $courseSlug);
                     }
                 })
-                ->orderByRaw('ISNULL(priority), priority ASC')
-                ->paginate(6);
+                ->orderByRaw('ISNULL(priority), priority ASC');
+            $data['course_testimonial'] = $this->paginateUniqueCourseTestimonials($courseQuery, 6);
 
         }
         if ($testimonialId) {
@@ -313,7 +314,9 @@ class FrontendController extends Controller
         }
         if (!$categorySlug && !$courseSlug && !$testimonialId) {
 
-            $data['all_testimonial'] = CourseTestimonial::with('course:id,title,short_name,slug', 'course.categories')->orderByRaw('ISNULL(priority), priority ASC')->paginate(6);
+            $allQuery = CourseTestimonial::with('course:id,title,short_name,slug', 'course.categories')
+                ->orderByRaw('ISNULL(priority), priority ASC');
+            $data['all_testimonial'] = $this->paginateUniqueCourseTestimonials($allQuery, 6);
         }
 
         // return $data;
@@ -321,7 +324,32 @@ class FrontendController extends Controller
 
     }
 
+    /**
+     * Course clones copy testimonials; listing pages should show one card per story.
+     */
+    protected function paginateUniqueCourseTestimonials($query, int $perPage = 6): LengthAwarePaginator
+    {
+        $page = max(1, (int) request()->integer('page', 1));
+        $rows = (clone $query)->limit(1000)->get();
+        $unique = $rows->unique(function ($t) {
+            $name = mb_strtolower(trim((string) ($t->name ?? '')));
+            $text = preg_replace('/\s+/u', ' ', mb_strtolower(trim(strip_tags((string) ($t->text ?? ''))))) ?: '';
+            $asset = trim((string) ($t->asset_path ?? ''));
 
+            return $name . '|' . md5($text) . '|' . md5($asset);
+        })->values();
+
+        return new LengthAwarePaginator(
+            $unique->forPage($page, max(1, $perPage))->values(),
+            $unique->count(),
+            max(1, $perPage),
+            $page,
+            [
+                'path' => request()->url(),
+                'query' => request()->query(),
+            ]
+        );
+    }
 
     function BerkeleySquare()
     {
