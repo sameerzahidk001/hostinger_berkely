@@ -269,6 +269,38 @@ if (! function_exists('public_course_upload_rel')) {
     }
 }
 
+if (! function_exists('media_derivative_is_fresh')) {
+    /**
+     * True when the derivative exists and is not older than the source raster.
+     * Stale WebP/AVIF siblings are why admin thumbnails (original) can look updated
+     * while the live course banner still shows an older compressed file.
+     */
+    function media_derivative_is_fresh(string $sourceRel, string $derivativeRel): bool
+    {
+        $sourceRel = ltrim(str_replace('\\', '/', $sourceRel), '/');
+        $derivativeRel = ltrim(str_replace('\\', '/', $derivativeRel), '/');
+        if ($sourceRel === '' || $derivativeRel === '' || str_contains($derivativeRel, '..')) {
+            return false;
+        }
+
+        $derAbs = public_path($derivativeRel);
+        if (! is_file($derAbs) || (@filesize($derAbs) ?: 0) <= 0) {
+            return false;
+        }
+
+        $srcAbs = public_path($sourceRel);
+        if (! is_file($srcAbs)) {
+            // Source missing — keep serving the derivative if it is the only copy.
+            return true;
+        }
+
+        $srcMtime = (int) (@filemtime($srcAbs) ?: 0);
+        $derMtime = (int) (@filemtime($derAbs) ?: 0);
+
+        return $srcMtime <= 0 || $derMtime >= $srcMtime;
+    }
+}
+
 if (! function_exists('prefer_compressed_library_relative')) {
     function prefer_compressed_library_relative(string $rel): string
     {
@@ -290,12 +322,34 @@ if (! function_exists('prefer_compressed_library_relative')) {
             $candidates[] = 'images/library/' . $stem . '.' . $next;
         }
         foreach (array_unique($candidates) as $cand) {
-            if (is_file(public_path($cand))) {
+            if (media_derivative_is_fresh($rel, $cand)) {
                 return $cand;
             }
         }
 
         return $rel;
+    }
+}
+
+if (! function_exists('refresh_public_image_derivatives')) {
+    /** Drop stale WebP/variants for a public relative path and rebuild from the current file. */
+    function refresh_public_image_derivatives(mixed $path): void
+    {
+        $rel = normalize_public_media_relative_path($path);
+        if ($rel === null) {
+            return;
+        }
+
+        $abs = public_path($rel);
+        if (! is_file($abs)) {
+            return;
+        }
+
+        try {
+            app(\App\Services\ImageOptimizationService::class)->refreshDerivatives($abs);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Image derivative refresh skipped: ' . $e->getMessage());
+        }
     }
 }
 

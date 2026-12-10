@@ -375,7 +375,7 @@ class CourseController extends Controller
             }
 
             $course_overview_updated = $course->update($updatedData);
-            save_editor_robots_for($course, $request);
+            save_editor_robots_for($course, $request, true);
 
             if ($request->has('categories') && !empty($request->categories)) {
                 $course->categories()->sync($request->categories);
@@ -453,7 +453,12 @@ class CourseController extends Controller
                     public_upload_move($file, $destinationPath, $fileName);
                     $createLabels['banner_image'] = '/images/courses/' . $fileName;
                 } elseif (!empty($request->input('label.banner_img_path'))) {
-                    $createLabels['banner_image'] = $labelData['banner_img_path'];
+                    $createLabels['banner_image'] = $request->input('label.banner_img_path');
+                    // Library/File Manager may overwrite the same path; rebuild WebP/variants
+                    // so the live banner does not keep an older compressed sibling.
+                    if (function_exists('refresh_public_image_derivatives')) {
+                        refresh_public_image_derivatives($createLabels['banner_image']);
+                    }
                 }
 
                 $dynamicLabel = $course->dynamicLabel()->first();
