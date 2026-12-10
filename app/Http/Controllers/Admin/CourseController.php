@@ -453,7 +453,13 @@ class CourseController extends Controller
                     public_upload_move($file, $destinationPath, $fileName);
                     $createLabels['banner_image'] = '/images/courses/' . $fileName;
                 } elseif (!empty($request->input('label.banner_img_path'))) {
-                    $createLabels['banner_image'] = $request->input('label.banner_img_path');
+                    $rawBannerPath = (string) $request->input('label.banner_img_path');
+                    $normalizedBanner = function_exists('normalize_public_media_relative_path')
+                        ? normalize_public_media_relative_path($rawBannerPath)
+                        : null;
+                    $createLabels['banner_image'] = $normalizedBanner
+                        ? '/' . ltrim($normalizedBanner, '/')
+                        : $rawBannerPath;
                     // Library/File Manager may overwrite the same path; rebuild WebP/variants
                     // so the live banner does not keep an older compressed sibling.
                     if (function_exists('refresh_public_image_derivatives')) {

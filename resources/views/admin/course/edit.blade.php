@@ -2203,7 +2203,21 @@
                 const fileField = document.getElementById(this.active.idBase + '_file');
                 const display = document.getElementById(this.active.idBase + '_display');
 
-                if (pathField) pathField.value = this.active.multiple ? this.selectedUrls.join(',') : (this.selectedUrls[0] || '');
+                const toRelative = (u) => {
+                    if (!u) return '';
+                    try {
+                        const parsed = new URL(u, window.location.origin);
+                        let p = parsed.pathname || '';
+                        // Strip /public prefix if present on some Hostinger layouts
+                        p = p.replace(/^\/public\//, '/');
+                        return p;
+                    } catch (e) {
+                        return u;
+                    }
+                };
+
+                const relUrls = (this.selectedUrls || []).map(toRelative).filter(Boolean);
+                if (pathField) pathField.value = this.active.multiple ? relUrls.join(',') : (relUrls[0] || '');
                 if (fileField) fileField.value = ''; // clear any previous local selection
                 if (display) display.value = pathField.value;
 
