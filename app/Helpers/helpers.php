@@ -230,14 +230,71 @@ if (!function_exists('media_url')) {
         }, explode('/', $path)));
 
         if (str_starts_with($path, 'admin/')) {
-            return asset($encoded);
+            return media_url_with_mtime($encoded, $path);
         }
 
         if (str_starts_with($path, 'images/') || str_starts_with($path, 'frontend/')) {
-            return asset($encoded);
+            return media_url_with_mtime($encoded, $path);
         }
 
-        return asset('images/library/' . $encoded);
+        return media_url_with_mtime('images/library/' . $encoded, 'images/library/' . $path);
+    }
+}
+
+if (! function_exists('media_url_with_mtime')) {
+    /**
+     * Append ?v=filemtime so Hostinger CDN (max-age + immutable) cannot keep an
+     * overwritten image at the same path for a week.
+     */
+    function media_url_with_mtime(string $encodedRel, string $diskRel): string
+    {
+        $url = asset($encodedRel);
+        $diskRel = ltrim(str_replace('\\', '/', $diskRel), '/');
+        if ($diskRel === '' || str_contains($diskRel, '..')) {
+            return $url;
+        }
+        $absolute = public_path($diskRel);
+        if (is_file($absolute)) {
+            $mtime = (int) (@filemtime($absolute) ?: 0);
+            if ($mtime > 0) {
+                $url .= (str_contains($url, '?') ? '&' : '?') . 'v=' . $mtime;
+            }
+        }
+
+        return $url;
+    }
+}
+
+if (! function_exists('course_banner_media_url')) {
+    /**
+     * Course hero banner URL — same file admin "Current Image" uses (no WebP swap),
+     * with mtime cache-bust so live matches the thumbnail after updates.
+     */
+    function course_banner_media_url(mixed $path): ?string
+    {
+        restore_public_upload_if_missing($path);
+
+        $rel = normalize_public_media_relative_path($path);
+        if ($rel === null) {
+            return null;
+        }
+
+        if (! local_media_exists($rel)) {
+            $alternate = resolve_course_media_alternate($rel);
+            if ($alternate === null) {
+                return null;
+            }
+            restore_public_upload_if_missing($alternate);
+            $rel = ltrim(str_replace('\\', '/', $alternate), '/');
+        }
+
+        // Do not prefer_compressed / WebP here — that is why admin JPG/PNG thumbnails
+        // looked updated while the live banner kept an older sibling derivative.
+        $encoded = implode('/', array_map(static function (string $part): string {
+            return rawurlencode(rawurldecode($part));
+        }, explode('/', $rel)));
+
+        return media_url_with_mtime($encoded, $rel);
     }
 }
 
@@ -1140,7 +1197,8 @@ if (! function_exists('resolve_course_media_alternate')) {
             }
         }
 
-        foreach (['webp', 'jpg', 'jpeg', 'png', 'gif'] as $ext) {
+        // Prefer originals over WebP so a replaced JPG/PNG is not shadowed by an old sibling.
+        foreach (['jpg', 'jpeg', 'png', 'gif', 'webp'] as $ext) {
             $cand = $dir . '/' . $stem . '.' . $ext;
             if (is_file(public_path($cand))) {
                 return $cand;
