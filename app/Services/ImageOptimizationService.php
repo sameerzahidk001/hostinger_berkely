@@ -67,14 +67,50 @@ class ImageOptimizationService
         }
 
         $size = (int) (@filesize($absolutePath) ?: 0);
-        // Already small enough — keep original bytes (avoids PNG palette corruption).
+        $dir = dirname($absolutePath);
+        $slug = pathinfo($absolutePath, PATHINFO_FILENAME);
+
+        // Already small enough — keep original bytes (avoids PNG palette corruption),
+        // but still refresh WebP/variants so live banners do not keep a stale sibling.
         if ($size > 0 && $size <= 190 * 1024) {
+            $this->purgeDerivatives($absolutePath, false);
+            $this->writeWebpSibling($absolutePath, $ext);
+            return $this->createVariants($absolutePath, $dir, $slug, $ext);
+        }
+
+        $this->purgeDerivatives($absolutePath, false);
+        $this->compressInPlace($absolutePath, $ext);
+
+        return $this->createVariants($absolutePath, $dir, $slug, $ext);
+    }
+
+    /**
+     * Force-rebuild WebP + responsive variants from the current raster on disk.
+     * Used when an admin re-selects / re-saves a course banner so the live page
+     * cannot keep serving an older compressed sibling.
+     */
+    public function refreshDerivatives(string $absolutePath): array
+    {
+        if (! is_file($absolutePath) || ! $this->gdAvailable()) {
             return [];
         }
 
-        $this->compressInPlace($absolutePath, $ext);
+        $ext = strtolower(pathinfo($absolutePath, PATHINFO_EXTENSION));
+        if (! $this->isRasterImage($ext) || $ext === 'webp' || $ext === 'gif') {
+            return [];
+        }
+
+        $this->purgeDerivatives($absolutePath, false);
+
+        $size = (int) (@filesize($absolutePath) ?: 0);
         $dir = dirname($absolutePath);
         $slug = pathinfo($absolutePath, PATHINFO_FILENAME);
+
+        if ($size > 190 * 1024) {
+            $this->compressInPlace($absolutePath, $ext);
+        } else {
+            $this->writeWebpSibling($absolutePath, $ext);
+        }
 
         return $this->createVariants($absolutePath, $dir, $slug, $ext);
     }
@@ -91,6 +127,18 @@ class ImageOptimizationService
             return null;
         }
 
+        // If $publicPath is already a preferred .webp, compare variants against the raster sibling.
+        $sourceRel = $publicPath;
+        if (in_array($ext, ['webp', 'avif'], true)) {
+            foreach (['jpg', 'jpeg', 'png'] as $rasterExt) {
+                $cand = preg_replace('/\.(webp|avif)$/i', '.' . $rasterExt, $publicPath);
+                if ($cand && is_file(public_path($cand))) {
+                    $sourceRel = $cand;
+                    break;
+                }
+            }
+        }
+
         $dir = str_replace('\\', '/', dirname($publicPath));
         $slug = pathinfo($publicPath, PATHINFO_FILENAME);
         $dir = $dir === '.' ? '' : $dir . '/';
@@ -99,15 +147,22 @@ class ImageOptimizationService
         foreach ($this->variantWidths as $name => $width) {
             foreach ([$ext, 'jpg', 'jpeg', 'webp'] as $tryExt) {
                 $rel = $dir . $slug . '-' . $name . '.' . $tryExt;
-                if (is_file(public_path($rel)) && (@filesize(public_path($rel)) ?: 0) > 0) {
-                    $parts[] = asset($rel) . ' ' . $width . 'w';
-                    break;
+                if (! is_file(public_path($rel)) || (@filesize(public_path($rel)) ?: 0) <= 0) {
+                    continue;
                 }
+                if (function_exists('media_derivative_is_fresh') && ! media_derivative_is_fresh($sourceRel, $rel)) {
+                    continue;
+                }
+                $parts[] = asset($rel) . ' ' . $width . 'w';
+                break;
             }
         }
 
-        if (is_file(public_path($publicPath)) && (@filesize(public_path($publicPath)) ?: 0) > 0) {
-            $parts[] = asset($publicPath) . ' 1920w';
+        $fallbackRel = function_exists('media_derivative_is_fresh') && ! media_derivative_is_fresh($sourceRel, $publicPath)
+            ? $sourceRel
+            : $publicPath;
+        if (is_file(public_path($fallbackRel)) && (@filesize(public_path($fallbackRel)) ?: 0) > 0) {
+            $parts[] = asset($fallbackRel) . ' 1920w';
         }
 
         if (count($parts) < 2) {
@@ -129,12 +184,76 @@ class ImageOptimizationService
             return null;
         }
 
-        $abs = public_path($webpRel);
-        if (! is_file($abs) || (@filesize($abs) ?: 0) <= 0) {
-            return null;
+        if (function_exists('media_derivative_is_fresh')) {
+            if (! media_derivative_is_fresh($publicPath, $webpRel)) {
+                return null;
+            }
+        } else {
+            $abs = public_path($webpRel);
+            if (! is_file($abs) || (@filesize($abs) ?: 0) <= 0) {
+                return null;
+            }
         }
 
         return asset($webpRel);
+    }
+
+    /** Remove WebP/AVIF siblings and -thumb/-card/-banner variants for this stem. */
+    public function purgeDerivatives(string $absolutePath, bool $includeSourceWebp = true): void
+    {
+        $dir = dirname($absolutePath);
+        $stem = pathinfo($absolutePath, PATHINFO_FILENAME);
+        $ext = strtolower(pathinfo($absolutePath, PATHINFO_EXTENSION));
+
+        if ($includeSourceWebp || ! in_array($ext, ['webp', 'avif'], true)) {
+            foreach (['webp', 'avif'] as $dExt) {
+                $p = $dir . DIRECTORY_SEPARATOR . $stem . '.' . $dExt;
+                if (is_file($p)) {
+                    @unlink($p);
+                }
+            }
+        }
+
+        foreach (array_keys($this->variantWidths) as $name) {
+            foreach (['jpg', 'jpeg', 'png', 'webp', 'avif', 'gif'] as $dExt) {
+                $p = $dir . DIRECTORY_SEPARATOR . $stem . '-' . $name . '.' . $dExt;
+                if (is_file($p)) {
+                    @unlink($p);
+                }
+            }
+        }
+    }
+
+    private function writeWebpSibling(string $path, string $ext): void
+    {
+        if (! function_exists('imagewebp') || ! in_array($ext, ['jpg', 'jpeg', 'png'], true)) {
+            return;
+        }
+
+        $webpPath = preg_replace('/\.(jpe?g|png)$/i', '.webp', $path);
+        if (! $webpPath) {
+            return;
+        }
+
+        try {
+            $image = $this->loadImage($path, $ext);
+            if (! $image) {
+                return;
+            }
+            $fw = imagesx($image);
+            $fh = imagesy($image);
+            $flat = imagecreatetruecolor($fw, $fh);
+            $white = imagecolorallocate($flat, 255, 255, 255);
+            imagefilledrectangle($flat, 0, 0, $fw, $fh, $white);
+            imagecopy($flat, $image, 0, 0, 0, 0, $fw, $fh);
+            if (! @imagewebp($flat, $webpPath, 78) || (@filesize($webpPath) ?: 0) <= 0) {
+                @unlink($webpPath);
+            }
+            imagedestroy($flat);
+            imagedestroy($image);
+        } catch (\Throwable $e) {
+            Log::warning('WebP sibling write failed: ' . $e->getMessage());
+        }
     }
 
     private function compressInPlace(string $path, string $ext): void
