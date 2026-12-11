@@ -240,7 +240,7 @@
             ]));
             $bannerIsArabic = (bool) preg_match('/\p{Arabic}/u', $bannerCopyText);
         @endphp
-        @php $bannerUrl = course_banner_media_url($course->dynamicLabel->banner_image ?? null); @endphp
+        @php $bannerUrl = course_banner_media_url($course->dynamicLabel->banner_image ?? null, $course); @endphp
         {{-- True 50/50 flex columns; no max-height so titles/CTAs are not clipped --}}
         <section class="flex flex-col-reverse md:flex-row md:items-stretch relative {{ $bannerUrl ? 'min-h-0 md:min-h-[500px]' : 'min-h-0' }} bg-[#000435] overflow-hidden">
             <div class="relative z-20 flex text-white min-[1200px]:pl-[72px] md:pr-12 pt-8 pb-8 md:pt-10 md:pb-8 px-6 {{ $bannerUrl ? 'w-full md:w-1/2' : 'w-full max-w-5xl' }} m-0 flex-col justify-center{{ $bannerIsArabic ? ' arabic-copy' : '' }}">
@@ -296,8 +296,8 @@
 
             </div>
             @if($bannerUrl)
-            <div class="relative w-full md:w-1/2 min-h-[280px] md:min-h-0 self-stretch overflow-hidden pointer-events-none">
-                {{-- Exact admin file — skip optimized_image_tag WebP swap --}}
+            <div class="relative w-full md:w-1/2 h-[280px] md:h-auto md:min-h-0 self-stretch overflow-hidden pointer-events-none" style="min-height:280px">
+                {{-- Exact admin/SEO file — skip optimized_image_tag WebP swap --}}
                 <img src="{{ $bannerUrl }}"
                     alt="{{ course_image_alt($course, 'banner_image', $course->dynamicLabel?->banner_title ?? $course->title) }}"
                     width="1200" height="800" loading="eager" decoding="async"

@@ -177,6 +177,27 @@ class SeoController extends Controller
         $page_seo = $page_seo->fresh();
         app(SeoAnalyzerService::class)->clearAnalysisCache($page_seo);
 
+        // Course SEO Thumbnail is what editors often update — keep the live hero banner in sync.
+        if ($pages_seo_updated && $page_seo->course_id && ! empty($page_seo->thumbnail)) {
+            $course = \App\Models\Course::query()->with('dynamicLabel')->find($page_seo->course_id);
+            $label = $course?->dynamicLabel;
+            if ($label) {
+                $normalizedThumb = function_exists('normalize_public_media_relative_path')
+                    ? normalize_public_media_relative_path($page_seo->thumbnail)
+                    : null;
+                $bannerPath = $normalizedThumb
+                    ? '/' . ltrim($normalizedThumb, '/')
+                    : (string) $page_seo->thumbnail;
+                if ($bannerPath !== '' && (string) ($label->banner_image ?? '') !== $bannerPath) {
+                    $label->banner_image = $bannerPath;
+                    $label->save();
+                    if (function_exists('refresh_public_image_derivatives')) {
+                        refresh_public_image_derivatives($bannerPath);
+                    }
+                }
+            }
+        }
+
         if ($pages_seo_updated) {
             touch_content_audit($page_seo);
             log_panel_seo_activity($page_seo, 'SEO Updated');
