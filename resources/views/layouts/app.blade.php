@@ -189,9 +189,31 @@
                 min-height: 280px !important;
                 height: 280px !important;
             }
+        }
+        /* Stacked CMS content sections: stop double padding (was ~74px+74px+heading margin) */
+        section.page-section {
+            padding-top: 1rem !important;
+            padding-bottom: 1rem !important;
+        }
+        section.page-section + section.page-section {
+            padding-top: 0.35rem !important;
+        }
+        .cms-banner-section + section.page-section {
+            padding-top: 1.25rem !important;
+        }
+        section.page-section .cms-html > :first-child {
+            margin-top: 0 !important;
+        }
+        section.page-section .cms-html > :last-child {
+            margin-bottom: 0 !important;
+        }
+        @media (min-width: 768px) {
             section.page-section {
-                padding-top: 1.5rem !important;
-                padding-bottom: 1.5rem !important;
+                padding-top: 1.35rem !important;
+                padding-bottom: 1.35rem !important;
+            }
+            section.page-section + section.page-section {
+                padding-top: 0.5rem !important;
             }
             .cms-banner-section + section.page-section {
                 padding-top: 1.75rem !important;
