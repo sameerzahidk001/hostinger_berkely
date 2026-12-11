@@ -44,7 +44,7 @@
                         </h2>
                     @endif
                 </div>
-                <div class="flex flex-col gap-12 flex-1">
+                <div class="flex flex-col gap-6 md:gap-12 flex-1">
                     @if($description)
                         <div class="mt-2 cms-html" style="color: {{ $color ?? 'inherit' }};">
                             {!! render_cms_html($description) !!}

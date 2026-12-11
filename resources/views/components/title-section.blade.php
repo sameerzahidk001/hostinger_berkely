@@ -12,7 +12,7 @@
         <h2 class="flex-1 font-canela text-[32px] leading-[40px] md:text-[48px] md:leading-[58px] min-[960px]:text-[56px] min-[960px]:leading-[67px] {{ $textAlignment }}" style="color: {{ $color }};">
             {{ $title }}
         </h2>
-        <div class="flex flex-col gap-12 flex-1">
+            <div class="flex flex-col gap-6 md:gap-12 flex-1">
             <div class="text-[18px] cms-html" style="color: {{ $color }};">
                 {!! render_cms_html($description) !!}
             </div>
