@@ -12,7 +12,7 @@
                 $hasImage = ! empty($card['image']);
                 $cardBg = card_bg_color($card['background'] ?? null, $hasImage, '#ffffff');
             @endphp
-            <div class="relative overflow-hidden group h-[500px]" data-cms-card style="background-color: {{ $cardBg }};">
+            <div class="relative overflow-hidden group h-[320px] sm:h-[400px] md:h-[500px]" data-cms-card style="background-color: {{ $cardBg }};">
             @if ($hasImage)
                 <img src="{{ $card['image'] }}"
                     alt="{{ image_alt($card['image_alt'] ?? null, $card['title'] ?? 'Card image') }}"

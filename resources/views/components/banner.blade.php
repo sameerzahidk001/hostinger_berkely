@@ -20,9 +20,9 @@
     $hasImage = !empty($resolvedImage);
 @endphp
 
-{{-- 50/50 equal-height flex columns. Nav clearance via .cms-banner-section margin in layout. --}}
+{{-- Mobile: text then image below. Desktop: 50/50 row. Nav clearance via .cms-banner-section. --}}
 <section
-    class="cms-banner-section flex flex-col-reverse md:flex-row md:items-stretch relative min-h-0 md:min-h-[491px] overflow-hidden"
+    class="cms-banner-section flex flex-col md:flex-row md:items-stretch relative min-h-0 md:min-h-[491px] overflow-hidden"
     style="background-color: {{ $resolvedBannerBg }}"
     id="section-{{$id}}"
 >
@@ -89,14 +89,11 @@
     </div>
 
     @if ($hasImage)
-        <div class="cms-banner-media-col relative w-full md:w-1/2 min-h-[280px] md:min-h-0 self-stretch overflow-hidden pointer-events-none">
-            {!! optimized_image_tag($resolvedImage, image_alt($altText ?? null, $fixedTitle ?? 'Banner image'), [
-                'width' => 1200,
-                'height' => 800,
-                'loading' => 'eager',
-                'class' => 'absolute inset-0 w-full h-full object-cover object-center',
-                'sizes' => '(max-width: 768px) 100vw, 50vw',
-            ]) !!}
+        <div class="cms-banner-media-col relative w-full md:w-1/2 h-[280px] md:h-auto md:min-h-0 self-stretch overflow-hidden pointer-events-none" style="min-height:280px">
+            <img src="{{ $resolvedImage }}"
+                alt="{{ image_alt($altText ?? null, $fixedTitle ?? 'Banner image') }}"
+                width="1200" height="800" loading="eager" decoding="async"
+                class="absolute inset-0 w-full h-full object-cover object-center">
         </div>
     @endif
 </section>

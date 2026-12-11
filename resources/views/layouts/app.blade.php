@@ -183,6 +183,20 @@
                 margin-top: 104px !important;
             }
         }
+        /* Mobile CMS banners: image must keep height (absolute img otherwise collapses) */
+        @media (max-width: 767px) {
+            .cms-banner-media-col {
+                min-height: 280px !important;
+                height: 280px !important;
+            }
+            section.page-section {
+                padding-top: 1.5rem !important;
+                padding-bottom: 1.5rem !important;
+            }
+            .cms-banner-section + section.page-section {
+                padding-top: 1.75rem !important;
+            }
+        }
         /* Course Success Stories only: image 30% / text 70% */
         @media (min-width: 640px) {
             #nine.success-stories-section .success-stories-media {
