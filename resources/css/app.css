@@ -146,38 +146,46 @@
   margin-left: 5px;
 }
 
-/* Equal vertical rhythm on home and inner CMS pages (text, lists, cards, media).
-   section.page-section beats a single utility such as lg:pt-0.
-   Mobile uses tighter padding so stacked title/content sections are not full of empty gap. */
+/* Equal vertical rhythm on home and inner CMS pages.
+   Consecutive sections share one small gap instead of padding×2 + CMS heading margin. */
 section.page-section {
   margin-top: 0 !important;
   margin-bottom: 0 !important;
-  padding-top: 1.5rem;
-  padding-bottom: 1.5rem;
+  padding-top: 1rem;
+  padding-bottom: 1rem;
+}
+
+section.page-section + section.page-section {
+  padding-top: 0.35rem;
 }
 
 @media (min-width: 768px) {
   section.page-section {
-    padding-top: calc(2.75rem + 30px);
-    padding-bottom: calc(2.75rem + 30px);
+    padding-top: 1.35rem;
+    padding-bottom: 1.35rem;
   }
-}
 
-@media (min-width: 960px) {
-  section.page-section {
-    padding-top: calc(3.25rem + 30px);
-    padding-bottom: calc(3.25rem + 30px);
+  section.page-section + section.page-section {
+    padding-top: 0.5rem;
   }
 }
 
 .cms-banner-section + section.page-section {
-  padding-top: 1.75rem;
+  padding-top: 1.25rem;
 }
 
 @media (min-width: 768px) {
   .cms-banner-section + section.page-section {
-    padding-top: calc(3.5rem + 30px);
+    padding-top: 1.75rem;
   }
+}
+
+section.page-section .cms-html > :first-child {
+  margin-top: 0 !important;
+}
+
+section.page-section .cms-html > :last-child {
+  margin-bottom: 0 !important;
 }
 
 /* CMS mobile hero: keep media column tall enough for absolute-fill images */
