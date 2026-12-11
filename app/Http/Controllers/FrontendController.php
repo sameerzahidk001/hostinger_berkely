@@ -118,6 +118,7 @@ class FrontendController extends Controller
             'courseFaq',
             'courseFeePackages',
             'dynamicLabel',
+            'seo',
             'relatedCourses:id,title,slug,short_description,thumbnail',
             'agendas' => function ($query) {
                 $query->with('country:id,name')
