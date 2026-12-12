@@ -183,11 +183,19 @@
                 margin-top: 104px !important;
             }
         }
-        /* Mobile CMS banners: image must keep height (absolute img otherwise collapses) */
+        /* Mobile banners: full-width image, natural height (no object-cover crop) */
         @media (max-width: 767px) {
-            .cms-banner-media-col {
-                min-height: 280px !important;
-                height: 280px !important;
+            .cms-banner-media-col,
+            .course-banner-media-col {
+                height: auto !important;
+                min-height: 0 !important;
+            }
+            .cms-banner-media-col img,
+            .course-banner-media-col img {
+                position: static !important;
+                width: 100% !important;
+                height: auto !important;
+                object-fit: contain !important;
             }
         }
         /* Stacked CMS content sections: stop double padding (was ~74px+74px+heading margin) */

@@ -188,11 +188,20 @@ section.page-section .cms-html > :last-child {
   margin-bottom: 0 !important;
 }
 
-/* CMS mobile hero: keep media column tall enough for absolute-fill images */
+/* Mobile banners: show full graphic width without object-cover cropping */
 @media (max-width: 767px) {
-  .cms-banner-media-col {
-    min-height: 280px !important;
-    height: 280px;
+  .cms-banner-media-col,
+  .course-banner-media-col {
+    height: auto !important;
+    min-height: 0 !important;
+  }
+
+  .cms-banner-media-col img,
+  .course-banner-media-col img {
+    position: static !important;
+    width: 100% !important;
+    height: auto !important;
+    object-fit: contain !important;
   }
 }
 
