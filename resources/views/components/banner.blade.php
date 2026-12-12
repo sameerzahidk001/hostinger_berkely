@@ -89,11 +89,12 @@
     </div>
 
     @if ($hasImage)
-        <div class="cms-banner-media-col relative w-full md:w-1/2 h-[280px] md:h-auto md:min-h-0 self-stretch overflow-hidden pointer-events-none" style="min-height:280px">
+        <div class="cms-banner-media-col relative w-full md:w-1/2 md:min-h-0 self-stretch overflow-hidden pointer-events-none">
+            {{-- Mobile: full-width uncropped. Desktop: cover fill in 50/50 column. --}}
             <img src="{{ $resolvedImage }}"
                 alt="{{ image_alt($altText ?? null, $fixedTitle ?? 'Banner image') }}"
                 width="1200" height="800" loading="eager" decoding="async"
-                class="absolute inset-0 w-full h-full object-cover object-center">
+                class="block w-full h-auto object-contain md:absolute md:inset-0 md:h-full md:object-cover md:object-center">
         </div>
     @endif
 </section>

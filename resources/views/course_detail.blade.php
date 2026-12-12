@@ -242,7 +242,7 @@
         @endphp
         @php $bannerUrl = course_banner_media_url($course->dynamicLabel->banner_image ?? null, $course); @endphp
         {{-- True 50/50 flex columns; no max-height so titles/CTAs are not clipped --}}
-        <section class="flex flex-col-reverse md:flex-row md:items-stretch relative {{ $bannerUrl ? 'min-h-0 md:min-h-[500px]' : 'min-h-0' }} bg-[#000435] overflow-hidden">
+        <section class="flex flex-col-reverse md:flex-row md:items-stretch relative {{ $bannerUrl ? 'min-h-0 md:min-h-[500px]' : 'min-h-0' }} bg-[#000435] overflow-x-hidden md:overflow-hidden">
             <div class="relative z-20 flex text-white min-[1200px]:pl-[72px] md:pr-12 pt-8 pb-8 md:pt-10 md:pb-8 px-6 {{ $bannerUrl ? 'w-full md:w-1/2' : 'w-full max-w-5xl' }} m-0 flex-col justify-center{{ $bannerIsArabic ? ' arabic-copy' : '' }}">
                 @if (($course->dynamicLabel->banner_breadcrumb ?? 0) == 1)
                     @php
@@ -269,7 +269,7 @@
                         <h2 class="text-[20px] leading-8 text-primary_orange">{{ $course->dynamicLabel->banner_sub_title }}
                         </h2>
                     @endif
-                    <h1 class="text-[32px] md:text-[36px] leading-[1.25] md:leading-[1.3] font-canela text-white break-words pt-1">
+                    <h1 class="text-[28px] sm:text-[32px] md:text-[36px] leading-[1.25] md:leading-[1.3] font-canela text-white break-words pt-1 max-w-full">
                         {{ $course->dynamicLabel->banner_title }}</h1>
                     @if ($course->dynamicLabel->banner_sub_title_placement !== 1)
                         <h2 class="text-[20px] leading-8 text-primary_orange">{{ $course->dynamicLabel->banner_sub_title }}
@@ -296,12 +296,12 @@
 
             </div>
             @if($bannerUrl)
-            <div class="relative w-full md:w-1/2 h-[280px] md:h-auto md:min-h-0 self-stretch overflow-hidden pointer-events-none" style="min-height:280px">
-                {{-- Exact admin/SEO file — skip optimized_image_tag WebP swap --}}
+            <div class="course-banner-media-col relative w-full md:w-1/2 md:min-h-0 self-stretch overflow-hidden pointer-events-none">
+                {{-- Mobile: full-width uncropped. Desktop: cover fill in 50/50 column. --}}
                 <img src="{{ $bannerUrl }}"
                     alt="{{ course_image_alt($course, 'banner_image', $course->dynamicLabel?->banner_title ?? $course->title) }}"
                     width="1200" height="800" loading="eager" decoding="async"
-                    class="absolute inset-0 w-full h-full object-cover object-center">
+                    class="block w-full h-auto object-contain md:absolute md:inset-0 md:h-full md:object-cover md:object-center">
             </div>
             @endif
         </section>
