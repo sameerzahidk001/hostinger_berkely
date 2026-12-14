@@ -58,6 +58,51 @@ class CourseFee extends Model
         return (string) ($this->terms_conditions ?? '');
     }
 
+    /**
+     * One-shot: remove an exact feature bullet from every fee package (case-insensitive).
+     * Safe for Hostinger GitHub deploys — call behind a storage marker.
+     */
+    public static function stripPackageFeatureLine(string $line): int
+    {
+        $needle = mb_strtolower(trim($line));
+        if ($needle === '') {
+            return 0;
+        }
+
+        $updated = 0;
+        static::query()->whereNotNull('package_feature')->orderBy('id')->chunkById(100, function ($fees) use ($needle, &$updated) {
+            foreach ($fees as $fee) {
+                $features = $fee->package_feature;
+                if (! is_array($features) || $features === []) {
+                    continue;
+                }
+
+                $filtered = [];
+                $removed = false;
+                foreach ($features as $feature) {
+                    $text = trim((string) $feature);
+                    if ($text !== '' && mb_strtolower($text) === $needle) {
+                        $removed = true;
+                        continue;
+                    }
+                    if ($text !== '') {
+                        $filtered[] = $feature;
+                    }
+                }
+
+                if (! $removed) {
+                    continue;
+                }
+
+                $fee->package_feature = $filtered === [] ? null : array_values($filtered);
+                $fee->save();
+                $updated++;
+            }
+        });
+
+        return $updated;
+    }
+
     // Define relationship with Course
     public function course()
     {

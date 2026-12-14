@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Models\CourseFee;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
@@ -35,5 +37,31 @@ class AppServiceProvider extends ServiceProvider
         }
 
         restore_persistent_uploads_if_needed();
+        $this->stripRecordedVideoLecturesOnce();
+    }
+
+    /**
+     * Hostinger has no reliable artisan shell — strip this bullet once after deploy.
+     */
+    private function stripRecordedVideoLecturesOnce(): void
+    {
+        if ($this->app->runningInConsole()) {
+            return;
+        }
+
+        $marker = storage_path('app/stripped_recorded_video_lectures.flag');
+        if (is_file($marker)) {
+            return;
+        }
+
+        try {
+            if (! class_exists(CourseFee::class)) {
+                return;
+            }
+            $updated = CourseFee::stripPackageFeatureLine('Recorded video lectures');
+            @file_put_contents($marker, now()->toDateTimeString() . " updated={$updated}\n");
+        } catch (\Throwable $e) {
+            Log::warning('strip Recorded video lectures failed: ' . $e->getMessage());
+        }
     }
 }
