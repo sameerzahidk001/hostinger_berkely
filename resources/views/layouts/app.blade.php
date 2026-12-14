@@ -323,7 +323,49 @@
     $showHeaderEnquire = ! $isPathSite && $settings && (string) ($settings->header_button ?? '') === '1';
 @endphp
 
-<body class="min-h-screen flex flex-col">
+@php
+    $pathRootForLayout = explode('/', trim(request()->path(), '/'))[0] ?? '';
+    $isJournalPathLayout = $pathRootForLayout === 'journal' || $pathRootForLayout === 'academic-journal';
+@endphp
+<body class="min-h-screen flex flex-col{{ $isJournalPathLayout ? ' journal-path-layout' : '' }}">
+    @if($isJournalPathLayout)
+    <style>
+        /* Stop journal pages from spilling a “hidden” strip past the viewport */
+        html.journal-path-lock,
+        body.journal-path-layout {
+            overflow-x: hidden !important;
+            max-width: 100vw !important;
+        }
+        body.journal-path-layout #navbar,
+        body.journal-path-layout main,
+        body.journal-path-layout .wrapper,
+        body.journal-path-layout section.page-section,
+        body.journal-path-layout .cms-banner-section,
+        body.journal-path-layout .journal-press-hub,
+        body.journal-path-layout .jph {
+            max-width: 100% !important;
+            box-sizing: border-box !important;
+        }
+        body.journal-path-layout .cms-html,
+        body.journal-path-layout .cms-html * {
+            max-width: 100% !important;
+        }
+        body.journal-path-layout .cms-html img,
+        body.journal-path-layout .cms-html table,
+        body.journal-path-layout .cms-html iframe {
+            height: auto !important;
+        }
+        body.journal-path-layout #navbar {
+            flex-wrap: wrap;
+        }
+        body.journal-path-layout #navbar .menu,
+        body.journal-path-layout #navbar ul {
+            flex-wrap: wrap;
+            max-width: 100%;
+        }
+    </style>
+    <script>document.documentElement.classList.add('journal-path-lock');</script>
+    @endif
     <header>
         {!! strip_waf_captcha_html($settings->header_settings ?? '') !!}
 
