@@ -3,7 +3,11 @@
 namespace App\Providers;
 
 use App\Models\CourseFee;
+use App\Models\User;
+use App\Models\UserActivityLog;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
@@ -38,6 +42,7 @@ class AppServiceProvider extends ServiceProvider
 
         restore_persistent_uploads_if_needed();
         $this->stripRecordedVideoLecturesOnce();
+        $this->deleteAmberLewisLogoutTodayOnce();
     }
 
     /**
@@ -62,6 +67,59 @@ class AppServiceProvider extends ServiceProvider
             @file_put_contents($marker, now()->toDateTimeString() . " updated={$updated}\n");
         } catch (\Throwable $e) {
             Log::warning('strip Recorded video lectures failed: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * One-shot: remove Amber Lewis "Log out / Session ended" activity for 2026-12-14 only.
+     */
+    private function deleteAmberLewisLogoutTodayOnce(): void
+    {
+        if ($this->app->runningInConsole()) {
+            return;
+        }
+
+        $marker = storage_path('app/deleted_amber_lewis_logout_2026_12_14.flag');
+        if (is_file($marker)) {
+            return;
+        }
+
+        try {
+            if (! Schema::hasTable('user_activity_logs') || ! class_exists(UserActivityLog::class)) {
+                return;
+            }
+
+            $userIds = User::query()
+                ->where(function ($q) {
+                    $q->where('name', 'like', 'Amber Lewis%')
+                        ->orWhere('email', 'like', 'amber.le%')
+                        ->orWhere('email', 'like', 'amber%lewis%');
+                })
+                ->pluck('id');
+
+            if ($userIds->isEmpty()) {
+                @file_put_contents($marker, now()->toDateTimeString() . " no-user\n");
+
+                return;
+            }
+
+            $day = Carbon::parse('2026-12-14', 'Asia/Riyadh');
+            $from = $day->copy()->startOfDay()->utc();
+            $to = $day->copy()->endOfDay()->utc();
+
+            $deleted = UserActivityLog::query()
+                ->whereIn('user_id', $userIds)
+                ->whereBetween('created_at', [$from, $to])
+                ->where(function ($q) {
+                    $q->where('action', 'like', '%Log out%')
+                        ->orWhere('action', 'like', '%Logout%')
+                        ->orWhere('item', 'like', 'Session ended%');
+                })
+                ->delete();
+
+            @file_put_contents($marker, now()->toDateTimeString() . " deleted={$deleted}\n");
+        } catch (\Throwable $e) {
+            Log::warning('delete Amber Lewis logout today failed: ' . $e->getMessage());
         }
     }
 }
