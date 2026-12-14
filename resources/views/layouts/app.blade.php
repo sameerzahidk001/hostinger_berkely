@@ -330,12 +330,11 @@
 <body class="min-h-screen flex flex-col{{ $isJournalPathLayout ? ' journal-path-layout' : '' }}">
     @if($isJournalPathLayout)
     <style>
-        /* Use 100% not 100vw — 100vw includes scrollbar and clips the fixed header */
+        /* Stop journal pages from spilling a “hidden” strip past the viewport */
         html.journal-path-lock,
         body.journal-path-layout {
-            overflow-x: clip;
-            max-width: 100%;
-            width: 100%;
+            overflow-x: hidden !important;
+            max-width: 100vw !important;
         }
         body.journal-path-layout #navbar,
         body.journal-path-layout main,
@@ -356,67 +355,13 @@
         body.journal-path-layout .cms-html iframe {
             height: auto !important;
         }
-        /* Journal header: keep every link visible (no mid-word cut on Contact) */
         body.journal-path-layout #navbar {
-            width: 100%;
-            max-width: 100%;
-            box-sizing: border-box;
-            flex-wrap: nowrap;
-            gap: 0.5rem;
-            overflow: visible;
-            padding-left: 0.75rem !important;
-            padding-right: 0.75rem !important;
-        }
-        body.journal-path-layout #navbar > a {
-            flex: 0 0 auto;
-            max-width: min(200px, 28vw);
-        }
-        body.journal-path-layout #navbar > a img,
-        body.journal-path-layout #navbar .header-brand-logo {
-            max-width: 100% !important;
-        }
-        body.journal-path-layout #navbar > ul {
-            flex: 1 1 auto;
-            min-width: 0;
-            max-width: 100%;
             flex-wrap: wrap;
-            justify-content: flex-end;
-            align-items: center;
-            column-gap: 0.55rem !important;
-            row-gap: 0.15rem !important;
-            font-size: 15px !important;
         }
-        body.journal-path-layout #navbar > ul > li > a {
-            font-size: 15px !important;
-            white-space: nowrap;
-        }
-        body.journal-path-layout #navbar > div.flex {
-            flex: 0 0 auto;
-        }
-        body.journal-path-layout #navbar > div.flex a {
-            font-size: 15px !important;
-        }
-        /* Long journal menus: hamburger until wide desktop so links are not clipped */
-        @media (max-width: 1279px) {
-            body.journal-path-layout #navbar > ul {
-                display: none !important;
-            }
-            body.journal-path-layout #menuButton {
-                display: flex !important;
-            }
-            body.journal-path-layout #navbar > div.flex > .flex > a {
-                display: none !important;
-            }
-        }
-        @media (min-width: 1280px) {
-            body.journal-path-layout #navbar > ul {
-                display: flex !important;
-                font-size: 16px !important;
-                column-gap: 0.75rem !important;
-            }
-            body.journal-path-layout #navbar > ul > li > a {
-                font-size: 16px !important;
-            }
+        body.journal-path-layout #navbar .menu,
+        body.journal-path-layout #navbar ul {
+            flex-wrap: wrap;
+            max-width: 100%;
         }
     </style>
     <script>document.documentElement.classList.add('journal-path-lock');</script>
