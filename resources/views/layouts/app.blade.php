@@ -329,7 +329,7 @@
 @endphp
 <body class="min-h-screen flex flex-col{{ $isJournalPathLayout ? ' journal-path-layout' : '' }}">
     @if($isJournalPathLayout)
-    <link rel="stylesheet" href="{{ asset('css/journal-path-layout.css') }}?v=2">
+    <link rel="stylesheet" href="{{ asset('css/journal-path-layout.css') }}?v=3">
     @endif
     <header>
         {!! strip_waf_captcha_html($settings->header_settings ?? '') !!}
