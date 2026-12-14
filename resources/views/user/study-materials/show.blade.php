@@ -202,6 +202,11 @@
     @if(session('fail'))
         <div class="alert alert-danger">{{ session('fail') }}</div>
     @endif
+    <div class="ibox">
+        <div class="ibox-content">
+            @include('user.study-materials._tree', ['items' => $folder->rootItems])
+        </div>
+    </div>
     @php $folderTests = $folderTests ?? []; @endphp
     @if($folderTests !== [])
     <div class="ibox">
@@ -247,11 +252,6 @@
         </div>
     </div>
     @endif
-    <div class="ibox">
-        <div class="ibox-content">
-            @include('user.study-materials._tree', ['items' => $folder->rootItems])
-        </div>
-    </div>
 </div>
 
 <div id="smViewerBackdrop">
