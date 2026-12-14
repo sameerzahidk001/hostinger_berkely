@@ -1,6 +1,14 @@
 /* Journal path only (body.journal-path-layout).
    Never set overflow on html/body — that clips the fixed #navbar (top of logo/links). */
 
+/* Fixed header is out of flow — push page content below it */
+body.journal-path-layout {
+  padding-top: 88px;
+}
+body.journal-path-layout .cms-banner-section {
+  margin-top: 0 !important; /* body padding already clears the bar */
+}
+
 body.journal-path-layout #navbar {
   position: fixed;
   top: 0;
