@@ -125,7 +125,10 @@ class StudyMaterialItem extends Model
         if (str_contains($mime, 'zip') || preg_match('/\.(zip|rar|7z|tar|gz)(\s|$)/', $name)) {
             return 'zip';
         }
-        if (preg_match('/masterclass|recording|lecture|webinar|video/i', $name)) {
+        // Do not treat plain "Lecture Slides" / chapter names as video — that overrode PDF icons.
+        if (preg_match('/\b(masterclass|webinar|recording|lecture\s*recording|lecture\s*video|\bvideo\b)\b/i', $name)
+            && ! preg_match('/\b(slides?|outline|chapter|handout|notes?|pdf)\b/i', $name)
+        ) {
             return 'video';
         }
 
@@ -134,19 +137,16 @@ class StudyMaterialItem extends Model
 
     public function resolvedIconType(): string
     {
-        $guessed = self::guessIconTypeFromName(
-            $this->name . ' ' . ($this->original_name ?? ''),
-            $this->mime
-        );
-        if ($guessed === 'video') {
-            return 'video';
-        }
+        // Explicit admin choice always wins (PDF dropdown must stick).
         $chosen = self::normalizeIconType($this->icon_type);
         if ($chosen) {
             return $chosen;
         }
 
-        return $guessed ?: 'file';
+        return self::guessIconTypeFromName(
+            $this->name . ' ' . ($this->original_name ?? ''),
+            $this->mime
+        ) ?: 'file';
     }
 
     public function iconFaClass(): string
@@ -294,8 +294,9 @@ class StudyMaterialItem extends Model
         $folderHint = strtolower(trim(
             (string) ($this->folder->name ?? '') . ' ' . (string) ($this->parent->name ?? '')
         ));
-        if (preg_match('/recording|lecture|masterclass|webinar|video/i', $folderHint)
-            && ! preg_match('/\.(pdf|docx?|pptx?|xlsx?|csv|txt|zip|rtf)$/', $name)) {
+        if (preg_match('/\b(recording|masterclass|webinar|lecture\s*video|lecture\s*recording|\bvideo\b)\b/i', $folderHint)
+            && ! preg_match('/\.(pdf|docx?|pptx?|xlsx?|csv|txt|zip|rtf)$/', $name)
+            && ! preg_match('/\b(slides?|outline|chapter|handout|notes?)\b/i', $name)) {
             return 'video';
         }
 
