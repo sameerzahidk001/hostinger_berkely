@@ -494,10 +494,11 @@
                 <h1 class="auth-heading">Sign up</h1>
                 @if(!empty($isEventsRegister))
                   <p class="text-muted" style="font-size:14px;margin-top:4px;">Create your Events account. You can attend, speak, sponsor, or exhibit later — per event.</p>
+                @elseif(!empty($isConsultingRegister))
+                  <p class="text-muted" style="font-size:14px;margin-top:4px;">Create your Consulting account. You can sign in, sign out, and open Payments.</p>
                 @endif
               </div>
-              @if(!empty($isEventsRegister))
-                {{-- Base Events membership only; attendee/speaker/etc. attach when applying to an event. --}}
+              @if(!empty($isEventsRegister) || !empty($isConsultingRegister))
                 @if(($roles ?? collect())->isNotEmpty())
                   <input type="hidden" name="role" value="{{ $roles->first()->id }}">
                 @endif

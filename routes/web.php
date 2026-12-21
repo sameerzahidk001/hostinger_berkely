@@ -856,17 +856,22 @@ Route::get('/academic-journal/{any?}', function (?string $any = null) {
 
 // Path-scoped signup/login for Journal / Events (must stay above category + catch-all routes)
 Route::get('/{pathPrefix}/login', [\App\Http\Controllers\Auth\LoginController::class, 'showLoginForm'])
-    ->where('pathPrefix', 'journal|events')
+    ->where('pathPrefix', 'journal|events|consulting')
     ->name('path.login');
 Route::post('/{pathPrefix}/login', [\App\Http\Controllers\Auth\LoginController::class, 'login'])
-    ->where('pathPrefix', 'journal|events')
+    ->where('pathPrefix', 'journal|events|consulting')
     ->name('path.login.submit');
 Route::get('/{pathPrefix}/register', [\App\Http\Controllers\Auth\RegisterController::class, 'showRegistrationForm'])
-    ->where('pathPrefix', 'journal|events')
+    ->where('pathPrefix', 'journal|events|consulting')
     ->name('path.register');
 Route::post('/{pathPrefix}/register', [\App\Http\Controllers\Auth\RegisterController::class, 'register'])
-    ->where('pathPrefix', 'journal|events')
+    ->where('pathPrefix', 'journal|events|consulting')
     ->name('path.register.submit');
+
+Route::prefix('consulting')->middleware(['auth', 'consulting.user'])->group(function () {
+    Route::get('/dashboard', [\App\Http\Controllers\Consulting\DashboardController::class, 'index'])->name('consulting.dashboard');
+    Route::get('/payments', [\App\Http\Controllers\Consulting\DashboardController::class, 'payments'])->name('consulting.payments');
+});
 
 // Events portal (before category + catch-all) — listing + detail with speakers/agenda
 Route::prefix('events')->group(function () {

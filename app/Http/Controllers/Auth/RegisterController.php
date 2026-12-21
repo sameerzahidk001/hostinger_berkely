@@ -38,6 +38,7 @@ class RegisterController extends Controller
         $allowedNames = match ($pathPrefix) {
             'journal' => ['journal_author'],
             'events' => [EventRoleService::signupRoleName()],
+            'consulting' => [\App\Services\ConsultingRoleService::signupRoleName()],
             default => ['student', 'instructor'],
         };
 
@@ -46,6 +47,9 @@ class RegisterController extends Controller
         }
         if ($pathPrefix === 'events') {
             EventRoleService::ensureRoles();
+        }
+        if ($pathPrefix === 'consulting') {
+            \App\Services\ConsultingRoleService::ensureRoles();
         }
 
         $rules = [
@@ -82,6 +86,9 @@ class RegisterController extends Controller
         $messages = [];
         if ($pathPrefix === 'events') {
             $messages['email.unique'] = 'You already have an account with this email. Sign in to Berkeley Events — your school login works here too.';
+        }
+        if ($pathPrefix === 'consulting') {
+            $messages['email.unique'] = 'You already have an account with this email. Sign in to Consulting — your existing login works here too.';
         }
 
         return Validator::make($data, $rules, $messages);
@@ -221,6 +228,13 @@ class RegisterController extends Controller
                 ->with('status', 'Account created. Welcome to Berkeley Events.');
         }
 
+        if ($pathPrefix === 'consulting') {
+            ensure_consulting_portal_access($user);
+
+            return redirect()->route('consulting.dashboard')
+                ->with('status', 'Account created. Welcome to Berkeley Consulting.');
+        }
+
         if ($pathPrefix !== '') {
             return redirect()->to(path_auth_home_url($pathPrefix))
                 ->with('status', 'Account created. Welcome.');
@@ -238,6 +252,9 @@ class RegisterController extends Controller
         } elseif ($pathPrefix === 'events') {
             EventRoleService::ensureRoles();
             $roles = Role::whereIn('name', [EventRoleService::signupRoleName()])->get();
+        } elseif ($pathPrefix === 'consulting') {
+            \App\Services\ConsultingRoleService::ensureRoles();
+            $roles = Role::whereIn('name', [\App\Services\ConsultingRoleService::signupRoleName()])->get();
         } else {
             $roles = Role::whereIn('name', ['student', 'instructor'])->get();
         }
@@ -261,6 +278,7 @@ class RegisterController extends Controller
             'homeUrl' => $pathPrefix !== '' ? path_auth_home_url($pathPrefix) : route('welcome'),
             'isJournalRegister' => $pathPrefix === 'journal',
             'isEventsRegister' => $pathPrefix === 'events',
+            'isConsultingRegister' => $pathPrefix === 'consulting',
             'countries' => $countries,
             'professions' => JournalRegistrationOptions::professions(),
             'specializations' => JournalRegistrationOptions::specializations(),

@@ -79,5 +79,6 @@ class Kernel extends HttpKernel
         'lms.exam.lock' => \App\Http\Middleware\LockInProgressExam::class,
         'journal.user' => \App\Http\Middleware\EnsureJournalUser::class,
         'event.user' => \App\Http\Middleware\EnsureEventUser::class,
+        'consulting.user' => \App\Http\Middleware\EnsureConsultingUser::class,
     ];
 }

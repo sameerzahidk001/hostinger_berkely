@@ -4,6 +4,8 @@
     if (auth()->check()) {
         if ($pathRoot === 'events' || (function_exists('path_auth_prefix') && path_auth_prefix() === 'events')) {
             $accountUrl = route('events.dashboard');
+        } elseif ($pathRoot === 'consulting' || (function_exists('path_auth_prefix') && path_auth_prefix() === 'consulting')) {
+            $accountUrl = route('consulting.dashboard');
         } elseif ($pathRoot === 'journal' || (function_exists('path_auth_prefix') && path_auth_prefix() === 'journal')) {
             $accountUrl = route('journal.dashboard');
         } elseif (function_exists('is_event_user') && is_event_user(auth()->user()) && function_exists('path_auth_prefix') && path_auth_prefix() === 'events') {
@@ -15,7 +17,7 @@
         $accountUrl = path_login_url();
     }
     $cartCount = cart_item_count();
-    $hideCart = in_array($pathRoot, ['events', 'journal'], true);
+    $hideCart = in_array($pathRoot, ['events', 'journal', 'consulting'], true);
 @endphp
 <a href="{{ $accountUrl }}" class="header-quick-icon" title="My Account" aria-label="My Account">
     <span class="header-quick-icon-box">
