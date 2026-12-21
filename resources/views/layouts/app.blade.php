@@ -522,6 +522,10 @@
                             $myAccountHref = route('journal.dashboard');
                         } elseif ($isPathSite && $pathRoot === 'events') {
                             $myAccountHref = route('events.dashboard');
+                        } elseif ($isPathSite && $pathRoot === 'consulting') {
+                            $myAccountHref = route('consulting.dashboard');
+                        } elseif (function_exists('is_consulting_user') && is_consulting_user(auth()->user()) && $pathRoot === 'consulting') {
+                            $myAccountHref = route('consulting.dashboard');
                         } elseif (function_exists('is_event_user') && is_event_user(auth()->user())) {
                             $myAccountHref = route('events.dashboard');
                         } elseif (function_exists('is_journal_user') && is_journal_user(auth()->user())) {

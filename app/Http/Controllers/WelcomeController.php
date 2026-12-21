@@ -32,7 +32,8 @@ class WelcomeController extends Controller
     {
         $slugNorm = trim(str_replace('\\', '/', (string) $slug), '/');
         if ($slugNorm === 'journal' || str_starts_with($slugNorm, 'journal/')
-            || $slugNorm === 'academic-journal' || str_starts_with($slugNorm, 'academic-journal/')) {
+            || $slugNorm === 'academic-journal' || str_starts_with($slugNorm, 'academic-journal/')
+            || $slugNorm === 'consulting' || str_starts_with($slugNorm, 'consulting/')) {
             try {
                 // Idempotent: short URL migrate + CellPress-style menus/pages (no Enquire).
                 app(\App\Services\PathSectionSetupService::class)->ensureDefaults();

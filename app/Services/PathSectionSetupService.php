@@ -55,6 +55,18 @@ class PathSectionSetupService
                     ['name' => 'Contact', 'url' => 'contact'],
                 ],
             ]),
+            'consulting' => $this->ensureSection([
+                'name' => 'Consulting',
+                'prefix' => 'consulting',
+                'menu_group' => 'consulting',
+                'logo_file' => 'path-brand-consulting.svg',
+                'logo_label' => 'Consulting',
+                'logo_color' => '#0B3A6E',
+                'children' => [
+                    ['name' => 'About', 'url' => 'about'],
+                    ['name' => 'Contact', 'url' => 'contact'],
+                ],
+            ]),
         ];
     }
 
@@ -320,7 +332,7 @@ class PathSectionSetupService
         }
 
         // Enquire / Enquirer is school-site only — never show on journal/events path menus.
-        if (in_array($group, ['journal', 'events', 'academic-journal'], true)) {
+        if (in_array($group, ['journal', 'events', 'consulting', 'academic-journal'], true)) {
             Menu::query()
                 ->where('menu_group', $group)
                 ->where(function ($q) {

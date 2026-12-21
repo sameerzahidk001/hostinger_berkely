@@ -2075,7 +2075,7 @@ if (!function_exists('path_auth_allowed_prefixes')) {
      */
     function path_auth_allowed_prefixes(): array
     {
-        $defaults = ['journal', 'events'];
+        $defaults = ['journal', 'events', 'consulting'];
         if (! class_exists(\App\Models\SitePathBranding::class) || ! \App\Models\SitePathBranding::ensureTable()) {
             return $defaults;
         }
@@ -2104,7 +2104,7 @@ if (!function_exists('path_auth_prefix_pattern')) {
             return preg_quote($p, '/');
         }, path_auth_allowed_prefixes());
 
-        return $parts ? ('^(?:' . implode('|', $parts) . ')$') : '^(?:journal|events)$';
+        return $parts ? ('^(?:' . implode('|', $parts) . ')$') : '^(?:journal|events|consulting)$';
     }
 }
 
@@ -2647,6 +2647,59 @@ if (!function_exists('ensure_event_roles')) {
     {
         if (class_exists(\App\Services\EventRoleService::class)) {
             \App\Services\EventRoleService::ensureRoles();
+        }
+    }
+}
+
+if (!function_exists('is_consulting_user')) {
+    function is_consulting_user($user = null): bool
+    {
+        $user = $user ?: auth()->user();
+        if (! $user || ! class_exists(\App\Services\ConsultingRoleService::class)) {
+            return false;
+        }
+
+        try {
+            $names = $user->roles()->pluck('name')->all();
+        } catch (\Throwable $e) {
+            return false;
+        }
+
+        foreach ($names as $name) {
+            if (\App\Services\ConsultingRoleService::isConsultingRoleName($name)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}
+
+if (!function_exists('ensure_consulting_portal_access')) {
+    function ensure_consulting_portal_access($user = null): bool
+    {
+        $user = $user ?: auth()->user();
+        if (! $user || ! class_exists(\App\Services\ConsultingRoleService::class)) {
+            return false;
+        }
+
+        if (is_consulting_user($user)) {
+            return true;
+        }
+
+        try {
+            \App\Services\ConsultingRoleService::ensureRoles();
+            $role = \App\Models\Role::query()
+                ->where('name', \App\Services\ConsultingRoleService::signupRoleName())
+                ->first();
+            if (! $role) {
+                return false;
+            }
+            $user->roles()->syncWithoutDetaching([$role->id]);
+
+            return true;
+        } catch (\Throwable $e) {
+            return false;
         }
     }
 }
