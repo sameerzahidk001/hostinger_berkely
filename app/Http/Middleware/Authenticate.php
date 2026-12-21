@@ -23,6 +23,9 @@ class Authenticate extends Middleware
         if (str_starts_with($path, 'events')) {
             return url('/events/login');
         }
+        if (str_starts_with($path, 'consulting')) {
+            return url('/consulting/login');
+        }
 
         return route('login');
     }
