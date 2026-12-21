@@ -183,6 +183,44 @@
                 margin-top: 104px !important;
             }
         }
+        /* Desktop banner image stays locked to the banner height */
+        @media (min-width: 768px) {
+            .cms-banner-section {
+                min-height: 491px;
+            }
+            .cms-banner-media-col {
+                align-self: stretch;
+                min-height: 491px;
+            }
+            .cms-banner-media-col img {
+                position: absolute !important;
+                inset: 0 !important;
+                width: 100% !important;
+                height: 100% !important;
+                object-fit: cover !important;
+                object-position: center !important;
+            }
+        }
+        /* Keep the logo clear of the menu; full links only when the bar is wide enough */
+        #navbar {
+            gap: 12px;
+        }
+        #navbar > a {
+            margin-right: 8px;
+        }
+        @media (max-width: 1199px) {
+            #navbar > ul {
+                display: none !important;
+            }
+            #menuButton {
+                display: flex !important;
+            }
+        }
+        @media (min-width: 1200px) {
+            #navbar > ul {
+                display: flex !important;
+            }
+        }
         /* Mobile banners: full-width image, natural height (no object-cover crop) */
         @media (max-width: 767px) {
             .cms-banner-media-col,
