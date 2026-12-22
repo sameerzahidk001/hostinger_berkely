@@ -159,6 +159,41 @@
     #event-sticky-hero h1 {
         margin-bottom: 4px !important;
     }
+    #agenda .agenda-slot {
+        border: 1px solid #b5453c;
+        background: #fff;
+        margin-bottom: 14px;
+    }
+    #agenda .agenda-slot-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 16px;
+        background: #c0453c;
+        color: #fff;
+        padding: 8px 12px;
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 1.35;
+    }
+    #agenda .agenda-slot-time { flex: 0 0 auto; }
+    #agenda .agenda-slot-topic { flex: 1 1 220px; min-width: 0; }
+    #agenda .agenda-slot-place { flex: 0 0 auto; margin-left: auto; text-align: right; }
+    #agenda .agenda-slot-desc {
+        padding: 7px 12px;
+        border-bottom: 1px solid #b5453c;
+        color: #222;
+        font-size: 13px;
+        line-height: 1.4;
+    }
+    #agenda .agenda-slot-desc strong { font-weight: 700; }
+    #agenda .agenda-speaker-box {
+        padding: 12px;
+        border: 0;
+    }
+    #agenda .agenda-speaker-box + .agenda-speaker-box {
+        border-top: 1px solid #ead4d2;
+    }
     #agenda .agenda-speaker-box img,
     #agenda .agenda-speaker-box .agenda-speaker-fallback {
         border: 0;
@@ -166,62 +201,75 @@
     }
     #agenda .agenda-speaker {
         display: flex;
-        flex-direction: column;
-        align-items: stretch;
-        gap: 12px;
+        flex-direction: row;
+        align-items: flex-start;
+        gap: 14px;
     }
     #agenda .agenda-speaker-photo,
     #agenda .agenda-speaker-photo a {
         display: block;
-        width: 100%;
+        width: 108px;
     }
     #agenda .agenda-speaker img,
     #agenda .agenda-speaker-fallback {
-        width: 100%;
-        height: auto;
-        max-height: none;
-        object-fit: contain;
+        width: 108px;
+        height: 128px;
+        object-fit: cover;
         object-position: top;
     }
     #agenda .agenda-speaker-fallback {
-        min-height: 220px;
+        min-height: 0;
+        background: #eef2f7;
+    }
+    #agenda .agenda-speaker-role {
+        margin-top: 6px;
+        text-align: center;
+        font-size: 13px;
+        font-weight: 800;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+        color: #111;
     }
     #agenda .agenda-speaker-name {
-        font-size: 1.5rem;
+        font-size: 1.05rem;
         line-height: 1.25;
         font-weight: 700;
         color: #8b1e1e;
-        margin-bottom: 6px;
+        margin-bottom: 4px;
     }
     #agenda .agenda-speaker-copy {
-        width: 100%;
+        flex: 1;
         min-width: 0;
         overflow-wrap: anywhere;
     }
-    @media (min-width: 640px) {
-        #agenda .agenda-speaker {
-            flex-direction: row;
+    #agenda .agenda-speaker-copy ul {
+        max-width: none;
+    }
+    @media (max-width: 639px) {
+        #agenda .agenda-slot-head {
+            flex-direction: column;
             align-items: flex-start;
-            gap: 20px;
+        }
+        #agenda .agenda-slot-place {
+            margin-left: 0;
+            text-align: left;
+        }
+        #agenda .agenda-speaker {
+            flex-direction: column;
         }
         #agenda .agenda-speaker-photo,
-        #agenda .agenda-speaker-photo a {
-            width: auto;
-        }
+        #agenda .agenda-speaker-photo a,
         #agenda .agenda-speaker img,
         #agenda .agenda-speaker-fallback {
-            width: 160px;
-            height: 192px;
-            object-fit: cover;
+            width: 100%;
+            height: auto;
         }
-        #agenda .agenda-speaker-fallback {
-            min-height: 0;
+        #agenda .agenda-speaker img {
+            max-height: none;
+            object-fit: contain;
         }
         #agenda .agenda-speaker-name {
-            font-size: 1.125rem;
-        }
-        #agenda .agenda-speaker-copy {
-            flex: 1;
+            font-size: 1.35rem;
         }
     }
     @media (min-width: 768px) {
@@ -507,85 +555,82 @@
                                     stripos($sessionDescription, 'Topic:') === 0
                                     || ($topicTitle !== '' && $descriptionMentionsSpeaker && stripos($sessionDescription, $topicTitle) !== false)
                                 );
+                                $showDescription = $sessionDescription !== '' && ! $descriptionIsDuplicate;
+                                $placeBits = array_values(array_filter([
+                                    trim((string) $session->track),
+                                    trim((string) $session->room),
+                                ], fn ($v) => $v !== ''));
                             @endphp
-                            <article class="bg-white p-0">
-                                <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
-                                    <div class="min-w-0 flex-1">
-                                        <div class="text-sm font-semibold text-[#000435] mb-1">
-                                            {{ $session->timeLabel() ?: 'Time TBC' }}
-                                            <span class="text-xs font-normal text-gray-500">{{ $tz }}</span>
-                                        </div>
-                                        <h4 class="text-base font-semibold text-[#222] mb-1">{{ $topicLabel }}</h4>
-                                        @if($sessionDescription !== '' && ! $descriptionIsDuplicate)
-                                            <p class="hidden md:block text-sm text-gray-600 mb-3">{{ $sessionDescription }}</p>
-                                        @endif
-                                        @if($linked->isNotEmpty())
-                                            <div class="flex flex-col gap-8 mt-4">
-                                                @foreach($linked as $sp)
-                                                    @php
-                                                        $profileUrl = $sp->publicProfileUrl();
-                                                        $affiliations = $sp->affiliationLines();
-                                                        $primaryTitle = $sp->primaryTitleLabel();
-                                                    @endphp
-                                                    <div class="bg-white p-4 sm:p-5 agenda-speaker-box" style="border:1px solid #c9a227;">
-                                                        <div class="text-lg sm:text-xl font-bold text-[#c9a227] mb-3">{{ $sp->agendaRoleLabel() }}:</div>
-                                                        <div class="agenda-speaker">
-                                                            <div class="agenda-speaker-photo">
-                                                                @if($sp->photoUrl())
-                                                                    @if($profileUrl)
-                                                                        <a href="{{ $profileUrl }}">
-                                                                            <img src="{{ $sp->photoUrl() }}" alt="{{ $sp->name }}">
-                                                                        </a>
-                                                                    @else
-                                                                        <img src="{{ $sp->photoUrl() }}" alt="{{ $sp->name }}">
-                                                                    @endif
-                                                                @else
-                                                                    <div class="agenda-speaker-fallback bg-[#eef2f7] text-[#000435] flex items-center justify-center text-2xl font-bold">
-                                                                        {{ mb_strtoupper(mb_substr($sp->name, 0, 1)) }}
-                                                                    </div>
-                                                                @endif
-                                                            </div>
-                                                            <div class="agenda-speaker-copy text-left">
-                                                                <div class="agenda-speaker-name">
-                                                                    @if($profileUrl)
-                                                                        <a href="{{ $profileUrl }}" class="text-[#8b1e1e] underline hover:opacity-90">{{ $sp->name }}</a>
-                                                                    @else
-                                                                        {{ $sp->name }}
-                                                                    @endif
-                                                                </div>
-                                                                @if($primaryTitle !== '')
-                                                                    <div class="text-sm sm:text-base font-bold text-[#111] mb-2">{{ $primaryTitle }}</div>
-                                                                @endif
-                                                                @if($affiliations !== [])
-                                                                    <ul class="text-left text-sm text-[#222] list-disc pl-5 max-w-xl mb-2 space-y-1">
-                                                                        @foreach($affiliations as $line)
-                                                                            <li>{{ $line }}</li>
-                                                                        @endforeach
-                                                                    </ul>
-                                                                @endif
-                                                                <div class="text-sm hidden sm:block">
-                                                                    @if($sp->linkedin_url)
-                                                                        <a href="{{ $sp->linkedin_url }}" target="_blank" rel="noopener" class="text-[#0A66C2] underline mr-3">LinkedIn</a>
-                                                                    @endif
-                                                                    @if($sp->instagram_url)
-                                                                        <a href="{{ $sp->instagram_url }}" target="_blank" rel="noopener" class="text-pink-600 underline mr-3">Instagram</a>
-                                                                    @endif
-                                                                    @if($profileUrl)
-                                                                        <a href="{{ $profileUrl }}" class="text-[#1c5fb8] underline">View detailed profile</a>
-                                                                    @endif
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                @endforeach
-                                            </div>
-                                        @endif
-                                    </div>
-                                    <div class="hidden md:block text-xs text-gray-500 shrink-0">
-                                        @if($session->room)<div>{{ $session->room }}</div>@endif
-                                        @if($session->track)<div>{{ $session->track }}</div>@endif
-                                    </div>
+                            <article class="agenda-slot">
+                                <div class="agenda-slot-head">
+                                    <div class="agenda-slot-time">Time: {{ $session->timeLabel() ?: 'TBC' }} {{ $tz }}</div>
+                                    <div class="agenda-slot-topic">{{ $topicLabel }}</div>
+                                    @if($placeBits !== [])
+                                        <div class="agenda-slot-place">{{ implode(' | ', $placeBits) }}</div>
+                                    @endif
                                 </div>
+                                @if($showDescription)
+                                    <div class="agenda-slot-desc"><strong>Description:</strong> {{ $sessionDescription }}</div>
+                                @endif
+                                @if($linked->isNotEmpty())
+                                    @foreach($linked as $sp)
+                                        @php
+                                            $profileUrl = $sp->publicProfileUrl();
+                                            $affiliations = $sp->affiliationLines();
+                                            $primaryTitle = $sp->primaryTitleLabel();
+                                        @endphp
+                                        <div class="agenda-speaker-box">
+                                            <div class="agenda-speaker">
+                                                <div class="agenda-speaker-photo">
+                                                    @if($sp->photoUrl())
+                                                        @if($profileUrl)
+                                                            <a href="{{ $profileUrl }}">
+                                                                <img src="{{ $sp->photoUrl() }}" alt="{{ $sp->name }}">
+                                                            </a>
+                                                        @else
+                                                            <img src="{{ $sp->photoUrl() }}" alt="{{ $sp->name }}">
+                                                        @endif
+                                                    @else
+                                                        <div class="agenda-speaker-fallback text-[#000435] flex items-center justify-center text-2xl font-bold">
+                                                            {{ mb_strtoupper(mb_substr($sp->name, 0, 1)) }}
+                                                        </div>
+                                                    @endif
+                                                    <div class="agenda-speaker-role">{{ $sp->agendaRoleLabel() }}</div>
+                                                </div>
+                                                <div class="agenda-speaker-copy text-left">
+                                                    <div class="agenda-speaker-name">
+                                                        @if($profileUrl)
+                                                            <a href="{{ $profileUrl }}" class="text-[#8b1e1e] underline hover:opacity-90">{{ $sp->name }}</a>
+                                                        @else
+                                                            {{ $sp->name }}
+                                                        @endif
+                                                    </div>
+                                                    @if($primaryTitle !== '')
+                                                        <div class="text-sm font-bold text-[#111] mb-2">{{ $primaryTitle }}</div>
+                                                    @endif
+                                                    @if($affiliations !== [])
+                                                        <ul class="text-left text-sm text-[#222] list-disc pl-5 mb-2 space-y-1">
+                                                            @foreach($affiliations as $line)
+                                                                <li>{{ $line }}</li>
+                                                            @endforeach
+                                                        </ul>
+                                                    @endif
+                                                    <div class="text-sm">
+                                                        @if($sp->linkedin_url)
+                                                            <a href="{{ $sp->linkedin_url }}" target="_blank" rel="noopener" class="text-[#0A66C2] underline mr-3">LinkedIn</a>
+                                                        @endif
+                                                        @if($sp->instagram_url)
+                                                            <a href="{{ $sp->instagram_url }}" target="_blank" rel="noopener" class="text-pink-600 underline mr-3">Instagram</a>
+                                                        @endif
+                                                        @if($profileUrl)
+                                                            <a href="{{ $profileUrl }}" class="text-[#1c5fb8] underline">View detailed profile</a>
+                                                        @endif
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                @endif
                             </article>
                         @endforeach
                     </div>
