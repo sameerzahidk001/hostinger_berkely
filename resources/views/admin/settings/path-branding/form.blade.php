@@ -27,6 +27,9 @@
     @if(session('fail'))
         <div class="alert alert-danger">{{ session('fail') }}</div>
     @endif
+    @if(session('success'))
+        <div class="alert alert-success">{{ session('success') }}</div>
+    @endif
 
     <div class="ibox">
         <div class="ibox-content">
@@ -149,15 +152,21 @@
                     <div class="col-md-6 form-group">
                         <label>Footer logo</label>
                         <input type="file" name="footer_logo_file" class="form-control" accept="image/png,image/jpeg,image/webp,image/svg+xml,.png,.jpg,.jpeg,.webp,.svg">
-                        <p class="help-block">Used only in this path’s footer. Leave empty to keep using the header logo. PNG with transparent background, max 300KB.</p>
-                        @if(!empty($row->footer_logo) && $row->footerLogoUrl())
+                        <p class="help-block">Used only in this path’s footer. Leave empty to keep the current footer logo. After Save, the file box returns to “No file chosen”; the saved logo appears below. PNG, JPG, WebP or SVG, max 300KB.</p>
+                        @if(trim((string) ($row->footer_logo ?? '')) !== '')
                             <div style="margin-top:10px;">
-                                <img src="{{ $row->footerLogoUrl() }}" alt="Current footer logo" style="max-height:60px;max-width:220px;object-fit:contain;background:#111;padding:6px;">
-                                <div><a href="{{ $row->footerLogoUrl() }}" target="_blank" rel="noopener">View current footer logo</a></div>
+                                @if($row->customFooterLogoUrl())
+                                    <img src="{{ $row->customFooterLogoUrl() }}" alt="Current footer logo" style="max-height:60px;max-width:220px;object-fit:contain;background:#111;padding:6px;">
+                                    <div><a href="{{ $row->customFooterLogoUrl() }}" target="_blank" rel="noopener">View current footer logo</a></div>
+                                @else
+                                    <p class="help-block" style="margin-bottom:6px;">Saved footer logo: {{ $row->footer_logo }}</p>
+                                @endif
                                 <label class="checkbox-inline" style="display:block;margin-top:8px;padding-left:0;">
-                                    <input type="checkbox" name="remove_footer_logo" value="1"> Remove footer logo (use header logo)
+                                    <input type="checkbox" name="remove_footer_logo" value="1"> Remove footer logo
                                 </label>
                             </div>
+                        @else
+                            <p class="help-block" style="margin-top:8px;">No footer logo saved yet. The footer is using the header logo.</p>
                         @endif
                     </div>
                 </div>
