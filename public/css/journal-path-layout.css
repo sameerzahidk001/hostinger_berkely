@@ -7,6 +7,13 @@ body.journal-path-layout {
 }
 body.journal-path-layout .cms-banner-section {
   margin-top: 0 !important; /* body padding already clears the bar */
+  min-height: 0 !important;
+}
+@media (min-width: 768px) {
+  body.journal-path-layout .cms-banner-section,
+  body.journal-path-layout .cms-banner-media-col {
+    min-height: 0 !important;
+  }
 }
 
 body.journal-path-layout #navbar {

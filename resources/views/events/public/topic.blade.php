@@ -24,7 +24,7 @@
         @forelse($rows as $event)
             <article class="border border-gray-200 bg-white overflow-hidden flex flex-col">
                 @if($event->bannerUrl())
-                    <img src="{{ $event->bannerUrl() }}" alt="{{ $event->title }}" class="w-full h-40 object-cover bg-[#eef2f7]">
+                    <img src="{{ $event->bannerUrl() }}" alt="{{ $event->title }}" class="w-full h-auto object-contain bg-[#eef2f7]">
                 @else
                     <div class="w-full h-40 bg-[#eef2f7] flex items-center justify-center text-gray-400 text-xs uppercase tracking-wide">Featured image</div>
                 @endif

@@ -1,7 +1,26 @@
 @extends('layouts.app')
 @section('title', 'Journals')
 @section('content')
-<div class="container mx-auto px-4 pt-[100px] pb-16 max-w-5xl">
+@php
+    $journalBannerSections = collect(optional($page ?? null)->sections)->where('section_type', 'banner');
+@endphp
+@foreach ($journalBannerSections as $section)
+    <x-banner
+        :breadcrumb="[]"
+        :title="$section->data['title'] ?? ''"
+        :subtitle="$section->data['subtitle'] ?? ''"
+        :description="$section->data['description'] ?? ''"
+        :backgroundColor="$section->data['background_color'] ?? '#000435'"
+        :image="media_url($section->data['image'] ?? null)"
+        :altText="image_alt($section->data['image_alt'] ?? null, $section->data['title'] ?? 'Banner')"
+        :color="$section->data['color'] ?? ''"
+        :solidButtonUrl="$section->data['solid_button_url'] ?? ''"
+        :solidButtonText="$section->data['solid_button_text'] ?? ''"
+        :outlineButtonUrl="$section->data['outline_button_url'] ?? ''"
+        :outlineButtonText="$section->data['outline_button_text'] ?? ''"
+    />
+@endforeach
+<div class="container mx-auto px-4 {{ $journalBannerSections->isNotEmpty() ? 'pt-8' : 'pt-[100px]' }} pb-16 max-w-5xl">
     <h1 class="text-3xl font-bold mb-3 text-[#000435]">Journals</h1>
     <p class="text-gray-600 mb-8">Browse subjects and published articles. PDF download requires sign in.</p>
 

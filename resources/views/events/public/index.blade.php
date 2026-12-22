@@ -2,8 +2,7 @@
 @section('title', 'Events')
 @section('content')
 <div class="container mx-auto px-4 site-content-offset pb-16 max-w-6xl">
-    <h1 class="text-3xl font-bold text-[#000435] mb-2">What’s On</h1>
-    <p class="text-gray-600 mb-5">Upcoming and past Berkeley conferences — filter by type, year, topic, or venue.</p>
+    <h1 class="text-3xl font-bold text-[#000435] mb-5">What’s On</h1>
 
     <div class="flex gap-3 mb-5 text-sm">
         <a href="{{ route('events.index', array_merge(request()->except('page'), ['tab' => 'upcoming'])) }}"
@@ -63,7 +62,7 @@
         @forelse($rows as $event)
             <article class="border border-gray-200 bg-white overflow-hidden flex flex-col">
                 @if($event->bannerUrl())
-                    <img src="{{ $event->bannerUrl() }}" alt="{{ $event->title }}" class="w-full h-40 object-cover bg-[#eef2f7]">
+                    <img src="{{ $event->bannerUrl() }}" alt="{{ $event->title }}" class="w-full h-auto object-contain bg-[#eef2f7]">
                 @else
                     <div class="w-full h-40 bg-[#eef2f7] flex items-center justify-center text-gray-400 text-xs uppercase tracking-wide">Featured image</div>
                 @endif
