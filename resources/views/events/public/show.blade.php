@@ -250,17 +250,24 @@
         }
         var delta = y - lastY;
         var collapsed = hero.classList.contains('is-collapsed');
-        if (y < 48) {
-            if (collapsed) {
-                hero.classList.remove('is-collapsed');
-                heroLockUntil = Date.now() + 360;
+        function setHeroCollapsed(next) {
+            hero.style.transition = 'none';
+            var before = hero.offsetHeight;
+            hero.classList.toggle('is-collapsed', next);
+            var after = hero.offsetHeight;
+            hero.style.transition = '';
+            var shift = before - after;
+            if (shift !== 0) {
+                window.scrollTo(0, Math.max(0, (window.pageYOffset || 0) - shift));
             }
+            heroLockUntil = Date.now() + 360;
+        }
+        if (y < 48) {
+            if (collapsed) setHeroCollapsed(false);
         } else if (delta > 10 && !collapsed) {
-            hero.classList.add('is-collapsed');
-            heroLockUntil = Date.now() + 360;
+            setHeroCollapsed(true);
         } else if (delta < -10 && collapsed) {
-            hero.classList.remove('is-collapsed');
-            heroLockUntil = Date.now() + 360;
+            setHeroCollapsed(false);
         }
         lastY = window.pageYOffset || 0;
     }
