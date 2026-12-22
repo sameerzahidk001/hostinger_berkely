@@ -2194,6 +2194,21 @@ if (!function_exists('path_auth_prefix')) {
             return $fromRoute;
         }
 
+        // Current URL wins over a remembered portal, so Journal My Account
+        // does not keep sending people to Events sign-in after an Events visit.
+        try {
+            $pathRoot = strtolower((string) (explode('/', trim((string) request()->path(), '/'))[0] ?? ''));
+            if ($pathRoot === 'academic-journal') {
+                $pathRoot = 'journal';
+            }
+            $fromPath = normalize_path_auth_prefix($pathRoot);
+            if ($fromPath !== '') {
+                return $fromPath;
+            }
+        } catch (\Throwable $e) {
+            // Fall through to the remembered portal.
+        }
+
         $fromSession = normalize_path_auth_prefix((string) session('auth_path_prefix', ''));
         if ($fromSession !== '') {
             return $fromSession;

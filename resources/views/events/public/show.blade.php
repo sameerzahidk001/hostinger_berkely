@@ -48,6 +48,21 @@
         line-height: 1.1 !important;
         padding: 4px 7px !important;
     }
+    @media (max-width: 767px) {
+        #event-section-tabs {
+            flex-wrap: wrap;
+            overflow-x: visible;
+            width: 100%;
+        }
+        #event-section-tabs a {
+            flex: 1 1 calc(50% - 6px);
+            text-align: center;
+            white-space: normal !important;
+            font-size: 11px !important;
+            line-height: 1.2 !important;
+            padding: 7px 6px !important;
+        }
+    }
     #event-sticky-hero h1 {
         margin-bottom: 4px !important;
     }
