@@ -177,7 +177,12 @@
         line-height: 1.35;
     }
     #agenda .agenda-slot-time { flex: 0 0 auto; }
-    #agenda .agenda-slot-topic { flex: 1 1 220px; min-width: 0; }
+    #agenda .agenda-slot-topic {
+        flex: 1 1 220px;
+        min-width: 0;
+        padding-left: 14px;
+        border-left: 2px solid #f0c14b;
+    }
     #agenda .agenda-slot-place { flex: 0 0 auto; margin-left: auto; text-align: right; }
     #agenda .agenda-slot-desc {
         padding: 7px 12px;
@@ -208,12 +213,12 @@
     #agenda .agenda-speaker-photo,
     #agenda .agenda-speaker-photo a {
         display: block;
-        width: 108px;
+        width: 216px;
     }
     #agenda .agenda-speaker img,
     #agenda .agenda-speaker-fallback {
-        width: 108px;
-        height: 128px;
+        width: 216px;
+        height: 256px;
         object-fit: cover;
         object-position: top;
     }
@@ -253,6 +258,10 @@
         #agenda .agenda-slot-topic {
             flex: 0 0 auto;
             width: 100%;
+            padding-left: 0;
+            padding-top: 6px;
+            border-left: 0;
+            border-top: 2px solid #f0c14b;
         }
         #agenda .agenda-slot-place {
             margin-left: 0;
