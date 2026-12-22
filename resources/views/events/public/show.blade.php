@@ -292,29 +292,32 @@
         background: #eef3fa;
     }
     #register .event-register-actions {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 8px;
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 12px;
     }
     #register .event-register-actions a,
     #register .event-register-actions span {
-        display: block;
+        display: inline-block;
         box-sizing: border-box;
         text-align: center;
         white-space: nowrap;
-        font-size: 13px;
+        font-size: 14px;
         line-height: 1.2;
-        padding: 8px 6px;
+        padding: 8px 16px;
     }
-    @media (max-width: 639px) {
+    @media (max-width: 767px) {
         #register {
             padding: 14px 12px;
         }
         #register .event-register-actions {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 6px;
         }
         #register .event-register-actions a,
         #register .event-register-actions span {
+            display: block;
             font-size: 10px;
             padding: 8px 3px;
         }
