@@ -117,6 +117,12 @@
             white-space: nowrap;
             color: #000435;
         }
+        .header-quick-icon.is-signed-in .header-quick-icon-label {
+            max-width: 92px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-size: 11px;
+        }
         .header-quick-icon-badge {
             position: absolute;
             top: -5px;
@@ -445,6 +451,12 @@
                                 || strcasecmp(trim((string) $menu->name), 'Enquirer') === 0;
                         })->values();
                     }
+                    if (auth()->check()) {
+                        $filteredMenus = $filteredMenus->reject(function ($menu) {
+                            $name = strtolower(trim((string) $menu->name));
+                            return in_array($name, ['login', 'register', 'sign in', 'sign up', 'log in'], true);
+                        })->values();
+                    }
                 @endphp
                 @foreach($filteredMenus as $menu)
                     <li class="relative group flex items-center justify-center">
@@ -547,6 +559,12 @@
                                 || strcasecmp(trim((string) $menu->name), 'Enquirer') === 0;
                         })->values();
                     }
+                    if (auth()->check()) {
+                        $filteredMenus = $filteredMenus->reject(function ($menu) {
+                            $name = strtolower(trim((string) $menu->name));
+                            return in_array($name, ['login', 'register', 'sign in', 'sign up', 'log in'], true);
+                        })->values();
+                    }
                 @endphp
                 @foreach($filteredMenus as $key => $menu)
 
@@ -604,7 +622,7 @@
                             $myAccountHref = route('journal.dashboard');
                         }
                     @endphp
-                    <a href="{{ $myAccountHref }}" class="text-white py-1.5">My Account</a>
+                    <a href="{{ $myAccountHref }}" class="text-white py-1.5">{{ trim((string) (auth()->user()->name ?? '')) !== '' ? auth()->user()->name : 'Account' }}</a>
                     @unless($isPathSite)
                     <a href="{{ route('cart.index') }}" class="text-white py-1.5">Cart ({{ cart_item_count() }})</a>
                     @endunless
