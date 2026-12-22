@@ -92,6 +92,10 @@ Route::get('/images/courses/{path}', function (string $path) {
     if ($path === '' || str_contains($path, '..')) {
         abort(404);
     }
+    if (function_exists('restore_public_upload_if_missing')) {
+        restore_public_upload_if_missing('images/courses/' . $path);
+        restore_public_upload_if_missing('admin/courses/' . $path);
+    }
     foreach ([
         public_path('images/courses/' . $path),
         public_path('admin/courses/' . $path),

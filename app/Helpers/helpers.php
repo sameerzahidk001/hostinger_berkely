@@ -225,6 +225,15 @@ if (!function_exists('media_url')) {
                 $path = prefer_compressed_library_relative($path);
             }
         }
+        // Hostinger git-clean drops untracked course uploads. Put the backup copy
+        // back before the page emits the URL, including files over 200 KB.
+        if (function_exists('restore_public_upload_if_missing')) {
+            $restoreRel = $path;
+            if (! str_starts_with($restoreRel, 'images/') && ! str_starts_with($restoreRel, 'frontend/') && ! str_starts_with($restoreRel, 'admin/')) {
+                $restoreRel = 'images/library/' . $restoreRel;
+            }
+            restore_public_upload_if_missing($restoreRel);
+        }
         $encoded = implode('/', array_map(static function (string $part): string {
             return rawurlencode(rawurldecode($part));
         }, explode('/', $path)));
@@ -566,14 +575,17 @@ if (!function_exists('restore_public_upload_if_missing')) {
 
         $src = persistent_uploads_root() . DIRECTORY_SEPARATOR . 'public' . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relative);
 
-        if (! is_file($src)) {
-            return false;
+        if (! is_file($src) && str_starts_with($relative, 'images/courses/')) {
+            $legacy = 'admin/courses/' . substr($relative, strlen('images/courses/'));
+            $legacySrc = persistent_uploads_root() . DIRECTORY_SEPARATOR . 'public' . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $legacy);
+            if (is_file($legacySrc)) {
+                $src = $legacySrc;
+            } elseif (is_file(public_path($legacy))) {
+                $src = public_path($legacy);
+            }
         }
 
-        // Do not resurrect multi‑MB originals into the live tree.
-        $ext = strtolower((string) pathinfo($src, PATHINFO_EXTENSION));
-        if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif'], true)
-            && (int) (@filesize($src) ?: 0) > 200000) {
+        if (! is_file($src)) {
             return false;
         }
 
@@ -583,7 +595,46 @@ if (!function_exists('restore_public_upload_if_missing')) {
             return false;
         }
 
-        return @copy($src, $dest) && is_file($dest);
+        if (! @copy($src, $dest) || ! is_file($dest)) {
+            return false;
+        }
+
+        // The live file was missing, so this backup is the only copy. Restore it
+        // even when it is over 200 KB, then shrink it so the next deploy backup stays small.
+        shrink_restored_public_image($relative);
+
+        return is_file($dest);
+    }
+}
+
+if (! function_exists('shrink_restored_public_image')) {
+    /** Compress one restored image that is still over the display cap, then refresh the backup. */
+    function shrink_restored_public_image(string $relative): void
+    {
+        $relative = ltrim(str_replace('\\', '/', $relative), '/');
+        $abs = public_path($relative);
+        if (! is_file($abs)) {
+            return;
+        }
+
+        $ext = strtolower((string) pathinfo($abs, PATHINFO_EXTENSION));
+        if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif'], true)) {
+            return;
+        }
+
+        if ((int) (@filesize($abs) ?: 0) <= 190 * 1024) {
+            return;
+        }
+
+        try {
+            app(\App\Services\ImageOptimizationService::class)->optimizeExistingPath($abs);
+        } catch (\Throwable $e) {
+            // Keep the restored original visible even if compress fails.
+        }
+
+        if (function_exists('remember_public_upload') && is_file($abs)) {
+            remember_public_upload($relative);
+        }
     }
 }
 
@@ -756,16 +807,10 @@ if (!function_exists('copy_directory_contents')) {
                 if ((int) $item->getSize() === (int) @filesize($target)) {
                     continue;
                 }
-            } else {
-                // Missing on public: do not restore multi‑MB image originals — that is what
-                // undoes Media compress after every Hostinger deploy. Small persisted
-                // copies (≤200KB) still restore normally.
-                $ext = strtolower((string) pathinfo($item->getFilename(), PATHINFO_EXTENSION));
-                if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif'], true)
-                    && (int) $item->getSize() > 200000) {
-                    continue;
-                }
             }
+            // Missing on public: restore the backup even when it is over 200 KB.
+            // Skipping those files is what made re-uploaded images vanish after deploy.
+            // shrink_restored_public_image() runs after the copy when a page asks for the file.
 
             @copy($item->getPathname(), $target);
             $srcMtime = (int) (@filemtime($item->getPathname()) ?: 0);
@@ -1057,6 +1102,10 @@ if (!function_exists('public_upload_move')) {
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning('Upload image optimize skipped: ' . $e->getMessage());
         }
+
+        // Persist the compressed bytes. The first copy can still be the larger upload,
+        // and a later deploy restore must not depend on that larger backup.
+        persist_moved_upload($destinationPath, $fileName);
     }
 }
 
@@ -1218,7 +1267,10 @@ if (!function_exists('restore_persistent_uploads_if_needed')) {
         $last = trim((string) @file_get_contents($marker));
         $backupCourses = count_flat_files($publicMirror . DIRECTORY_SEPARATOR . 'admin' . DIRECTORY_SEPARATOR . 'courses');
         $publicCourses = count_flat_files(public_path('admin/courses'));
-        $backupLooksFuller = $backupCourses > 0 && $publicCourses < (int) floor($backupCourses * 0.8);
+        $backupCourseImages = count_flat_files($publicMirror . DIRECTORY_SEPARATOR . 'images' . DIRECTORY_SEPARATOR . 'courses');
+        $publicCourseImages = count_flat_files(public_path('images/courses'));
+        $backupLooksFuller = ($backupCourses > 0 && $publicCourses < (int) floor($backupCourses * 0.8))
+            || ($backupCourseImages > 0 && $publicCourseImages < (int) floor($backupCourseImages * 0.8));
         $deployChanged = $last !== $deployId || $last === '';
 
         if (! $deployChanged && ! $backupLooksFuller) {
