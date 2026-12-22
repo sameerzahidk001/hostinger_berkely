@@ -1,9 +1,8 @@
 @extends('layouts.app')
 @section('title', 'Events dashboard')
 @section('content')
-<div class="container mx-auto px-4 site-content-offset pb-16 max-w-6xl">
-    @include('events.portal._nav')
-
+@include('events.portal._nav')
+<div class="container mx-auto px-4 pb-16 max-w-6xl" style="padding-top:24px;">
     <h1 class="text-3xl font-bold text-[#000435] mb-2">Events workspace</h1>
     <p class="text-gray-600 mb-8">
         {{ $user->name }}
@@ -16,19 +15,23 @@
         <div class="mb-6 p-3 bg-green-50 border border-green-200 text-green-800">{{ session('status') ?: session('success') }}</div>
     @endif
 
-    <div class="grid md:grid-cols-3 gap-4 mb-10">
-        <a href="{{ route('events.profile.edit') }}" class="border border-gray-200 bg-white p-5 no-underline hover:shadow-md">
-            <h2 class="text-lg font-semibold text-[#000435] mb-2">Update profile</h2>
-            <p class="text-sm text-gray-600 mb-0">Events professional profile — job title, organisation, bio, credentials, topics, LinkedIn.</p>
-        </a>
-        <a href="{{ route('events.speakers.show', $user->id) }}" target="_blank" class="border border-gray-200 bg-white p-5 no-underline hover:shadow-md">
-            <h2 class="text-lg font-semibold text-[#000435] mb-2">Public profile</h2>
-            <p class="text-sm text-gray-600 mb-0">Detailed public page for speakers / event participants.</p>
-        </a>
-        <a href="{{ route('events.index') }}" class="border border-gray-200 bg-white p-5 no-underline hover:shadow-md">
-            <h2 class="text-lg font-semibold text-[#000435] mb-2">Browse events</h2>
-            <p class="text-sm text-gray-600 mb-0">Upcoming and past events with speakers and agenda.</p>
-        </a>
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10">
+        <div class="border border-gray-200 bg-white p-5">
+            <div class="text-3xl font-bold text-[#000435]">{{ (int) ($stats['attend'] ?? 0) }}</div>
+            <div class="text-sm text-gray-600 mt-1">Registered as attendee</div>
+        </div>
+        <div class="border border-gray-200 bg-white p-5">
+            <div class="text-3xl font-bold text-[#000435]">{{ (int) ($stats['speak'] ?? 0) }}</div>
+            <div class="text-sm text-gray-600 mt-1">Registered as speaker</div>
+        </div>
+        <div class="border border-gray-200 bg-white p-5">
+            <div class="text-3xl font-bold text-[#000435]">{{ (int) ($stats['sponsor'] ?? 0) }}</div>
+            <div class="text-sm text-gray-600 mt-1">Registered as sponsor</div>
+        </div>
+        <div class="border border-gray-200 bg-white p-5">
+            <div class="text-3xl font-bold text-[#000435]">{{ (int) ($stats['exhibit'] ?? 0) }}</div>
+            <div class="text-sm text-gray-600 mt-1">Registered as exhibitor</div>
+        </div>
     </div>
 
     @if(($myApplications ?? collect())->isNotEmpty())

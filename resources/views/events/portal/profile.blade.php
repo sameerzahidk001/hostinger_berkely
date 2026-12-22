@@ -9,9 +9,8 @@
     if ($topics === []) { $topics = ['']; }
 @endphp
 <link href="https://cdn.jsdelivr.net/npm/summernote@0.8.18/dist/summernote-lite.min.css" rel="stylesheet">
-<div class="container mx-auto px-4 site-content-offset pb-16 max-w-3xl">
-    @include('events.portal._nav')
-
+@include('events.portal._nav')
+<div class="container mx-auto px-4 pb-16 max-w-3xl" style="padding-top:24px;">
     <h1 class="text-3xl font-bold text-[#000435] mb-2">My Events profile</h1>
     <p class="text-gray-600 mb-4">
         One profile for Berkeley Events — used when you attend, speak, sponsor, exhibit, or are nominated.

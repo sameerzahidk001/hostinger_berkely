@@ -52,6 +52,33 @@ class DashboardController extends Controller
             ->limit(20)
             ->get();
 
+        $stats = [
+            'attend' => 0,
+            'speak' => 0,
+            'sponsor' => 0,
+            'exhibit' => 0,
+        ];
+        EventApplication::query()
+            ->where('user_id', $user->id)
+            ->where('status', '!=', 'withdrawn')
+            ->selectRaw('apply_as, COUNT(*) as total')
+            ->groupBy('apply_as')
+            ->get()
+            ->each(function ($row) use (&$stats) {
+                $key = (string) $row->apply_as;
+                if (array_key_exists($key, $stats)) {
+                    $stats[$key] = (int) $row->total;
+                }
+            });
+        $speakerEvents = EventSpeaker::query()
+            ->where('user_id', $user->id)
+            ->whereNotNull('event_id')
+            ->distinct()
+            ->count('event_id');
+        if ($speakerEvents > $stats['speak']) {
+            $stats['speak'] = $speakerEvents;
+        }
+
         return view('events.portal.dashboard', [
             'user' => $user,
             'roleNames' => $roleNames,
@@ -60,6 +87,7 @@ class DashboardController extends Controller
             'mySpeakerSlots' => $mySpeakerSlots,
             'myApplications' => $myApplications,
             'publicProfileUrl' => route('events.speakers.show', $user->id),
+            'stats' => $stats,
         ]);
     }
 }

@@ -18,7 +18,7 @@ class EventAgendaController extends Controller
     public function store(Request $request, string $eventId)
     {
         $event = Event::query()->findOrFail($eventId);
-        $data = $this->validated($request);
+        $data = $this->validated($request, $event);
         $data['event_id'] = $event->id;
         EventAgendaSession::query()->create($data);
 
@@ -27,8 +27,9 @@ class EventAgendaController extends Controller
 
     public function update(Request $request, string $eventId, string $id)
     {
+        $event = Event::query()->findOrFail($eventId);
         $row = EventAgendaSession::query()->where('event_id', $eventId)->findOrFail($id);
-        $row->fill($this->validated($request))->save();
+        $row->fill($this->validated($request, $event))->save();
 
         return back()->with('success', 'Agenda session updated.');
     }
@@ -40,7 +41,7 @@ class EventAgendaController extends Controller
         return back()->with('success', 'Agenda session removed.');
     }
 
-    private function validated(Request $request): array
+    private function validated(Request $request, Event $event): array
     {
         $data = $request->validate([
             'day_date' => 'nullable|date',
@@ -59,6 +60,10 @@ class EventAgendaController extends Controller
         $eventId = (int) (request()->route('eventId') ?? 0);
         $allowed = \App\Models\EventSpeaker::choicesForEvent($eventId)->pluck('id')->map(fn ($id) => (int) $id)->all();
         $data['speaker_ids'] = array_values(array_intersect($ids, $allowed));
+        if (empty($data['day_date']) && $event->starts_at) {
+            $tz = $event->timezone ?: config('app.timezone');
+            $data['day_date'] = $event->starts_at->copy()->timezone($tz)->format('Y-m-d');
+        }
 
         return $data;
     }
