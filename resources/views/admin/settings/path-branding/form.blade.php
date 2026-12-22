@@ -146,6 +146,23 @@
                 </div>
 
                 <div class="row">
+                    <div class="col-md-6 form-group">
+                        <label>Footer logo</label>
+                        <input type="file" name="footer_logo_file" class="form-control" accept="image/png,image/jpeg,image/webp,image/svg+xml,.png,.jpg,.jpeg,.webp,.svg">
+                        <p class="help-block">Used only in this path’s footer. Leave empty to keep using the header logo. PNG with transparent background, max 300KB.</p>
+                        @if(!empty($row->footer_logo) && $row->footerLogoUrl())
+                            <div style="margin-top:10px;">
+                                <img src="{{ $row->footerLogoUrl() }}" alt="Current footer logo" style="max-height:60px;max-width:220px;object-fit:contain;background:#111;padding:6px;">
+                                <div><a href="{{ $row->footerLogoUrl() }}" target="_blank" rel="noopener">View current footer logo</a></div>
+                                <label class="checkbox-inline" style="display:block;margin-top:8px;padding-left:0;">
+                                    <input type="checkbox" name="remove_footer_logo" value="1"> Remove footer logo (use header logo)
+                                </label>
+                            </div>
+                        @endif
+                    </div>
+                </div>
+
+                <div class="row">
                     <div class="col-md-12 form-group">
                         <label>Footer copyright</label>
                         <input type="text" name="footer_copyright" class="form-control"

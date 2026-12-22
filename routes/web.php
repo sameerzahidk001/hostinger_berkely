@@ -542,6 +542,10 @@ Route::group(['middleware' => ['admin', 'restrict.delete', 'log.admin.activity']
             Route::delete('/reviews/{id}', [\App\Http\Controllers\Admin\EventReviewController::class, 'destroy'])->whereNumber('id')->name('reviews.destroy');
             Route::get('/profiles', [\App\Http\Controllers\Admin\EventPublicProfileController::class, 'index'])->name('profiles.index');
             Route::put('/profiles/{userId}', [\App\Http\Controllers\Admin\EventPublicProfileController::class, 'update'])->name('profiles.update');
+            Route::get('/speakers', [\App\Http\Controllers\Admin\EventSpeakerController::class, 'index'])->name('speaker-library.index');
+            Route::post('/speakers', [\App\Http\Controllers\Admin\EventSpeakerController::class, 'storeLibrary'])->name('speaker-library.store');
+            Route::put('/speakers/{id}', [\App\Http\Controllers\Admin\EventSpeakerController::class, 'updateLibrary'])->name('speaker-library.update');
+            Route::delete('/speakers/{id}', [\App\Http\Controllers\Admin\EventSpeakerController::class, 'destroyLibrary'])->name('speaker-library.destroy');
             Route::get('/packages', [\App\Http\Controllers\Admin\EventPackageController::class, 'index'])->name('packages.index');
             Route::post('/packages/templates', [\App\Http\Controllers\Admin\EventPackageController::class, 'storeTemplate'])->name('packages.templates.store');
             Route::post('/packages/{id}/copy', [\App\Http\Controllers\Admin\EventPackageController::class, 'copyToEvent'])->name('packages.copy');

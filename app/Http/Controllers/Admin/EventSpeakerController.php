@@ -15,6 +15,58 @@ class EventSpeakerController extends Controller
         app(EventSetupService::class)->ensureAll();
     }
 
+    public function index()
+    {
+        EventSpeaker::ensureTable();
+        EventSpeaker::ensureNullableEventId();
+
+        $speakers = EventSpeaker::query()
+            ->with('event')
+            ->orderByRaw('event_id is null desc')
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
+
+        return view('admin.events.speakers', compact('speakers'));
+    }
+
+    public function storeLibrary(Request $request)
+    {
+        EventSpeaker::ensureTable();
+        EventSpeaker::ensureNullableEventId();
+        $data = $this->validated($request);
+        $data['event_id'] = null;
+        $data['user_id'] = ! empty($data['user_id']) ? (int) $data['user_id'] : null;
+        $data['sort_order'] = (int) ($data['sort_order'] ?? 0);
+        $data['is_public'] = $request->boolean('is_public', true);
+        $data['is_featured'] = $request->boolean('is_featured');
+        EventSpeaker::query()->create($data);
+
+        return back()->with('success', 'Speaker added to the list.');
+    }
+
+    public function updateLibrary(Request $request, string $id)
+    {
+        $row = EventSpeaker::query()->findOrFail($id);
+        $data = $this->validated($request);
+        EventSpeaker::ensureExtraColumns();
+        $data['user_id'] = ! empty($data['user_id']) ? (int) $data['user_id'] : null;
+        $data['sort_order'] = (int) ($data['sort_order'] ?? 0);
+        $row->fill($data);
+        $row->is_public = $request->boolean('is_public');
+        $row->is_featured = $request->boolean('is_featured');
+        $row->save();
+
+        return back()->with('success', 'Speaker updated.');
+    }
+
+    public function destroyLibrary(string $id)
+    {
+        EventSpeaker::query()->where('id', $id)->delete();
+
+        return back()->with('success', 'Speaker removed.');
+    }
+
     public function store(Request $request, string $eventId)
     {
         $event = Event::query()->findOrFail($eventId);

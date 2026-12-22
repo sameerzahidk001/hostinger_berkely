@@ -20,18 +20,20 @@
                     <div class="col-md-4 form-group"><label>Track</label><input name="track" class="form-control"></div>
                     <div class="col-md-2 form-group"><label>Sort</label><input type="number" name="sort_order" class="form-control" value="0"></div>
                 </div>
-                @if($event->speakers->isNotEmpty())
-                    <div class="form-group">
-                        <label>Linked speakers</label>
+                <div class="form-group">
+                    <label>Speakers for this time slot</label>
+                    @if(($speakerChoices ?? collect())->isNotEmpty())
                         <div>
-                            @foreach($event->speakers as $sp)
+                            @foreach($speakerChoices as $sp)
                                 <label class="checkbox-inline" style="margin-right:10px;">
                                     <input type="checkbox" name="speaker_ids[]" value="{{ $sp->id }}"> {{ $sp->name }}
                                 </label>
                             @endforeach
                         </div>
-                    </div>
-                @endif
+                    @else
+                        <p class="text-muted" style="margin:0;">Add speakers in <a href="{{ route('admin.events.speaker-library.index') }}">Events Hub → Speakers</a>, then choose them here.</p>
+                    @endif
+                </div>
                 <button class="btn btn-primary btn-sm">Add session</button>
             </form>
         </div>
@@ -52,11 +54,11 @@
                         <div class="col-md-4 form-group"><label>Track</label><input name="track" class="form-control" value="{{ $session->track }}"></div>
                         <div class="col-md-2 form-group"><label>Sort</label><input type="number" name="sort_order" class="form-control" value="{{ $session->sort_order }}"></div>
                     </div>
-                    @if($event->speakers->isNotEmpty())
-                        <div class="form-group">
-                            <label>Linked speakers</label>
+                    <div class="form-group">
+                        <label>Speakers for this time slot</label>
+                        @if(($speakerChoices ?? collect())->isNotEmpty())
                             <div>
-                                @foreach($event->speakers as $sp)
+                                @foreach($speakerChoices as $sp)
                                     <label class="checkbox-inline" style="margin-right:10px;">
                                         <input type="checkbox" name="speaker_ids[]" value="{{ $sp->id }}"
                                             {{ in_array((int)$sp->id, array_map('intval', $session->speaker_ids ?? []), true) ? 'checked' : '' }}>
@@ -64,8 +66,10 @@
                                     </label>
                                 @endforeach
                             </div>
-                        </div>
-                    @endif
+                        @else
+                            <p class="text-muted" style="margin:0;">Add speakers in <a href="{{ route('admin.events.speaker-library.index') }}">Events Hub → Speakers</a>, then choose them here.</p>
+                        @endif
+                    </div>
                     <button class="btn btn-primary btn-sm">Save</button>
                 </form>
                 <form method="POST" action="{{ route('admin.events.agenda.destroy', [$event->id, $session->id]) }}" style="margin-top:6px;" onsubmit="return confirm('Remove session?');">
