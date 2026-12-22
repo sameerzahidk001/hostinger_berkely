@@ -29,7 +29,14 @@ class PublicHubController extends Controller
             ->limit(12)
             ->get();
 
-        return view('journal.public.journals', compact('subjects', 'recent'));
+        $page = function_exists('resolve_public_page_by_path')
+            ? resolve_public_page_by_path('journal/journals')
+            : null;
+        if ($page) {
+            $page->load('sections');
+        }
+
+        return view('journal.public.journals', compact('subjects', 'recent', 'page'));
     }
 
     public function publish()

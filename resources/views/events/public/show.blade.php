@@ -13,7 +13,7 @@
     $livestreams = $showLivestreamTab ? $row->publicLivestreams : collect();
 @endphp
 @php
-    $tabBase = 'px-3 md:px-4 py-2 border no-underline whitespace-nowrap text-[11px] leading-tight sm:text-xs md:text-sm font-semibold';
+    $tabBase = 'px-2 py-1 border no-underline whitespace-nowrap text-[10px] leading-none sm:text-[11px] font-semibold';
     $tabActive = $tabBase . ' bg-crimson text-white border-crimson';
     $tabIdle = $tabBase . ' border-white/80 text-white bg-transparent hover:bg-crimson hover:border-crimson hover:text-white';
     $sectionHeading = 'text-3xl md:text-4xl font-bold text-crimson mb-4';
@@ -31,8 +31,22 @@
         top: 64px;
     }
     #event-sticky-hero > div {
-        padding-top: 22px;
-        padding-bottom: 22px;
+        padding-top: 12px;
+        padding-bottom: 10px;
+    }
+    #event-section-tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        border-top: 0;
+        padding-top: 8px;
+        gap: 6px;
+    }
+    #event-section-tabs a {
+        flex: 0 0 auto;
+        font-size: 10px !important;
+        line-height: 1.1 !important;
+        padding: 4px 7px !important;
     }
     @media (min-width: 768px) {
         #event-hero-spacer { height: 64px; }
@@ -96,7 +110,7 @@
                 <span><strong class="font-semibold">Joining fee:</strong> {{ $row->attendFeeLabel() }}</span>
             </div>
 
-            <nav id="event-section-tabs" class="flex flex-wrap gap-2 md:gap-3 pt-3 border-t border-white/15">
+            <nav id="event-section-tabs" class="flex flex-nowrap gap-1.5 pt-2">
                 <a href="#overview" data-event-tab class="{{ $tabActive }}">Overview</a>
                 @if($row->show_agenda || $row->show_speakers)<a href="#agenda" data-event-tab class="{{ $tabIdle }}">Agenda &amp; speakers</a>@endif
                 @if($row->hasVenueSection())<a href="#venue" data-event-tab class="{{ $tabIdle }}">Venue</a>@endif
@@ -116,7 +130,7 @@
     var activeCls = @json($tabActive);
     var idleCls = @json($tabIdle);
     function navOffset() {
-        return window.matchMedia('(min-width: 768px)').matches ? 84 : 80;
+        return 64;
     }
     function setActive(hash) {
         document.querySelectorAll('#event-section-tabs [data-event-tab]').forEach(function (a) {
