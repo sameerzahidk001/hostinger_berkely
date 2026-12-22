@@ -334,6 +334,19 @@
         @media (min-width: 768px) {
             .footer-copyright { text-align: center; }
         }
+        /* CKEditor stores tables as figure.table. Tailwind .table sets display:table, so the figure grows to the table width and the page scrolls sideways on phones. */
+        figure.table {
+            display: block !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            overflow-x: auto !important;
+        }
+        figure.table .table-responsive {
+            display: block;
+            width: 100%;
+            max-width: 100%;
+            overflow-x: auto;
+        }
         .header-quick-icons-desktop { display: none; }
         .header-quick-icons-mobile { display: flex; }
         @media (min-width: 980px) {
