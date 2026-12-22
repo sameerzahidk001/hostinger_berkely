@@ -20,19 +20,27 @@ class PublicSpeakerController extends Controller
     public function show(string $id)
     {
         $user = User::query()
-            ->with('countryarray')
+            ->with(['countryarray', 'roles'])
             ->where('id', $id)
-            ->where('approved', 1)
-            ->whereHas('roles', function ($q) {
-                $q->whereIn('name', EventRoleService::names());
-            })
             ->firstOrFail();
 
         User::ensureEventProfileColumn();
         User::ensureInstructorExtraColumns();
 
         $isOwner = auth()->check() && (int) auth()->id() === (int) $user->id;
-        $isStaff = auth('admin')->check();
+        $isStaff = $this->viewerIsStaff();
+        $hasEventRole = $user->roles->contains(function ($role) {
+            return EventRoleService::isEventRoleName($role->name ?? null);
+        });
+
+        if (! $hasEventRole && ! $isStaff) {
+            abort(404);
+        }
+
+        if ((int) ($user->approved ?? 0) !== 1 && ! $isOwner && ! $isStaff) {
+            abort(404);
+        }
+
         if (! $user->eventPublicProfileIsVisible() && ! $isOwner && ! $isStaff) {
             abort(404);
         }
@@ -71,5 +79,24 @@ class PublicSpeakerController extends Controller
                 ->limit(4)
                 ->get(),
         ]);
+    }
+
+    private function viewerIsStaff(): bool
+    {
+        if (auth('admin')->check()) {
+            return true;
+        }
+
+        $viewer = auth()->user();
+        if (! $viewer) {
+            return false;
+        }
+
+        return $viewer->roles()->get()->contains(function ($role) {
+            $name = (string) ($role->name ?? '');
+
+            return (function_exists('is_content_writer_role') && is_content_writer_role($name))
+                || (function_exists('is_content_writer_role_key') && is_content_writer_role_key($name));
+        });
     }
 }

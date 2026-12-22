@@ -65,8 +65,11 @@
                                 <p style="margin:8px 0 0;">{{ \Illuminate\Support\Str::limit(strip_tags($user->short_description), 180) }}</p>
                             @endif
                             <p style="margin:8px 0 0;">
-                                <a href="{{ route('events.speakers.show', $user->id) }}" target="_blank">Preview public URL</a>
+                                <a href="{{ url('/events/speakers/' . $user->id) }}" target="_blank" rel="noopener">Preview public URL</a>
                                 <span class="text-muted">(visitors only see it when approved)</span>
+                            </p>
+                            <p style="margin:4px 0 0;word-break:break-all;">
+                                <a href="{{ url('/events/speakers/' . $user->id) }}">{{ url('/events/speakers/' . $user->id) }}</a>
                             </p>
                         </div>
                         <div class="col-md-5">

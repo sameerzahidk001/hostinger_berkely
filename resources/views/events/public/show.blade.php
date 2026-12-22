@@ -103,15 +103,31 @@
     #agenda .agenda-speaker {
         display: flex;
         flex-direction: column;
-        align-items: flex-start;
+        align-items: stretch;
         gap: 12px;
+    }
+    #agenda .agenda-speaker-photo,
+    #agenda .agenda-speaker-photo a {
+        display: block;
+        width: 100%;
     }
     #agenda .agenda-speaker img,
     #agenda .agenda-speaker-fallback {
-        width: 112px;
-        height: 136px;
-        object-fit: cover;
+        width: 100%;
+        height: auto;
+        max-height: none;
+        object-fit: contain;
         object-position: top;
+    }
+    #agenda .agenda-speaker-fallback {
+        min-height: 220px;
+    }
+    #agenda .agenda-speaker-name {
+        font-size: 1.5rem;
+        line-height: 1.25;
+        font-weight: 700;
+        color: #8b1e1e;
+        margin-bottom: 6px;
     }
     #agenda .agenda-speaker-copy {
         width: 100%;
@@ -121,12 +137,24 @@
     @media (min-width: 640px) {
         #agenda .agenda-speaker {
             flex-direction: row;
+            align-items: flex-start;
             gap: 20px;
+        }
+        #agenda .agenda-speaker-photo,
+        #agenda .agenda-speaker-photo a {
+            width: auto;
         }
         #agenda .agenda-speaker img,
         #agenda .agenda-speaker-fallback {
             width: 160px;
             height: 192px;
+            object-fit: cover;
+        }
+        #agenda .agenda-speaker-fallback {
+            min-height: 0;
+        }
+        #agenda .agenda-speaker-name {
+            font-size: 1.125rem;
         }
         #agenda .agenda-speaker-copy {
             flex: 1;
@@ -384,10 +412,10 @@
                                                     <div class="border border-gray-100 bg-white p-4 sm:p-5">
                                                         <div class="text-lg sm:text-xl font-bold text-[#c9a227] mb-3">{{ $sp->agendaRoleLabel() }}:</div>
                                                         <div class="agenda-speaker">
-                                                            <div class="shrink-0">
+                                                            <div class="agenda-speaker-photo">
                                                                 @if($sp->photoUrl())
                                                                     @if($profileUrl)
-                                                                        <a href="{{ $profileUrl }}" class="inline-block">
+                                                                        <a href="{{ $profileUrl }}">
                                                                             <img src="{{ $sp->photoUrl() }}" alt="{{ $sp->name }}">
                                                                         </a>
                                                                     @else
@@ -400,7 +428,7 @@
                                                                 @endif
                                                             </div>
                                                             <div class="agenda-speaker-copy text-left">
-                                                                <div class="text-base sm:text-lg font-bold text-[#8b1e1e] mb-1">
+                                                                <div class="agenda-speaker-name">
                                                                     @if($profileUrl)
                                                                         <a href="{{ $profileUrl }}" class="text-[#8b1e1e] underline hover:opacity-90">{{ $sp->name }}</a>
                                                                     @else
