@@ -543,7 +543,9 @@ Route::group(['middleware' => ['admin', 'restrict.delete', 'log.admin.activity']
             Route::get('/profiles', [\App\Http\Controllers\Admin\EventPublicProfileController::class, 'index'])->name('profiles.index');
             Route::put('/profiles/{userId}', [\App\Http\Controllers\Admin\EventPublicProfileController::class, 'update'])->name('profiles.update');
             Route::get('/speakers', [\App\Http\Controllers\Admin\EventSpeakerController::class, 'index'])->name('speaker-library.index');
+            Route::get('/speakers/create', [\App\Http\Controllers\Admin\EventSpeakerController::class, 'createLibrary'])->name('speaker-library.create');
             Route::post('/speakers', [\App\Http\Controllers\Admin\EventSpeakerController::class, 'storeLibrary'])->name('speaker-library.store');
+            Route::get('/speakers/{id}/edit', [\App\Http\Controllers\Admin\EventSpeakerController::class, 'editLibrary'])->name('speaker-library.edit');
             Route::put('/speakers/{id}', [\App\Http\Controllers\Admin\EventSpeakerController::class, 'updateLibrary'])->name('speaker-library.update');
             Route::delete('/speakers/{id}', [\App\Http\Controllers\Admin\EventSpeakerController::class, 'destroyLibrary'])->name('speaker-library.destroy');
             Route::get('/packages', [\App\Http\Controllers\Admin\EventPackageController::class, 'index'])->name('packages.index');

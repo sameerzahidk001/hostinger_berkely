@@ -15,19 +15,39 @@ class EventSpeakerController extends Controller
         app(EventSetupService::class)->ensureAll();
     }
 
-    public function index()
+    public function index(Request $request)
     {
         EventSpeaker::ensureTable();
         EventSpeaker::ensureNullableEventId();
 
+        $search = trim((string) $request->query('q', ''));
         $speakers = EventSpeaker::query()
             ->with('event')
-            ->orderByRaw('event_id is null desc')
-            ->orderBy('sort_order')
+            ->when($search !== '', function ($q) use ($search) {
+                $q->where(function ($inner) use ($search) {
+                    $inner->where('name', 'like', '%' . $search . '%')
+                        ->orWhere('job_title', 'like', '%' . $search . '%')
+                        ->orWhere('organisation', 'like', '%' . $search . '%');
+                });
+            })
             ->orderBy('name')
-            ->get();
+            ->orderBy('id')
+            ->paginate(25)
+            ->withQueryString();
 
-        return view('admin.events.speakers', compact('speakers'));
+        return view('admin.events.speakers', compact('speakers', 'search'));
+    }
+
+    public function createLibrary()
+    {
+        return view('admin.events.speaker-form', ['speaker' => new EventSpeaker()]);
+    }
+
+    public function editLibrary(string $id)
+    {
+        $speaker = EventSpeaker::query()->with('event')->findOrFail($id);
+
+        return view('admin.events.speaker-form', compact('speaker'));
     }
 
     public function storeLibrary(Request $request)
@@ -42,7 +62,7 @@ class EventSpeakerController extends Controller
         $data['is_featured'] = $request->boolean('is_featured');
         EventSpeaker::query()->create($data);
 
-        return back()->with('success', 'Speaker added to the list.');
+        return redirect()->route('admin.events.speaker-library.index')->with('success', 'Speaker added to the list.');
     }
 
     public function updateLibrary(Request $request, string $id)
@@ -57,14 +77,14 @@ class EventSpeakerController extends Controller
         $row->is_featured = $request->boolean('is_featured');
         $row->save();
 
-        return back()->with('success', 'Speaker updated.');
+        return redirect()->route('admin.events.speaker-library.index')->with('success', 'Speaker updated.');
     }
 
     public function destroyLibrary(string $id)
     {
         EventSpeaker::query()->where('id', $id)->delete();
 
-        return back()->with('success', 'Speaker removed.');
+        return redirect()->route('admin.events.speaker-library.index')->with('success', 'Speaker removed.');
     }
 
     public function store(Request $request, string $eventId)
