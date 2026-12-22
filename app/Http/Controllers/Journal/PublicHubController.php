@@ -34,6 +34,10 @@ class PublicHubController extends Controller
             : null;
         if ($page) {
             $page->load('sections');
+            foreach ($page->sections as $section) {
+                $decoded = is_string($section->data) ? json_decode($section->data, true) : $section->data;
+                $section->data = is_array($decoded) ? $decoded : [];
+            }
         }
 
         return view('journal.public.journals', compact('subjects', 'recent', 'page'));
