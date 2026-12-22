@@ -9,6 +9,15 @@
             title="{{ $section->data['title'] ?? '' }}"
             subtitle="{{ $section->data['subtitle'] ?? '' }}" video="{{ $section->data['video'] ?? '' }}" />
     @elseif ($section->section_type === 'banner')
+        @php
+            $bannerBg = $section->data['background_color'] ?? '#000435';
+            $bannerColor = trim((string) ($section->data['color'] ?? ''));
+            $bannerBgKey = strtolower(ltrim((string) $bannerBg, '#'));
+            $bannerColorKey = strtolower(ltrim($bannerColor, '#'));
+            if ($bannerColor === '' || $bannerColorKey === $bannerBgKey) {
+                $bannerColor = '#ffffff';
+            }
+        @endphp
         <x-banner
             :id="$section->id"
             :breadcrumb="[]"
@@ -17,10 +26,10 @@
             :title="$section->data['title'] ?? ''"
             :subtitle="$section->data['subtitle'] ?? ''"
             :description="$section->data['description'] ?? ''"
-            :backgroundColor="$section->data['background_color'] ?? '#000435'"
+            :backgroundColor="$bannerBg"
             :image="media_url($section->data['image'] ?? null)"
             :altText="image_alt($section->data['image_alt'] ?? null, $section->data['title'] ?? 'Banner')"
-            :color="$section->data['color'] ?? ''"
+            :color="$bannerColor"
             :solidButtonUrl="$section->data['solid_button_url'] ?? ''"
             :solidButtonText="$section->data['solid_button_text'] ?? ''"
             :outlineButtonUrl="$section->data['outline_button_url'] ?? ''"
