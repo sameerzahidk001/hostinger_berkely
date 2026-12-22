@@ -57,19 +57,22 @@ class SitePathBrandingController extends Controller
 
         SitePathBranding::ensureLoginHeroColumn();
         SitePathBranding::ensureFooterLogoColumn();
-        if ($request->hasFile('logo_file')) {
-            $data['logo'] = $this->storeLogo($request->file('logo_file'));
+        if ($logo = $this->receivedUpload($request, 'logo_file')) {
+            $data['logo'] = $this->storeLogo($logo);
         }
-        if ($request->hasFile('footer_logo_file')) {
-            $data['footer_logo'] = $this->storeLogo($request->file('footer_logo_file'));
+        if ($footerLogo = $this->receivedUpload($request, 'footer_logo_file')) {
+            if (! $this->footerLogoColumnReady()) {
+                return back()->withInput()->with('fail', 'Footer logo could not be saved because the footer logo field is not available yet.');
+            }
+            $data['footer_logo'] = $this->storeLogo($footerLogo);
         }
-        if ($request->hasFile('login_hero_file')) {
-            $data['login_hero'] = $this->storeLoginHero($request->file('login_hero_file'));
+        if ($hero = $this->receivedUpload($request, 'login_hero_file')) {
+            $data['login_hero'] = $this->storeLoginHero($hero);
         }
 
-        SitePathBranding::create($data);
+        $row = SitePathBranding::create($data);
 
-        return redirect()->route('admin.path-branding.index')
+        return redirect()->route('admin.path-branding.edit', $row->id)
             ->with('success', 'Path branding saved. Pages under /' . $data['path_prefix'] . ' will use this logo and menu.');
     }
 
@@ -103,24 +106,35 @@ class SitePathBrandingController extends Controller
 
         SitePathBranding::ensureLoginHeroColumn();
         SitePathBranding::ensureFooterLogoColumn();
-        if ($request->hasFile('logo_file')) {
-            $data['logo'] = $this->storeLogo($request->file('logo_file'));
+        if ($logo = $this->receivedUpload($request, 'logo_file')) {
+            $data['logo'] = $this->storeLogo($logo);
         }
-        if ($request->hasFile('footer_logo_file')) {
-            $data['footer_logo'] = $this->storeLogo($request->file('footer_logo_file'));
+        if ($footerLogo = $this->receivedUpload($request, 'footer_logo_file')) {
+            if (! $this->footerLogoColumnReady()) {
+                return back()->withInput()->with('fail', 'Footer logo could not be saved because the footer logo field is not available yet.');
+            }
+            $data['footer_logo'] = $this->storeLogo($footerLogo);
         } elseif ($request->boolean('remove_footer_logo')) {
             $data['footer_logo'] = null;
         }
-        if ($request->hasFile('login_hero_file')) {
-            $data['login_hero'] = $this->storeLoginHero($request->file('login_hero_file'));
+        if ($hero = $this->receivedUpload($request, 'login_hero_file')) {
+            $data['login_hero'] = $this->storeLoginHero($hero);
         } elseif ($request->boolean('remove_login_hero')) {
             $data['login_hero'] = null;
         }
 
         $row->fill($data)->save();
+        $row->refresh();
 
-        return redirect()->route('admin.path-branding.index')
-            ->with('success', 'Path branding updated.');
+        $message = 'Path branding updated.';
+        if (! empty($data['footer_logo'])) {
+            $message = 'Path branding updated. Footer logo saved.';
+        } elseif ($request->boolean('remove_footer_logo')) {
+            $message = 'Path branding updated. Footer logo removed.';
+        }
+
+        return redirect()->route('admin.path-branding.edit', $row->id)
+            ->with('success', $message);
     }
 
     public function destroy(string $id)
@@ -148,8 +162,8 @@ class SitePathBrandingController extends Controller
             'menu_group' => 'nullable|string|max:120',
             'home_url' => 'nullable|string|max:255',
             'is_active' => 'nullable|boolean',
-            'logo_file' => 'nullable|image|mimes:jpeg,png,jpg,webp,svg|max:300',
-            'footer_logo_file' => 'nullable|image|mimes:jpeg,png,jpg,webp,svg|max:300',
+            'logo_file' => 'nullable|file|mimes:jpeg,png,jpg,webp,svg|max:300',
+            'footer_logo_file' => 'nullable|file|mimes:jpeg,png,jpg,webp,svg|max:300',
             'remove_footer_logo' => 'nullable|boolean',
             'login_hero_file' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:4096',
             'remove_login_hero' => 'nullable|boolean',
@@ -207,6 +221,29 @@ class SitePathBrandingController extends Controller
         unset($data['wa_label'], $data['wa_url'], $data['login_hero_file'], $data['remove_login_hero'], $data['footer_logo_file'], $data['remove_footer_logo']);
 
         return $data;
+    }
+
+    private function footerLogoColumnReady(): bool
+    {
+        SitePathBranding::ensureFooterLogoColumn();
+
+        return \Illuminate\Support\Facades\Schema::hasColumn('site_path_brandings', 'footer_logo');
+    }
+
+    private function receivedUpload(Request $request, string $key)
+    {
+        $file = $request->file($key);
+        if ($file && $file->isValid()) {
+            return $file;
+        }
+        if ($request->files->has($key)) {
+            $message = $file ? $file->getErrorMessage() : 'The file did not reach the server.';
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                $key => $message,
+            ]);
+        }
+
+        return null;
     }
 
     private function storeLogo($file): string

@@ -205,7 +205,13 @@ class SitePathBranding extends Model
                 });
             }
         } catch (\Throwable $e) {
-            // keep additive & safe on partial schemas
+            try {
+                if (! Schema::hasColumn('site_path_brandings', 'footer_logo')) {
+                    \Illuminate\Support\Facades\DB::statement('ALTER TABLE site_path_brandings ADD footer_logo VARCHAR(255) NULL');
+                }
+            } catch (\Throwable $ignored) {
+                // keep additive & safe on partial schemas
+            }
         }
     }
 
@@ -214,12 +220,16 @@ class SitePathBranding extends Model
         return $this->mediaUrl($this->logo);
     }
 
-    public function footerLogoUrl(): ?string
+    public function customFooterLogoUrl(): ?string
     {
         self::ensureFooterLogoColumn();
-        $footer = $this->mediaUrl($this->footer_logo ?? null);
 
-        return $footer ?: $this->logoUrl();
+        return $this->mediaUrl($this->footer_logo ?? null);
+    }
+
+    public function footerLogoUrl(): ?string
+    {
+        return $this->customFooterLogoUrl() ?: $this->logoUrl();
     }
 
     public function loginHeroUrl(): ?string
