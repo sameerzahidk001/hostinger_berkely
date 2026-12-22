@@ -30,6 +30,10 @@
         background: #000435;
         top: 64px;
     }
+    #event-hero-pin {
+        display: none;
+        height: 0;
+    }
     #event-sticky-hero > div {
         padding-top: 12px;
         padding-bottom: 10px;
@@ -62,16 +66,23 @@
             line-height: 1.2 !important;
             padding: 7px 6px !important;
         }
-        #event-sticky-hero {
-            max-height: 80vh;
-            overflow: hidden;
-            transition: max-height 0.28s ease, opacity 0.2s ease;
+        #event-hero-pin {
+            display: block;
+            height: 0;
         }
-        #event-sticky-hero.is-collapsed {
-            max-height: 0 !important;
-            opacity: 0;
+        #event-sticky-hero.is-pinned {
+            position: fixed;
+            top: 64px;
+            left: 0;
+            right: 0;
+            width: 100%;
+            z-index: 30;
+            transform: translateY(0);
+            transition: transform 0.28s ease;
+        }
+        #event-sticky-hero.is-pinned.is-collapsed {
+            transform: translateY(calc(-100% - 4px));
             pointer-events: none;
-            box-shadow: none;
         }
     }
     #event-sticky-hero h1 {
@@ -127,6 +138,7 @@
 </style>
 {{-- Spacer clears fixed site nav; sticky navy freezes flush under it --}}
 <div id="event-hero-spacer" aria-hidden="true"></div>
+<div id="event-hero-pin" aria-hidden="true"></div>
 <div id="event-sticky-hero" class="sticky z-30 text-white shadow-md w-full">
     <div class="px-4 md:px-8 min-[1200px]:px-[72px] pt-5 pb-5">
         <div class="max-w-5xl mx-auto">
@@ -199,12 +211,9 @@
             a.className = (target === hash) ? activeCls : idleCls;
         });
     }
-    var heroLockUntil = 0;
     function revealHero() {
         var stickyEl = document.getElementById('event-sticky-hero');
-        if (!stickyEl) return;
-        stickyEl.classList.remove('is-collapsed');
-        heroLockUntil = Date.now() + 360;
+        if (stickyEl) stickyEl.classList.remove('is-collapsed');
     }
     function softScroll(a) {
         var href = a.getAttribute('href') || '';
@@ -231,58 +240,45 @@
     });
 
     var hero = document.getElementById('event-sticky-hero');
+    var pin = document.getElementById('event-hero-pin');
     var lastY = window.pageYOffset || 0;
     var scrollTick = false;
     function mobileHero() {
         return window.matchMedia('(max-width: 767px)').matches;
     }
+    function syncHeroPin() {
+        if (!hero) return;
+        if (!mobileHero()) {
+            hero.classList.remove('is-pinned', 'is-collapsed');
+            if (pin) pin.style.height = '0px';
+            return;
+        }
+        var hidden = hero.classList.contains('is-collapsed');
+        hero.classList.add('is-pinned');
+        if (hidden) hero.classList.remove('is-collapsed');
+        var height = hero.offsetHeight;
+        if (hidden) hero.classList.add('is-collapsed');
+        if (pin) pin.style.height = height + 'px';
+    }
     function onHeroScroll() {
         if (!hero) return;
         if (!mobileHero()) {
-            hero.classList.remove('is-collapsed');
+            syncHeroPin();
             lastY = window.pageYOffset || 0;
             return;
         }
         var y = window.pageYOffset || 0;
-        if (y < 48) {
-            if (hero.classList.contains('is-collapsed')) {
-                hero.style.transition = 'none';
-                hero.classList.remove('is-collapsed');
-                hero.style.transition = '';
-            }
-            lastY = y;
-            return;
-        }
-        if (Date.now() < heroLockUntil) {
-            lastY = y;
-            return;
-        }
         var delta = y - lastY;
-        var collapsed = hero.classList.contains('is-collapsed');
-        function setHeroCollapsed(next) {
-            hero.style.transition = 'none';
-            var before = hero.offsetHeight;
-            hero.classList.toggle('is-collapsed', next);
-            var after = hero.offsetHeight;
-            hero.style.transition = '';
-            var shift = before - after;
-            if (shift !== 0) {
-                window.scrollTo(0, Math.max(0, (window.pageYOffset || 0) - shift));
-            }
-            heroLockUntil = Date.now() + 360;
-        }
-        if (delta > 10 && !collapsed) {
-            setHeroCollapsed(true);
-        } else if (delta < -10 && collapsed) {
-            setHeroCollapsed(false);
-        }
-        if ((window.pageYOffset || 0) < 48 && hero.classList.contains('is-collapsed')) {
-            hero.style.transition = 'none';
+        if (y < 24) {
             hero.classList.remove('is-collapsed');
-            hero.style.transition = '';
+        } else if (delta > 8) {
+            hero.classList.add('is-collapsed');
+        } else if (delta < -8) {
+            hero.classList.remove('is-collapsed');
         }
-        lastY = window.pageYOffset || 0;
+        lastY = y;
     }
+    syncHeroPin();
     window.addEventListener('scroll', function () {
         if (scrollTick) return;
         scrollTick = true;
@@ -291,9 +287,7 @@
             scrollTick = false;
         });
     }, { passive: true });
-    window.addEventListener('resize', function () {
-        if (!mobileHero() && hero) hero.classList.remove('is-collapsed');
-    });
+    window.addEventListener('resize', syncHeroPin);
 })();
 </script>
 
