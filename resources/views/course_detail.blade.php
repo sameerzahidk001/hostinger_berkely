@@ -546,7 +546,7 @@
 
             <div class="card flex flex-col lg:flex-row items-stretch py-6 gap-x-16 gap-y-10 w-full max-w-full">
                 <div class="course-media-col flex-1 w-full min-w-0 max-w-full relative min-h-[220px] lg:min-h-0 self-stretch overflow-hidden">
-                    <img src="{{ isset($course->dynamicLabel) && $course->dynamicLabel->who_can_do_img ? media_url($course->dynamicLabel->who_can_do_img) : (media_url('images/courses/cma2.jpeg') ?: media_url('admin/courses/cma2.jpeg')) }}"
+                    <img src="{{ course_section_media_url($course->dynamicLabel->who_can_do_img ?? null) }}"
                         alt="{{ course_image_alt($course, 'who_can_do_img', $course->dynamicLabel?->who_can_do ?? $course->title) }}" class="absolute inset-0 w-full h-full object-cover">
                 </div>
                 <div class="flex-1 w-full min-w-0 max-w-full text-white">
@@ -877,7 +877,7 @@
                                     'png',
                                     'gif',
                                 ]))))
-                    <img src="{{ media_url($course->dynamicLabel->lectures_img) }}"
+                    <img src="{{ course_section_media_url($course->dynamicLabel->lectures_img) }}"
                         class="h-full transition-all delay-300 duration-400 ease-in w-full absolute group-hover:scale-105 object-cover"
                         alt="{{ course_image_alt($course, 'lectures_img', $course->dynamicLabel?->lectures ?? 'Lectures') }}">
                     <div class="absolute p-8 z-50 gap-4 flex flex-col justify-end bg-opacity-45 h-full w-full bottom-0">
@@ -935,7 +935,7 @@
                                     'png',
                                     'gif',
                                 ]))))
-                    <img src="{{ media_url($course->dynamicLabel->practice_session_img) }}"
+                    <img src="{{ course_section_media_url($course->dynamicLabel->practice_session_img) }}"
                         class="h-full transition-all delay-300 duration-400 ease-in w-full absolute group-hover:scale-105 object-cover"
                         alt="{{ course_image_alt($course, 'practice_session_img', $course->dynamicLabel?->practice_session ?? 'Practice session') }}">
                     <div class="absolute p-8 z-50 gap-4 flex flex-col justify-end bg-opacity-45 h-full w-full bottom-0">
@@ -991,7 +991,7 @@
                                     'png',
                                     'gif',
                                 ]))))
-                    <img src="{{ media_url($course->dynamicLabel->mock_examination_img) }}"
+                    <img src="{{ course_section_media_url($course->dynamicLabel->mock_examination_img) }}"
                         class="h-full transition-all delay-300 duration-400 ease-in w-full absolute group-hover:scale-105 object-cover"
                         alt="{{ course_image_alt($course, 'mock_examination_img', $course->dynamicLabel?->mock_examination ?? 'Mock examination') }}">
                     <div class="absolute p-8 z-50 gap-4 flex flex-col justify-end bg-opacity-45 h-full w-full bottom-0">
@@ -1529,7 +1529,7 @@
                 </div>
 
                 <div class="flex-1 w-full basis-full">
-                    <img src="{{ isset($course->dynamicLabel) && $course->dynamicLabel->career_path_section_img ? media_url($course->dynamicLabel->career_path_section_img) : (media_url('images/courses/cma2.jpeg') ?: media_url('admin/courses/cma2.jpeg')) }}"
+                    <img src="{{ course_section_media_url($course->dynamicLabel->career_path_section_img ?? null) }}"
                         alt="{{ course_image_alt($course, 'career_path_section_img', $course->dynamicLabel?->career_path_section ?? 'Career path') }}" class="w-full h-full object-cover">
                 </div>
             </div>
@@ -1569,7 +1569,7 @@
             <div class="max-w-[900px]">
                 <div class="flex flex-col lg:flex-row gap-8 lg:gap-16 pt-6 w-full max-w-full">
                     <div class="flex items-center justify-center md:justify-start shrink-0">
-                        <img src="{{ isset($course->dynamicLabel) && $course->dynamicLabel->what_you_earn_img ? media_url($course->dynamicLabel->what_you_earn_img) : asset('frontend/images/jpg/Berkeley-Square-School-of-Arts-Certificate.jpg') }}"
+                        <img src="{{ course_section_media_url($course->dynamicLabel->what_you_earn_img ?? null, 'frontend/images/jpg/Berkeley-Square-School-of-Arts-Certificate.jpg') }}"
                             alt="{{ course_image_alt($course, 'what_you_earn_img', $course->dynamicLabel?->what_you_earn ?? 'Certificate') }}"
                             class="w-full max-w-[275px] h-auto max-h-[350px] object-contain transition-all hover:scale-110 ease-in duration-200 delay-100">
                     </div>
