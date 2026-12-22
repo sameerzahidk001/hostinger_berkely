@@ -140,26 +140,34 @@
             flex-shrink: 0;
         }
         #navbar {
-            min-height: 80px;
+            min-height: 64px;
             height: auto;
-            padding-top: 10px;
-            padding-bottom: 10px;
+            padding-top: 6px;
+            padding-bottom: 6px;
+            padding-left: 1.5rem !important;
+            padding-right: 1.5rem !important;
             align-items: center;
             overflow: visible;
+        }
+        @media (min-width: 1200px) {
+            #navbar {
+                padding-left: 72px !important;
+                padding-right: 72px !important;
+            }
         }
         #navbar > a {
             display: flex;
             align-items: center;
             max-height: none;
             overflow: visible;
-            padding-top: 2px;
-            padding-bottom: 2px;
+            padding-top: 0;
+            padding-bottom: 0;
         }
         #navbar > a img,
         #navbar .header-brand-logo {
-            /* Keep crest + wordmark fully inside the padded bar (was clipping at top) */
-            max-height: 56px !important;
-            max-width: 240px !important;
+            /* Keep crest + wordmark fully inside the shorter bar */
+            max-height: 42px !important;
+            max-width: 200px !important;
             width: auto !important;
             height: auto !important;
             aspect-ratio: auto !important;
@@ -170,17 +178,17 @@
         @media (min-width: 768px) {
             #navbar > a img,
             #navbar .header-brand-logo {
-                max-height: 60px !important;
-                max-width: 260px !important;
+                max-height: 46px !important;
+                max-width: 220px !important;
             }
         }
         /* Fixed navbar overlays content — CMS banners only (course heroes use their own spacer) */
         .cms-banner-section {
-            margin-top: 96px !important;
+            margin-top: 64px !important;
         }
         @media (min-width: 768px) {
             .cms-banner-section {
-                margin-top: 104px !important;
+                margin-top: 64px !important;
             }
         }
         /* Desktop banner image stays locked to the banner height */
@@ -231,6 +239,7 @@
         @media (min-width: 1200px) {
             #navbar > ul {
                 display: flex !important;
+                margin-inline-start: auto;
             }
         }
         /* Mobile banners: full-width image, natural height (no object-cover crop) */
@@ -304,11 +313,11 @@
             }
         }
         .site-content-offset {
-            padding-top: 96px;
+            padding-top: 64px;
         }
         @media (min-width: 768px) {
             .site-content-offset {
-                padding-top: 104px;
+                padding-top: 64px;
             }
         }
         .footer-copyright {
@@ -379,7 +388,7 @@
 @endphp
 <body class="min-h-screen flex flex-col{{ $isJournalPathLayout ? ' journal-path-layout' : '' }}">
     @if($isJournalPathLayout)
-    <link rel="stylesheet" href="{{ asset('css/journal-path-layout.css') }}?v=3">
+    <link rel="stylesheet" href="{{ asset('css/journal-path-layout.css') }}?v=4">
     @endif
     <header>
         {!! strip_waf_captcha_html($settings->header_settings ?? '') !!}

@@ -223,11 +223,11 @@
     {{-- Clear fixed site header (match .site-content-offset / padded #navbar) --}}
     <div id="course-header-spacer" aria-hidden="true"></div>
     <style>
-        #course-header-spacer { height: 96px; }
-        #course-sticky-nav { top: 96px; }
+        #course-header-spacer { height: 64px; }
+        #course-sticky-nav { top: 64px; }
         @media (min-width: 768px) {
-            #course-header-spacer { height: 104px; }
-            #course-sticky-nav { top: 104px; }
+            #course-header-spacer { height: 64px; }
+            #course-sticky-nav { top: 64px; }
         }
     </style>
     @if ($course->banner_section === 1)
