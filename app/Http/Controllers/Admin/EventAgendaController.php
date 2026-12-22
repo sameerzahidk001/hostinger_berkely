@@ -55,7 +55,10 @@ class EventAgendaController extends Controller
             'speaker_ids.*' => 'integer',
         ]);
         $data['sort_order'] = (int) ($data['sort_order'] ?? 0);
-        $data['speaker_ids'] = array_values(array_unique(array_map('intval', $data['speaker_ids'] ?? [])));
+        $ids = array_values(array_unique(array_map('intval', $data['speaker_ids'] ?? [])));
+        $eventId = (int) (request()->route('eventId') ?? 0);
+        $allowed = \App\Models\EventSpeaker::choicesForEvent($eventId)->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $data['speaker_ids'] = array_values(array_intersect($ids, $allowed));
 
         return $data;
     }

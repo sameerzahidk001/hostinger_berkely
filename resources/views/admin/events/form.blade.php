@@ -238,11 +238,10 @@
         @include('admin.events.partials.applications', ['event' => $row])
         @include('admin.events.partials.packages', ['event' => $row])
         @include('admin.events.partials.partners', ['event' => $row])
-        @include('admin.events.partials.speakers', ['event' => $row])
-        @include('admin.events.partials.agenda', ['event' => $row])
+        @include('admin.events.partials.agenda', ['event' => $row, 'speakerChoices' => $speakerChoices ?? collect()])
         @include('admin.events.partials.gallery', ['event' => $row])
         @include('admin.events.partials.livestreams', ['event' => $row])
-        <form method="POST" action="{{ route('admin.events.destroy', $row->id) }}" onsubmit="return confirm('Delete this event and its speakers/agenda?');">
+        <form method="POST" action="{{ route('admin.events.destroy', $row->id) }}" onsubmit="return confirm('Delete this event and its agenda?');">
             @csrf @method('DELETE')
             <button class="btn btn-danger btn-sm">Delete event</button>
         </form>

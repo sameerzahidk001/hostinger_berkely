@@ -78,10 +78,14 @@ class EventAgendaSession extends Model
             return collect();
         }
 
+        EventSpeaker::ensureNullableEventId();
+
         return EventSpeaker::query()
             ->with('user')
-            ->where('event_id', $this->event_id)
             ->whereIn('id', $ids->all())
+            ->where(function ($q) {
+                $q->whereNull('event_id')->orWhere('event_id', $this->event_id);
+            })
             ->orderBy('sort_order')
             ->get();
     }

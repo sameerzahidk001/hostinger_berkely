@@ -920,9 +920,9 @@
         <div class="flex flex-col md:flex-row  w-full justify-between gap-4 items-center my-8">
             <div
                 class="flex flex-1 justify-center basis-100 flex-grow w-full text-white no-underline font-normal text-base items-center">
-                @if($usePathFooter && $pathBrand->logoUrl())
+                @if($usePathFooter && $pathBrand->footerLogoUrl())
                     <a href="{{ $pathBrand->resolvedHomeUrl() }}" class=" self-center">
-                        <img src="{{ $pathBrand->logoUrl() }}"
+                        <img src="{{ $pathBrand->footerLogoUrl() }}"
                             class="footer-brand-logo max-w-[220px] self-center object-contain min-h-[48px]"
                             width="240" height="72" alt="{{ $pathBrand->name ?: config('app.name') }}"
                             style="aspect-ratio:auto;height:auto;width:auto;max-width:240px">

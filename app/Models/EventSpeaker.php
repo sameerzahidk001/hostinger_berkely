@@ -32,7 +32,7 @@ class EventSpeaker extends Model
             }
             Schema::create('event_speakers', function (Blueprint $table) {
                 $table->id();
-                $table->unsignedBigInteger('event_id')->index();
+                $table->unsignedBigInteger('event_id')->nullable()->index();
                 $table->unsignedBigInteger('user_id')->nullable()->index();
                 $table->string('name', 180);
                 $table->string('job_title', 180)->nullable();
@@ -70,6 +70,7 @@ class EventSpeaker extends Model
             'is_featured' => fn (Blueprint $t) => $t->boolean('is_featured')->default(false)->after('is_public'),
             'featured_role' => fn (Blueprint $t) => $t->string('featured_role', 80)->nullable()->after('is_featured'),
         ];
+        self::ensureNullableEventId();
         foreach ($columns as $name => $adder) {
             try {
                 if (Schema::hasColumn('event_speakers', $name)) {
@@ -84,6 +85,45 @@ class EventSpeaker extends Model
     public static function ensureUserIdColumn(): void
     {
         self::ensureExtraColumns();
+    }
+
+    /** Library speakers are stored with no event, so any event can reuse them. */
+    public static function ensureNullableEventId(): void
+    {
+        if (! Schema::hasTable('event_speakers') || ! Schema::hasColumn('event_speakers', 'event_id')) {
+            return;
+        }
+
+        try {
+            $column = collect(Schema::getColumns('event_speakers'))->firstWhere('name', 'event_id');
+            if (is_array($column) && ! empty($column['nullable'])) {
+                return;
+            }
+            \Illuminate\Support\Facades\DB::statement('ALTER TABLE event_speakers MODIFY event_id BIGINT UNSIGNED NULL');
+        } catch (\Throwable $e) {
+            // Live schema stays usable if the host blocks ALTER.
+        }
+    }
+
+    public function scopeLibrary($query)
+    {
+        self::ensureNullableEventId();
+
+        return $query->whereNull('event_id');
+    }
+
+    public static function choicesForEvent(int $eventId)
+    {
+        self::ensureTable();
+        self::ensureNullableEventId();
+
+        return static::query()
+            ->where(function ($q) use ($eventId) {
+                $q->whereNull('event_id')->orWhere('event_id', $eventId);
+            })
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
     }
 
     public function event()

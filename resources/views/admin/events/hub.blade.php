@@ -77,8 +77,11 @@
                         <a class="btn btn-link btn-sm" href="{{ route('users', ['type' => 'event_exhibitor']) }}">Exhibitors</a>
                         <a class="btn btn-link btn-sm" href="{{ route('users.create', ['section' => 'events']) }}">Add event user</a>
                     </p>
+                    <p style="margin-top:8px;margin-bottom:0;">
+                        <a class="btn btn-primary btn-sm" href="{{ route('admin.events.speaker-library.index') }}">Speaker list</a>
+                    </p>
                     <p class="text-muted" style="margin-top:8px;margin-bottom:0;">
-                        Speakers are also added on each event’s <strong>Edit</strong> page (Speakers section).
+                        Add speakers once, then choose them for a time slot on the event page.
                     </p>
                 </div>
             </div>

@@ -56,8 +56,12 @@ class SitePathBrandingController extends Controller
         }
 
         SitePathBranding::ensureLoginHeroColumn();
+        SitePathBranding::ensureFooterLogoColumn();
         if ($request->hasFile('logo_file')) {
             $data['logo'] = $this->storeLogo($request->file('logo_file'));
+        }
+        if ($request->hasFile('footer_logo_file')) {
+            $data['footer_logo'] = $this->storeLogo($request->file('footer_logo_file'));
         }
         if ($request->hasFile('login_hero_file')) {
             $data['login_hero'] = $this->storeLoginHero($request->file('login_hero_file'));
@@ -98,8 +102,14 @@ class SitePathBrandingController extends Controller
         }
 
         SitePathBranding::ensureLoginHeroColumn();
+        SitePathBranding::ensureFooterLogoColumn();
         if ($request->hasFile('logo_file')) {
             $data['logo'] = $this->storeLogo($request->file('logo_file'));
+        }
+        if ($request->hasFile('footer_logo_file')) {
+            $data['footer_logo'] = $this->storeLogo($request->file('footer_logo_file'));
+        } elseif ($request->boolean('remove_footer_logo')) {
+            $data['footer_logo'] = null;
         }
         if ($request->hasFile('login_hero_file')) {
             $data['login_hero'] = $this->storeLoginHero($request->file('login_hero_file'));
@@ -130,6 +140,7 @@ class SitePathBrandingController extends Controller
     {
         SitePathBranding::ensureFooterColumns();
         SitePathBranding::ensureLoginHeroColumn();
+        SitePathBranding::ensureFooterLogoColumn();
 
         $validator = Validator::make($request->all(), [
             'name' => 'required|string|max:120',
@@ -138,6 +149,8 @@ class SitePathBrandingController extends Controller
             'home_url' => 'nullable|string|max:255',
             'is_active' => 'nullable|boolean',
             'logo_file' => 'nullable|image|mimes:jpeg,png,jpg,webp,svg|max:300',
+            'footer_logo_file' => 'nullable|image|mimes:jpeg,png,jpg,webp,svg|max:300',
+            'remove_footer_logo' => 'nullable|boolean',
             'login_hero_file' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:4096',
             'remove_login_hero' => 'nullable|boolean',
             'custom_footer' => 'nullable|boolean',
@@ -191,7 +204,7 @@ class SitePathBrandingController extends Controller
         }
         $data['footer_whatsapp'] = $wa !== [] ? $wa : null;
 
-        unset($data['wa_label'], $data['wa_url'], $data['login_hero_file'], $data['remove_login_hero']);
+        unset($data['wa_label'], $data['wa_url'], $data['login_hero_file'], $data['remove_login_hero'], $data['footer_logo_file'], $data['remove_footer_logo']);
 
         return $data;
     }

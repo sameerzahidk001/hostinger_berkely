@@ -72,7 +72,7 @@ class EventController extends Controller
 
         return redirect()
             ->route('admin.events.edit', $row->id)
-            ->with('success', 'Event created. Add speakers and agenda below.');
+            ->with('success', 'Event created. Add the agenda and choose speakers for each time slot.');
     }
 
     public function edit(string $id)
@@ -94,6 +94,7 @@ class EventController extends Controller
             'row' => $row,
             'topics' => $this->topicOptions(),
             'selectedTopicIds' => old('topic_ids', $row->topics->pluck('id')->all()),
+            'speakerChoices' => \App\Models\EventSpeaker::choicesForEvent((int) $row->id),
         ]);
     }
 

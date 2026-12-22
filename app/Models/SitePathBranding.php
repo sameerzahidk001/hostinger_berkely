@@ -14,6 +14,7 @@ class SitePathBranding extends Model
         'name',
         'path_prefix',
         'logo',
+        'footer_logo',
         'login_hero',
         'menu_group',
         'home_url',
@@ -53,6 +54,7 @@ class SitePathBranding extends Model
 
             self::ensureFooterColumns();
             self::ensureLoginHeroColumn();
+            self::ensureFooterLogoColumn();
 
             return Schema::hasTable('site_path_brandings');
         } catch (\Throwable $e) {
@@ -190,9 +192,34 @@ class SitePathBranding extends Model
         return $prefix !== '' ? url('/' . $prefix) : url('/');
     }
 
+    public static function ensureFooterLogoColumn(): void
+    {
+        if (! Schema::hasTable('site_path_brandings')) {
+            return;
+        }
+
+        try {
+            if (! Schema::hasColumn('site_path_brandings', 'footer_logo')) {
+                Schema::table('site_path_brandings', function (Blueprint $table) {
+                    $table->string('footer_logo', 255)->nullable()->after('logo');
+                });
+            }
+        } catch (\Throwable $e) {
+            // keep additive & safe on partial schemas
+        }
+    }
+
     public function logoUrl(): ?string
     {
         return $this->mediaUrl($this->logo);
+    }
+
+    public function footerLogoUrl(): ?string
+    {
+        self::ensureFooterLogoColumn();
+        $footer = $this->mediaUrl($this->footer_logo ?? null);
+
+        return $footer ?: $this->logoUrl();
     }
 
     public function loginHeroUrl(): ?string
