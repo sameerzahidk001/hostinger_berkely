@@ -84,6 +84,7 @@
     }
     .event-countdown-units {
         display: flex;
+        justify-content: center;
         gap: 8px;
     }
     .event-countdown-units div {
@@ -112,9 +113,10 @@
         }
         .event-countdown {
             width: 100%;
+            text-align: center;
         }
         .event-countdown-units {
-            justify-content: flex-start;
+            justify-content: center;
         }
     }
     #event-section-tabs a {
@@ -283,6 +285,38 @@
         }
         #agenda .agenda-speaker-name {
             font-size: 1.35rem;
+        }
+    }
+    #register {
+        border: 2px solid #000435;
+        background: #eef3fa;
+    }
+    #register .event-register-actions {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+    }
+    #register .event-register-actions a,
+    #register .event-register-actions span {
+        display: block;
+        box-sizing: border-box;
+        text-align: center;
+        white-space: nowrap;
+        font-size: 13px;
+        line-height: 1.2;
+        padding: 8px 6px;
+    }
+    @media (max-width: 639px) {
+        #register {
+            padding: 14px 12px;
+        }
+        #register .event-register-actions {
+            gap: 6px;
+        }
+        #register .event-register-actions a,
+        #register .event-register-actions span {
+            font-size: 10px;
+            padding: 8px 3px;
         }
     }
     @media (min-width: 768px) {
@@ -678,7 +712,7 @@
     @endif
 
     @if($applyOptions !== [])
-        <section class="mb-12 border border-gray-200 bg-white p-5" id="register">
+        <section class="mb-12 p-5" id="register">
             <h2 class="{{ $sectionHeading }} mb-2">Register</h2>
             <p class="text-gray-600 mb-2">Attendee fee: <strong>{{ $row->attendFeeLabel() }}</strong>
                 @if(!empty($applyOptions['award'])) · Award nomination: <strong>{{ $row->awardFeeLabel() }}</strong>@endif
@@ -690,13 +724,13 @@
                     Registration is closed for this event.
                 @endif
             </p>
-            <div class="flex flex-wrap gap-3">
+            <div class="event-register-actions">
                 @foreach($applyOptions as $key => $label)
                     @if($open)
                         <a href="{{ route('events.apply', [$row->slug, $key]) }}"
-                           class="inline-block bg-[#000435] text-white px-4 py-2 no-underline text-sm">{{ $label }}</a>
+                           class="bg-[#000435] text-white no-underline">{{ $label }}</a>
                     @else
-                        <span class="inline-block border border-gray-300 text-gray-400 px-4 py-2 text-sm">{{ $label }}</span>
+                        <span class="border border-gray-300 text-gray-400">{{ $label }}</span>
                     @endif
                 @endforeach
             </div>
