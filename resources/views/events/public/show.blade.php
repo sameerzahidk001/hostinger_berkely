@@ -55,8 +55,67 @@
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
         border-top: 0;
-        padding-top: 8px;
+        padding-top: 4px;
         gap: 6px;
+    }
+    .event-hero-layout {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 20px;
+    }
+    .event-hero-main {
+        min-width: 0;
+        flex: 1;
+    }
+    .event-countdown {
+        flex: 0 0 auto;
+        text-align: center;
+        color: #fff;
+        padding-top: 4px;
+    }
+    .event-countdown-caption {
+        color: #f8961f;
+        font-size: 12px;
+        font-weight: 600;
+        margin-bottom: 6px;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+    }
+    .event-countdown-units {
+        display: flex;
+        gap: 8px;
+    }
+    .event-countdown-units div {
+        min-width: 58px;
+        background: rgba(255,255,255,.08);
+        border: 1px solid #c9a227;
+        padding: 6px 4px 5px;
+    }
+    .event-countdown-units strong {
+        display: block;
+        font-size: 22px;
+        line-height: 1.1;
+        color: #fff;
+    }
+    .event-countdown-units span {
+        display: block;
+        margin-top: 2px;
+        font-size: 10px;
+        color: #f8961f;
+        text-transform: uppercase;
+    }
+    @media (max-width: 767px) {
+        .event-hero-layout {
+            flex-direction: column;
+            gap: 10px;
+        }
+        .event-countdown {
+            width: 100%;
+        }
+        .event-countdown-units {
+            justify-content: flex-start;
+        }
     }
     #event-section-tabs a {
         flex: 0 0 auto;
@@ -99,6 +158,11 @@
     }
     #event-sticky-hero h1 {
         margin-bottom: 4px !important;
+    }
+    #agenda .agenda-speaker-box img,
+    #agenda .agenda-speaker-box .agenda-speaker-fallback {
+        border: 0;
+        outline: 0;
     }
     #agenda .agenda-speaker {
         display: flex;
@@ -181,8 +245,9 @@
 <div id="event-hero-pin" aria-hidden="true"></div>
 <div id="event-sticky-hero" class="sticky z-30 text-white shadow-md w-full">
     <div class="event-page-shell pt-5 pb-5">
-        <div>
-            <p class="text-xs sm:text-sm mb-3 flex flex-wrap items-center gap-x-2 gap-y-1" style="{{ $goldStyle }}">
+        <div class="event-hero-layout">
+        <div class="event-hero-main">
+            <p class="text-xs sm:text-sm mb-2 flex flex-wrap items-center gap-x-2 gap-y-1" style="{{ $goldStyle }}">
                 <a href="{{ route('events.index') }}" class="underline" style="{{ $goldStyle }}">Events</a>
                 @if($primaryTopic)
                     <span style="opacity:.7" aria-hidden="true">|</span>
@@ -200,9 +265,9 @@
             @if(! $hideSubtitle)
                 <p class="text-sm sm:text-base mb-2" style="{{ $goldStyle }}">{{ $subtitle }}</p>
             @endif
-            <h1 class="text-2xl sm:text-3xl md:text-4xl font-bold mb-4 leading-tight">{{ $row->title }}</h1>
+            <h1 class="text-2xl sm:text-3xl md:text-4xl font-bold mb-2 leading-tight">{{ $row->title }}</h1>
 
-            <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs sm:text-sm mb-5" style="{{ $goldStyle }}">
+            <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs sm:text-sm mb-2" style="{{ $goldStyle }}">
                 @if($row->cpdCreditsLabel())
                     <span><strong class="font-semibold">CPD:</strong> {{ $row->cpdCreditsLabel() }}</span>
                     <span style="opacity:.6" aria-hidden="true">|</span>
@@ -223,7 +288,7 @@
                 <span><strong class="font-semibold">Joining fee:</strong> {{ $row->attendFeeLabel() }}</span>
             </div>
 
-            <nav id="event-section-tabs" class="flex flex-nowrap gap-1.5 pt-2">
+            <nav id="event-section-tabs" class="flex flex-nowrap gap-1.5 pt-1">
                 <a href="#overview" data-event-tab class="{{ $tabActive }}">Overview</a>
                 @if($row->show_agenda || $row->show_speakers)<a href="#agenda" data-event-tab class="{{ $tabIdle }}">Agenda &amp; speakers</a>@endif
                 @if($row->hasVenueSection())<a href="#venue" data-event-tab class="{{ $tabIdle }}">Venue</a>@endif
@@ -235,6 +300,22 @@
                 <a href="#contact" data-event-tab class="{{ $tabIdle }}">Contact</a>
                 <a href="#reviews" data-event-tab class="{{ $tabIdle }}">Reviews</a>
             </nav>
+        </div>
+        @if($row->starts_at)
+            @php
+                $countdownTz = $row->timezone ?: config('app.timezone');
+                $countdownStart = $row->starts_at->copy()->timezone($countdownTz)->toIso8601String();
+            @endphp
+            <div id="event-countdown" class="event-countdown" data-start="{{ $countdownStart }}">
+                <div class="event-countdown-caption">Starts in</div>
+                <div class="event-countdown-units">
+                    <div><strong data-unit="days">0</strong><span>Days</span></div>
+                    <div><strong data-unit="hours">0</strong><span>Hours</span></div>
+                    <div><strong data-unit="minutes">0</strong><span>Minutes</span></div>
+                    <div><strong data-unit="seconds">0</strong><span>Seconds</span></div>
+                </div>
+            </div>
+        @endif
         </div>
     </div>
 </div>
@@ -356,8 +437,32 @@
     window.addEventListener('resize', syncHeroPin);
 })();
 </script>
+<script>
+(function () {
+    var box = document.getElementById('event-countdown');
+    if (!box) return;
+    var start = Date.parse(box.getAttribute('data-start') || '');
+    if (!start) return;
+    var caption = box.querySelector('.event-countdown-caption');
+    function pad(n) { return n < 10 ? '0' + n : String(n); }
+    function tick() {
+        var diff = Math.max(0, start - Date.now());
+        var days = Math.floor(diff / 86400000);
+        var hours = Math.floor((diff % 86400000) / 3600000);
+        var minutes = Math.floor((diff % 3600000) / 60000);
+        var seconds = Math.floor((diff % 60000) / 1000);
+        box.querySelector('[data-unit="days"]').textContent = pad(days);
+        box.querySelector('[data-unit="hours"]').textContent = pad(hours);
+        box.querySelector('[data-unit="minutes"]').textContent = pad(minutes);
+        box.querySelector('[data-unit="seconds"]').textContent = pad(seconds);
+        if (caption) caption.textContent = diff === 0 ? 'Started' : 'Starts in';
+    }
+    tick();
+    setInterval(tick, 1000);
+})();
+</script>
 
-<div class="event-page-shell pt-10 pb-12">
+<div class="event-page-shell pt-6 pb-12">
     <section class="mb-12" id="overview">
         <h2 class="{{ $sectionHeading }}">Overview</h2>
         @if($row->summary)
@@ -380,13 +485,14 @@
 
     @if($row->show_agenda || $row->show_speakers)
         <section class="mb-12" id="agenda">
-            <h2 class="{{ $sectionHeading }} mb-2">Agenda &amp; speakers</h2>
-            <p class="text-sm text-gray-500 mb-6">Speakers appear on their sessions. All times shown in <strong>{{ $tz }}</strong>.</p>
+            <h2 class="{{ $sectionHeading }} mb-3">Agenda &amp; speakers</h2>
             @forelse($agendaByDay as $dayKey => $sessions)
                 <div class="mb-8">
-                    <h3 class="text-lg font-semibold text-[#1c5fb8] mb-3">
-                        {{ $dayKey === 'undated' ? 'Programme' : \Carbon\Carbon::parse($dayKey)->format('l, d M Y') }}
-                    </h3>
+                    @if($agendaByDay->count() > 1)
+                        <h3 class="text-lg font-semibold text-[#1c5fb8] mb-3">
+                            {{ $dayKey === 'undated' ? 'Programme' : \Carbon\Carbon::parse($dayKey)->format('l, d M Y') }}
+                        </h3>
+                    @endif
                     <div class="flex flex-col gap-3">
                         @foreach($sessions as $session)
                             @php
@@ -402,7 +508,7 @@
                                     || ($topicTitle !== '' && $descriptionMentionsSpeaker && stripos($sessionDescription, $topicTitle) !== false)
                                 );
                             @endphp
-                            <article class="border border-gray-200 bg-white p-4">
+                            <article class="bg-white p-0">
                                 <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
                                     <div class="min-w-0 flex-1">
                                         <div class="text-sm font-semibold text-[#000435] mb-1">
@@ -421,7 +527,7 @@
                                                         $affiliations = $sp->affiliationLines();
                                                         $primaryTitle = $sp->primaryTitleLabel();
                                                     @endphp
-                                                    <div class="bg-white p-4 sm:p-5" style="border:1px solid #c9a227;">
+                                                    <div class="bg-white p-4 sm:p-5 agenda-speaker-box" style="border:1px solid #c9a227;">
                                                         <div class="text-lg sm:text-xl font-bold text-[#c9a227] mb-3">{{ $sp->agendaRoleLabel() }}:</div>
                                                         <div class="agenda-speaker">
                                                             <div class="agenda-speaker-photo">

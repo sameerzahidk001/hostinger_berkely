@@ -1,3 +1,9 @@
+@php
+    $eventTz = $event->timezone ?: config('app.timezone');
+    $eventStartDay = $event->starts_at ? $event->starts_at->copy()->timezone($eventTz)->format('Y-m-d') : '';
+    $eventEndDay = $event->ends_at ? $event->ends_at->copy()->timezone($eventTz)->format('Y-m-d') : $eventStartDay;
+    $eventMultiDay = $eventStartDay !== '' && $eventEndDay !== '' && $eventStartDay !== $eventEndDay;
+@endphp
 <div class="ibox" id="agenda">
     <div class="ibox-title">
         <h5>Agenda</h5>
@@ -9,10 +15,14 @@
             <form method="POST" action="{{ route('admin.events.agenda.store', $event->id) }}">
                 @csrf
                 <div class="row">
-                    <div class="col-md-3 form-group"><label>Day</label><input type="date" name="day_date" class="form-control"></div>
+                    @if($eventMultiDay)
+                        <div class="col-md-3 form-group"><label>Day</label><input type="date" name="day_date" class="form-control" value="{{ $eventStartDay }}"></div>
+                    @else
+                        <input type="hidden" name="day_date" value="{{ $eventStartDay }}">
+                    @endif
                     <div class="col-md-2 form-group"><label>Start</label><input name="starts_at" class="form-control" placeholder="09:00"></div>
                     <div class="col-md-2 form-group"><label>End</label><input name="ends_at" class="form-control" placeholder="10:00"></div>
-                    <div class="col-md-5 form-group"><label>Title *</label><input name="title" class="form-control" required></div>
+                    <div class="{{ $eventMultiDay ? 'col-md-5' : 'col-md-8' }} form-group"><label>Title *</label><input name="title" class="form-control" required></div>
                 </div>
                 <div class="form-group"><label>Description</label><textarea name="description" class="form-control" rows="2"></textarea></div>
                 <div class="row">
@@ -33,10 +43,14 @@
                 <form method="POST" action="{{ route('admin.events.agenda.update', [$event->id, $session->id]) }}">
                     @csrf @method('PUT')
                     <div class="row">
-                        <div class="col-md-3 form-group"><label>Day</label><input type="date" name="day_date" class="form-control" value="{{ optional($session->day_date)->format('Y-m-d') }}"></div>
+                        @if($eventMultiDay)
+                            <div class="col-md-3 form-group"><label>Day</label><input type="date" name="day_date" class="form-control" value="{{ optional($session->day_date)->format('Y-m-d') ?: $eventStartDay }}"></div>
+                        @else
+                            <input type="hidden" name="day_date" value="{{ optional($session->day_date)->format('Y-m-d') ?: $eventStartDay }}">
+                        @endif
                         <div class="col-md-2 form-group"><label>Start</label><input name="starts_at" class="form-control" value="{{ $session->starts_at }}"></div>
                         <div class="col-md-2 form-group"><label>End</label><input name="ends_at" class="form-control" value="{{ $session->ends_at }}"></div>
-                        <div class="col-md-5 form-group"><label>Title</label><input name="title" class="form-control" required value="{{ $session->title }}"></div>
+                        <div class="{{ $eventMultiDay ? 'col-md-5' : 'col-md-8' }} form-group"><label>Title</label><input name="title" class="form-control" required value="{{ $session->title }}"></div>
                     </div>
                     <div class="form-group"><label>Description</label><textarea name="description" class="form-control" rows="2">{{ $session->description }}</textarea></div>
                     <div class="row">

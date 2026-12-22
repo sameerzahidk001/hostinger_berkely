@@ -5,8 +5,8 @@
     $event = $application->event;
     $user = $application->user;
 @endphp
-<div class="container mx-auto px-4 site-content-offset pb-16 max-w-xl">
-    @include('events.portal._nav')
+@include('events.portal._nav')
+<div class="container mx-auto px-4 pb-16 max-w-xl" style="padding-top:24px;">
     <div class="border border-gray-200 bg-white p-6 print:border-0" id="ticket-pass">
         <p class="text-xs uppercase tracking-wide text-crimson font-semibold mb-2">Berkeley Events · Ticket pass</p>
         <h1 class="text-2xl font-bold text-[#000435] mb-1">{{ $event->title ?? 'Event' }}</h1>
