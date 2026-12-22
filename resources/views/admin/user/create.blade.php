@@ -95,7 +95,7 @@
         <div class="col-lg-12">
             <div class="ibox float-e-margins" style="margin-bottom: 0;">
                 <div class="ibox-title">
-                    <h5>{{ match ($createSection) { 'journal' => 'Journal roles only', 'events' => 'Event roles only', default => 'School roles only' } }}</h5>
+                    <h5>{{ match ($createSection) { 'journal' => 'Journal roles only', 'events' => 'Event roles only', 'consulting' => 'Consulting roles only', default => 'School roles only' } }}</h5>
                     <div class="ibox-tools">
                         @if($createSection !== 'school')
                             <a href="{{ route('users.create', ['section' => 'school']) }}" class="btn btn-xs btn-white">School</a>
@@ -106,6 +106,9 @@
                         @if($createSection !== 'events')
                             <a href="{{ route('users.create', ['section' => 'events']) }}" class="btn btn-xs btn-white">Events</a>
                         @endif
+                        @if($createSection !== 'consulting')
+                            <a href="{{ route('users.create', ['section' => 'consulting']) }}" class="btn btn-xs btn-white">Consulting</a>
+                        @endif
                     </div>
                 </div>
                 <div class="ibox-content">
@@ -114,7 +117,7 @@
                         <input type="hidden" name="section" value="{{ $section }}">
                         <div class="row">
                             <div class="col-md-12">
-                                <div class="role-section-title">{{ match ($createSection ?? ($section ?? 'school')) { 'journal' => 'Journal', 'events' => 'Events', default => 'School' } }} — select one role</div>
+                                <div class="role-section-title">{{ match ($createSection ?? ($section ?? 'school')) { 'journal' => 'Journal', 'events' => 'Events', 'consulting' => 'Consulting', default => 'School' } }} — select one role</div>
                                 <div class="role-cards-wrap">
                                     @forelse ($roles as $key => $role)
                                         <div class="role-card-col">

@@ -22,15 +22,15 @@
 @section('content')
     <div class="row wrapper border-bottom white-bg page-heading">
         <div class="col-lg-10">
-            <h2>Disabled Pages List</h2>
+            <h2>Disabled {{ $pageSectionLabel ?? 'School' }} Pages</h2>
             <ol class="breadcrumb">
                 <li><a href="{{ route('admin.home') }}">Home</a></li>
-                <li><a>Pages</a></li>
-                <li class="active"><strong>Disabled</strong></li>
+                <li><a>{{ $pageSectionLabel ?? 'School' }}</a></li>
+                <li class="active"><strong>Disabled pages</strong></li>
             </ol>
         </div>
         <div class="col-lg-2">
-            <a class="btn btn-primary" href="{{ route('pages.index') }}">Back to Active Pages</a>
+            <a class="btn btn-primary" href="{{ route('pages.index', ['section' => ($pageSection ?? 'school') === 'school' ? null : $pageSection]) }}">Back to Active Pages</a>
         </div>
     </div>
 

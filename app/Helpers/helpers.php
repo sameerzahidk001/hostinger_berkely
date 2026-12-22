@@ -2756,6 +2756,92 @@ if (!function_exists('ensure_consulting_portal_access')) {
     }
 }
 
+if (! function_exists('cms_page_section_key')) {
+    function cms_page_section_key(?string $section): string
+    {
+        $section = strtolower(trim((string) $section));
+
+        return in_array($section, ['journal', 'events', 'consulting'], true) ? $section : 'school';
+    }
+}
+
+if (! function_exists('cms_page_section_label')) {
+    function cms_page_section_label(?string $section): string
+    {
+        return match (cms_page_section_key($section)) {
+            'journal' => 'Journal',
+            'events' => 'Events',
+            'consulting' => 'Consulting',
+            default => 'School',
+        };
+    }
+}
+
+if (! function_exists('cms_page_section')) {
+    /**
+     * Which site a CMS page belongs to, from its top parent URL.
+     */
+    function cms_page_section(mixed $page, mixed $lookup = null): string
+    {
+        $id = is_object($page) ? (int) ($page->id ?? 0) : (int) $page;
+        $seen = [];
+
+        for ($guard = 0; $id > 0 && $guard < 12 && ! isset($seen[$id]); $guard++) {
+            $seen[$id] = true;
+            $row = null;
+            if ($lookup instanceof \Illuminate\Support\Collection) {
+                $row = $lookup->get($id);
+            } elseif (is_array($lookup)) {
+                $row = $lookup[$id] ?? null;
+            }
+            if (! $row && is_object($page) && (int) ($page->id ?? 0) === $id) {
+                $row = $page;
+            }
+            if (! $row) {
+                return 'school';
+            }
+
+            $url = strtolower(trim((string) ($row->url ?? '')));
+            $parentId = (int) ($row->parent_id ?? 0);
+            if ($parentId === 0) {
+                if (in_array($url, ['journal', 'academic-journal'], true)) {
+                    return 'journal';
+                }
+                if ($url === 'events') {
+                    return 'events';
+                }
+                if ($url === 'consulting') {
+                    return 'consulting';
+                }
+
+                return 'school';
+            }
+
+            $id = $parentId;
+        }
+
+        return 'school';
+    }
+}
+
+if (! function_exists('cms_page_hub_id')) {
+    function cms_page_hub_id(?string $section): ?int
+    {
+        $section = cms_page_section_key($section);
+        if ($section === 'school' || ! class_exists(\App\Models\Page::class)) {
+            return null;
+        }
+
+        $urls = $section === 'journal' ? ['journal', 'academic-journal'] : [$section];
+        $id = \App\Models\Page::query()
+            ->whereNull('parent_id')
+            ->whereIn('url', $urls)
+            ->value('id');
+
+        return $id ? (int) $id : null;
+    }
+}
+
 if (!function_exists('user_list_label')) {
     function user_list_label(string $type): string
     {
@@ -2781,6 +2867,7 @@ if (!function_exists('user_list_label')) {
             'event_sponsor' => 'Event Sponsors',
             'event_exhibitor' => 'Event Exhibitors',
             'event_award_nominee' => 'Award Nominees',
+            'consulting_client' => 'Consulting Clients',
         ];
         if (isset($journalLabels[$normalized])) {
             return $journalLabels[$normalized];
@@ -2809,7 +2896,7 @@ if (!function_exists('admin_menu_allowed')) {
         $contentWriterMenus = [
             'dashboard', 'courses', 'training-calendar', 'school', 'categories',
             'pages', 'faq', 'seo', 'analytics', 'clients', 'assessments',
-            'journal', 'events', 'stories', 'profile', 'logout',
+            'journal', 'events', 'consulting', 'stories', 'profile', 'logout',
         ];
 
         $accountantMenus = [

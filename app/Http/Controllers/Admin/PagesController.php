@@ -27,7 +27,7 @@ class PagesController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
         $data['categories'] = Category::orderBy('name', 'asc')->get();
         $data['category_page_id'] = SiteSettings::pluck('categories')->first();
@@ -35,30 +35,23 @@ class PagesController extends Controller
         $data['pagesStatusEnabled'] = pages_status_enabled();
         Page::ensureVerifyCertificatePage();
 
-        $query = Page::with(['parent', 'seo', 'faqs', 'createdBy', 'updatedBy']);
-
-        if ($data['pagesStatusEnabled']) {
-            $query->where('status', 1);
-        }
-
-        $analyzer = app(SeoAnalyzerService::class);
-        $data['pages'] = $query
-            ->orderByDesc('created_at')
-            ->get()
-            ->each(function (Page $page) use ($analyzer) {
-                if ($page->seo) {
-                    $page->seo_analysis = $analyzer->analyzeForTables($page->seo);
-                }
-            });
+        $section = cms_page_section_key($request->query('section'));
+        $data['pageSection'] = $section;
+        $data['pageSectionLabel'] = cms_page_section_label($section);
+        $data['defaultParentId'] = cms_page_hub_id($section);
+        $status = $data['pagesStatusEnabled'] ? 1 : null;
+        $data['pages'] = $this->pagesForSection($section, $status);
+        $data['parentPages'] = $this->pagesForSection($section, null);
 
         return view('admin.pages.index')->with($data);
     }
 
-    public function disabledPages()
+    public function disabledPages(Request $request)
     {
+        $section = cms_page_section_key($request->query('section'));
         if (! pages_status_enabled()) {
             return redirect()
-                ->route('pages.index')
+                ->route('pages.index', ['section' => $section === 'school' ? null : $section])
                 ->with('error', 'Page disable is not active on the database yet. Run database/sql/add-pages-status-column.sql on the server, then try again.');
         }
 
@@ -66,18 +59,37 @@ class PagesController extends Controller
         $data['category_page_id'] = SiteSettings::pluck('categories')->first();
         $data['categories_pages_slug_base'] = SiteSettings::pluck('category_perma')->first();
         $data['pagesStatusEnabled'] = true;
+        $data['pageSection'] = $section;
+        $data['pageSectionLabel'] = cms_page_section_label($section);
+        $data['pages'] = $this->pagesForSection($section, 0);
+
+        return view('admin.pages.disabled-pages')->with($data);
+    }
+
+    /**
+     * @return \Illuminate\Support\Collection<int, Page>
+     */
+    private function pagesForSection(string $section, ?int $status)
+    {
+        $section = cms_page_section_key($section);
+        $query = Page::with(['parent', 'seo', 'faqs', 'createdBy', 'updatedBy']);
+        if ($status !== null) {
+            $query->where('status', $status);
+        }
+
         $analyzer = app(SeoAnalyzerService::class);
-        $data['pages'] = Page::with(['parent', 'seo', 'faqs', 'createdBy', 'updatedBy'])
-            ->where('status', 0)
-            ->orderByDesc('updated_at')
+        $lookup = Page::query()->get(['id', 'parent_id', 'url'])->keyBy('id');
+
+        return $query
+            ->orderByDesc('created_at')
             ->get()
             ->each(function (Page $page) use ($analyzer) {
                 if ($page->seo) {
                     $page->seo_analysis = $analyzer->analyzeForTables($page->seo);
                 }
-            });
-
-        return view('admin.pages.disabled-pages')->with($data);
+            })
+            ->filter(fn (Page $page) => cms_page_section($page, $lookup) === $section)
+            ->values();
     }
 
     public function updateStatus(Request $request, $id)
@@ -139,7 +151,14 @@ class PagesController extends Controller
 
         $data = $request->except('_token');
         $status = normalize_page_status($request->input('status'));
-        unset($data['status']);
+        $section = cms_page_section_key($request->input('page_section'));
+        unset($data['status'], $data['page_section']);
+        if ($section !== 'school' && empty($data['parent_id'])) {
+            $hubId = cms_page_hub_id($section);
+            if ($hubId) {
+                $data['parent_id'] = $hubId;
+            }
+        }
 
         if (empty($data['url']) && ! empty($data['page_name'])) {
             $data['url'] = Page::slugFromName($data['page_name']);
