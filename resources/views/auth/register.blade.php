@@ -465,12 +465,9 @@
                     ? asset('images/events/conference-hero.jpg')
                     : asset('student/images/pngs/login.jpg'));
                 $authHeroAlt = !empty($isEventsRegister) ? 'Berkeley Events conference' : 'EduBerkeley';
-                $authLogo = !empty($isEventsRegister)
-                  ? asset('images/events/events-logo-fallback.png')
-                  : (($authBrand['logo_url'] ?? null) ?: asset('frontend/images/pngs/header-logo.png'));
-                // Prefer path branding logo only when it is not a previously corrupted path-brand PNG recompress.
-                if (!empty($isEventsRegister) && !empty($authBrand['logo_url']) && !str_contains((string) ($authBrand['logo_url'] ?? ''), 'path-brand-')) {
-                    $authLogo = $authBrand['logo_url'];
+                $authLogo = ($authBrand['logo_url'] ?? null) ?: asset('frontend/images/pngs/header-logo.png');
+                if (!empty($isEventsRegister) && empty($authBrand['logo_url'])) {
+                    $authLogo = asset('images/events/events-logo-fallback.png');
                 }
               @endphp
               <img src="{{ $authHero }}" class="image"

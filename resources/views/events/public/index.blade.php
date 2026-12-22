@@ -1,19 +1,42 @@
 @extends('layouts.app')
 @section('title', 'Events')
 @section('content')
-<div class="container mx-auto px-4 site-content-offset pb-16 max-w-6xl">
+@php
+    $listingQuery = request()->except(['page', 'tab']);
+    $upcomingUrl = route('events.upcoming', $listingQuery);
+    $pastUrl = route('events.past', $listingQuery);
+    $listingAction = route($listingRoute ?? ($tab === 'past' ? 'events.past' : 'events.index'));
+    $resetUrl = route($tab === 'past' ? 'events.past' : 'events.upcoming');
+@endphp
+<style>
+    .events-listing-shell {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 28px 1.5rem 4rem;
+    }
+    .events-listing-shell.is-offset {
+        padding-top: 88px;
+    }
+    @media (min-width: 1200px) {
+        .events-listing-shell {
+            padding-left: 72px;
+            padding-right: 72px;
+        }
+    }
+</style>
+@include('events.public._cms-sections', ['cmsSections' => $cmsSections ?? collect()])
+<div class="events-listing-shell {{ !empty($hasCmsBanner) ? '' : 'is-offset' }}">
     <h1 class="text-3xl font-bold text-[#000435] mb-5">What’s On</h1>
 
     <div class="flex gap-3 mb-5 text-sm">
-        <a href="{{ route('events.index', array_merge(request()->except('page'), ['tab' => 'upcoming'])) }}"
+        <a href="{{ $upcomingUrl }}"
            class="px-4 py-2 border no-underline {{ $tab === 'upcoming' ? 'bg-crimson text-white border-crimson' : 'border-crimson text-crimson bg-white' }}">Upcoming</a>
-        <a href="{{ route('events.index', array_merge(request()->except('page'), ['tab' => 'past'])) }}"
+        <a href="{{ $pastUrl }}"
            class="px-4 py-2 border no-underline {{ $tab === 'past' ? 'bg-crimson text-white border-crimson' : 'border-crimson text-crimson bg-white' }}">Past</a>
     </div>
 
-    <form method="GET" action="{{ route('events.index') }}"
+    <form method="GET" action="{{ $listingAction }}"
           class="mb-8 border border-gray-200 bg-white p-3 flex flex-col lg:flex-row lg:flex-nowrap lg:items-end gap-3 text-sm overflow-x-auto">
-        <input type="hidden" name="tab" value="{{ $tab }}">
         <div class="min-w-[8.5rem] flex-1">
             <label class="block text-xs text-gray-500 mb-1">When</label>
             <select name="year" class="w-full border p-2">
@@ -54,7 +77,7 @@
         </div>
         <div class="flex items-end gap-2 shrink-0 pb-0.5">
             <button class="bg-[#000435] text-white px-4 py-2">Filter</button>
-            <a href="{{ route('events.index', ['tab' => $tab]) }}" class="border px-4 py-2 no-underline text-[#000435]">Reset</a>
+            <a href="{{ $resetUrl }}" class="border px-4 py-2 no-underline text-[#000435]">Reset</a>
         </div>
     </form>
 

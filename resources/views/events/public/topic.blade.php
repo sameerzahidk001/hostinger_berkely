@@ -1,7 +1,20 @@
 @extends('layouts.app')
 @section('title', $topic->name)
 @section('content')
-<div class="container mx-auto px-4 site-content-offset pb-16 max-w-5xl">
+<style>
+    .events-topic-shell {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 88px 1.5rem 4rem;
+    }
+    @media (min-width: 1200px) {
+        .events-topic-shell {
+            padding-left: 72px;
+            padding-right: 72px;
+        }
+    }
+</style>
+<div class="events-topic-shell">
     <p class="text-sm text-gray-500 mb-3">
         <a href="{{ route('events.index') }}" class="text-[#1c5fb8] underline">Events</a>
         <span class="mx-1">›</span> {{ $topic->name }}

@@ -16,9 +16,28 @@ class PublicEventController extends Controller
         remember_path_auth_prefix('events');
     }
 
-    public function index(Request $request)
+    public function upcoming(Request $request)
     {
-        $tab = $request->query('tab', 'upcoming') === 'past' ? 'past' : 'upcoming';
+        return $this->index($request, 'upcoming');
+    }
+
+    public function past(Request $request)
+    {
+        return $this->index($request, 'past');
+    }
+
+    public function index(Request $request, ?string $listingTab = null)
+    {
+        if ($listingTab === null && $request->query('tab') === 'past') {
+            return redirect()->route('events.past', $request->except('tab'));
+        }
+        if ($listingTab === null && $request->routeIs('events.index') && $request->query('tab') === 'upcoming') {
+            return redirect()->route('events.upcoming', $request->except('tab'));
+        }
+
+        $tab = $listingTab === 'past' || ($listingTab === null && $request->query('tab') === 'past')
+            ? 'past'
+            : 'upcoming';
         $typeFilter = $request->query('type', '');
         $topicSlug = trim((string) $request->query('topic', ''));
         $yearMode = $request->query('year', 'all'); // this|next|custom|all
@@ -96,9 +115,47 @@ class PublicEventController extends Controller
             ->orderBy('name')
             ->get();
 
+        $cmsSections = $this->listingCmsSections($tab);
+        $listingRoute = $tab === 'past' ? 'events.past' : ($request->routeIs('events.upcoming') ? 'events.upcoming' : 'events.index');
+        $hasCmsBanner = $cmsSections->contains(function ($section) {
+            return in_array($section->section_type, ['banner', 'hero-banner'], true);
+        });
+
         return view('events.public.index', compact(
-            'rows', 'tab', 'topics', 'typeFilter', 'topicSlug', 'yearMode', 'from', 'to', 'location', 'year'
+            'rows', 'tab', 'topics', 'typeFilter', 'topicSlug', 'yearMode', 'from', 'to', 'location', 'year',
+            'cmsSections', 'listingRoute', 'hasCmsBanner'
         ));
+    }
+
+    private function listingCmsSections(string $tab)
+    {
+        $paths = $tab === 'past'
+            ? ['events/past', 'events']
+            : ['events', 'events/upcoming'];
+
+        $sections = collect();
+        $seen = [];
+        foreach ($paths as $path) {
+            if (! function_exists('resolve_public_page_by_path')) {
+                continue;
+            }
+            $page = resolve_public_page_by_path($path);
+            if (! $page) {
+                continue;
+            }
+            $page->load('sections');
+            foreach ($page->sections as $section) {
+                if (isset($seen[$section->id])) {
+                    continue;
+                }
+                $seen[$section->id] = true;
+                $decoded = is_string($section->data) ? json_decode($section->data, true) : $section->data;
+                $section->data = is_array($decoded) ? $decoded : [];
+                $sections->push($section);
+            }
+        }
+
+        return $sections;
     }
 
     public function topic(string $slug)

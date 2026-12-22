@@ -276,15 +276,10 @@ a {
                             <div class="row mb-2 px-3">
                                 @php
                                     $loginLogo = asset('frontend/images/pngs/header-logo.png');
-                                    if (($pathPrefix ?? '') === 'events') {
-                                        // Skip corrupted path-brand PNG recompress; use clean Events fallback.
-                                        $loginLogo = asset('images/events/events-logo-fallback.png');
-                                        $brandLogo = (string) ($authBrand['logo_url'] ?? '');
-                                        if ($brandLogo !== '' && ! str_contains($brandLogo, 'path-brand-')) {
-                                            $loginLogo = $brandLogo;
-                                        }
-                                    } elseif (! empty($authBrand['logo_url'])) {
+                                    if (! empty($authBrand['logo_url'])) {
                                         $loginLogo = $authBrand['logo_url'];
+                                    } elseif (($pathPrefix ?? '') === 'events') {
+                                        $loginLogo = asset('images/events/events-logo-fallback.png');
                                     }
                                 @endphp
                                 <a href="{{ $homeUrl ?? route('welcome') }}" class="login-logo">
