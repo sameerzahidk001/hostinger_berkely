@@ -250,6 +250,10 @@
             flex-direction: column;
             align-items: flex-start;
         }
+        #agenda .agenda-slot-topic {
+            flex: 0 0 auto;
+            width: 100%;
+        }
         #agenda .agenda-slot-place {
             margin-left: 0;
             text-align: left;
