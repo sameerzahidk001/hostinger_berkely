@@ -200,6 +200,18 @@
                 object-fit: cover !important;
                 object-position: center !important;
             }
+            .course-banner-media-col {
+                align-self: stretch;
+                min-height: 100%;
+            }
+            .course-banner-media-col img {
+                position: absolute !important;
+                inset: 0 !important;
+                width: 100% !important;
+                height: 100% !important;
+                object-fit: cover !important;
+                object-position: center !important;
+            }
         }
         /* Keep the logo clear of the menu; full links only when the bar is wide enough */
         #navbar {

@@ -291,54 +291,20 @@ if (! function_exists('course_banner_should_prefer_seo_thumbnail')) {
             return true;
         }
 
-        if (! local_media_exists($bannerRel)) {
-            return true;
-        }
-
-        $bannerBase = strtolower(basename($bannerRel));
-        $seoBase = strtolower(basename($seoRel));
-        if ($bannerBase === $seoBase) {
+        // A saved course banner that is still on disk is what staff just updated.
+        // Do not replace it with the SEO thumbnail just because the filenames differ.
+        if (local_media_exists($bannerRel)) {
             return false;
         }
 
-        $hint = strtolower(trim(implode(' ', array_filter([
-            is_object($course) ? (string) ($course->slug ?? '') : '',
-            is_object($course) ? (string) ($course->title ?? '') : '',
-            is_object($course) ? (string) ($course->short_name ?? '') : '',
-        ]))));
-
-        if ($hint === '') {
-            return false;
-        }
-
-        // e.g. FLP course still using cima-fast-track-banner-*.webp while SEO has cima-flp-*.png
-        $isFlp = str_contains($hint, 'flp') || str_contains($hint, 'finance-leadership') || str_contains($hint, 'finance leadership');
-        if ($isFlp
-            && str_contains($bannerBase, 'fast-track')
-            && ! str_contains($bannerBase, 'flp')
-            && (str_contains($seoBase, 'flp') || str_contains($seoBase, 'finance-leadership') || str_contains($seoBase, 'finance_leadership'))
-        ) {
-            return true;
-        }
-
-        // SEO filename shares a distinctive course token that the banner file lacks.
-        foreach (preg_split('/[^a-z0-9]+/', $hint) ?: [] as $token) {
-            if (strlen($token) < 4 || in_array($token, ['cima', 'with', 'course', 'program', 'programme', 'berkeley', 'chartered', 'institute'], true)) {
-                continue;
-            }
-            if (str_contains($seoBase, $token) && ! str_contains($bannerBase, $token)) {
-                return true;
-            }
-        }
-
-        return false;
+        return true;
     }
 }
 
 if (! function_exists('course_banner_media_url')) {
     /**
      * Course hero banner URL — same file admin expects (no WebP swap), with mtime
-     * cache-bust. Falls back to SEO Thumbnail when the banner path is a stale clone.
+     * cache-bust. Falls back to SEO Thumbnail only when the banner file is missing.
      */
     function course_banner_media_url(mixed $path, mixed $course = null): ?string
     {
@@ -1358,6 +1324,24 @@ if (! function_exists('resolve_course_media_alternate')) {
         $best = basename((string) $matches[0]);
 
         return $dir . '/' . $best;
+    }
+}
+
+if (! function_exists('course_section_media_url')) {
+    /** Course section image, or the shared fallback when the saved file is missing. */
+    function course_section_media_url(mixed $path, ?string $fallback = 'images/courses/cma2.jpeg'): ?string
+    {
+        $url = displayable_media_url($path);
+        if (is_string($url) && $url !== '') {
+            return $url;
+        }
+
+        $fallbackUrl = displayable_media_url($fallback);
+        if (is_string($fallbackUrl) && $fallbackUrl !== '') {
+            return $fallbackUrl;
+        }
+
+        return media_url($fallback) ?: media_url('admin/courses/cma2.jpeg');
     }
 }
 

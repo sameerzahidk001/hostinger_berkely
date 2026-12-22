@@ -30,6 +30,10 @@
         background: #000435;
         top: 80px;
     }
+    #event-sticky-hero > div {
+        padding-top: 22px;
+        padding-bottom: 22px;
+    }
     @media (min-width: 768px) {
         #event-hero-spacer { height: 84px; }
         #event-sticky-hero { top: 84px; }
@@ -146,17 +150,6 @@
 </script>
 
 <div class="container mx-auto px-4 pt-10 pb-12 max-w-5xl">
-    @if(($featured ?? collect())->isNotEmpty())
-        <section class="mb-12">
-            <h2 class="{{ $sectionHeading }} mb-6">Host &amp; guests of honour</h2>
-            <div class="grid md:grid-cols-2 gap-6">
-                @foreach($featured as $speaker)
-                    @include('events.public._speaker-card', ['speaker' => $speaker, 'large' => true])
-                @endforeach
-            </div>
-        </section>
-    @endif
-
     <section class="mb-12" id="overview">
         <h2 class="{{ $sectionHeading }}">Overview</h2>
         @if($row->summary)
@@ -174,6 +167,17 @@
                 @include('events.public._company-grid', ['companies' => $partners])
             </div>
         @endforeach
+
+        @if(($featured ?? collect())->isNotEmpty())
+            <div class="mt-10">
+                <h2 class="{{ $sectionHeading }} mb-6">Host &amp; guests of honour</h2>
+                <div class="grid md:grid-cols-2 gap-6">
+                    @foreach($featured as $speaker)
+                        @include('events.public._speaker-card', ['speaker' => $speaker, 'large' => true])
+                    @endforeach
+                </div>
+            </div>
+        @endif
     </section>
 
     @if($row->hasVenueSection())
