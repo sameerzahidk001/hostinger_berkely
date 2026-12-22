@@ -24,19 +24,19 @@
     /* Inline heights — Tailwind arbitrary h-[96px] was compiling to 0 on live and collapsing the spacer */
     #event-hero-spacer {
         background: #000435;
-        height: 80px;
+        height: 64px;
     }
     #event-sticky-hero {
         background: #000435;
-        top: 80px;
+        top: 64px;
     }
     #event-sticky-hero > div {
         padding-top: 22px;
         padding-bottom: 22px;
     }
     @media (min-width: 768px) {
-        #event-hero-spacer { height: 84px; }
-        #event-sticky-hero { top: 84px; }
+        #event-hero-spacer { height: 64px; }
+        #event-sticky-hero { top: 64px; }
     }
     /* Clear sticky event header + site nav when jumping to section tabs */
     #overview, #agenda, #venue, #register, #sponsors, #exhibitors,
