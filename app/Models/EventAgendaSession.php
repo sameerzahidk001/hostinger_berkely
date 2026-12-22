@@ -62,7 +62,7 @@ class EventAgendaSession extends Model
             return '';
         }
         if ($start !== '' && $end !== '') {
-            return $start . '–' . $end;
+            return $start . ' - ' . $end;
         }
 
         return $start ?: $end;

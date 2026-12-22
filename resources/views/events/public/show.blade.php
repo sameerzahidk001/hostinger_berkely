@@ -389,7 +389,19 @@
                     </h3>
                     <div class="flex flex-col gap-3">
                         @foreach($sessions as $session)
-                            @php $linked = $session->linkedSpeakers(); @endphp
+                            @php
+                                $linked = $session->linkedSpeakers();
+                                $topicTitle = trim((string) $session->title);
+                                $topicLabel = stripos($topicTitle, 'Topic:') === 0
+                                    ? $topicTitle
+                                    : 'Topic: "' . $topicTitle . '"';
+                                $sessionDescription = trim((string) $session->description);
+                                $descriptionMentionsSpeaker = $linked->contains(fn ($sp) => trim((string) $sp->name) !== '' && stripos($sessionDescription, $sp->name) !== false);
+                                $descriptionIsDuplicate = $sessionDescription !== '' && (
+                                    stripos($sessionDescription, 'Topic:') === 0
+                                    || ($topicTitle !== '' && $descriptionMentionsSpeaker && stripos($sessionDescription, $topicTitle) !== false)
+                                );
+                            @endphp
                             <article class="border border-gray-200 bg-white p-4">
                                 <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
                                     <div class="min-w-0 flex-1">
@@ -397,9 +409,9 @@
                                             {{ $session->timeLabel() ?: 'Time TBC' }}
                                             <span class="text-xs font-normal text-gray-500">{{ $tz }}</span>
                                         </div>
-                                        <h4 class="text-base font-semibold text-[#222] mb-1">{{ $session->title }}</h4>
-                                        @if($session->description)
-                                            <p class="hidden md:block text-sm text-gray-600 mb-3">{{ $session->description }}</p>
+                                        <h4 class="text-base font-semibold text-[#222] mb-1">{{ $topicLabel }}</h4>
+                                        @if($sessionDescription !== '' && ! $descriptionIsDuplicate)
+                                            <p class="hidden md:block text-sm text-gray-600 mb-3">{{ $sessionDescription }}</p>
                                         @endif
                                         @if($linked->isNotEmpty())
                                             <div class="flex flex-col gap-8 mt-4">
@@ -409,7 +421,7 @@
                                                         $affiliations = $sp->affiliationLines();
                                                         $primaryTitle = $sp->primaryTitleLabel();
                                                     @endphp
-                                                    <div class="border border-gray-100 bg-white p-4 sm:p-5">
+                                                    <div class="bg-white p-4 sm:p-5" style="border:1px solid #c9a227;">
                                                         <div class="text-lg sm:text-xl font-bold text-[#c9a227] mb-3">{{ $sp->agendaRoleLabel() }}:</div>
                                                         <div class="agenda-speaker">
                                                             <div class="agenda-speaker-photo">
