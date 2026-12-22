@@ -24,8 +24,10 @@
     />
 @endforeach
 <div class="container mx-auto px-4 {{ $journalBannerSections->isNotEmpty() ? 'pt-8' : 'pt-[100px]' }} pb-16 max-w-5xl">
+    @if ($journalBannerSections->isEmpty())
     <h1 class="text-3xl font-bold mb-3 text-[#000435]">Journals</h1>
     <p class="text-gray-600 mb-8">Browse subjects and published articles. PDF download requires sign in.</p>
+    @endif
 
     <h2 class="text-xl font-bold mb-3">Research journals</h2>
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2 mb-10">
