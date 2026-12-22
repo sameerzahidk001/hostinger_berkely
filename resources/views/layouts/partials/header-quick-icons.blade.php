@@ -18,12 +18,19 @@
     }
     $cartCount = cart_item_count();
     $hideCart = in_array($pathRoot, ['events', 'journal', 'consulting'], true);
+    $accountLabel = 'My Account';
+    if (auth()->check()) {
+        $accountLabel = trim((string) (auth()->user()->name ?? ''));
+        if ($accountLabel === '') {
+            $accountLabel = 'Account';
+        }
+    }
 @endphp
-<a href="{{ $accountUrl }}" class="header-quick-icon" title="My Account" aria-label="My Account">
+<a href="{{ $accountUrl }}" class="header-quick-icon{{ auth()->check() ? ' is-signed-in' : '' }}" title="{{ $accountLabel }}" aria-label="{{ $accountLabel }}">
     <span class="header-quick-icon-box">
         <i class="fa fa-user" aria-hidden="true"></i>
     </span>
-    <span class="header-quick-icon-label">My Account</span>
+    <span class="header-quick-icon-label">{{ $accountLabel }}</span>
 </a>
 @unless($hideCart)
 <a href="{{ route('cart.index') }}" class="header-quick-icon" title="Cart" aria-label="Cart">

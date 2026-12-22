@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Events dashboard')
 @section('content')
-<div class="container mx-auto px-4 site-content-offset pb-16 max-w-5xl">
+<div class="container mx-auto px-4 site-content-offset pb-16 max-w-6xl">
     @include('events.portal._nav')
 
     <h1 class="text-3xl font-bold text-[#000435] mb-2">Events workspace</h1>
@@ -90,20 +90,11 @@
 
     <section>
         <h2 class="text-xl font-semibold text-[#000435] mb-4">Upcoming events</h2>
-        <div class="grid md:grid-cols-2 gap-4">
+        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
             @forelse($upcoming as $event)
-                <a href="{{ route('events.show', $event->slug) }}" class="border border-gray-200 bg-white p-4 no-underline hover:shadow-md">
-                    <div class="font-semibold text-[#000435]">{{ $event->title }}</div>
-                    <div class="text-xs text-gray-500 mt-1">{{ $event->eventTypeLabel() }}</div>
-                    <div class="text-sm text-[#1c5fb8] mt-1">{{ $event->dateRangeLabel() }}</div>
-                    <div class="text-xs text-gray-500 mt-1">{{ $event->locationLabel() }}</div>
-                    @php $opts = $event->enabledApplyOptions(); @endphp
-                    @if($opts !== [])
-                        <div class="text-xs text-[#000435] mt-2">Apply: {{ collect($opts)->keys()->map(fn ($k) => \App\Models\EventApplication::typeLabel($k))->implode(' · ') }}</div>
-                    @endif
-                </a>
+                @include('events.public._event-card', ['event' => $event])
             @empty
-                <p class="text-gray-500">No upcoming published events.</p>
+                <p class="text-gray-500 sm:col-span-2 lg:col-span-3">No upcoming published events.</p>
             @endforelse
         </div>
     </section>
