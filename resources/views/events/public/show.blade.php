@@ -48,6 +48,41 @@
         line-height: 1.1 !important;
         padding: 4px 7px !important;
     }
+    #event-sticky-hero h1 {
+        margin-bottom: 4px !important;
+    }
+    #agenda .agenda-speaker {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+    #agenda .agenda-speaker img,
+    #agenda .agenda-speaker-fallback {
+        width: 112px;
+        height: 136px;
+        object-fit: cover;
+        object-position: top;
+    }
+    #agenda .agenda-speaker-copy {
+        width: 100%;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+    @media (min-width: 640px) {
+        #agenda .agenda-speaker {
+            flex-direction: row;
+            gap: 20px;
+        }
+        #agenda .agenda-speaker img,
+        #agenda .agenda-speaker-fallback {
+            width: 160px;
+            height: 192px;
+        }
+        #agenda .agenda-speaker-copy {
+            flex: 1;
+        }
+    }
     @media (min-width: 768px) {
         #event-hero-spacer { height: 64px; }
         #event-sticky-hero { top: 64px; }
@@ -182,16 +217,6 @@
             </div>
         @endforeach
 
-        @if(($featured ?? collect())->isNotEmpty())
-            <div class="mt-10">
-                <h2 class="{{ $sectionHeading }} mb-6">Host &amp; guests of honour</h2>
-                <div class="grid md:grid-cols-2 gap-6">
-                    @foreach($featured as $speaker)
-                        @include('events.public._speaker-card', ['speaker' => $speaker, 'large' => true])
-                    @endforeach
-                </div>
-            </div>
-        @endif
     </section>
 
     @if($row->hasVenueSection())
@@ -320,25 +345,23 @@
                                                     @endphp
                                                     <div class="border border-gray-100 bg-white p-4 sm:p-5">
                                                         <div class="text-lg sm:text-xl font-bold text-[#c9a227] mb-3">{{ $sp->agendaRoleLabel() }}:</div>
-                                                        <div class="flex flex-row items-start gap-3 sm:gap-5">
+                                                        <div class="agenda-speaker">
                                                             <div class="shrink-0">
                                                                 @if($sp->photoUrl())
                                                                     @if($profileUrl)
                                                                         <a href="{{ $profileUrl }}" class="inline-block">
-                                                                            <img src="{{ $sp->photoUrl() }}" alt="{{ $sp->name }}"
-                                                                                 class="w-24 h-28 sm:w-40 sm:h-48 object-cover object-top">
+                                                                            <img src="{{ $sp->photoUrl() }}" alt="{{ $sp->name }}">
                                                                         </a>
                                                                     @else
-                                                                        <img src="{{ $sp->photoUrl() }}" alt="{{ $sp->name }}"
-                                                                             class="w-24 h-28 sm:w-40 sm:h-48 object-cover object-top">
+                                                                        <img src="{{ $sp->photoUrl() }}" alt="{{ $sp->name }}">
                                                                     @endif
                                                                 @else
-                                                                    <div class="w-24 h-28 sm:w-40 sm:h-48 bg-[#eef2f7] text-[#000435] flex items-center justify-center text-2xl sm:text-3xl font-bold">
+                                                                    <div class="agenda-speaker-fallback bg-[#eef2f7] text-[#000435] flex items-center justify-center text-2xl font-bold">
                                                                         {{ mb_strtoupper(mb_substr($sp->name, 0, 1)) }}
                                                                     </div>
                                                                 @endif
                                                             </div>
-                                                            <div class="min-w-0 flex-1 text-left">
+                                                            <div class="agenda-speaker-copy text-left">
                                                                 <div class="text-base sm:text-lg font-bold text-[#8b1e1e] mb-1">
                                                                     @if($profileUrl)
                                                                         <a href="{{ $profileUrl }}" class="text-[#8b1e1e] underline hover:opacity-90">{{ $sp->name }}</a>
