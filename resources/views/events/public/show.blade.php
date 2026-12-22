@@ -34,6 +34,18 @@
         display: none;
         height: 0;
     }
+    .event-page-shell {
+        width: 100%;
+        box-sizing: border-box;
+        padding-left: 1.5rem;
+        padding-right: 1.5rem;
+    }
+    @media (min-width: 1200px) {
+        .event-page-shell {
+            padding-left: 72px;
+            padding-right: 72px;
+        }
+    }
     #event-sticky-hero > div {
         padding-top: 12px;
         padding-bottom: 10px;
@@ -140,8 +152,8 @@
 <div id="event-hero-spacer" aria-hidden="true"></div>
 <div id="event-hero-pin" aria-hidden="true"></div>
 <div id="event-sticky-hero" class="sticky z-30 text-white shadow-md w-full">
-    <div class="px-4 md:px-8 min-[1200px]:px-[72px] pt-5 pb-5">
-        <div class="max-w-5xl mx-auto">
+    <div class="event-page-shell pt-5 pb-5">
+        <div>
             <p class="text-xs sm:text-sm mb-3 flex flex-wrap items-center gap-x-2 gap-y-1" style="{{ $goldStyle }}">
                 <a href="{{ route('events.index') }}" class="underline" style="{{ $goldStyle }}">Events</a>
                 @if($primaryTopic)
@@ -291,7 +303,7 @@
 })();
 </script>
 
-<div class="container mx-auto px-4 pt-10 pb-12 max-w-5xl">
+<div class="event-page-shell pt-10 pb-12">
     <section class="mb-12" id="overview">
         <h2 class="{{ $sectionHeading }}">Overview</h2>
         @if($row->summary)
@@ -311,99 +323,6 @@
         @endforeach
 
     </section>
-
-    @if($row->hasVenueSection())
-        <section class="mb-12" id="venue">
-            <h2 class="{{ $sectionHeading }}">Venue</h2>
-            @if($row->venueDisplayLabel() !== '')
-                <p class="text-gray-800 text-lg mb-4"><strong>{{ $row->venueDisplayLabel() }}</strong></p>
-            @endif
-            @if($row->venueMapEmbedSrc())
-                <div class="border border-gray-200 bg-white overflow-hidden">
-                    <iframe
-                        title="Venue map"
-                        src="{{ $row->venueMapEmbedSrc() }}"
-                        width="100%"
-                        height="360"
-                        style="border:0;display:block;"
-                        loading="lazy"
-                        referrerpolicy="no-referrer-when-downgrade"
-                        allowfullscreen>
-                    </iframe>
-                </div>
-            @endif
-        </section>
-    @endif
-
-    @if($applyOptions !== [])
-        <section class="mb-12 border border-gray-200 bg-white p-5" id="register">
-            <h2 class="{{ $sectionHeading }} mb-2">Register</h2>
-            <p class="text-gray-600 mb-2">Attendee fee: <strong>{{ $row->attendFeeLabel() }}</strong>
-                @if(!empty($applyOptions['award'])) · Award nomination: <strong>{{ $row->awardFeeLabel() }}</strong>@endif
-            </p>
-            <p class="text-gray-600 mb-4">
-                @if($open)
-                    Choose how you’d like to take part.
-                @else
-                    Registration is closed for this event.
-                @endif
-            </p>
-            <div class="flex flex-wrap gap-3">
-                @foreach($applyOptions as $key => $label)
-                    @if($open)
-                        <a href="{{ route('events.apply', [$row->slug, $key]) }}"
-                           class="inline-block bg-[#000435] text-white px-4 py-2 no-underline text-sm">{{ $label }}</a>
-                    @else
-                        <span class="inline-block border border-gray-300 text-gray-400 px-4 py-2 text-sm">{{ $label }}</span>
-                    @endif
-                @endforeach
-            </div>
-        </section>
-    @endif
-
-    @if($showSponsorsTab)
-        <section class="mb-12" id="sponsors">
-            <h2 class="{{ $sectionHeading }}">Sponsors</h2>
-            @include('events.public._company-grid', ['companies' => $sponsorCompanies, 'gridClass' => 'mb-8'])
-            @if($row->sponsorPackages->isNotEmpty())
-                <h3 class="text-2xl font-bold text-crimson mb-4 {{ $sponsorCompanies->isNotEmpty() ? 'mt-2' : '' }}">Sponsorship packages</h3>
-                <div class="grid md:grid-cols-3 gap-4">
-                    @foreach($row->sponsorPackages as $pkg)
-                        <article class="border border-gray-200 bg-white p-5">
-                            <h3 class="text-lg font-semibold text-[#000435]">{{ $pkg->name }}</h3>
-                            <p class="text-[#1c5fb8] font-semibold my-2">{{ $pkg->feeLabel() }}</p>
-                            @if($pkg->features)<div class="text-sm text-gray-600 whitespace-pre-line mb-3">{{ $pkg->features }}</div>@endif
-                            @if($open && !empty($applyOptions['sponsor']))
-                                <a href="{{ route('events.apply', [$row->slug, 'sponsor']) }}" class="text-sm text-[#1c5fb8] underline">Apply as sponsor</a>
-                            @endif
-                        </article>
-                    @endforeach
-                </div>
-            @endif
-        </section>
-    @endif
-
-    @if($showExhibitorsTab)
-        <section class="mb-12" id="exhibitors">
-            <h2 class="{{ $sectionHeading }}">Exhibitors</h2>
-            @include('events.public._company-grid', ['companies' => $exhibitorCompanies, 'gridClass' => 'mb-8'])
-            @if($row->exhibitorPackages->isNotEmpty())
-                <h3 class="text-2xl font-bold text-crimson mb-4 {{ $exhibitorCompanies->isNotEmpty() ? 'mt-2' : '' }}">Exhibitor packages</h3>
-                <div class="grid md:grid-cols-3 gap-4">
-                    @foreach($row->exhibitorPackages as $pkg)
-                        <article class="border border-gray-200 bg-white p-5">
-                            <h3 class="text-lg font-semibold text-[#000435]">{{ $pkg->name }}</h3>
-                            <p class="text-[#1c5fb8] font-semibold my-2">{{ $pkg->feeLabel() }}</p>
-                            @if($pkg->features)<div class="text-sm text-gray-600 whitespace-pre-line mb-3">{{ $pkg->features }}</div>@endif
-                            @if($open && !empty($applyOptions['exhibit']))
-                                <a href="{{ route('events.apply', [$row->slug, 'exhibit']) }}" class="text-sm text-[#1c5fb8] underline">Apply as exhibitor</a>
-                            @endif
-                        </article>
-                    @endforeach
-                </div>
-            @endif
-        </section>
-    @endif
 
     @if($row->show_agenda || $row->show_speakers)
         <section class="mb-12" id="agenda">
@@ -502,6 +421,99 @@
             @empty
                 <p class="text-gray-500">Agenda will be published soon. Link speakers to agenda sessions in the admin event editor.</p>
             @endforelse
+        </section>
+    @endif
+
+    @if($row->hasVenueSection())
+        <section class="mb-12" id="venue">
+            <h2 class="{{ $sectionHeading }}">Venue</h2>
+            @if($row->venueDisplayLabel() !== '')
+                <p class="text-gray-800 text-lg mb-4"><strong>{{ $row->venueDisplayLabel() }}</strong></p>
+            @endif
+            @if($row->venueMapEmbedSrc())
+                <div class="border border-gray-200 bg-white overflow-hidden">
+                    <iframe
+                        title="Venue map"
+                        src="{{ $row->venueMapEmbedSrc() }}"
+                        width="100%"
+                        height="360"
+                        style="border:0;display:block;"
+                        loading="lazy"
+                        referrerpolicy="no-referrer-when-downgrade"
+                        allowfullscreen>
+                    </iframe>
+                </div>
+            @endif
+        </section>
+    @endif
+
+    @if($applyOptions !== [])
+        <section class="mb-12 border border-gray-200 bg-white p-5" id="register">
+            <h2 class="{{ $sectionHeading }} mb-2">Register</h2>
+            <p class="text-gray-600 mb-2">Attendee fee: <strong>{{ $row->attendFeeLabel() }}</strong>
+                @if(!empty($applyOptions['award'])) · Award nomination: <strong>{{ $row->awardFeeLabel() }}</strong>@endif
+            </p>
+            <p class="text-gray-600 mb-4">
+                @if($open)
+                    Choose how you’d like to take part.
+                @else
+                    Registration is closed for this event.
+                @endif
+            </p>
+            <div class="flex flex-wrap gap-3">
+                @foreach($applyOptions as $key => $label)
+                    @if($open)
+                        <a href="{{ route('events.apply', [$row->slug, $key]) }}"
+                           class="inline-block bg-[#000435] text-white px-4 py-2 no-underline text-sm">{{ $label }}</a>
+                    @else
+                        <span class="inline-block border border-gray-300 text-gray-400 px-4 py-2 text-sm">{{ $label }}</span>
+                    @endif
+                @endforeach
+            </div>
+        </section>
+    @endif
+
+    @if($showSponsorsTab)
+        <section class="mb-12" id="sponsors">
+            <h2 class="{{ $sectionHeading }}">Sponsors</h2>
+            @include('events.public._company-grid', ['companies' => $sponsorCompanies, 'gridClass' => 'mb-8'])
+            @if($row->sponsorPackages->isNotEmpty())
+                <h3 class="text-2xl font-bold text-crimson mb-4 {{ $sponsorCompanies->isNotEmpty() ? 'mt-2' : '' }}">Sponsorship packages</h3>
+                <div class="grid md:grid-cols-3 gap-4">
+                    @foreach($row->sponsorPackages as $pkg)
+                        <article class="border border-gray-200 bg-white p-5">
+                            <h3 class="text-lg font-semibold text-[#000435]">{{ $pkg->name }}</h3>
+                            <p class="text-[#1c5fb8] font-semibold my-2">{{ $pkg->feeLabel() }}</p>
+                            @if($pkg->features)<div class="text-sm text-gray-600 whitespace-pre-line mb-3">{{ $pkg->features }}</div>@endif
+                            @if($open && !empty($applyOptions['sponsor']))
+                                <a href="{{ route('events.apply', [$row->slug, 'sponsor']) }}" class="inline-block bg-[#000435] text-white px-4 py-2 no-underline text-sm">Apply as sponsor</a>
+                            @endif
+                        </article>
+                    @endforeach
+                </div>
+            @endif
+        </section>
+    @endif
+
+    @if($showExhibitorsTab)
+        <section class="mb-12" id="exhibitors">
+            <h2 class="{{ $sectionHeading }}">Exhibitors</h2>
+            @include('events.public._company-grid', ['companies' => $exhibitorCompanies, 'gridClass' => 'mb-8'])
+            @if($row->exhibitorPackages->isNotEmpty())
+                <h3 class="text-2xl font-bold text-crimson mb-4 {{ $exhibitorCompanies->isNotEmpty() ? 'mt-2' : '' }}">Exhibitor packages</h3>
+                <div class="grid md:grid-cols-3 gap-4">
+                    @foreach($row->exhibitorPackages as $pkg)
+                        <article class="border border-gray-200 bg-white p-5">
+                            <h3 class="text-lg font-semibold text-[#000435]">{{ $pkg->name }}</h3>
+                            <p class="text-[#1c5fb8] font-semibold my-2">{{ $pkg->feeLabel() }}</p>
+                            @if($pkg->features)<div class="text-sm text-gray-600 whitespace-pre-line mb-3">{{ $pkg->features }}</div>@endif
+                            @if($open && !empty($applyOptions['exhibit']))
+                                <a href="{{ route('events.apply', [$row->slug, 'exhibit']) }}" class="inline-block bg-[#000435] text-white px-4 py-2 no-underline text-sm">Apply as exhibitor</a>
+                            @endif
+                        </article>
+                    @endforeach
+                </div>
+            @endif
         </section>
     @endif
 
