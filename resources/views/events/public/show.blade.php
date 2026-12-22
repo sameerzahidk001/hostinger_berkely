@@ -223,6 +223,8 @@
             a.className = (target === hash) ? activeCls : idleCls;
         });
     }
+    var jumping = false;
+    var lastY = window.pageYOffset || 0;
     function revealHero() {
         var stickyEl = document.getElementById('event-sticky-hero');
         if (stickyEl) stickyEl.classList.remove('is-collapsed');
@@ -232,11 +234,32 @@
         if (href.charAt(0) !== '#') return;
         var el = document.getElementById(href.slice(1));
         if (!el) return;
-        revealHero();
         var stickyEl = document.getElementById('event-sticky-hero');
-        var stickyH = stickyEl ? stickyEl.offsetHeight : 0;
-        var y = el.getBoundingClientRect().top + window.pageYOffset - stickyH - navOffset() - 16;
-        window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+        var targetTop = el.getBoundingClientRect().top + window.pageYOffset;
+        var phone = window.matchMedia('(max-width: 767px)').matches;
+        var goingDown = targetTop > (window.pageYOffset + 24);
+        var offset;
+        if (phone && goingDown && href !== '#overview') {
+            if (stickyEl) stickyEl.classList.add('is-collapsed');
+            offset = navOffset() + 16;
+        } else {
+            revealHero();
+            var stickyH = stickyEl ? stickyEl.offsetHeight : 0;
+            offset = stickyH + navOffset() + 16;
+        }
+        var dest = Math.max(0, targetTop - offset);
+        jumping = true;
+        window.scrollTo({ top: dest, behavior: 'smooth' });
+        var started = Date.now();
+        (function waitJump() {
+            var now = window.pageYOffset || 0;
+            if (Math.abs(now - dest) < 2 || Date.now() - started > 1400) {
+                jumping = false;
+                lastY = now;
+                return;
+            }
+            window.requestAnimationFrame(waitJump);
+        })();
         if (window.history && window.history.replaceState) {
             window.history.replaceState(null, '', window.location.pathname + window.location.search);
         }
@@ -253,7 +276,6 @@
 
     var hero = document.getElementById('event-sticky-hero');
     var pin = document.getElementById('event-hero-pin');
-    var lastY = window.pageYOffset || 0;
     var scrollTick = false;
     function mobileHero() {
         return window.matchMedia('(max-width: 767px)').matches;
@@ -280,6 +302,10 @@
             return;
         }
         var y = window.pageYOffset || 0;
+        if (jumping) {
+            lastY = y;
+            return;
+        }
         var delta = y - lastY;
         if (y < 24) {
             hero.classList.remove('is-collapsed');
