@@ -22,17 +22,7 @@
                 </div>
                 <div class="form-group">
                     <label>Speakers for this time slot</label>
-                    @if(($speakerChoices ?? collect())->isNotEmpty())
-                        <div>
-                            @foreach($speakerChoices as $sp)
-                                <label class="checkbox-inline" style="margin-right:10px;">
-                                    <input type="checkbox" name="speaker_ids[]" value="{{ $sp->id }}"> {{ $sp->name }}
-                                </label>
-                            @endforeach
-                        </div>
-                    @else
-                        <p class="text-muted" style="margin:0;">Add speakers in <a href="{{ route('admin.events.speaker-library.index') }}">Events Hub → Speakers</a>, then choose them here.</p>
-                    @endif
+                    @include('admin.events.partials.speaker-slot-picker', ['selectedIds' => []])
                 </div>
                 <button class="btn btn-primary btn-sm">Add session</button>
             </form>
@@ -56,19 +46,7 @@
                     </div>
                     <div class="form-group">
                         <label>Speakers for this time slot</label>
-                        @if(($speakerChoices ?? collect())->isNotEmpty())
-                            <div>
-                                @foreach($speakerChoices as $sp)
-                                    <label class="checkbox-inline" style="margin-right:10px;">
-                                        <input type="checkbox" name="speaker_ids[]" value="{{ $sp->id }}"
-                                            {{ in_array((int)$sp->id, array_map('intval', $session->speaker_ids ?? []), true) ? 'checked' : '' }}>
-                                        {{ $sp->name }}
-                                    </label>
-                                @endforeach
-                            </div>
-                        @else
-                            <p class="text-muted" style="margin:0;">Add speakers in <a href="{{ route('admin.events.speaker-library.index') }}">Events Hub → Speakers</a>, then choose them here.</p>
-                        @endif
+                        @include('admin.events.partials.speaker-slot-picker', ['selectedIds' => $session->speaker_ids ?? []])
                     </div>
                     <button class="btn btn-primary btn-sm">Save</button>
                 </form>
@@ -82,3 +60,16 @@
         @endforelse
     </div>
 </div>
+<script>
+document.querySelectorAll('.speaker-slot-picker').forEach(function (picker) {
+    var filter = picker.querySelector('.speaker-slot-filter');
+    if (!filter) return;
+    filter.addEventListener('input', function () {
+        var q = (filter.value || '').toLowerCase().trim();
+        picker.querySelectorAll('.speaker-slot-option').forEach(function (row) {
+            var name = row.getAttribute('data-name') || '';
+            row.style.display = (!q || name.indexOf(q) !== -1) ? 'block' : 'none';
+        });
+    });
+});
+</script>
