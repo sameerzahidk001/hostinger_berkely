@@ -6,7 +6,10 @@
 @endphp
 @foreach ($journalBannerSections as $section)
     <x-banner
+        :id="$section->id"
         :breadcrumb="[]"
+        :solidUrlTarget="$section->data['solid_url_target'] ?? '1'"
+        :outlineUrlTarget="$section->data['outline_url_target'] ?? '1'"
         :title="$section->data['title'] ?? ''"
         :subtitle="$section->data['subtitle'] ?? ''"
         :description="$section->data['description'] ?? ''"
