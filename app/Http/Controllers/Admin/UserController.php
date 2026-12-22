@@ -31,6 +31,9 @@ class UserController extends Controller
             if (function_exists('ensure_event_roles')) {
                 ensure_event_roles();
             }
+            if (class_exists(\App\Services\ConsultingRoleService::class)) {
+                \App\Services\ConsultingRoleService::ensureRoles();
+            }
 
             if ($request->query('type') === 'librarian') {
                 return redirect()->route('users', ['type' => 'content-writer']);
@@ -73,9 +76,12 @@ class UserController extends Controller
             if (function_exists('ensure_event_roles')) {
                 ensure_event_roles();
             }
+            if (class_exists(\App\Services\ConsultingRoleService::class)) {
+                \App\Services\ConsultingRoleService::ensureRoles();
+            }
 
             $section = strtolower(trim((string) $request->query('section', 'school')));
-            if (! in_array($section, ['school', 'journal', 'events'], true)) {
+            if (! in_array($section, ['school', 'journal', 'events', 'consulting'], true)) {
                 $section = 'school';
             }
 
@@ -95,6 +101,8 @@ class UserController extends Controller
                 $isEvent = function_exists('is_event_role_name')
                     ? is_event_role_name($role->name)
                     : str_starts_with(strtolower((string) $role->name), 'event_');
+                $isConsulting = class_exists(\App\Services\ConsultingRoleService::class)
+                    && \App\Services\ConsultingRoleService::isConsultingRoleName($role->name);
 
                 if ($section === 'journal') {
                     return $isJournal;
@@ -102,8 +110,11 @@ class UserController extends Controller
                 if ($section === 'events') {
                     return $isEvent;
                 }
+                if ($section === 'consulting') {
+                    return $isConsulting;
+                }
 
-                return ! $isJournal && ! $isEvent;
+                return ! $isJournal && ! $isEvent && ! $isConsulting;
             })->values();
 
             $countries = Country::all();

@@ -24,22 +24,22 @@
 
     <div class="row wrapper border-bottom white-bg page-heading">
         <div class="col-lg-10">
-            <h2>Pages List</h2>
+            <h2>{{ $pageSectionLabel ?? 'School' }} Pages</h2>
             <ol class="breadcrumb">
                 <li>
-                    <a href="index.html">Home</a>
+                    <a href="{{ route('admin.home') }}">Home</a>
                 </li>
                 <li>
-                    <a>Pages</a>
+                    <a>{{ $pageSectionLabel ?? 'School' }}</a>
                 </li>
                 <li class="active">
-                    <strong>All</strong>
+                    <strong>Pages</strong>
                 </li>
             </ol>
         </div>
         <div class="col-lg-2">
             @if($pagesStatusEnabled ?? false)
-                <a class="btn btn-primary" href="{{ route('admin.pages.disabled') }}"><i class="fa fa-eye-slash"></i> Show Disabled Pages</a>
+                <a class="btn btn-primary" href="{{ route('admin.pages.disabled', ['section' => ($pageSection ?? 'school') === 'school' ? null : $pageSection]) }}"><i class="fa fa-eye-slash"></i> Show Disabled Pages</a>
             @endif
         </div>
     </div>
@@ -72,6 +72,7 @@
 
                         <form role="form" action="{{ route('pages.store') }}" method="POST">
                             @csrf
+                            <input type="hidden" name="page_section" value="{{ $pageSection ?? 'school' }}">
                             <div class="row">
                                 <div class="col-lg-4">
                                     <label for="">Page Name</label>
@@ -87,8 +88,8 @@
                                     <label class="mb-1">Parent Page</label>
                                     <select class="form-control" name="parent_id" id="parent_id">
                                         <option value="">- Select Parent Page -</option>
-                                        @foreach($pages as $page)
-                                            <option value="{{ $page->id }}">{{ $page->page_name }}</option>
+                                        @foreach(($parentPages ?? $pages) as $page)
+                                            <option value="{{ $page->id }}" @selected((string) old('parent_id', $defaultParentId ?? '') === (string) $page->id)>{{ $page->page_name }}</option>
                                         @endforeach
                                     </select>
                                 </div>
@@ -130,7 +131,7 @@
             <div class="col-lg-12">
                 <div class="ibox float-e-margins" style="margin-bottom: 0;">
                     <div class="ibox-title">
-                        <h5>Pages List</h5>
+                        <h5>{{ $pageSectionLabel ?? 'School' }} Pages List</h5>
                         <div class="ibox-tools">
                             <a class="collapse-link">
                                 <i class="fa fa-chevron-up"></i>

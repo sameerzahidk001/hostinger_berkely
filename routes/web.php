@@ -516,6 +516,7 @@ Route::group(['middleware' => ['admin', 'restrict.delete', 'log.admin.activity']
         });
 
         Route::get('/events-hub', [\App\Http\Controllers\Admin\EventsHubController::class, 'index'])->name('admin.events.hub');
+        Route::get('/consulting-hub', [\App\Http\Controllers\Admin\ConsultingHubController::class, 'index'])->name('admin.consulting.hub');
         Route::prefix('events')->name('admin.events.')->group(function () {
             Route::get('/', [\App\Http\Controllers\Admin\EventController::class, 'index'])->name('index');
             Route::get('/create', [\App\Http\Controllers\Admin\EventController::class, 'create'])->name('create');

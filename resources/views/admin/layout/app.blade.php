@@ -240,10 +240,14 @@
                   </li>
                   @endif
                   @if(admin_menu_allowed('pages'))
-                  <li class="{{ request()->is('admin/pages*') || request()->is('admin/faq*') || request()->is('admin/media*') ? 'active' : '' }}">
+                  @php
+                     $schoolPagesActive = (request()->is('admin/pages*') || request()->is('admin/faq*') || request()->is('admin/media*'))
+                        && ! in_array((string) request('section'), ['journal', 'events', 'consulting'], true);
+                  @endphp
+                  <li class="{{ $schoolPagesActive ? 'active' : '' }}">
                      <a href="javascript:void(0)"><i class="fa fa-sitemap"></i> <span class="nav-label">Pages</span> <span class="fa arrow"></span></a>
                      <ul class="nav nav-second-level">
-                        <li><a href="{{ route('pages.index') }}">Pages List</a></li>
+                        <li><a href="{{ route('pages.index') }}">School Pages</a></li>
                         <li class="{{ request()->is('admin/media*') ? 'active' : '' }}"><a href="{{ route('admin.media.index') }}">Media</a></li>
                         <li><a href="{{ route('admin.pages.disabled') }}">Disabled Pages</a></li>
                         <li class="{{ request()->is('admin/pages/fees*') || request()->is('admin/pages/*/fees*') ? 'active' : '' }}">
@@ -394,7 +398,7 @@
                   </li>
                   @endif
                   @if(admin_menu_allowed('users'))
-                  <li class="{{ request()->is('admin/user*') && ! str_starts_with((string) request('type'), 'journal_') && ! str_starts_with((string) request('type'), 'event_') && request('section') !== 'journal' && request('section') !== 'events' ? 'active show' : '' }}">
+                  <li class="{{ request()->is('admin/user*') && ! str_starts_with((string) request('type'), 'journal_') && ! str_starts_with((string) request('type'), 'event_') && request('type') !== 'consulting_client' && request('section') !== 'journal' && request('section') !== 'events' && request('section') !== 'consulting' ? 'active show' : '' }}">
                      <a href="javascript:void(0)"><i class="fa fa-address-card"></i> <span class="nav-label">School Users</span> <span class="fa arrow"></span></a>
                      <ul class="nav nav-second-level">
                         <li><a href="{{ route('users', ['type' => 'student']) }}">Student List</a></li>
@@ -407,10 +411,14 @@
                   @endif
                   @if(admin_menu_allowed('journal'))
                   <li class="nav-section-label"><span>Journal</span></li>
-                  <li class="{{ request()->is('admin/journal*') ? 'active show' : '' }}">
+                  <li class="{{ request()->is('admin/journal*') || request('section') === 'journal' ? 'active show' : '' }}">
                      <a href="javascript:void(0)"><i class="fa fa-book"></i> <span class="nav-label">Academic Journal</span> <span class="fa arrow"></span></a>
                      <ul class="nav nav-second-level">
                         <li><a href="{{ route('admin.journal.overview') }}">Overview</a></li>
+                        @if(admin_menu_allowed('pages'))
+                        <li><a href="{{ route('pages.index', ['section' => 'journal']) }}">Journal Pages</a></li>
+                        <li><a href="{{ route('admin.pages.disabled', ['section' => 'journal']) }}">Disabled Pages</a></li>
+                        @endif
                         <li><a href="{{ route('admin.journal.subjects.index') }}">Subjects</a></li>
                         <li><a href="{{ route('admin.journal.policies.index') }}">Policies</a></li>
                         <li><a href="{{ route('admin.journal.news.index') }}">News &amp; events</a></li>
@@ -440,10 +448,14 @@
                   @endif
                   @if(admin_menu_allowed('events'))
                   <li class="nav-section-label"><span>Events</span></li>
-                  <li class="{{ request()->is('admin/events-hub*') || request()->is('admin/events') || request()->is('admin/events/*') ? 'active show' : '' }}">
+                  <li class="{{ request()->is('admin/events-hub*') || request()->is('admin/events') || request()->is('admin/events/*') || request('section') === 'events' ? 'active show' : '' }}">
                      <a href="javascript:void(0)"><i class="fa fa-calendar"></i> <span class="nav-label">Events Hub</span> <span class="fa arrow"></span></a>
                      <ul class="nav nav-second-level">
                         <li class="{{ request()->routeIs('admin.events.hub') ? 'active' : '' }}"><a href="{{ route('admin.events.hub') }}">Overview</a></li>
+                        @if(admin_menu_allowed('pages'))
+                        <li><a href="{{ route('pages.index', ['section' => 'events']) }}">Event Pages</a></li>
+                        <li><a href="{{ route('admin.pages.disabled', ['section' => 'events']) }}">Disabled Pages</a></li>
+                        @endif
                         <li class="{{ request()->routeIs('admin.events.index') ? 'active' : '' }}"><a href="{{ route('admin.events.index') }}">All events</a></li>
                         <li class="{{ request()->routeIs('admin.events.create') ? 'active' : '' }}"><a href="{{ route('admin.events.create') }}">Create event</a></li>
                         <li class="{{ request()->routeIs('admin.events.topics.*') ? 'active' : '' }}"><a href="{{ route('admin.events.topics.index') }}">Topics / subjects</a></li>
@@ -465,6 +477,29 @@
                         <li><a href="{{ route('users', ['type' => 'event_exhibitor']) }}">Exhibitors</a></li>
                         <li><a href="{{ route('users', ['type' => 'event_award_nominee']) }}">Award nominees</a></li>
                         <li><a href="{{ route('users.create', ['section' => 'events']) }}">Add Event User</a></li>
+                     </ul>
+                  </li>
+                  @endif
+                  @if(admin_menu_allowed('consulting'))
+                  <li class="nav-section-label"><span>Consulting</span></li>
+                  <li class="{{ request()->is('admin/consulting-hub') || request('section') === 'consulting' ? 'active show' : '' }}">
+                     <a href="javascript:void(0)"><i class="fa fa-briefcase"></i> <span class="nav-label">Consulting</span> <span class="fa arrow"></span></a>
+                     <ul class="nav nav-second-level">
+                        <li><a href="{{ route('admin.consulting.hub') }}">Overview</a></li>
+                        @if(admin_menu_allowed('pages'))
+                        <li><a href="{{ route('pages.index', ['section' => 'consulting']) }}">Consulting Pages</a></li>
+                        <li><a href="{{ route('admin.pages.disabled', ['section' => 'consulting']) }}">Disabled Pages</a></li>
+                        @endif
+                        <li><a href="{{ url('/consulting') }}" target="_blank">Public site</a></li>
+                     </ul>
+                  </li>
+                  @endif
+                  @if(admin_menu_allowed('users'))
+                  <li class="{{ request()->is('admin/user*') && (request('type') === 'consulting_client' || request('section') === 'consulting') ? 'active show' : '' }}">
+                     <a href="javascript:void(0)"><i class="fa fa-user"></i> <span class="nav-label">Consulting Users</span> <span class="fa arrow"></span></a>
+                     <ul class="nav nav-second-level">
+                        <li><a href="{{ route('users', ['type' => 'consulting_client']) }}">Clients</a></li>
+                        <li><a href="{{ route('users.create', ['section' => 'consulting']) }}">Add Consulting User</a></li>
                      </ul>
                   </li>
                   @endif
