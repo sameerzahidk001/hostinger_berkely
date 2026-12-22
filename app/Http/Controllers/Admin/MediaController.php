@@ -429,6 +429,9 @@ class MediaController extends Controller
         } catch (\Throwable $e) {
             // Upload still succeeds if optimize fails.
         }
+        if (function_exists('persist_moved_upload')) {
+            persist_moved_upload($destDir, $fileName);
+        }
 
         $rel = 'images/library/' . $fileName;
         $this->forgetImageCache();

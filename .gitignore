@@ -66,6 +66,8 @@ database/live-to-sublive-content-sync.sql
 !/public/images/profiles/user.png
 /public/images/library/**
 !/public/images/library/.gitkeep
+/public/images/courses/**
+!/public/images/courses/.gitkeep
 /public/images/clients/**
 !/public/images/clients/.gitkeep
 
