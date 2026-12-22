@@ -244,6 +244,15 @@
             return;
         }
         var y = window.pageYOffset || 0;
+        if (y < 48) {
+            if (hero.classList.contains('is-collapsed')) {
+                hero.style.transition = 'none';
+                hero.classList.remove('is-collapsed');
+                hero.style.transition = '';
+            }
+            lastY = y;
+            return;
+        }
         if (Date.now() < heroLockUntil) {
             lastY = y;
             return;
@@ -262,12 +271,15 @@
             }
             heroLockUntil = Date.now() + 360;
         }
-        if (y < 48) {
-            if (collapsed) setHeroCollapsed(false);
-        } else if (delta > 10 && !collapsed) {
+        if (delta > 10 && !collapsed) {
             setHeroCollapsed(true);
         } else if (delta < -10 && collapsed) {
             setHeroCollapsed(false);
+        }
+        if ((window.pageYOffset || 0) < 48 && hero.classList.contains('is-collapsed')) {
+            hero.style.transition = 'none';
+            hero.classList.remove('is-collapsed');
+            hero.style.transition = '';
         }
         lastY = window.pageYOffset || 0;
     }
