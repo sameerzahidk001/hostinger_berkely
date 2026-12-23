@@ -80,7 +80,7 @@
     <h2 class="text-2xl font-bold mb-4 text-[#000435]">Research journals</h2>
     <div class="journal-subject-grid">
         @forelse($subjects as $subject)
-            <a href="{{ route('journal.articles.search', ['subject_id' => $subject->id]) }}" class="journal-subject-card">{{ $subject->name }}</a>
+            <a href="{{ route('journal.journals.show', $subject->slug ?: $subject->id) }}" class="journal-subject-card">{{ $subject->name }}</a>
         @empty
             <a href="{{ route('journal.articles.search') }}" class="journal-subject-card">All articles</a>
         @endforelse

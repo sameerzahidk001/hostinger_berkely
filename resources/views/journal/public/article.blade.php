@@ -1,38 +1,39 @@
 @extends('layouts.app')
 @section('title', $row->title)
-@section('content')
-<div class="container mx-auto px-4 pt-[100px] pb-16 max-w-3xl">
-    <h1 class="text-3xl font-bold mb-3">{{ $row->title }}</h1>
-    <p class="text-sm text-gray-600 mb-6">
+@section('sage-body')
+    <p style="color:#4b5563;">
         {{ $row->corresponding_author_name ?: optional($row->author)->name }}
         @if($row->orcid) · ORCID {{ $row->orcid }} @endif
         @if($row->doi) · DOI {{ $row->doi }} @endif
-        · {{ optional($row->published_at)->format('Y-m-d') }}
         · {{ $row->view_count }} views
     </p>
-    <h2 class="text-lg font-semibold mb-2">Abstract</h2>
-    <p class="mb-6 whitespace-pre-wrap">{{ $row->abstract }}</p>
+    <h2 style="margin:22px 0 8px;color:#000435;font-size:20px;">Abstract</h2>
+    <p style="white-space:pre-wrap;">{{ $row->abstract }}</p>
     @if($row->html_body)
-        <div class="prose max-w-none mb-6">{!! nl2br(e($row->html_body)) !!}</div>
+        <div style="margin:18px 0;">{!! nl2br(e($row->html_body)) !!}</div>
     @endif
     @if($row->references_text)
-        <h2 class="text-lg font-semibold mb-2">References</h2>
-        <pre class="whitespace-pre-wrap text-sm bg-gray-50 p-4 border mb-6">{{ $row->references_text }}</pre>
+        <h2 style="margin:22px 0 8px;color:#000435;font-size:20px;">References</h2>
+        <pre style="white-space:pre-wrap;font-size:14px;background:#f8fafc;padding:16px;border:1px solid #e5e7eb;">{{ $row->references_text }}</pre>
     @endif
     @if($row->pdf_path)
         @auth
-            <a href="{{ route('journal.articles.pdf', $row->slug) }}"
-               class="inline-block bg-[#000435] text-white px-4 py-2 no-underline">Download PDF</a>
+            <a href="{{ route('journal.articles.pdf', $row->slug) }}" style="display:inline-block;background:#000435;color:#fff;padding:8px 16px;text-decoration:none;">Download PDF</a>
         @else
-            <div class="rounded border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
-                <p class="mb-3 font-medium">This journal is visible to everyone. PDF download requires sign up.</p>
-                <div class="flex flex-wrap gap-3">
-                    <a href="{{ path_login_url('journal') }}" class="inline-block bg-[#000435] text-white px-4 py-2 no-underline">Sign in to download</a>
-                    <a href="{{ path_register_url('journal') }}" class="inline-block border border-[#000435] text-[#000435] px-4 py-2 no-underline">Register</a>
-                </div>
+            <div style="border:1px solid #fde68a;background:#fffbeb;padding:16px;color:#78350f;">
+                <p style="margin:0 0 12px;font-weight:600;">This journal is visible to everyone. PDF download requires sign up.</p>
+                <a href="{{ path_login_url('journal') }}" style="display:inline-block;background:#000435;color:#fff;padding:8px 16px;text-decoration:none;margin-right:8px;">Sign in to download</a>
+                <a href="{{ path_register_url('journal') }}" style="display:inline-block;border:1px solid #000435;color:#000435;padding:8px 16px;text-decoration:none;">Register</a>
             </div>
         @endauth
     @endif
-    <p class="mt-8 text-sm text-gray-500"><a href="{{ route('journal.articles.search') }}">← Search</a></p>
-</div>
+    <p style="margin-top:28px;"><a href="{{ route('journal.articles.search') }}" style="color:#1c5fb8;">← Search</a></p>
+@endsection
+@section('content')
+@include('journal.public._sage-shell', [
+    'banner' => $banner ?? null,
+    'pageTitle' => $row->title,
+    'pageKicker' => optional($row->subject)->name ?: 'Article',
+    'pageDate' => optional($row->published_at)->format('d M Y, H:i') ?: '—',
+])
 @endsection

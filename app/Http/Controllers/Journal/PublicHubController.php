@@ -46,6 +46,33 @@ class PublicHubController extends Controller
         return view('journal.public.journals', compact('subjects', 'recent', 'page'));
     }
 
+    public function journalShow(string $slug)
+    {
+        JournalSubject::ensureTable();
+        $journal = JournalSubject::query()
+            ->where('is_active', true)
+            ->where(function ($query) use ($slug) {
+                $query->where('slug', $slug);
+                if (ctype_digit($slug)) {
+                    $query->orWhere('id', (int) $slug);
+                }
+            })
+            ->firstOrFail();
+
+        $articles = JournalManuscript::query()
+            ->where('status', 'published')
+            ->where('subject_id', $journal->id)
+            ->orderByDesc('published_at')
+            ->orderByDesc('id')
+            ->paginate(12);
+
+        $banner = $this->withJournalBannerImage($this->journalPageSections('journal'))->first(function ($section) {
+            return in_array($section->section_type ?? '', ['banner', 'hero-banner'], true);
+        });
+
+        return view('journal.public.journal-show', compact('journal', 'articles', 'banner'));
+    }
+
     public function publish()
     {
         $published = JournalManuscript::query()
