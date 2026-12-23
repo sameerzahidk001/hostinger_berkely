@@ -23,6 +23,21 @@
             padding-right: 72px;
         }
     }
+    .events-four-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+    @media (min-width: 640px) {
+        .events-four-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+    @media (min-width: 1024px) {
+        .events-four-grid {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+    }
 </style>
 @include('events.public._cms-sections', ['cmsSections' => $cmsSections ?? collect(), 'hasCmsBanner' => $hasCmsBanner ?? false])
 @if(empty($hasEventCards))
@@ -82,7 +97,7 @@
         </div>
     </form>
 
-    <div class="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 mb-10">
+    <div class="events-four-grid mb-10">
         @forelse($rows as $event)
             @include('events.public._event-card', ['event' => $event])
         @empty

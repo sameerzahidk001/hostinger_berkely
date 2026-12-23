@@ -247,12 +247,6 @@
                                         <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
                                             data-section="gridCards">Grid Cards</button>
                                         <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
-                                            data-section="eventCards">Event Cards</button>
-                                        <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
-                                            data-section="eventSpeakers">Speakers / Members</button>
-                                        <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
-                                            data-section="faq">FAQ</button>
-                                        <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
                                             data-section="titleSection">Title Section</button>
                                         <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
                                             data-section="mediaSection">Image + Text 2 Column Card</button>
@@ -282,6 +276,19 @@
                                             data-section="search-bar">Search Bar</button>
                                         <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
                                             data-section="instructors">Instructors</button>
+                                    </div>
+                                </div>
+                                <div class="ibox float-e-margins" style="margin-top: 12px; margin-bottom: 0;">
+                                    <div class="ibox-title">
+                                        <h5>Events cards</h5>
+                                    </div>
+                                    <div class="ibox-content">
+                                        <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
+                                            data-section="eventCards">Event Cards</button>
+                                        <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
+                                            data-section="eventSpeakers">Speakers / Members</button>
+                                        <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
+                                            data-section="faq">FAQ</button>
                                     </div>
                                 </div>
                             </div>
