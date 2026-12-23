@@ -24,6 +24,7 @@ class WelcomeController extends Controller
 
         $page = Page::where('id', $homepageId)->firstOrFail();
         $page = $this->hydratePageSections($page);
+        $page = $this->fillMissingPathBannerImage($page);
 
         return view('welcome', compact('page'));
     }
@@ -83,6 +84,7 @@ class WelcomeController extends Controller
         }
 
         $page = $this->hydratePageSections($page);
+        $page = $this->fillMissingPathBannerImage($page);
 
         return view('welcome', compact('page', 'breadcrumb'));
     }
@@ -218,6 +220,67 @@ class WelcomeController extends Controller
         }
 
         return $page;
+    }
+
+    /**
+     * When a path page banner has no image, use the saved banner image from that path home page.
+     */
+    private function fillMissingPathBannerImage(Page $page): Page
+    {
+        $fullUrl = trim((string) ($page->full_url ?? ''), '/');
+        $hub = explode('/', $fullUrl)[0] ?? '';
+        if (! in_array($hub, ['events', 'journal', 'consulting'], true)) {
+            return $page;
+        }
+
+        $banner = $page->sections->first(function ($section) {
+            return in_array($section->section_type ?? '', ['banner', 'hero-banner'], true);
+        });
+        if (! $banner || $this->sectionHasDisplayableBannerImage($banner)) {
+            return $page;
+        }
+
+        $hubPage = function_exists('resolve_public_page_by_path')
+            ? resolve_public_page_by_path($hub)
+            : null;
+        if (! $hubPage || (int) $hubPage->id === (int) $page->id) {
+            return $page;
+        }
+
+        $hubPage = $this->hydratePageSections($hubPage);
+        $hubBanner = $hubPage->sections->first(function ($section) {
+            return in_array($section->section_type ?? '', ['banner', 'hero-banner'], true);
+        });
+        if (! $hubBanner || ! $this->sectionHasDisplayableBannerImage($hubBanner)) {
+            return $page;
+        }
+
+        $data = is_array($banner->data) ? $banner->data : [];
+        $hubData = is_array($hubBanner->data) ? $hubBanner->data : [];
+        $data['image'] = $hubData['image'];
+        if (empty($data['image_alt']) && ! empty($hubData['image_alt'])) {
+            $data['image_alt'] = $hubData['image_alt'];
+        }
+        $banner->data = $data;
+
+        return $page;
+    }
+
+    private function sectionHasDisplayableBannerImage($section): bool
+    {
+        $data = is_array($section->data ?? null) ? $section->data : [];
+        $image = $data['image'] ?? null;
+        if (is_array($image)) {
+            $image = $image['path'] ?? $image['url'] ?? $image['image'] ?? null;
+        }
+        if (! is_string($image) || trim($image) === '' || strtolower(trim($image)) === 'null') {
+            return false;
+        }
+        if (function_exists('displayable_media_url')) {
+            return (bool) displayable_media_url($image);
+        }
+
+        return function_exists('media_url') && (bool) media_url($image);
     }
 
     private function getPageIdFromSlug($slug)

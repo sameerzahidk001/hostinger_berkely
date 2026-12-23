@@ -4,7 +4,7 @@
 @endphp
 @foreach ($cmsSections as $section)
     @if ($section->section_type === 'hero-banner')
-        <x-hero-banner background="{{ media_url($section->data['image'] ?? null) }}"
+        <x-hero-banner background="{{ cms_banner_image_url($section) }}"
             :altText="image_alt($section->data['image_alt'] ?? null, $section->data['title'] ?? 'Hero banner')"
             title="{{ $section->data['title'] ?? '' }}"
             subtitle="{{ $section->data['subtitle'] ?? '' }}" video="{{ $section->data['video'] ?? '' }}" />
@@ -27,7 +27,7 @@
             :subtitle="$section->data['subtitle'] ?? ''"
             :description="$section->data['description'] ?? ''"
             :backgroundColor="$bannerBg"
-            :image="media_url($section->data['image'] ?? null)"
+            :image="cms_banner_image_url($section)"
             :altText="image_alt($section->data['image_alt'] ?? null, $section->data['title'] ?? 'Banner')"
             :color="$bannerColor"
             :solidButtonUrl="$section->data['solid_button_url'] ?? ''"

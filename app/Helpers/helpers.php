@@ -260,6 +260,36 @@ if (!function_exists('media_url')) {
     }
 }
 
+if (! function_exists('cms_banner_image_url')) {
+    /**
+     * Resolve a CMS banner/hero image from section data, including JSON stored as a string.
+     */
+    function cms_banner_image_url(mixed $section): ?string
+    {
+        $data = [];
+        if (is_object($section)) {
+            $data = $section->data ?? [];
+        } elseif (is_array($section)) {
+            $data = $section['data'] ?? $section;
+        }
+
+        if (is_string($data)) {
+            $decoded = json_decode($data, true);
+            $data = is_array($decoded) ? $decoded : [];
+        }
+        if ($data instanceof \Illuminate\Support\Collection) {
+            $data = $data->all();
+        }
+        if (! is_array($data)) {
+            return null;
+        }
+
+        $image = $data['image'] ?? $data['banner_image'] ?? $data['background_image'] ?? null;
+
+        return media_url($image);
+    }
+}
+
 if (! function_exists('media_url_with_mtime')) {
     /**
      * Append ?v=filemtime so Hostinger CDN (max-age + immutable) cannot keep an
