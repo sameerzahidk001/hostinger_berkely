@@ -383,11 +383,15 @@
                                                         'value' => old('sections.' . $i . '.image_alt', $section['image_alt'] ?? ''),
                                                     ])
 
-                                                    @if (!empty($section['image_source']) && $section['image_source'] !== 'remove')
+                                                    @php
+                                                        $heroBannerImageUrl = media_url($section['image'] ?? null);
+                                                    @endphp
+                                                    @if ($heroBannerImageUrl && ($section['image_source'] ?? '') !== 'remove')
                                                         <div class="clearfix image-preview-block">
+                                                            <img src="{{ $heroBannerImageUrl }}" alt="{{ $section['image_alt'] ?? 'Banner image' }}" style="display:block;max-width:180px;max-height:90px;object-fit:contain;margin:6px 0;">
                                                             <small class="pull-left">
-                                                                <a href="{{ $section['image_source'] === 'upload' ? asset('images/library/' . $section['image']) : $section['image'] }}"
-                                                                    target="_blank" class="view-anchor" class="view-anchor">View</a>
+                                                                <a href="{{ $heroBannerImageUrl }}"
+                                                                    target="_blank" class="view-anchor">View</a>
                                                             </small>
                                                             <small class="pull-right">
                                                                 <label class="text-danger remove-image" style="cursor: pointer;">
@@ -1064,11 +1068,15 @@
                                                         'value' => old('sections.' . $i . '.image_alt', $section['image_alt'] ?? ''),
                                                     ])
 
-                                                    @if (!empty($section['image_source']) && $section['image_source'] !== 'remove')
+                                                    @php
+                                                        $bannerImageUrl = media_url($section['image'] ?? null);
+                                                    @endphp
+                                                    @if ($bannerImageUrl && ($section['image_source'] ?? '') !== 'remove')
                                                         <div class="clearfix image-preview-block">
+                                                            <img src="{{ $bannerImageUrl }}" alt="{{ $section['image_alt'] ?? 'Banner image' }}" style="display:block;max-width:180px;max-height:90px;object-fit:contain;margin:6px 0;">
                                                             <small class="pull-left">
-                                                                <a href="{{ $section['image_source'] === 'upload' ? asset('images/library/' . $section['image']) : $section['image'] }}"
-                                                                    target="_blank" class="view-anchor" class="view-anchor">View</a>
+                                                                <a href="{{ $bannerImageUrl }}"
+                                                                    target="_blank" class="view-anchor">View</a>
                                                             </small>
                                                             <small class="pull-right">
                                                                 <label class="text-danger remove-image" style="cursor: pointer;">
@@ -4016,7 +4024,7 @@
                                                                                         <input type="radio" name="sections[${count}][image_source]" value="library" id="sections_${count}_radio_library_image" hidden>
 
                                                                                         <!-- Hidden file input -->
-                                                                                        <input type="file" id="sections_${count}_image" name="sections[${count}][image]" class="hidden" onchange="handleFileChange(this, ${count})">
+                                                                                        <input type="file" id="sections_${count}_image" name="sections[${count}][image]" class="hidden" onchange="handleFileChange(this, ${count}, 'image')">
 
                                                                                         <!-- Hidden Image URL input for library -->
                                                                                         <input type="hidden" id="sections_${count}_image_url" name="sections[${count}][image]">
@@ -4079,7 +4087,7 @@
                                                                                     <input type="radio" name="sections[${count}][image_source]" value="library" id="sections_${count}_radio_library_image" hidden>
 
                                                                                     <!-- Hidden file input -->
-                                                                                    <input type="file" id="sections_${count}_image" name="sections[${count}][image]" class="hidden" onchange="handleFileChange(this, ${count})">
+                                                                                    <input type="file" id="sections_${count}_image" name="sections[${count}][image]" class="hidden" onchange="handleFileChange(this, ${count}, 'image')">
 
                                                                                     <!-- Hidden Image URL input for library -->
                                                                                     <input type="hidden" id="sections_${count}_image_url" name="sections[${count}][image]">
@@ -5786,9 +5794,16 @@
         }
 
         function handleFileChange(input, i, field) {
+            field = field || 'image';
             if (input.files && input.files.length > 0) {
-                document.getElementById(`sections_${i}_radio_upload_${field}`).checked = true;
-                document.getElementById(`sections_${i}_${field}_url`).value = '';
+                const radio = document.getElementById(`sections_${i}_radio_upload_${field}`);
+                if (radio) {
+                    radio.checked = true;
+                }
+                const hidden = document.getElementById(`sections_${i}_${field}_url`);
+                if (hidden) {
+                    hidden.value = '';
+                }
             }
         }
 
