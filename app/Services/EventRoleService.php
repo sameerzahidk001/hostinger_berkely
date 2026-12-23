@@ -71,7 +71,7 @@ class EventRoleService
         $key = str_replace(['-', ' '], '_', strtolower(trim((string) $name)));
 
         return match ($key) {
-            'event_member' => 'Events member',
+            'event_member' => 'Standard Member',
             'event_attendee' => 'Attendee',
             'event_speaker' => 'Speaker',
             'event_sponsor' => 'Sponsor',
@@ -90,38 +90,10 @@ class EventRoleService
             return [];
         }
 
-        $roleNames = $user->roles()->pluck('name')
-            ->map(fn ($n) => normalize_role_key($n))
-            ->filter(fn ($n) => is_event_role_name($n))
-            ->values();
-
-        $qualified = \App\Models\EventApplication::query()
-            ->where('user_id', $user->id)
-            ->whereNotIn('status', ['withdrawn', 'rejected'])
-            ->whereIn('payment_status', ['paid', 'free'])
-            ->pluck('apply_as')
-            ->map(fn ($type) => \App\Models\EventApplication::roleForType((string) $type))
-            ->filter()
-            ->unique()
-            ->values()
-            ->all();
-
-        if (\App\Models\EventSpeaker::query()->where('user_id', $user->id)->exists()) {
-            $qualified[] = 'event_speaker';
+        if (method_exists($user, 'eventMembershipTypeLabel')) {
+            return [$user->eventMembershipTypeLabel()];
         }
 
-        $labels = [];
-        foreach ($roleNames as $roleName) {
-            if ($roleName !== 'event_member' && ! in_array($roleName, $qualified, true)) {
-                continue;
-            }
-            $labels[] = self::label($roleName);
-        }
-
-        if ($labels === [] && $roleNames->contains('event_member')) {
-            $labels[] = self::label('event_member');
-        }
-
-        return array_values(array_unique($labels));
+        return ['Standard Member'];
     }
 }
