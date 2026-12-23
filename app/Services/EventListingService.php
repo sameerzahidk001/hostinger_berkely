@@ -1,0 +1,204 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Event;
+use App\Models\EventTopic;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+
+class EventListingService
+{
+    /**
+     * @param  array<string, mixed>  $defaults
+     * @return array<string, mixed>
+     */
+    public function resolveFilters(Request $request, array $defaults = []): array
+    {
+        $scope = strtolower(trim((string) ($defaults['event_scope'] ?? 'upcoming')));
+        if (! in_array($scope, ['all', 'upcoming', 'past'], true)) {
+            $scope = 'upcoming';
+        }
+
+        $showTabs = $this->flag($defaults, 'show_tabs', $scope === 'all');
+        $showFilters = $this->flag($defaults, 'show_filters', true);
+
+        $tab = $scope;
+        if ($showTabs || $scope === 'all') {
+            $requestedTab = strtolower(trim((string) $request->query('tab', '')));
+            if (in_array($requestedTab, ['all', 'upcoming', 'past'], true)) {
+                $tab = $requestedTab;
+            }
+        }
+
+        $lockedType = trim((string) ($defaults['default_type'] ?? ''));
+        $lockedTopic = trim((string) ($defaults['default_topic'] ?? ''));
+        $lockedLocation = trim((string) ($defaults['default_location'] ?? ''));
+        $lockedYear = trim((string) ($defaults['default_year'] ?? 'all')) ?: 'all';
+        $lockedFrom = trim((string) ($defaults['default_from'] ?? ''));
+        $lockedTo = trim((string) ($defaults['default_to'] ?? ''));
+
+        $typeFilter = $showFilters
+            ? trim((string) $request->query('type', $lockedType))
+            : $lockedType;
+        $topicSlug = $showFilters
+            ? trim((string) $request->query('topic', $lockedTopic))
+            : $lockedTopic;
+        $location = $showFilters
+            ? trim((string) $request->query('location', $lockedLocation))
+            : $lockedLocation;
+        $yearMode = $showFilters
+            ? trim((string) $request->query('year', $lockedYear))
+            : $lockedYear;
+        $from = $showFilters
+            ? ($request->query('from', $lockedFrom) ?: $lockedFrom)
+            : $lockedFrom;
+        $to = $showFilters
+            ? ($request->query('to', $lockedTo) ?: $lockedTo)
+            : $lockedTo;
+
+        if (! in_array($yearMode, ['all', 'this', 'next', 'custom'], true)) {
+            $yearMode = 'all';
+        }
+        if (($from || $to) && ($yearMode === 'custom' || $yearMode === 'all')) {
+            $yearMode = 'custom';
+        }
+
+        $perPage = (int) ($defaults['per_page'] ?? 20);
+        if ($perPage < 1) {
+            $perPage = 20;
+        }
+        if ($perPage > 48) {
+            $perPage = 48;
+        }
+
+        return [
+            'scope' => $scope,
+            'tab' => $tab,
+            'show_tabs' => $showTabs,
+            'show_filters' => $showFilters,
+            'type' => $typeFilter,
+            'topic' => $topicSlug,
+            'location' => $location,
+            'year' => $yearMode,
+            'from' => $from,
+            'to' => $to,
+            'per_page' => $perPage,
+            'title' => trim((string) ($defaults['title'] ?? '')),
+            'description' => (string) ($defaults['description'] ?? ''),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    public function paginate(array $filters): LengthAwarePaginator
+    {
+        $now = now();
+        $tab = (string) ($filters['tab'] ?? 'upcoming');
+        $query = Event::query()->with('topics')->where('status', 'published');
+
+        if ($tab === 'past') {
+            $query->where(function ($q) use ($now) {
+                $q->whereNotNull('ends_at')->where('ends_at', '<', $now)
+                    ->orWhere(function ($q2) use ($now) {
+                        $q2->whereNull('ends_at')->whereNotNull('starts_at')->where('starts_at', '<', $now);
+                    });
+            })->orderByDesc('starts_at');
+        } elseif ($tab === 'upcoming') {
+            $query->where(function ($q) use ($now) {
+                $q->whereNull('starts_at')
+                    ->orWhere('starts_at', '>=', $now)
+                    ->orWhere(function ($q2) use ($now) {
+                        $q2->whereNotNull('ends_at')->where('ends_at', '>=', $now);
+                    });
+            })->orderBy('starts_at');
+        } else {
+            $query->orderByDesc('starts_at');
+        }
+
+        $typeFilter = (string) ($filters['type'] ?? '');
+        if (in_array($typeFilter, ['physical_conference', 'online_conference'], true)) {
+            $query->where('event_type', $typeFilter);
+        }
+
+        $topicSlug = trim((string) ($filters['topic'] ?? ''));
+        if ($topicSlug !== '') {
+            $query->whereHas('topics', fn ($q) => $q->where('event_topics.slug', $topicSlug));
+        }
+
+        $location = trim((string) ($filters['location'] ?? ''));
+        if ($location !== '') {
+            $query->where(function ($q) use ($location) {
+                $q->where('city', 'like', '%' . $location . '%')
+                    ->orWhere('country', 'like', '%' . $location . '%')
+                    ->orWhere('venue', 'like', '%' . $location . '%');
+            });
+        }
+
+        $year = (int) $now->format('Y');
+        $yearMode = (string) ($filters['year'] ?? 'all');
+        $from = $filters['from'] ?? null;
+        $to = $filters['to'] ?? null;
+        if ($yearMode === 'this') {
+            $query->where(function ($q) use ($year) {
+                $q->whereNull('starts_at')
+                    ->orWhereYear('starts_at', $year);
+            });
+        } elseif ($yearMode === 'next') {
+            $query->whereYear('starts_at', $year + 1);
+        } elseif ($yearMode === 'custom') {
+            if ($from) {
+                $query->whereDate('starts_at', '>=', $from);
+            }
+            if ($to) {
+                $query->whereDate('starts_at', '<=', $to);
+            }
+        }
+
+        return $query->paginate((int) ($filters['per_page'] ?? 20))->withQueryString();
+    }
+
+    public function topics(): Collection
+    {
+        try {
+            EventTopic::ensureTable();
+            $now = now();
+
+            return EventTopic::query()
+                ->where('is_active', true)
+                ->withCount(['publishedEvents as upcoming_events_count' => function ($q) use ($now) {
+                    $q->where(function ($q2) use ($now) {
+                        $q2->whereNull('starts_at')
+                            ->orWhere('starts_at', '>=', $now)
+                            ->orWhere(function ($q3) use ($now) {
+                                $q3->whereNotNull('ends_at')->where('ends_at', '>=', $now);
+                            });
+                    });
+                }])
+                ->orderBy('sort_order')
+                ->orderBy('name')
+                ->get();
+        } catch (\Throwable $e) {
+            return collect();
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $defaults
+     */
+    private function flag(array $defaults, string $key, bool $default): bool
+    {
+        if (! array_key_exists($key, $defaults)) {
+            return $default;
+        }
+
+        $value = $defaults[$key];
+        if (is_bool($value)) {
+            return $value;
+        }
+
+        return in_array((string) $value, ['1', 'true', 'on', 'yes'], true);
+    }
+}

@@ -83,6 +83,18 @@
             :columns="$section->data['columns'] ?? 3"
             :cards="$gridCards"
         />
+    @elseif ($section->section_type === 'event-cards')
+        @include('events.public._event-cards', [
+            'cardConfig' => $section->data ?? [],
+            'needsOffset' => empty($hasCmsBanner) && $loop->first && request()->routeIs('events.index', 'events.upcoming', 'events.past'),
+        ])
+    @elseif ($section->section_type === 'content')
+        <x-content
+            :id="$section->id"
+            :background="$section->data['background'] ?? 'transparent'"
+            :color="$section->data['color'] ?? '#000000'"
+            :description="$section->data['description'] ?? ''"
+        />
     @elseif ($section->section_type === 'cards')
         @php
             $cards = collect($section->data['cards'] ?? [])->map(function ($card) {
@@ -102,5 +114,9 @@
         <x-cards :columns="$section->data['columns'] ?? '3'" :layout="$section->data['layout'] ?? 'layout-1'" :backgroundColor="$section->data['background'] ?? 'transparent'" :backgroundImage="media_url($section->data['image'] ?? null)"
             :backgroundImageAlt="image_alt($section->data['image_alt'] ?? null, $section->data['title'] ?? 'Section background')"
             :color="$section->data['color'] ?? '#000000'" :alignment="$section->data['alignment'] ?? 'left'" :cards="$cards" />
+    @elseif ($section->section_type === 'event-speakers')
+        @include('events.public._people-cards', ['cardConfig' => $section->data ?? []])
+    @elseif ($section->section_type === 'faq')
+        <x-faq-section :title="$section->data['title'] ?? ''" :faqs="$section->data['faqs'] ?? []" />
     @endif
 @endforeach
