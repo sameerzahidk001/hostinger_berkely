@@ -47,23 +47,23 @@ class ProfileController extends Controller
             'mobile_number' => 'required|string|max:20',
             'gender' => 'nullable|in:Male,Female,Other',
             'date_of_birth' => 'nullable|date|before_or_equal:today',
-            'city' => 'nullable|string|max:100',
-            'country' => 'nullable|string|max:100',
+            'city' => 'required|string|max:100',
+            'country' => 'required|string|max:100',
             'nationality' => 'nullable|string|max:255',
             'post_code' => 'nullable|string|max:20',
             'address' => 'nullable|string|max:255',
-            'image' => lms_profile_image_upload_rule(),
-            'short_description' => 'nullable|string|max:20000',
-            'long_description' => 'nullable|string|max:50000',
+            'image' => lms_profile_image_upload_rule(trim((string) $user->image) === '' ? 'required' : 'nullable'),
+            'short_description' => 'required|string|max:20000',
+            'long_description' => 'required|string|max:50000',
             'linkedin' => 'nullable|url|max:255',
             'instagram_url' => 'nullable|url|max:255',
-            'executive_experience' => 'nullable|string|max:50000',
-            'professional_qualifications' => 'nullable|array',
+            'executive_experience' => 'required|string|max:50000',
+            'professional_qualifications' => 'required|array',
             'professional_qualifications.*' => 'nullable|string|max:255',
-            'expertise' => 'nullable|array',
+            'expertise' => 'required|array',
             'expertise.*' => 'nullable|string|max:255',
-            'job_title' => 'nullable|string|max:180',
-            'organisation' => 'nullable|string|max:180',
+            'job_title' => 'required|string|max:180',
+            'organisation' => 'required|string|max:180',
             'website_url' => 'nullable|string|max:255',
             'password' => 'nullable|string|min:4|confirmed',
         ]);
@@ -72,14 +72,35 @@ class ProfileController extends Controller
             $plain = static function (?string $html): int {
                 return mb_strlen(trim(html_entity_decode(strip_tags((string) $html), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
             };
-            if ($plain($request->input('short_description')) > 2000) {
+            if ($plain($request->input('short_description')) < 1) {
+                $validator->errors()->add('short_description', 'Short bio is required.');
+            } elseif ($plain($request->input('short_description')) > 2000) {
                 $validator->errors()->add('short_description', 'Short bio must be 2000 characters or fewer.');
             }
-            if ($plain($request->input('long_description')) > 5000) {
+            if ($plain($request->input('long_description')) < 1) {
+                $validator->errors()->add('long_description', 'Full profile is required.');
+            } elseif ($plain($request->input('long_description')) > 5000) {
                 $validator->errors()->add('long_description', 'Full profile must be 5000 characters or fewer.');
             }
-            if ($plain($request->input('executive_experience')) > 5000) {
+            if ($plain($request->input('executive_experience')) < 1) {
+                $validator->errors()->add('executive_experience', 'Industry highlights are required.');
+            } elseif ($plain($request->input('executive_experience')) > 5000) {
                 $validator->errors()->add('executive_experience', 'Industry highlights must be 5000 characters or fewer.');
+            }
+            $filled = static function ($values): bool {
+                foreach ((array) $values as $value) {
+                    if (trim((string) $value) !== '') {
+                        return true;
+                    }
+                }
+
+                return false;
+            };
+            if (! $filled($request->input('professional_qualifications', []))) {
+                $validator->errors()->add('professional_qualifications', 'Credentials and certifications are required.');
+            }
+            if (! $filled($request->input('expertise', []))) {
+                $validator->errors()->add('expertise', 'Topics and focus areas are required.');
             }
         });
 

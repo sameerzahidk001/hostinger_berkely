@@ -72,16 +72,19 @@
                     <input name="mobile_number" class="w-full border p-2" required value="{{ old('mobile_number', $user->mobile_number) }}">
                 </div>
                 <div>
-                    <label class="block text-sm mb-1">Profile photo</label>
-                    <input type="file" name="image" accept="image/*" class="w-full border p-2">
+                    <label class="block text-sm mb-1">Profile photo *</label>
+                    <input type="file" name="image" accept="image/*" class="w-full border p-2" @required(trim((string) $user->image) === '')>
+                    @if(trim((string) $user->image) !== '')
+                        <p class="text-xs text-gray-500 mt-1 mb-0">Current photo is saved. Choose a file only to replace it.</p>
+                    @endif
                 </div>
                 <div>
-                    <label class="block text-sm mb-1">City</label>
-                    <input name="city" class="w-full border p-2" value="{{ old('city', $user->city) }}">
+                    <label class="block text-sm mb-1">City *</label>
+                    <input name="city" class="w-full border p-2" required value="{{ old('city', $user->city) }}">
                 </div>
                 <div>
-                    <label class="block text-sm mb-1">Country</label>
-                    <select name="country" class="w-full border p-2">
+                    <label class="block text-sm mb-1">Country *</label>
+                    <select name="country" class="w-full border p-2" required>
                         <option value="">—</option>
                         @foreach($countries as $c)
                             <option value="{{ $c->iso_code }}" @selected(old('country', $user->country) === $c->iso_code)>{{ $c->name }}</option>
@@ -95,12 +98,12 @@
             <h2 class="text-lg font-semibold text-[#000435] mb-3 border-b pb-2">Professional identity</h2>
             <div class="events-profile-grid">
                 <div>
-                    <label class="block text-sm mb-1">Job title / role</label>
-                    <input name="job_title" class="w-full border p-2" value="{{ old('job_title', $eventProfile['job_title'] ?? '') }}" placeholder="e.g. CFO, Partner, Director">
+                    <label class="block text-sm mb-1">Job title / role *</label>
+                    <input name="job_title" class="w-full border p-2" required value="{{ old('job_title', $eventProfile['job_title'] ?? '') }}" placeholder="e.g. CFO, Partner, Director">
                 </div>
                 <div>
-                    <label class="block text-sm mb-1">Current Company Name</label>
-                    <input name="organisation" class="w-full border p-2" value="{{ old('organisation', $eventProfile['organisation'] ?? '') }}">
+                    <label class="block text-sm mb-1">Current Company Name *</label>
+                    <input name="organisation" class="w-full border p-2" required value="{{ old('organisation', $eventProfile['organisation'] ?? '') }}">
                 </div>
                 <div>
                     <label class="block text-sm mb-1">Website</label>
@@ -120,17 +123,17 @@
         <section>
             <h2 class="text-lg font-semibold text-[#000435] mb-3 border-b pb-2">Public bio</h2>
             <div class="mb-6">
-                <label class="block text-sm mb-1">Short bio <span class="text-gray-400">(listing cards)</span></label>
+                <label class="block text-sm mb-1">Short bio * <span class="text-gray-400">(listing cards)</span></label>
                 <p class="text-xs text-gray-500 mb-2">Max <strong>2000</strong> characters. <span id="short_bio_count">0</span> / 2000</p>
                 <textarea name="short_description" id="short_description" class="events-rich-editor" rows="4">{!! old('short_description', $user->short_description) !!}</textarea>
             </div>
             <div class="mb-6">
-                <label class="block text-sm mb-1">Full profile <span class="text-gray-400">(public speaker / participant page)</span></label>
+                <label class="block text-sm mb-1">Full profile * <span class="text-gray-400">(public speaker / participant page)</span></label>
                 <p class="text-xs text-gray-500 mb-2">Max <strong>5000</strong> characters. <span id="full_bio_count">0</span> / 5000</p>
                 <textarea name="long_description" id="long_description" class="events-rich-editor" rows="8">{!! old('long_description', $user->long_description) !!}</textarea>
             </div>
             <div>
-                <label class="block text-sm mb-1">Industry / career highlights</label>
+                <label class="block text-sm mb-1">Industry / career highlights *</label>
                 <p class="text-xs text-gray-500 mb-2">Max <strong>5000</strong> characters. <span id="industry_count">0</span> / 5000</p>
                 <textarea name="executive_experience" id="executive_experience" class="events-rich-editor" rows="5">{!! old('executive_experience', $user->executive_experience) !!}</textarea>
             </div>
@@ -139,16 +142,16 @@
         <section>
             <h2 class="text-lg font-semibold text-[#000435] mb-3 border-b pb-2">Credentials &amp; topics</h2>
             <div class="mb-4">
-                <label class="block text-sm mb-1">Credentials &amp; certifications</label>
-                @foreach($quals as $q)
-                    <input name="professional_qualifications[]" class="w-full border p-2 mb-2" value="{{ $q }}" placeholder="e.g. CFA, ACCA">
+                <label class="block text-sm mb-1">Credentials &amp; certifications *</label>
+                @foreach($quals as $index => $q)
+                    <input name="professional_qualifications[]" class="w-full border p-2 mb-2" value="{{ $q }}" placeholder="e.g. CFA, ACCA" @required($index === 0)>
                 @endforeach
                 <input name="professional_qualifications[]" class="w-full border p-2" placeholder="Add another">
             </div>
             <div>
-                <label class="block text-sm mb-1">Topics &amp; focus areas</label>
-                @foreach($topics as $ex)
-                    <input name="expertise[]" class="w-full border p-2 mb-2" value="{{ $ex }}" placeholder="e.g. Treasury, HR transformation">
+                <label class="block text-sm mb-1">Topics &amp; focus areas *</label>
+                @foreach($topics as $index => $ex)
+                    <input name="expertise[]" class="w-full border p-2 mb-2" value="{{ $ex }}" placeholder="e.g. Treasury, HR transformation" @required($index === 0)>
                 @endforeach
                 <input name="expertise[]" class="w-full border p-2" placeholder="Add another">
             </div>
@@ -235,6 +238,11 @@
         ];
         for (var i = 0; i < checks.length; i++) {
             var sel = checks[i][0], max = checks[i][1], label = checks[i][2];
+            if ($(sel).length && plainLen($(sel)) < 1) {
+                e.preventDefault();
+                alert(label + ' is required.');
+                return false;
+            }
             if ($(sel).length && plainLen($(sel)) > max) {
                 e.preventDefault();
                 alert(label + ' must be ' + max + ' characters or fewer.');
