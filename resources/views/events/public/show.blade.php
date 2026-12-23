@@ -39,7 +39,7 @@
         height: 64px;
     }
     #event-sticky-hero {
-        background: rgba(0, 0, 0, 0.5);
+        background: rgba(0, 0, 0, 0.64);
         -webkit-backdrop-filter: blur(8px);
         backdrop-filter: blur(8px);
         top: 64px;
@@ -391,13 +391,14 @@
                 <span><strong class="font-semibold">Date:</strong> {{ $row->listingDateLabel() }}</span>
                 <span style="{{ $goldStyle }}" aria-hidden="true">|</span>
                 <span><strong class="font-semibold">Time:</strong> {{ $row->listingTimeLabel() }}</span>
-                @if($row->isPhysical() && $row->venueDisplayLabel() !== '')
+                @if($row->isPhysical())
                     <span style="{{ $goldStyle }}" aria-hidden="true">|</span>
                     <span>
-                        <strong class="font-semibold">Venue:</strong> {{ $row->venueDisplayLabel() }}
-                        @if($row->hasVenueSection())
-                            <a href="#venue" data-event-scroll class="underline ml-1" style="color:#ffffff;">(Map)</a>
-                        @endif
+                        <strong class="font-semibold">Venue:</strong> {{ $row->venueDisplayLabel() !== '' ? $row->venueDisplayLabel() : 'Venue TBC' }}
+                    </span>
+                    <span style="{{ $goldStyle }}" aria-hidden="true">|</span>
+                    <span>
+                        <a href="#venue" data-event-scroll class="underline" style="color:#ffffff;">Map</a>
                     </span>
                 @endif
                 <span style="{{ $goldStyle }}" aria-hidden="true">|</span>
@@ -407,7 +408,7 @@
             <nav id="event-section-tabs" class="flex flex-nowrap gap-1.5 pt-1">
                 <a href="#overview" data-event-tab class="{{ $tabActive }}">Overview</a>
                 @if($row->show_agenda || $row->show_speakers)<a href="#agenda" data-event-tab class="{{ $tabIdle }}">Agenda &amp; speakers</a>@endif
-                @if($row->hasVenueSection())<a href="#venue" data-event-tab class="{{ $tabIdle }}">Venue</a>@endif
+                @if($row->isPhysical())<a href="#venue" data-event-tab class="{{ $tabIdle }}">Venue</a>@endif
                 @if($showRegisterTab)<a href="#register" data-event-tab class="{{ $tabIdle }}">Register</a>@endif
                 @if($showSponsorsTab)<a href="#sponsors" data-event-tab class="{{ $tabIdle }}">Sponsors</a>@endif
                 @if($showExhibitorsTab)<a href="#exhibitors" data-event-tab class="{{ $tabIdle }}">Exhibitors</a>@endif
@@ -715,11 +716,13 @@
         </section>
     @endif
 
-    @if($row->hasVenueSection())
+    @if($row->isPhysical())
         <section class="mb-12" id="venue">
             <h2 class="{{ $sectionHeading }}">Venue</h2>
             @if($row->venueDisplayLabel() !== '')
                 <p class="text-gray-800 text-lg mb-4"><strong>{{ $row->venueDisplayLabel() }}</strong></p>
+            @else
+                <p class="text-gray-500 mb-4">Venue details will be published soon.</p>
             @endif
             @if($row->venueMapEmbedSrc())
                 <div class="border border-gray-200 bg-white overflow-hidden">
