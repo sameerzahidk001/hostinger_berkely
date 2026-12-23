@@ -56,6 +56,7 @@ class DashboardController extends Controller
                 return sprintf('%010d-%010d', $eventTime, $registered);
             })
             ->values();
+        $myApplications->each->approveAndIssueIfPaid();
 
         $stats = [
             'attend' => 0,
@@ -114,6 +115,7 @@ class DashboardController extends Controller
                 return sprintf('%010d-%010d', $eventTime, $registered);
             })
             ->values();
+        $registrations->each->approveAndIssueIfPaid();
 
         return view('events.portal.my-events', [
             'user' => $user,

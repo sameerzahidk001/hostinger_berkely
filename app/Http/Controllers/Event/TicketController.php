@@ -23,6 +23,13 @@ class TicketController extends Controller
             ->where('user_id', Auth::id())
             ->findOrFail($id);
 
+        $application->approveAndIssueIfPaid();
+
+        if ($application->status !== 'approved') {
+            return redirect()->route('events.dashboard')
+                ->with('status', 'Waiting for approval.');
+        }
+
         if ($application->canIssueTicket()) {
             $application->ensureTicket();
         }

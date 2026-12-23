@@ -142,6 +142,31 @@ class EventApplication extends Model
             && ! in_array((string) $this->status, ['withdrawn', 'rejected'], true);
     }
 
+    public function approveAndIssueIfPaid(): void
+    {
+        if ($this->payment_status !== 'paid') {
+            return;
+        }
+        if (in_array((string) $this->status, ['withdrawn', 'rejected'], true)) {
+            return;
+        }
+
+        if ($this->status !== 'approved') {
+            $this->status = 'approved';
+            $this->reviewed_at = $this->reviewed_at ?: now();
+            $this->save();
+        }
+
+        $this->assignParticipationRoleIfEligible();
+        $this->loadMissing(['event', 'user']);
+        if ($this->event) {
+            app(\App\Http\Controllers\Admin\EventApplicationController::class)->onApproved($this->event, $this);
+        }
+        if ($this->canIssueTicket()) {
+            $this->ensureTicket();
+        }
+    }
+
     public function assignParticipationRoleIfEligible(): void
     {
         if (in_array((string) $this->status, ['withdrawn', 'rejected'], true) || ! $this->isPaidOrFree()) {

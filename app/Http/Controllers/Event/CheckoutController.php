@@ -113,8 +113,10 @@ class CheckoutController extends Controller
         if ($application->payment_status !== 'paid' && (float) $application->amount > 0) {
             $application->payment_status = 'paid';
             $application->save();
-            $application->assignParticipationRoleIfEligible();
-            EventRegistrationMailer::sendConfirmation($application);
+            $application->approveAndIssueIfPaid();
+            EventRegistrationMailer::sendConfirmation($application, true);
+        } elseif ($application->payment_status === 'paid') {
+            $application->approveAndIssueIfPaid();
         }
 
         return redirect()->route('events.dashboard')
