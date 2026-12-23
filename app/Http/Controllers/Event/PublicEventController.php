@@ -275,6 +275,7 @@ class PublicEventController extends Controller
     {
         \App\Models\EventPartner::ensureTable();
         \App\Models\EventLivestream::ensureTable();
+        Event::ensureFeatureColumns();
         $row = Event::query()
             ->with([
                 'publicSpeakers.user',

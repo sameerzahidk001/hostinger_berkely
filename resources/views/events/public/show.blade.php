@@ -39,7 +39,7 @@
         height: 64px;
     }
     #event-sticky-hero {
-        background: rgba(0, 0, 0, 0.94);
+        background: rgba(0, 0, 0, 0.5);
         -webkit-backdrop-filter: blur(8px);
         backdrop-filter: blur(8px);
         top: 64px;
@@ -927,31 +927,11 @@
     <section class="mb-12" id="contact">
         <h2 class="{{ $sectionHeading }}">Contact</h2>
         @if($row->hasContactSection())
-            <div class="border border-gray-200 bg-white p-5 space-y-3">
-                @php $contactMembers = $row->contactMembers(); @endphp
-                @if($contactMembers->isNotEmpty())
-                    @foreach($contactMembers as $member)
-                        @php
-                            $memberEmail = trim((string) ($member->email ?? ''));
-                            $memberPhone = trim((string) ($member->mobile_number ?? ''));
-                        @endphp
-                        <div class="{{ ! $loop->first ? 'pt-3 border-t border-gray-100' : '' }}">
-                            <p class="text-gray-800 text-lg mb-1"><strong>{{ $member->name }}</strong></p>
-                            @if($memberEmail !== '')
-                                <p class="mb-0">
-                                    <strong class="text-gray-700">Email:</strong>
-                                    <a href="mailto:{{ $memberEmail }}" class="text-crimson underline">{{ $memberEmail }}</a>
-                                </p>
-                            @endif
-                            @if($memberPhone !== '')
-                                <p class="mb-0">
-                                    <strong class="text-gray-700">Phone:</strong>
-                                    <a href="tel:{{ preg_replace('/\s+/', '', $memberPhone) }}" class="text-crimson underline">{{ $memberPhone }}</a>
-                                </p>
-                            @endif
-                        </div>
-                    @endforeach
-                @else
+            @php $contactPeople = $row->contactPeople(); @endphp
+            @if($contactPeople !== [])
+                @include('events.public._contact-cards', ['contactPeople' => $contactPeople])
+            @else
+                <div class="border border-gray-200 bg-white p-5 space-y-3">
                     @if($row->contactName() !== '')
                         <p class="text-gray-800 text-lg mb-0"><strong>{{ $row->contactName() }}</strong></p>
                     @endif
@@ -973,11 +953,11 @@
                             <a href="{{ $row->contactWhatsappHref() }}" target="_blank" rel="noopener noreferrer" class="text-crimson underline">{{ $row->contactWhatsapp() }}</a>
                         </p>
                     @endif
-                @endif
-                @if($row->contactNotes() !== '')
-                    <p class="text-gray-600 whitespace-pre-line mb-0 mt-2">{{ $row->contactNotes() }}</p>
-                @endif
-            </div>
+                </div>
+            @endif
+            @if($row->contactNotes() !== '')
+                <p class="text-gray-600 whitespace-pre-line mb-0 mt-3">{{ $row->contactNotes() }}</p>
+            @endif
         @else
             <p class="text-gray-500">Contact details will be published soon.</p>
         @endif
