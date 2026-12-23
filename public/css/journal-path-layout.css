@@ -57,7 +57,7 @@ body.journal-path-layout #navbar > ul {
   flex-wrap: wrap;
   justify-content: flex-end;
   align-items: center;
-  column-gap: 0.5rem !important;
+  column-gap: 0 !important;
   row-gap: 0.15rem !important;
   font-size: 14px !important;
   overflow: visible;
@@ -124,7 +124,7 @@ body.journal-path-layout .cms-html iframe {
   body.journal-path-layout #navbar > ul {
     display: flex !important;
     font-size: 15px !important;
-    column-gap: 0.65rem !important;
+    column-gap: 0 !important;
   }
   body.journal-path-layout #navbar > ul > li > a {
     font-size: 15px !important;

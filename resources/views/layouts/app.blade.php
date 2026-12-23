@@ -169,6 +169,22 @@
             padding-top: 0;
             padding-bottom: 0;
         }
+        #navbar > ul.site-header-menu {
+            align-items: center;
+            gap: 0;
+        }
+        #navbar > ul.site-header-menu > li.site-header-menu-item {
+            display: flex;
+            align-items: center;
+        }
+        #navbar > ul.site-header-menu > li.site-header-menu-item + li.site-header-menu-item::before,
+        #navbar > ul.site-header-menu > li.site-header-menu-item:first-child::before {
+            content: "|";
+            color: #c9a227;
+            font-weight: 600;
+            padding: 0 10px;
+            line-height: 1;
+        }
         #navbar > a img,
         #navbar .header-brand-logo {
             /* Keep crest + wordmark fully inside the shorter bar */
@@ -413,7 +429,7 @@
 @endphp
 <body class="min-h-screen flex flex-col{{ $isJournalPathLayout ? ' journal-path-layout' : '' }}{{ $isEventsPathLayout ? ' events-path-layout' : '' }}">
     @if($isJournalPathLayout)
-    <link rel="stylesheet" href="{{ asset('css/journal-path-layout.css') }}?v=5">
+    <link rel="stylesheet" href="{{ asset('css/journal-path-layout.css') }}?v=6">
     @endif
     @if($isEventsPathLayout)
     <link rel="stylesheet" href="{{ asset('css/events-path-layout.css') }}?v=1">
@@ -451,7 +467,7 @@
                     alt="{{ optional($headerBrand['branding'])->name ?: config('app.name') }}"
                     style="aspect-ratio:auto">
             </a>
-            <ul class="hidden list-none min-[980px]:flex font-ghothic text-[19px] gap-4">
+            <ul class="site-header-menu hidden list-none min-[980px]:flex font-ghothic text-[19px] gap-4">
                 @php
                     $filteredMenus = collect($menus)->where('menu_group', $headerMenuGroup)->values();
                     if ($isPathSite) {
@@ -468,7 +484,7 @@
                     }
                 @endphp
                 @foreach($filteredMenus as $menu)
-                    <li class="relative group flex items-center justify-center">
+                    <li class="site-header-menu-item relative group flex items-center justify-center">
                         @php
                             $parentHref = seo_menu_parent_href($menu);
                         @endphp
