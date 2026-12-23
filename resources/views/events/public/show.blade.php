@@ -8,11 +8,19 @@
     $eventStarted = $row->hasStarted();
     $sponsorCompanies = $row->sponsorCompanies();
     $exhibitorCompanies = $row->exhibitorCompanies();
+    $paidSponsorNames = $row->paidCompanyNames('sponsor')->reject(function ($name) use ($sponsorCompanies) {
+        return $sponsorCompanies->contains(fn ($company) => strcasecmp((string) $company->company_name, (string) $name) === 0);
+    })->values();
+    $paidExhibitorNames = $row->paidCompanyNames('exhibit')->reject(function ($name) use ($exhibitorCompanies) {
+        return $exhibitorCompanies->contains(fn ($company) => strcasecmp((string) $company->company_name, (string) $name) === 0);
+    })->values();
     $sponsorPackages = $row->uniqueActivePackages('sponsor');
     $exhibitorPackages = $row->uniqueActivePackages('exhibitor');
     $showRegisterTab = $applyOptions !== [] && ! $eventStarted;
-    $showSponsorsTab = ! $eventStarted && ($sponsorCompanies->isNotEmpty() || $sponsorPackages->isNotEmpty());
-    $showExhibitorsTab = ! $eventStarted && ($exhibitorCompanies->isNotEmpty() || $exhibitorPackages->isNotEmpty());
+    $showSponsorPackages = ! $eventStarted && $sponsorPackages->isNotEmpty();
+    $showExhibitorPackages = ! $eventStarted && $exhibitorPackages->isNotEmpty();
+    $showSponsorsTab = $sponsorCompanies->isNotEmpty() || $paidSponsorNames->isNotEmpty() || $showSponsorPackages;
+    $showExhibitorsTab = $exhibitorCompanies->isNotEmpty() || $paidExhibitorNames->isNotEmpty() || $showExhibitorPackages;
     $showLivestreamTab = $row->showLivestreamGalleryTab();
     $livestreams = $showLivestreamTab ? $row->publicLivestreams : collect();
 @endphp
@@ -748,7 +756,16 @@
         <section class="mb-12" id="sponsors">
             <h2 class="{{ $sectionHeading }}">Sponsors</h2>
             @include('events.public._company-grid', ['companies' => $sponsorCompanies, 'gridClass' => 'mb-8'])
-            @if($sponsorPackages->isNotEmpty())
+            @if($paidSponsorNames->isNotEmpty())
+                <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 mb-8">
+                    @foreach($paidSponsorNames as $companyName)
+                        <div class="flex flex-col items-center text-center">
+                            <span class="text-[#000435] font-medium text-sm">{{ $companyName }}</span>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+            @if($showSponsorPackages)
                 <h3 class="text-2xl font-bold text-crimson mb-4 {{ $sponsorCompanies->isNotEmpty() ? 'mt-2' : '' }}">Sponsorship packages</h3>
                 <div class="grid md:grid-cols-3 gap-4">
                     @foreach($sponsorPackages as $pkg)
@@ -770,7 +787,16 @@
         <section class="mb-12" id="exhibitors">
             <h2 class="{{ $sectionHeading }}">Exhibitors</h2>
             @include('events.public._company-grid', ['companies' => $exhibitorCompanies, 'gridClass' => 'mb-8'])
-            @if($exhibitorPackages->isNotEmpty())
+            @if($paidExhibitorNames->isNotEmpty())
+                <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 mb-8">
+                    @foreach($paidExhibitorNames as $companyName)
+                        <div class="flex flex-col items-center text-center">
+                            <span class="text-[#000435] font-medium text-sm">{{ $companyName }}</span>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+            @if($showExhibitorPackages)
                 <h3 class="text-2xl font-bold text-crimson mb-4 {{ $exhibitorCompanies->isNotEmpty() ? 'mt-2' : '' }}">Exhibitor packages</h3>
                 <div class="grid md:grid-cols-3 gap-4">
                     @foreach($exhibitorPackages as $pkg)

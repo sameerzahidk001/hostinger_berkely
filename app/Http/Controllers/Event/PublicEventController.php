@@ -204,6 +204,7 @@ class PublicEventController extends Controller
                 'packages',
                 'sponsorPackages',
                 'exhibitorPackages',
+                'applications.user',
                 'publicGalleryItems',
                 'publicLivestreams',
                 'publishedReviews.user',
