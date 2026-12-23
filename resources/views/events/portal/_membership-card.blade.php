@@ -10,7 +10,7 @@
     }
     $cardBackground = $cardUser && method_exists($cardUser, 'eventMembershipCardBackgroundUrl') ? $cardUser->eventMembershipCardBackgroundUrl() : null;
     $cardBackgroundLight = $cardUser && method_exists($cardUser, 'eventMembershipCardBackgroundIsLight') ? $cardUser->eventMembershipCardBackgroundIsLight() : false;
-    $cardLogo = asset('images/events/berkeley-events-logo-wht.png') . '?v=20261224';
+    $cardLogo = asset('images/events/berkeley-events-logo-wht.png') . '?v=20261224b';
     $cardBadge = $cardUser && method_exists($cardUser, 'eventMembershipBadgeUrl') ? $cardUser->eventMembershipBadgeUrl() : null;
 @endphp
 <style>
@@ -32,19 +32,29 @@
         gap: 16px 20px;
         align-items: start;
     }
-    .events-membership-card-badge-wrap {
+    .events-membership-card-meta {
         position: relative;
         z-index: 1;
         display: flex;
-        align-items: flex-end;
-        justify-content: flex-start;
-        margin-top: 14px;
+        align-items: center;
+        gap: 14px;
+        margin-top: 16px;
     }
     .events-membership-card-badge {
         width: 78px;
         height: 78px;
         object-fit: contain;
         display: block;
+        flex: 0 0 auto;
+    }
+    .events-membership-card-meta-text {
+        min-width: 0;
+    }
+    .events-membership-card-meta-text .events-membership-card-value {
+        margin-bottom: 8px;
+    }
+    .events-membership-card-meta-text .events-membership-card-value:last-child {
+        margin-bottom: 0;
     }
     .events-membership-card-waves {
         position: absolute;
@@ -196,15 +206,17 @@
         <hr class="events-membership-card-rule">
         <p class="events-membership-card-kicker">MEMBERSHIP CARD</p>
         <h2 class="events-membership-card-name">{{ $cardName }}</h2>
-        <p class="events-membership-card-label">MEMBERSHIP TYPE</p>
-        <p class="events-membership-card-value">{{ $cardType }}</p>
-        <p class="events-membership-card-label">MEMBERSHIP NUMBER</p>
-        <p class="events-membership-card-value" style="margin-bottom:0;">{{ $cardNumber }}</p>
-        @if($cardBadge)
-            <div class="events-membership-card-badge-wrap">
+        <div class="events-membership-card-meta">
+            @if($cardBadge)
                 <img src="{{ $cardBadge }}" alt="{{ $cardType }} badge" class="events-membership-card-badge">
+            @endif
+            <div class="events-membership-card-meta-text">
+                <p class="events-membership-card-label">MEMBERSHIP TYPE</p>
+                <p class="events-membership-card-value">{{ $cardType }}</p>
+                <p class="events-membership-card-label">MEMBERSHIP NUMBER</p>
+                <p class="events-membership-card-value">{{ $cardNumber }}</p>
             </div>
-        @endif
+        </div>
     </div>
     <div class="events-membership-card-photo-wrap">
         <div class="events-membership-card-photo">
