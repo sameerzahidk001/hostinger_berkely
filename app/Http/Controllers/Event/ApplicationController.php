@@ -42,12 +42,8 @@ class ApplicationController extends Controller
         $packages = collect();
         if (in_array($type, ['sponsor', 'exhibit'], true)) {
             $kind = $type === 'sponsor' ? 'sponsor' : 'exhibitor';
-            $packages = EventPackage::query()
-                ->where('event_id', $event->id)
-                ->where('kind', $kind)
-                ->where('is_active', true)
-                ->orderBy('sort_order')
-                ->get();
+            $event->loadMissing('packages');
+            $packages = $event->uniqueActivePackages($kind);
         }
 
         $fee = $event->feeForApplyType($type);
@@ -158,10 +154,10 @@ class ApplicationController extends Controller
         $this->ensureApplicantRole(Auth::user(), $type);
         EventRegistrationMailer::sendConfirmation($application);
 
-        if ($amount > 0) {
+        if ($amount > 0 || in_array($type, ['sponsor', 'exhibit'], true)) {
             return redirect()
                 ->route('events.checkout.show', $application->id)
-                ->with('success', 'Registration saved. Complete payment to finish.');
+                ->with('success', 'Package selected. Complete checkout to finish.');
         }
 
         return redirect()

@@ -1,11 +1,17 @@
 @extends('layouts.app')
-@section('title', 'Complete payment')
+@section('title', 'Checkout')
 @section('content')
-<div class="container mx-auto px-4 pt-[100px] pb-16 max-w-xl">
-    <h1 class="text-3xl font-bold text-[#000435] mb-2">Complete payment</h1>
-    <p class="text-gray-600 mb-6">{{ optional($event)->title }} — {{ \App\Models\EventApplication::typeLabel($application->apply_as) }}</p>
+@auth
+    @include('events.portal._nav')
+@endauth
+<div class="container mx-auto px-4 {{ auth()->check() ? 'pt-8' : 'pt-[100px]' }} pb-16 max-w-xl">
+    <h1 class="text-3xl font-bold text-[#000435] mb-2">Checkout</h1>
+    <p class="text-gray-600 mb-6">{{ optional($event)->title }}@if($package) — {{ $package->name }}@else — {{ \App\Models\EventApplication::typeLabel($application->apply_as) }}@endif</p>
 
     <div class="border border-gray-200 bg-white p-5 mb-6">
+        @if($event)
+            <p class="mb-1"><strong>Event:</strong> {{ $event->title }}</p>
+        @endif
         @if($package)
             <p class="mb-1"><strong>Package:</strong> {{ $package->name }}</p>
         @endif

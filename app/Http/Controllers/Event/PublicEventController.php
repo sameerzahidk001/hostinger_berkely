@@ -201,6 +201,7 @@ class PublicEventController extends Controller
                 'partners',
                 'agendaSessions',
                 'topics',
+                'packages',
                 'sponsorPackages',
                 'exhibitorPackages',
                 'publicGalleryItems',

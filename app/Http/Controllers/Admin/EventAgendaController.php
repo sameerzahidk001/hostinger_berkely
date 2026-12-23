@@ -22,7 +22,9 @@ class EventAgendaController extends Controller
         $data['event_id'] = $event->id;
         EventAgendaSession::query()->create($data);
 
-        return back()->with('success', 'Agenda session added.');
+        return redirect()
+            ->route('admin.events.agenda.edit', $event->id)
+            ->with('success', 'Agenda session added.');
     }
 
     public function update(Request $request, string $eventId, string $id)
@@ -31,14 +33,18 @@ class EventAgendaController extends Controller
         $row = EventAgendaSession::query()->where('event_id', $eventId)->findOrFail($id);
         $row->fill($this->validated($request, $event))->save();
 
-        return back()->with('success', 'Agenda session updated.');
+        return redirect()
+            ->route('admin.events.agenda.edit', $event->id)
+            ->with('success', 'Agenda session updated.');
     }
 
     public function destroy(string $eventId, string $id)
     {
         EventAgendaSession::query()->where('event_id', $eventId)->where('id', $id)->delete();
 
-        return back()->with('success', 'Agenda session removed.');
+        return redirect()
+            ->route('admin.events.agenda.edit', $eventId)
+            ->with('success', 'Agenda session removed.');
     }
 
     private function validated(Request $request, Event $event): array

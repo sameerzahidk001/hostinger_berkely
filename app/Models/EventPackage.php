@@ -78,10 +78,32 @@ class EventPackage extends Model
 
     public function copyToEvent(int $eventId): self
     {
+        $existing = self::query()
+            ->where('event_id', $eventId)
+            ->where('copied_from_id', $this->id)
+            ->orderBy('id')
+            ->get();
+        if ($existing->isNotEmpty()) {
+            $keep = $existing->first();
+            if (! $keep->is_active) {
+                $keep->is_active = true;
+                $keep->save();
+            }
+            foreach ($existing->slice(1) as $duplicate) {
+                if ($duplicate->is_active) {
+                    $duplicate->is_active = false;
+                    $duplicate->save();
+                }
+            }
+
+            return $keep;
+        }
+
         $copy = $this->replicate(['event_id', 'is_template', 'copied_from_id']);
         $copy->event_id = $eventId;
         $copy->is_template = false;
         $copy->copied_from_id = $this->id;
+        $copy->is_active = true;
         $copy->save();
 
         return $copy;

@@ -1,7 +1,10 @@
 @extends('layouts.app')
 @section('title', $typeLabel . ' — ' . $event->title)
 @section('content')
-<div class="container mx-auto px-4 pt-[100px] pb-16 max-w-2xl">
+@auth
+    @include('events.portal._nav')
+@endauth
+<div class="container mx-auto px-4 {{ auth()->check() ? 'pt-8' : 'pt-[100px]' }} pb-16 max-w-2xl">
     <p class="text-sm text-gray-500 mb-3">
         <a href="{{ route('events.show', $event->slug) }}" class="text-[#1c5fb8] underline">{{ $event->title }}</a>
         <span class="mx-1">›</span> {{ $typeLabel }}
@@ -10,15 +13,17 @@
     <p class="text-gray-600 mb-2">{{ $event->eventTypeLabel() }} · {{ $event->dateRangeLabel() }}</p>
     <p class="text-gray-500 mb-4">{{ $event->locationLabel() }}</p>
 
-    <div class="mb-6 border border-[#000435]/10 bg-[#f7f8fc] p-4">
-        <div class="text-sm text-gray-600">Registration fee</div>
-        <div class="text-2xl font-bold text-[#000435]">{{ $feeLabel ?? 'Free' }}</div>
-        @if(($fee['amount'] ?? 0) <= 0)
-            <p class="text-sm text-gray-500 mb-0 mt-1">Free registration — no card details required. Confirmation email will show {{ strtoupper($fee['currency'] ?? 'AED') }} 0.00.</p>
-        @else
-            <p class="text-sm text-gray-500 mb-0 mt-1">You will be asked to complete payment after submitting this form.</p>
-        @endif
-    </div>
+    @if(! in_array($type, ['sponsor', 'exhibit'], true))
+        <div class="mb-6 border border-[#000435]/10 bg-[#f7f8fc] p-4">
+            <div class="text-sm text-gray-600">Registration fee</div>
+            <div class="text-2xl font-bold text-[#000435]">{{ $feeLabel ?? 'Free' }}</div>
+            @if(($fee['amount'] ?? 0) <= 0)
+                <p class="text-sm text-gray-500 mb-0 mt-1">Free registration — no card details required. Confirmation email will show {{ strtoupper($fee['currency'] ?? 'AED') }} 0.00.</p>
+            @else
+                <p class="text-sm text-gray-500 mb-0 mt-1">You will be asked to complete payment after submitting this form.</p>
+            @endif
+        </div>
+    @endif
 
     @if(session('status'))
         <div class="mb-4 p-3 bg-blue-50 border border-blue-200 text-blue-900">{{ session('status') }}</div>
@@ -55,20 +60,22 @@
                         <p class="text-red-600 text-sm">No packages have been published for this option yet. Contact the event team.</p>
                     @endforelse
                 </div>
+                <button class="bg-[#000435] text-white px-5 py-2" @disabled(($packages ?? collect())->isEmpty())>Continue to checkout</button>
+            @else
+                <div>
+                    <label class="block text-sm mb-1">Job title</label>
+                    <input name="job_title" class="w-full border p-2" value="{{ old('job_title', auth()->user()->eventProfile('job_title') ?? '') }}">
+                </div>
+                <div>
+                    <label class="block text-sm mb-1">Organisation</label>
+                    <input name="organisation" class="w-full border p-2" value="{{ old('organisation', auth()->user()->eventProfile('organisation') ?? '') }}">
+                </div>
+                <div>
+                    <label class="block text-sm mb-1">Message / interest note</label>
+                    <textarea name="message" rows="5" class="w-full border p-2">{{ old('message') }}</textarea>
+                </div>
+                <button class="bg-[#000435] text-white px-5 py-2">Submit registration</button>
             @endif
-            <div>
-                <label class="block text-sm mb-1">Job title</label>
-                <input name="job_title" class="w-full border p-2" value="{{ old('job_title', auth()->user()->eventProfile('job_title') ?? '') }}">
-            </div>
-            <div>
-                <label class="block text-sm mb-1">Organisation</label>
-                <input name="organisation" class="w-full border p-2" value="{{ old('organisation', auth()->user()->eventProfile('organisation') ?? '') }}">
-            </div>
-            <div>
-                <label class="block text-sm mb-1">Message / interest note</label>
-                <textarea name="message" rows="5" class="w-full border p-2">{{ old('message') }}</textarea>
-            </div>
-            <button class="bg-[#000435] text-white px-5 py-2" @disabled(in_array($type, ['sponsor','exhibit'], true) && ($packages ?? collect())->isEmpty())>Submit registration</button>
             <a href="{{ route('events.show', $event->slug) }}" class="ml-3 text-sm text-[#1c5fb8] underline">Cancel</a>
         </form>
     @endif

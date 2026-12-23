@@ -98,6 +98,16 @@ class EventController extends Controller
         ]);
     }
 
+    public function agenda(string $id)
+    {
+        $row = Event::query()->with(['agendaSessions'])->findOrFail($id);
+
+        return view('admin.events.agenda', [
+            'row' => $row,
+            'speakerChoices' => \App\Models\EventSpeaker::choicesForEvent((int) $row->id),
+        ]);
+    }
+
     public function update(Request $request, string $id)
     {
         Event::ensureFeatureColumns();

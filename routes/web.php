@@ -550,8 +550,12 @@ Route::group(['middleware' => ['admin', 'restrict.delete', 'log.admin.activity']
             Route::delete('/speakers/{id}', [\App\Http\Controllers\Admin\EventSpeakerController::class, 'destroyLibrary'])->name('speaker-library.destroy');
             Route::get('/packages', [\App\Http\Controllers\Admin\EventPackageController::class, 'index'])->name('packages.index');
             Route::post('/packages/templates', [\App\Http\Controllers\Admin\EventPackageController::class, 'storeTemplate'])->name('packages.templates.store');
+            Route::get('/packages/{id}/edit', [\App\Http\Controllers\Admin\EventPackageController::class, 'editTemplate'])->name('packages.templates.edit');
+            Route::put('/packages/{id}', [\App\Http\Controllers\Admin\EventPackageController::class, 'updateTemplate'])->name('packages.templates.update');
+            Route::post('/packages/{id}/toggle', [\App\Http\Controllers\Admin\EventPackageController::class, 'toggleTemplate'])->name('packages.templates.toggle');
             Route::post('/packages/{id}/copy', [\App\Http\Controllers\Admin\EventPackageController::class, 'copyToEvent'])->name('packages.copy');
             Route::get('/{id}/edit', [\App\Http\Controllers\Admin\EventController::class, 'edit'])->name('edit');
+            Route::get('/{id}/agenda', [\App\Http\Controllers\Admin\EventController::class, 'agenda'])->name('agenda.edit');
             Route::put('/{id}', [\App\Http\Controllers\Admin\EventController::class, 'update'])->name('update');
             Route::delete('/{id}', [\App\Http\Controllers\Admin\EventController::class, 'destroy'])->name('destroy');
             Route::post('/{eventId}/speakers', [\App\Http\Controllers\Admin\EventSpeakerController::class, 'store'])->name('speakers.store');
@@ -568,6 +572,7 @@ Route::group(['middleware' => ['admin', 'restrict.delete', 'log.admin.activity']
             Route::put('/{eventId}/packages/{id}', [\App\Http\Controllers\Admin\EventPackageController::class, 'update'])->name('packages.update');
             Route::delete('/{eventId}/packages/{id}', [\App\Http\Controllers\Admin\EventPackageController::class, 'destroy'])->name('packages.destroy');
             Route::post('/{eventId}/packages/copy-library', [\App\Http\Controllers\Admin\EventPackageController::class, 'copyFromLibrary'])->name('packages.copy-library');
+            Route::post('/{eventId}/packages/sync', [\App\Http\Controllers\Admin\EventPackageController::class, 'syncForEvent'])->name('packages.sync');
             Route::post('/{eventId}/gallery', [\App\Http\Controllers\Admin\EventGalleryController::class, 'store'])->name('gallery.store');
             Route::put('/{eventId}/gallery/{id}', [\App\Http\Controllers\Admin\EventGalleryController::class, 'update'])->name('gallery.update');
             Route::delete('/{eventId}/gallery/{id}', [\App\Http\Controllers\Admin\EventGalleryController::class, 'destroy'])->name('gallery.destroy');
