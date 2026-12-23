@@ -1,0 +1,177 @@
+@php
+    $cardUser = $user ?? auth()->user();
+    $cardName = trim((string) ($cardUser->name ?? '')) ?: 'Member';
+    $cardType = $cardUser && method_exists($cardUser, 'eventMembershipTypeLabel') ? $cardUser->eventMembershipTypeLabel() : 'Standard Member';
+    $cardNumber = $cardUser && method_exists($cardUser, 'eventMembershipNumber') ? $cardUser->eventMembershipNumber() : '—';
+    $cardExpiry = $cardUser && method_exists($cardUser, 'eventMembershipExpiryLabel') ? $cardUser->eventMembershipExpiryLabel() : '—';
+    $cardPhoto = null;
+    if ($cardUser && class_exists(\App\Models\EventSpeaker::class)) {
+        $cardPhoto = \App\Models\EventSpeaker::resolvePhotoUrl($cardUser->image ?? null);
+    }
+@endphp
+<style>
+    .events-membership-card {
+        position: relative;
+        overflow: hidden;
+        min-height: 286px;
+        height: 100%;
+        border-radius: 18px;
+        background: #071428;
+        color: #fff;
+        padding: 26px 24px 20px;
+        box-sizing: border-box;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 142px;
+        gap: 16px 20px;
+        align-items: start;
+    }
+    .events-membership-card-waves {
+        position: absolute;
+        right: -36px;
+        top: 18px;
+        width: 210px;
+        height: 210px;
+        pointer-events: none;
+        opacity: 0.55;
+    }
+    .events-membership-card-brand {
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 28px;
+        line-height: 1;
+        letter-spacing: 0.04em;
+        color: #fff;
+        margin: 0;
+    }
+    .events-membership-card-brand-sub {
+        margin: 4px 0 0;
+        color: #d4b15a;
+        font-size: 12px;
+        letter-spacing: 0.22em;
+        font-weight: 600;
+    }
+    .events-membership-card-rule {
+        width: 88%;
+        max-width: 280px;
+        height: 1px;
+        background: #d4b15a;
+        margin: 12px 0 12px;
+        border: 0;
+    }
+    .events-membership-card-kicker {
+        margin: 0 0 8px;
+        color: #d4b15a;
+        font-size: 11px;
+        letter-spacing: 0.18em;
+        font-weight: 600;
+    }
+    .events-membership-card-name {
+        margin: 0 0 14px;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 26px;
+        line-height: 1.15;
+        color: #fff;
+        word-break: break-word;
+    }
+    .events-membership-card-label {
+        margin: 0;
+        color: #d4b15a;
+        font-size: 10px;
+        letter-spacing: 0.12em;
+        font-weight: 700;
+    }
+    .events-membership-card-value {
+        margin: 3px 0 12px;
+        color: #fff;
+        font-size: 15px;
+        line-height: 1.3;
+    }
+    .events-membership-card-photo-wrap {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        padding-top: 8px;
+    }
+    .events-membership-card-photo {
+        width: 142px;
+        height: 176px;
+        border: 1.5px solid #d4b15a;
+        border-radius: 12px;
+        background: #0b1c38;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #d4b15a;
+        font-size: 12px;
+        text-align: center;
+        padding: 8px;
+        box-sizing: border-box;
+    }
+    .events-membership-card-photo img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+    .events-membership-card-expiry {
+        margin-top: 10px;
+        text-align: left;
+    }
+    .events-membership-card-expiry .events-membership-card-label {
+        white-space: nowrap;
+        font-size: 9px;
+        letter-spacing: 0.08em;
+    }
+    .events-membership-card-expiry .events-membership-card-value {
+        margin-bottom: 0;
+        font-size: 13px;
+        letter-spacing: 0.04em;
+    }
+    @media (max-width: 520px) {
+        .events-membership-card {
+            grid-template-columns: 1fr;
+            min-height: 0;
+        }
+        .events-membership-card-photo-wrap {
+            align-items: flex-start;
+        }
+    }
+</style>
+<article class="events-membership-card" aria-label="Membership card">
+    <svg class="events-membership-card-waves" viewBox="0 0 210 210" aria-hidden="true">
+        <g fill="none" stroke="#1b3a68" stroke-width="1.2">
+            <circle cx="150" cy="70" r="38"></circle>
+            <circle cx="150" cy="70" r="54"></circle>
+            <circle cx="150" cy="70" r="70"></circle>
+            <circle cx="150" cy="70" r="86"></circle>
+            <circle cx="150" cy="70" r="102"></circle>
+            <circle cx="150" cy="70" r="118"></circle>
+        </g>
+    </svg>
+    <div>
+        <p class="events-membership-card-brand">BERKELEY</p>
+        <p class="events-membership-card-brand-sub">EVENTS</p>
+        <hr class="events-membership-card-rule">
+        <p class="events-membership-card-kicker">MEMBERSHIP CARD</p>
+        <h2 class="events-membership-card-name">{{ $cardName }}</h2>
+        <p class="events-membership-card-label">MEMBERSHIP TYPE</p>
+        <p class="events-membership-card-value">{{ $cardType }}</p>
+        <p class="events-membership-card-label">MEMBERSHIP NUMBER</p>
+        <p class="events-membership-card-value" style="margin-bottom:0;">{{ $cardNumber }}</p>
+    </div>
+    <div class="events-membership-card-photo-wrap">
+        <div class="events-membership-card-photo">
+            @if($cardPhoto)
+                <img src="{{ $cardPhoto }}" alt="{{ $cardName }}">
+            @else
+                Your portrait
+            @endif
+        </div>
+        <div class="events-membership-card-expiry">
+            <p class="events-membership-card-label">MEMBERSHIP EXPIRY DATE</p>
+            <p class="events-membership-card-value">{{ $cardExpiry }}</p>
+        </div>
+    </div>
+</article>
