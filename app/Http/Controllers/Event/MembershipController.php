@@ -27,20 +27,29 @@ class MembershipController extends Controller
         $user->refresh();
 
         $current = EventMembershipType::typeForUser($user);
-        $others = EventMembershipType::query()
+        $types = EventMembershipType::query()
             ->where('is_active', true)
-            ->when($current, fn ($q) => $q->where('id', '!=', $current->id))
             ->orderBy('sort_order')
             ->orderBy('name')
             ->get();
+        $upgradeTypes = $types->filter(function ($type) use ($current) {
+            return ! $current || EventMembershipService::compareTypes($type, $current) > 0;
+        })->values();
+        $downgradeTypes = $types->filter(function ($type) use ($current) {
+            return $current && EventMembershipService::compareTypes($type, $current) < 0;
+        })->values();
+        $isHighest = EventMembershipService::isHighestType($current);
 
         return view('events.portal.membership', [
             'user' => $user,
             'current' => $current,
-            'others' => $others,
+            'upgradeTypes' => $upgradeTypes,
+            'downgradeTypes' => $downgradeTypes,
+            'isHighest' => $isHighest,
             'startedLabel' => EventMembershipService::startedLabel($user),
             'expiryLabel' => EventMembershipService::expiryLabel($user),
             'needsRenewal' => EventMembershipService::needsRenewalReminder($user),
+            'payment' => EventMembershipService::paymentDetails($user, $current),
         ]);
     }
 
@@ -48,13 +57,25 @@ class MembershipController extends Controller
     {
         $user = Auth::user();
         EventMembershipService::sync($user);
+        $user->refresh();
         $type = EventMembershipType::query()->where('is_active', true)->findOrFail($id);
+        $current = EventMembershipType::typeForUser($user);
         $amount = (float) ($type->price ?? 0);
+        $isDowngrade = $current && EventMembershipService::compareTypes($type, $current) < 0;
+        $isSame = $current && (int) $current->id === (int) $type->id;
 
-        if ($amount <= 0) {
+        if ($isSame) {
+            if ($amount <= 0) {
+                return redirect()->route('events.membership');
+            }
+        } elseif ($isDowngrade || $amount <= 0) {
             EventMembershipService::activate($user, $type);
 
-            return redirect()->route('events.membership')->with('success', $type->name . ' is now active for 1 year.');
+            $message = $isDowngrade
+                ? 'Your membership is now ' . $type->name . '.'
+                : $type->name . ' is now active' . (EventMembershipService::isPaidType($type) ? ' for 1 year.' : '.');
+
+            return redirect()->route('events.membership')->with('success', $message);
         }
 
         $profile = is_array($user->event_profile) ? $user->event_profile : [];
@@ -70,9 +91,12 @@ class MembershipController extends Controller
     public function checkout(string $id)
     {
         $user = Auth::user();
+        EventMembershipService::sync($user);
+        $user->refresh();
         $type = EventMembershipType::query()->where('is_active', true)->findOrFail($id);
+        $current = EventMembershipType::typeForUser($user);
         $amount = (float) ($type->price ?? 0);
-        if ($amount <= 0) {
+        if ($amount <= 0 || ($current && EventMembershipService::compareTypes($type, $current) < 0)) {
             return redirect()->route('events.membership');
         }
 
@@ -87,8 +111,14 @@ class MembershipController extends Controller
     public function pay(Request $request, string $id, StripeCheckoutService $stripe)
     {
         $user = Auth::user();
+        EventMembershipService::sync($user);
+        $user->refresh();
         $type = EventMembershipType::query()->where('is_active', true)->findOrFail($id);
+        $current = EventMembershipType::typeForUser($user);
         $amount = (float) ($type->price ?? 0);
+        if ($current && EventMembershipService::compareTypes($type, $current) < 0) {
+            return redirect()->route('events.membership');
+        }
         if ($amount <= 0) {
             EventMembershipService::activate($user, $type);
 
@@ -154,7 +184,11 @@ class MembershipController extends Controller
                 ->withErrors(['pay' => 'Payment was not confirmed. Please try again.']);
         }
 
-        EventMembershipService::activate($user, $type);
+        EventMembershipService::activate($user, $type, [
+            'amount' => (float) ($type->price ?? 0),
+            'currency' => (string) ($type->currency ?: 'AED'),
+            'reference' => $sessionId,
+        ]);
 
         return redirect()->route('events.membership')->with('success', 'Payment received. ' . $type->name . ' is active for 1 year.');
     }

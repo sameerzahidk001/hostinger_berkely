@@ -138,6 +138,14 @@
         color: #171c26;
         font-weight: 700;
     }
+    .events-membership-history {
+        border: 1px solid #c9a227;
+        border-radius: 16px;
+        overflow: hidden;
+        background: #fff;
+        box-shadow: 0 10px 24px rgba(0, 4, 53, 0.08);
+        margin-bottom: 28px;
+    }
     .events-membership-table {
         width: 100%;
         border-collapse: collapse;
@@ -145,9 +153,37 @@
     }
     .events-membership-table th,
     .events-membership-table td {
-        border: 1px solid #e5e7eb;
-        padding: 10px 12px;
+        border: 0;
+        border-bottom: 1px solid #eef1f5;
+        padding: 14px 16px;
         text-align: left;
+        vertical-align: top;
+    }
+    .events-membership-table th {
+        background: #000435;
+        color: #fff;
+        font-size: 13px;
+        letter-spacing: 0.03em;
+    }
+    .events-membership-table td {
+        color: #1f2937;
+        font-size: 14px;
+    }
+    .events-membership-table tr:last-child td {
+        border-bottom: 0;
+    }
+    .events-membership-pay-note {
+        display: block;
+        margin-top: 4px;
+        color: #6b7280;
+        font-size: 12px;
+        line-height: 1.4;
+    }
+    .events-membership-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
     }
 </style>
 <div class="container mx-auto px-4 pb-16" style="padding-top:24px;max-width:1280px;">
@@ -174,72 +210,127 @@
     </div>
 
     <h2 class="text-xl font-semibold text-[#000435] mb-3">Membership History</h2>
-    <div class="table-responsive" style="margin-bottom:28px;">
+    <div class="events-membership-history table-responsive">
         <table class="events-membership-table">
             <thead>
                 <tr>
                     <th>Membership</th>
+                    <th>Payment</th>
                     <th>Membership started</th>
                     <th>Expiry date</th>
-                    <th>Upgrade</th>
+                    <th>{{ !empty($isHighest) ? 'Downgrade' : 'Upgrade' }}</th>
                 </tr>
             </thead>
             <tbody>
                 <tr>
                     <td>{{ optional($current)->name ?: 'Standard Member' }}</td>
+                    <td>
+                        {{ $payment['label'] ?? 'Free' }}
+                        @if(!empty($payment['is_paid']))
+                            @if(!empty($payment['paid_at']))
+                                <span class="events-membership-pay-note">Paid on {{ $payment['paid_at'] }}</span>
+                            @endif
+                            @if(!empty($payment['reference']))
+                                <span class="events-membership-pay-note">Payment ref: {{ $payment['reference'] }}</span>
+                            @endif
+                        @endif
+                    </td>
                     <td>{{ $startedLabel }}</td>
                     <td>{{ $expiryLabel }}</td>
                     <td>
-                        @if($current && ($needsRenewal || $current->is_paid))
-                            <form method="POST" action="{{ route('events.membership.upgrade', $current->id) }}">
-                                @csrf
-                                <button type="submit">Renew</button>
-                            </form>
-                        @elseif($others->isNotEmpty())
-                            <a href="#upgrade" class="events-membership-renew">Upgrade</a>
-                        @else
-                            —
-                        @endif
+                        <div class="events-membership-actions">
+                            @if($current && ($needsRenewal || $current->is_paid))
+                                <form method="POST" action="{{ route('events.membership.upgrade', $current->id) }}">
+                                    @csrf
+                                    <button type="submit">Renew</button>
+                                </form>
+                            @endif
+                            @if(!empty($isHighest) && ($downgradeTypes ?? collect())->isNotEmpty())
+                                <a href="#downgrade" class="events-membership-renew">Downgrade</a>
+                            @elseif(($upgradeTypes ?? collect())->isNotEmpty())
+                                <a href="#upgrade" class="events-membership-renew">Upgrade</a>
+                            @elseif(!($current && ($needsRenewal || $current->is_paid)))
+                                —
+                            @endif
+                        </div>
                     </td>
                 </tr>
             </tbody>
         </table>
     </div>
 
-    <h2 id="upgrade" class="text-xl font-semibold text-[#000435] mb-2">Would you like to upgrade your membership and more CPD credits and enjoy all our events?</h2>
-    <div class="events-membership-upgrade-grid">
-        @forelse($others as $type)
-            @php
-                $typeToneKey = strtolower(trim(($type->slug ?? '') . ' ' . ($type->name ?? '')));
-                $typeTone = 'default';
-                if (str_contains($typeToneKey, 'platinum')) {
-                    $typeTone = 'platinum';
-                } elseif (str_contains($typeToneKey, 'gold')) {
-                    $typeTone = 'gold';
-                } elseif (str_contains($typeToneKey, 'silver')) {
-                    $typeTone = 'silver';
-                } elseif (str_contains($typeToneKey, 'standard')) {
-                    $typeTone = 'standard';
-                }
-            @endphp
-            <div class="events-membership-upgrade-card{{ $typeTone !== 'default' ? ' is-' . $typeTone : '' }}">
-                <h3>{{ $type->name }}</h3>
-                <div class="fee">{{ \App\Services\EventMembershipService::feeLabel($type) }} / year</div>
-                <div class="features">
-                    @if($type->features)
-                        {!! $type->features !!}
-                    @else
-                        <p class="text-gray-500 mb-0">Benefits will appear here.</p>
-                    @endif
+    @if(!empty($isHighest))
+        <h2 id="downgrade" class="text-xl font-semibold text-[#000435] mb-2">Would you like to downgrade your membership?</h2>
+        <div class="events-membership-upgrade-grid">
+            @forelse(($downgradeTypes ?? collect()) as $type)
+                @php
+                    $typeToneKey = strtolower(trim(($type->slug ?? '') . ' ' . ($type->name ?? '')));
+                    $typeTone = 'default';
+                    if (str_contains($typeToneKey, 'platinum')) {
+                        $typeTone = 'platinum';
+                    } elseif (str_contains($typeToneKey, 'gold')) {
+                        $typeTone = 'gold';
+                    } elseif (str_contains($typeToneKey, 'silver')) {
+                        $typeTone = 'silver';
+                    } elseif (str_contains($typeToneKey, 'standard')) {
+                        $typeTone = 'standard';
+                    }
+                @endphp
+                <div class="events-membership-upgrade-card{{ $typeTone !== 'default' ? ' is-' . $typeTone : '' }}">
+                    <h3>{{ $type->name }}</h3>
+                    <div class="fee">{{ \App\Services\EventMembershipService::feeLabel($type) }} / year</div>
+                    <div class="features">
+                        @if($type->features)
+                            {!! $type->features !!}
+                        @else
+                            <p class="text-gray-500 mb-0">Benefits will appear here.</p>
+                        @endif
+                    </div>
+                    <form method="POST" action="{{ route('events.membership.upgrade', $type->id) }}" onsubmit="return confirm('Downgrade to {{ $type->name }}?');">
+                        @csrf
+                        <button type="submit">Downgrade</button>
+                    </form>
                 </div>
-                <form method="POST" action="{{ route('events.membership.upgrade', $type->id) }}">
-                    @csrf
-                    <button type="submit">Upgrade</button>
-                </form>
-            </div>
-        @empty
-            <p class="text-gray-500">No other membership types are available yet.</p>
-        @endforelse
-    </div>
+            @empty
+                <p class="text-gray-500">No lower membership types are available.</p>
+            @endforelse
+        </div>
+    @else
+        <h2 id="upgrade" class="text-xl font-semibold text-[#000435] mb-2">Would you like to upgrade your membership and more CPD credits and enjoy all our events?</h2>
+        <div class="events-membership-upgrade-grid">
+            @forelse(($upgradeTypes ?? collect()) as $type)
+                @php
+                    $typeToneKey = strtolower(trim(($type->slug ?? '') . ' ' . ($type->name ?? '')));
+                    $typeTone = 'default';
+                    if (str_contains($typeToneKey, 'platinum')) {
+                        $typeTone = 'platinum';
+                    } elseif (str_contains($typeToneKey, 'gold')) {
+                        $typeTone = 'gold';
+                    } elseif (str_contains($typeToneKey, 'silver')) {
+                        $typeTone = 'silver';
+                    } elseif (str_contains($typeToneKey, 'standard')) {
+                        $typeTone = 'standard';
+                    }
+                @endphp
+                <div class="events-membership-upgrade-card{{ $typeTone !== 'default' ? ' is-' . $typeTone : '' }}">
+                    <h3>{{ $type->name }}</h3>
+                    <div class="fee">{{ \App\Services\EventMembershipService::feeLabel($type) }} / year</div>
+                    <div class="features">
+                        @if($type->features)
+                            {!! $type->features !!}
+                        @else
+                            <p class="text-gray-500 mb-0">Benefits will appear here.</p>
+                        @endif
+                    </div>
+                    <form method="POST" action="{{ route('events.membership.upgrade', $type->id) }}">
+                        @csrf
+                        <button type="submit">Upgrade</button>
+                    </form>
+                </div>
+            @empty
+                <p class="text-gray-500">No higher membership types are available yet.</p>
+            @endforelse
+        </div>
+    @endif
 </div>
 @endsection
