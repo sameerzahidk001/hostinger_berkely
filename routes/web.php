@@ -910,6 +910,12 @@ Route::prefix('events')->group(function () {
         ->where('type', 'attend|speak|sponsor|exhibit|award')
         ->name('events.apply');
 
+    Route::middleware(['auth'])->group(function () {
+        Route::post('/{slug}/reviews', [\App\Http\Controllers\Event\ReviewController::class, 'store'])
+            ->where('slug', '^(?!login$|register$|about$|upcoming$|past$|contact$|dashboard$|profile$|speakers$|topics$|checkout$|tickets$|ticket$)[A-Za-z0-9\-]+$')
+            ->name('events.reviews.store');
+    });
+
     Route::middleware(['auth', 'event.user'])->group(function () {
         Route::get('/dashboard', [\App\Http\Controllers\Event\DashboardController::class, 'index'])->name('events.dashboard');
         Route::get('/profile', [\App\Http\Controllers\Event\ProfileController::class, 'edit'])->name('events.profile.edit');
@@ -920,9 +926,6 @@ Route::prefix('events')->group(function () {
         Route::post('/tickets/{id}/resend', [\App\Http\Controllers\Event\TicketController::class, 'resend'])
             ->where('id', '[0-9]+')
             ->name('events.tickets.resend');
-        Route::post('/{slug}/reviews', [\App\Http\Controllers\Event\ReviewController::class, 'store'])
-            ->where('slug', '^(?!login$|register$|about$|upcoming$|past$|contact$|dashboard$|profile$|speakers$|topics$|checkout$|tickets$|ticket$)[A-Za-z0-9\-]+$')
-            ->name('events.reviews.store');
         Route::post('/{slug}/apply/{type}', [\App\Http\Controllers\Event\ApplicationController::class, 'store'])
             ->where('slug', '^(?!login$|register$|about$|upcoming$|past$|contact$|dashboard$|profile$|speakers$|topics$|checkout$|tickets$|ticket$)[A-Za-z0-9\-]+$')
             ->where('type', 'attend|speak|sponsor|exhibit|award')
