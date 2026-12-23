@@ -77,6 +77,6 @@ class EventTopicController extends Controller
         $row->events()->detach();
         $row->delete();
 
-        return back()->with('success', 'Topic removed.');
+        return redirect()->route('admin.events.topics.index')->with('success', 'Topic removed.');
     }
 }

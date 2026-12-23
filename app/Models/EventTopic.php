@@ -23,6 +23,7 @@ class EventTopic extends Model
     public static function ensureTable(): bool
     {
         try {
+            $created = false;
             if (! Schema::hasTable('event_topics')) {
                 Schema::create('event_topics', function (Blueprint $table) {
                     $table->id();
@@ -33,10 +34,13 @@ class EventTopic extends Model
                     $table->boolean('is_active')->default(true);
                     $table->timestamps();
                 });
+                $created = Schema::hasTable('event_topics');
             }
 
             self::ensurePivotTable();
-            self::seedDefaults();
+            if ($created) {
+                self::seedDefaults();
+            }
 
             return Schema::hasTable('event_topics');
         } catch (\Throwable $e) {

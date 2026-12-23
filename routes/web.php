@@ -527,9 +527,9 @@ Route::group(['middleware' => ['admin', 'restrict.delete', 'log.admin.activity']
             Route::get('/topics', [\App\Http\Controllers\Admin\EventTopicController::class, 'index'])->name('topics.index');
             Route::get('/topics/create', [\App\Http\Controllers\Admin\EventTopicController::class, 'create'])->name('topics.create');
             Route::post('/topics', [\App\Http\Controllers\Admin\EventTopicController::class, 'store'])->name('topics.store');
-            Route::get('/topics/{id}/edit', [\App\Http\Controllers\Admin\EventTopicController::class, 'edit'])->name('topics.edit');
-            Route::put('/topics/{id}', [\App\Http\Controllers\Admin\EventTopicController::class, 'update'])->name('topics.update');
-            Route::delete('/topics/{id}', [\App\Http\Controllers\Admin\EventTopicController::class, 'destroy'])->name('topics.destroy');
+            Route::get('/topics/{id}/edit', [\App\Http\Controllers\Admin\EventTopicController::class, 'edit'])->whereNumber('id')->name('topics.edit');
+            Route::put('/topics/{id}', [\App\Http\Controllers\Admin\EventTopicController::class, 'update'])->whereNumber('id')->name('topics.update');
+            Route::delete('/topics/{id}', [\App\Http\Controllers\Admin\EventTopicController::class, 'destroy'])->whereNumber('id')->name('topics.destroy');
             Route::get('/registrations', [\App\Http\Controllers\Admin\EventRegistrationsController::class, 'index'])->name('registrations');
             Route::get('/registrations/export', [\App\Http\Controllers\Admin\EventRegistrationsController::class, 'export'])->name('registrations.export');
             Route::put('/registrations/{id}/payment', [\App\Http\Controllers\Admin\EventRegistrationsController::class, 'markPayment'])->name('registrations.payment');
