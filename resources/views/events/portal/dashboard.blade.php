@@ -12,12 +12,40 @@
     }
     .events-dash-stats {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 16px;
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+    .events-dash-stat {
+        border: 1px solid #e5e7eb;
+        background: #fff;
+        padding: 16px 14px;
+        min-width: 0;
+    }
+    .events-dash-stat-num {
+        font-size: 28px;
+        font-weight: 700;
+        color: #000435;
+        line-height: 1.1;
+    }
+    .events-dash-stat-label {
+        margin-top: 6px;
+        font-size: 13px;
+        line-height: 1.3;
+        color: #4b5563;
+    }
+    .events-dash-card {
+        max-width: 540px;
+        width: 100%;
+        margin-left: auto;
+    }
+    @media (min-width: 640px) {
+        .events-dash-stats {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
     }
     @media (min-width: 960px) {
-        .events-dash-top {
-            grid-template-columns: minmax(0, 1fr) minmax(400px, 540px);
+        .events-dash-stats {
+            grid-template-columns: repeat(5, minmax(0, 1fr));
         }
     }
     .events-four-grid {
@@ -45,28 +73,30 @@
 
     <div class="events-dash-top">
         <div class="events-dash-stats">
-            <div class="border border-gray-200 bg-white p-5">
-                <div class="text-3xl font-bold text-[#000435]">{{ (int) ($stats['attend'] ?? 0) }}</div>
-                <div class="text-sm text-gray-600 mt-1">Registered as attendee</div>
+            <div class="events-dash-stat">
+                <div class="events-dash-stat-num">{{ (int) ($stats['attend'] ?? 0) }}</div>
+                <div class="events-dash-stat-label">Registered as attendee</div>
             </div>
-            <div class="border border-gray-200 bg-white p-5">
-                <div class="text-3xl font-bold text-[#000435]">{{ (int) ($stats['speak'] ?? 0) }}</div>
-                <div class="text-sm text-gray-600 mt-1">Registered as speaker</div>
+            <div class="events-dash-stat">
+                <div class="events-dash-stat-num">{{ (int) ($stats['speak'] ?? 0) }}</div>
+                <div class="events-dash-stat-label">Registered as speaker</div>
             </div>
-            <div class="border border-gray-200 bg-white p-5">
-                <div class="text-3xl font-bold text-[#000435]">{{ (int) ($stats['sponsor'] ?? 0) }}</div>
-                <div class="text-sm text-gray-600 mt-1">Registered as sponsor</div>
+            <div class="events-dash-stat">
+                <div class="events-dash-stat-num">{{ (int) ($stats['sponsor'] ?? 0) }}</div>
+                <div class="events-dash-stat-label">Registered as sponsor</div>
             </div>
-            <div class="border border-gray-200 bg-white p-5">
-                <div class="text-3xl font-bold text-[#000435]">{{ (int) ($stats['exhibit'] ?? 0) }}</div>
-                <div class="text-sm text-gray-600 mt-1">Registered as exhibitor</div>
+            <div class="events-dash-stat">
+                <div class="events-dash-stat-num">{{ (int) ($stats['exhibit'] ?? 0) }}</div>
+                <div class="events-dash-stat-label">Registered as exhibitor</div>
             </div>
-            <div class="border border-gray-200 bg-white p-5">
-                <div class="text-3xl font-bold text-[#000435]">{{ (int) ($stats['award'] ?? 0) }}</div>
-                <div class="text-sm text-gray-600 mt-1">Registered award nominations</div>
+            <div class="events-dash-stat">
+                <div class="events-dash-stat-num">{{ (int) ($stats['award'] ?? 0) }}</div>
+                <div class="events-dash-stat-label">Registered award nominations</div>
             </div>
         </div>
-        @include('events.portal._membership-card', ['user' => $user])
+        <div class="events-dash-card">
+            @include('events.portal._membership-card', ['user' => $user])
+        </div>
     </div>
 
     @if(($myApplications ?? collect())->isNotEmpty())
