@@ -225,6 +225,12 @@
     <style>
         #course-header-spacer { height: 64px; }
         #course-sticky-nav { top: 64px; }
+        .course-hero-banner,
+        #course-sticky-nav {
+            background: rgba(0, 4, 53, 0.86) !important;
+            -webkit-backdrop-filter: blur(10px);
+            backdrop-filter: blur(10px);
+        }
         @media (min-width: 768px) {
             #course-header-spacer { height: 64px; }
             #course-sticky-nav { top: 64px; }
@@ -242,7 +248,7 @@
         @endphp
         @php $bannerUrl = course_banner_media_url($course->dynamicLabel->banner_image ?? null, $course); @endphp
         {{-- True 50/50 flex columns; no max-height so titles/CTAs are not clipped --}}
-        <section class="flex flex-col-reverse md:flex-row md:items-stretch relative {{ $bannerUrl ? 'min-h-0 md:min-h-[500px]' : 'min-h-0' }} bg-[#000435] overflow-x-hidden md:overflow-hidden">
+        <section class="course-hero-banner flex flex-col-reverse md:flex-row md:items-stretch relative {{ $bannerUrl ? 'min-h-0 md:min-h-[500px]' : 'min-h-0' }} overflow-x-hidden md:overflow-hidden">
             <div class="relative z-20 flex text-white min-[1200px]:pl-[72px] md:pr-12 pt-8 pb-8 md:pt-10 md:pb-8 px-6 {{ $bannerUrl ? 'w-full md:w-1/2' : 'w-full max-w-5xl' }} m-0 flex-col justify-center{{ $bannerIsArabic ? ' arabic-copy' : '' }}">
                 @if (($course->dynamicLabel->banner_breadcrumb ?? 0) == 1)
                     @php
@@ -310,7 +316,7 @@
     @if ($course->contact_us_section == 1)
         <section
             id="course-sticky-nav"
-            class="flex sticky z-[99] items-center px-4 md:px-8 lg:px-[120px] gap-3 md:gap-[120px] my-0 {{ $course->contact_us_section == 1 ? 'py-0' : 'py-[12px]' }} mt-4 bg-[#000435] hidden lg:block">
+            class="flex sticky z-[99] items-center px-4 md:px-8 lg:px-[120px] gap-3 md:gap-[120px] my-0 {{ $course->contact_us_section == 1 ? 'py-0' : 'py-[12px]' }} mt-4 hidden lg:block">
             <div class="flex justify-center flex-1 font-ghothic text-[15px] gap-2 md:gap-6 items-center text-white">
                 @if (!empty($course->description) && $course->overview_section == 1)
                     <a href="#one" class="underline decoration-crimson hidden sm:block">Overview</a>
