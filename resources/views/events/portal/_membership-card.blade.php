@@ -8,6 +8,8 @@
     if ($cardUser && class_exists(\App\Models\EventSpeaker::class)) {
         $cardPhoto = \App\Models\EventSpeaker::resolvePhotoUrl($cardUser->image ?? null);
     }
+    $cardBackground = $cardUser && method_exists($cardUser, 'eventMembershipCardBackgroundUrl') ? $cardUser->eventMembershipCardBackgroundUrl() : null;
+    $cardBackgroundLight = $cardUser && method_exists($cardUser, 'eventMembershipCardBackgroundIsLight') ? $cardUser->eventMembershipCardBackgroundIsLight() : false;
 @endphp
 <style>
     .events-membership-card {
@@ -17,6 +19,9 @@
         height: 100%;
         border-radius: 18px;
         background: #071428;
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
         color: #fff;
         padding: 26px 24px 20px;
         box-sizing: border-box;
@@ -129,6 +134,30 @@
         font-size: 13px;
         letter-spacing: 0.04em;
     }
+    .events-membership-card.is-light-bg {
+        color: #1a1208;
+    }
+    .events-membership-card.is-light-bg .events-membership-card-brand,
+    .events-membership-card.is-light-bg .events-membership-card-name,
+    .events-membership-card.is-light-bg .events-membership-card-value {
+        color: #1a1208;
+    }
+    .events-membership-card.is-light-bg .events-membership-card-brand-sub,
+    .events-membership-card.is-light-bg .events-membership-card-kicker,
+    .events-membership-card.is-light-bg .events-membership-card-label,
+    .events-membership-card.is-light-bg .events-membership-card-photo {
+        color: #5a3d0a;
+    }
+    .events-membership-card.is-light-bg .events-membership-card-rule {
+        background: #5a3d0a;
+    }
+    .events-membership-card.is-light-bg .events-membership-card-photo {
+        border-color: #5a3d0a;
+        background: rgba(255,255,255,0.28);
+    }
+    .events-membership-card.has-custom-bg .events-membership-card-waves {
+        display: none;
+    }
     @media (max-width: 520px) {
         .events-membership-card {
             grid-template-columns: 1fr;
@@ -139,7 +168,7 @@
         }
     }
 </style>
-<article class="events-membership-card" aria-label="Membership card">
+<article class="events-membership-card{{ $cardBackground ? ' has-custom-bg' : '' }}{{ $cardBackgroundLight ? ' is-light-bg' : '' }}" aria-label="Membership card"@if($cardBackground) style="background-image:url('{{ $cardBackground }}');"@endif>
     <svg class="events-membership-card-waves" viewBox="0 0 210 210" aria-hidden="true">
         <g fill="none" stroke="#1b3a68" stroke-width="1.2">
             <circle cx="150" cy="70" r="38"></circle>

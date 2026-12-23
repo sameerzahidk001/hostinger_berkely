@@ -12,7 +12,7 @@ class EventMembershipType extends Model
     protected $table = 'event_membership_types';
 
     protected $fillable = [
-        'name', 'slug', 'features', 'badge_image', 'is_paid', 'is_default', 'is_active', 'sort_order',
+        'name', 'slug', 'features', 'badge_image', 'card_background', 'is_paid', 'is_default', 'is_active', 'sort_order',
     ];
 
     protected $casts = [
@@ -33,6 +33,7 @@ class EventMembershipType extends Model
                     $table->string('slug', 200)->unique();
                     $table->text('features')->nullable();
                     $table->string('badge_image', 255)->nullable();
+                    $table->string('card_background', 255)->nullable();
                     $table->boolean('is_paid')->default(false);
                     $table->boolean('is_default')->default(false);
                     $table->boolean('is_active')->default(true);
@@ -44,6 +45,7 @@ class EventMembershipType extends Model
 
             self::ensureFeaturesColumn();
             self::ensureBadgeColumn();
+            self::ensureCardBackgroundColumn();
 
             if ($created) {
                 self::seedDefaults();
@@ -81,13 +83,85 @@ class EventMembershipType extends Model
         }
     }
 
+    public static function ensureCardBackgroundColumn(): void
+    {
+        try {
+            if (! Schema::hasTable('event_membership_types') || Schema::hasColumn('event_membership_types', 'card_background')) {
+                return;
+            }
+            Schema::table('event_membership_types', function (Blueprint $table) {
+                $column = $table->string('card_background', 255)->nullable();
+                if (Schema::hasColumn('event_membership_types', 'badge_image')) {
+                    $column->after('badge_image');
+                }
+            });
+        } catch (\Throwable $e) {
+        }
+    }
+
     public function badgeUrl(): ?string
     {
         if (! Schema::hasColumn('event_membership_types', 'badge_image')) {
             return null;
         }
 
-        $path = trim((string) ($this->badge_image ?? ''));
+        return $this->storedImageUrl($this->badge_image ?? null);
+    }
+
+    public function cardBackgroundUrl(): ?string
+    {
+        if (! Schema::hasColumn('event_membership_types', 'card_background')) {
+            return null;
+        }
+
+        return $this->storedImageUrl($this->card_background ?? null);
+    }
+
+    public function cardBackgroundIsLight(): bool
+    {
+        $path = trim((string) ($this->card_background ?? ''));
+        if ($path === '' || ! Schema::hasColumn('event_membership_types', 'card_background')) {
+            return false;
+        }
+        if (function_exists('restore_public_upload_if_missing')) {
+            restore_public_upload_if_missing($path);
+        }
+        $absolute = public_path(ltrim(str_replace('\\', '/', $path), '/'));
+        if (! is_file($absolute) || ! function_exists('imagecreatefromstring')) {
+            return false;
+        }
+
+        try {
+            $raw = @file_get_contents($absolute);
+            $image = $raw ? @imagecreatefromstring($raw) : false;
+            if (! $image) {
+                return false;
+            }
+            $width = imagesx($image);
+            $height = imagesy($image);
+            $sum = 0;
+            $samples = 0;
+            for ($i = 0; $i < 12; $i++) {
+                $x = (int) min($width - 1, max(0, (($i % 4) + 0.5) * $width / 4));
+                $y = (int) min($height - 1, max(0, (intdiv($i, 4) + 0.5) * $height / 3));
+                $rgb = imagecolorat($image, $x, $y);
+                $r = ($rgb >> 16) & 255;
+                $g = ($rgb >> 8) & 255;
+                $b = $rgb & 255;
+                $sum += (0.299 * $r) + (0.587 * $g) + (0.114 * $b);
+                $samples++;
+            }
+            imagedestroy($image);
+
+            return $samples > 0 && ($sum / $samples) >= 160;
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
+    private function storedImageUrl(mixed $path): ?string
+    {
+        $path = trim((string) $path);
         if ($path === '') {
             return null;
         }
