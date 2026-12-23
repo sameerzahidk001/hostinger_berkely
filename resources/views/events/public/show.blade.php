@@ -928,26 +928,51 @@
         <h2 class="{{ $sectionHeading }}">Contact</h2>
         @if($row->hasContactSection())
             <div class="border border-gray-200 bg-white p-5 space-y-3">
-                @if($row->contactName() !== '')
-                    <p class="text-gray-800 text-lg mb-0"><strong>{{ $row->contactName() }}</strong></p>
-                @endif
-                @if($row->contactEmail() !== '')
-                    <p class="mb-0">
-                        <strong class="text-gray-700">Email:</strong>
-                        <a href="mailto:{{ $row->contactEmail() }}" class="text-crimson underline">{{ $row->contactEmail() }}</a>
-                    </p>
-                @endif
-                @if($row->contactPhone() !== '')
-                    <p class="mb-0">
-                        <strong class="text-gray-700">Phone:</strong>
-                        <a href="tel:{{ preg_replace('/\s+/', '', $row->contactPhone()) }}" class="text-crimson underline">{{ $row->contactPhone() }}</a>
-                    </p>
-                @endif
-                @if($row->contactWhatsappHref())
-                    <p class="mb-0">
-                        <strong class="text-gray-700">WhatsApp:</strong>
-                        <a href="{{ $row->contactWhatsappHref() }}" target="_blank" rel="noopener noreferrer" class="text-crimson underline">{{ $row->contactWhatsapp() }}</a>
-                    </p>
+                @php $contactMembers = $row->contactMembers(); @endphp
+                @if($contactMembers->isNotEmpty())
+                    @foreach($contactMembers as $member)
+                        @php
+                            $memberEmail = trim((string) ($member->email ?? ''));
+                            $memberPhone = trim((string) ($member->mobile_number ?? ''));
+                        @endphp
+                        <div class="{{ ! $loop->first ? 'pt-3 border-t border-gray-100' : '' }}">
+                            <p class="text-gray-800 text-lg mb-1"><strong>{{ $member->name }}</strong></p>
+                            @if($memberEmail !== '')
+                                <p class="mb-0">
+                                    <strong class="text-gray-700">Email:</strong>
+                                    <a href="mailto:{{ $memberEmail }}" class="text-crimson underline">{{ $memberEmail }}</a>
+                                </p>
+                            @endif
+                            @if($memberPhone !== '')
+                                <p class="mb-0">
+                                    <strong class="text-gray-700">Phone:</strong>
+                                    <a href="tel:{{ preg_replace('/\s+/', '', $memberPhone) }}" class="text-crimson underline">{{ $memberPhone }}</a>
+                                </p>
+                            @endif
+                        </div>
+                    @endforeach
+                @else
+                    @if($row->contactName() !== '')
+                        <p class="text-gray-800 text-lg mb-0"><strong>{{ $row->contactName() }}</strong></p>
+                    @endif
+                    @if($row->contactEmail() !== '')
+                        <p class="mb-0">
+                            <strong class="text-gray-700">Email:</strong>
+                            <a href="mailto:{{ $row->contactEmail() }}" class="text-crimson underline">{{ $row->contactEmail() }}</a>
+                        </p>
+                    @endif
+                    @if($row->contactPhone() !== '')
+                        <p class="mb-0">
+                            <strong class="text-gray-700">Phone:</strong>
+                            <a href="tel:{{ preg_replace('/\s+/', '', $row->contactPhone()) }}" class="text-crimson underline">{{ $row->contactPhone() }}</a>
+                        </p>
+                    @endif
+                    @if($row->contactWhatsappHref())
+                        <p class="mb-0">
+                            <strong class="text-gray-700">WhatsApp:</strong>
+                            <a href="{{ $row->contactWhatsappHref() }}" target="_blank" rel="noopener noreferrer" class="text-crimson underline">{{ $row->contactWhatsapp() }}</a>
+                        </p>
+                    @endif
                 @endif
                 @if($row->contactNotes() !== '')
                     <p class="text-gray-600 whitespace-pre-line mb-0 mt-2">{{ $row->contactNotes() }}</p>

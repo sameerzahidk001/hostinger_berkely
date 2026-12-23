@@ -34,7 +34,7 @@ class Event extends Model
         'show_speakers', 'show_agenda', 'show_gallery',
         'allow_apply_attend', 'allow_apply_speak', 'allow_apply_sponsor', 'allow_apply_exhibit', 'allow_apply_award',
         'attend_currency', 'attend_amount', 'award_currency', 'award_amount',
-        'contact_name', 'contact_email', 'contact_phone', 'contact_whatsapp', 'contact_notes',
+        'contact_name', 'contact_email', 'contact_phone', 'contact_whatsapp', 'contact_notes', 'contact_member_ids',
     ];
 
     protected $casts = [
@@ -53,6 +53,7 @@ class Event extends Model
         'attend_amount' => 'decimal:2',
         'award_amount' => 'decimal:2',
         'capacity' => 'integer',
+        'contact_member_ids' => 'array',
     ];
 
     public static function ensureTable(): bool
@@ -133,6 +134,7 @@ class Event extends Model
             'contact_phone' => fn (Blueprint $table) => $table->string('contact_phone', 80)->nullable()->after('contact_email'),
             'contact_whatsapp' => fn (Blueprint $table) => $table->string('contact_whatsapp', 80)->nullable()->after('contact_phone'),
             'contact_notes' => fn (Blueprint $table) => $table->text('contact_notes')->nullable()->after('contact_whatsapp'),
+            'contact_member_ids' => fn (Blueprint $table) => $table->text('contact_member_ids')->nullable()->after('contact_notes'),
         ];
 
         foreach ($columns as $name => $adder) {
@@ -691,9 +693,44 @@ class Event extends Model
         return 'https://wa.me/' . $digits;
     }
 
+    /** @return list<int> */
+    public function contactMemberIds(): array
+    {
+        if (! Schema::hasColumn('events', 'contact_member_ids')) {
+            return [];
+        }
+
+        $raw = $this->contact_member_ids;
+        if (is_string($raw)) {
+            $decoded = json_decode($raw, true);
+            $raw = is_array($decoded) ? $decoded : [];
+        }
+        if (! is_array($raw)) {
+            return [];
+        }
+
+        return array_values(array_unique(array_filter(array_map('intval', $raw))));
+    }
+
+    public function contactMembers()
+    {
+        $ids = $this->contactMemberIds();
+        if ($ids === []) {
+            return collect();
+        }
+
+        $users = \App\Models\User::query()
+            ->whereIn('id', $ids)
+            ->get(['id', 'name', 'email', 'mobile_number'])
+            ->keyBy('id');
+
+        return collect($ids)->map(fn ($id) => $users->get($id))->filter()->values();
+    }
+
     public function hasContactSection(): bool
     {
-        return $this->contactName() !== ''
+        return $this->contactMembers()->isNotEmpty()
+            || $this->contactName() !== ''
             || $this->contactEmail() !== ''
             || $this->contactPhone() !== ''
             || $this->contactWhatsapp() !== ''
