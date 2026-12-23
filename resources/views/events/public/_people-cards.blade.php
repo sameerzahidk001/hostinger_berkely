@@ -20,16 +20,22 @@
     .event-people-grid {
         display: grid;
         grid-template-columns: 1fr;
-        gap: 22px;
+        gap: 16px;
     }
     @media (min-width: 640px) {
         .event-people-grid {
             grid-template-columns: repeat(2, minmax(0, 1fr));
         }
     }
-    @media (min-width: 1024px) {
+    @media (min-width: 900px) {
         .event-people-grid {
             grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+    @media (min-width: 1200px) {
+        .event-people-grid {
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 14px;
         }
     }
     .event-people-card {
@@ -67,20 +73,20 @@
         background: #eef2f7;
         color: #000435;
         font-weight: 700;
-        font-size: 56px;
+        font-size: 40px;
     }
     .event-people-actions {
         position: absolute;
-        right: 12px;
-        bottom: 12px;
+        right: 8px;
+        bottom: 8px;
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 6px;
         z-index: 2;
     }
     .event-people-actions a {
-        width: 36px;
-        height: 36px;
+        width: 30px;
+        height: 30px;
         border-radius: 8px;
         display: inline-flex;
         align-items: center;
@@ -97,28 +103,28 @@
         display: block;
     }
     .event-people-body {
-        padding: 18px 18px 20px;
+        padding: 12px 12px 14px;
         display: flex;
         flex-direction: column;
         flex: 1;
     }
     .event-people-name {
         font-family: Canela, canela, Georgia, serif;
-        font-size: 28px;
+        font-size: 20px;
         line-height: 1.15;
         font-weight: 700;
         color: #000435;
-        margin: 0 0 8px;
+        margin: 0 0 6px;
     }
     .event-people-name a {
         color: inherit;
         text-decoration: none;
     }
     .event-people-summary {
-        font-size: 15px;
-        line-height: 1.4;
+        font-size: 13px;
+        line-height: 1.35;
         color: #6b7280;
-        margin: 0 0 14px;
+        margin: 0 0 10px;
     }
     .event-people-tags {
         display: flex;
