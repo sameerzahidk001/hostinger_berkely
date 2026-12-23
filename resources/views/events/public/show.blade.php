@@ -39,7 +39,9 @@
         height: 64px;
     }
     #event-sticky-hero {
-        background: #000435;
+        background: rgba(0, 4, 53, 0.86);
+        -webkit-backdrop-filter: blur(10px);
+        backdrop-filter: blur(10px);
         top: 64px;
     }
     #event-hero-pin {
