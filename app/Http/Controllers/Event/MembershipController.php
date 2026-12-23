@@ -32,10 +32,13 @@ class MembershipController extends Controller
             ->orderBy('sort_order')
             ->orderBy('name')
             ->get();
-        $upgradeTypes = $types->filter(function ($type) use ($current) {
+        $otherTypes = $types->filter(function ($type) use ($current) {
+            return ! $current || (int) $type->id !== (int) $current->id;
+        })->values();
+        $upgradeTypes = $otherTypes->filter(function ($type) use ($current) {
             return ! $current || EventMembershipService::compareTypes($type, $current) > 0;
         })->values();
-        $downgradeTypes = $types->filter(function ($type) use ($current) {
+        $downgradeTypes = $otherTypes->filter(function ($type) use ($current) {
             return $current && EventMembershipService::compareTypes($type, $current) < 0;
         })->values();
         $isHighest = EventMembershipService::isHighestType($current);
@@ -43,6 +46,7 @@ class MembershipController extends Controller
         return view('events.portal.membership', [
             'user' => $user,
             'current' => $current,
+            'otherTypes' => $otherTypes,
             'upgradeTypes' => $upgradeTypes,
             'downgradeTypes' => $downgradeTypes,
             'isHighest' => $isHighest,

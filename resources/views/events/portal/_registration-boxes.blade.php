@@ -16,6 +16,8 @@
         border: 2px solid #c9a227;
         background: #fff;
         padding: 16px;
+        border-radius: 16px;
+        overflow: hidden;
     }
     .my-events-details {
         flex: 1 1 280px;
