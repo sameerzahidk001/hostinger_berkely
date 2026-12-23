@@ -25,7 +25,23 @@
         color: #000435;
         font-size: 20px;
     }
-    .events-membership-features ul { margin: 0; padding-left: 18px; }
+    .events-membership-features ul,
+    .events-membership-upgrade-card .features ul {
+        list-style: disc outside;
+        margin: 0;
+        padding-left: 20px;
+    }
+    .events-membership-features ol,
+    .events-membership-upgrade-card .features ol {
+        list-style: decimal outside;
+        margin: 0;
+        padding-left: 20px;
+    }
+    .events-membership-features li,
+    .events-membership-upgrade-card .features li {
+        display: list-item;
+        margin: 0 0 4px;
+    }
     .events-membership-upgrade-grid {
         display: grid;
         grid-template-columns: 1fr;
