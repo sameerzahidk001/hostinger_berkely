@@ -16,7 +16,7 @@
     @endif
     <div class="ibox">
         <div class="ibox-content">
-            <form method="POST" action="{{ $row->exists ? route('admin.events.membership-types.update', $row->id) : route('admin.events.membership-types.store') }}">
+            <form method="POST" action="{{ $row->exists ? route('admin.events.membership-types.update', $row->id) : route('admin.events.membership-types.store') }}" enctype="multipart/form-data">
                 @csrf
                 @if($row->exists)
                     @method('PUT')
@@ -36,6 +36,20 @@
                         <div><label><input type="checkbox" name="is_default" value="1" @checked(old('is_default', $row->is_default ?? false))> Default for new members</label></div>
                         <div><label><input type="checkbox" name="is_active" value="1" @checked(old('is_active', $row->is_active ?? true))> Active</label></div>
                     </div>
+                </div>
+                <div class="form-group">
+                    <label>Badge image</label>
+                    <input type="file" name="badge_image" class="form-control" accept="image/*">
+                    <p class="help-block" style="margin-top:6px;">Upload a membership badge. Image must be 200 KB or smaller.</p>
+                    @php $badgeUrl = $row->exists && method_exists($row, 'badgeUrl') ? $row->badgeUrl() : null; @endphp
+                    @if($badgeUrl)
+                        <div style="margin-top:8px;">
+                            <img src="{{ $badgeUrl }}" alt="Membership badge" style="max-height:72px;max-width:72px;object-fit:contain;background:#f8f8f8;padding:4px;border:1px solid #e7eaec;">
+                            <label class="checkbox-inline" style="display:block;margin-top:6px;">
+                                <input type="checkbox" name="remove_badge_image" value="1"> Remove badge image
+                            </label>
+                        </div>
+                    @endif
                 </div>
                 <div class="form-group">
                     <label>Features</label>
