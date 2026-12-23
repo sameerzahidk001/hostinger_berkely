@@ -7,6 +7,9 @@
     <div class="p-4 flex flex-col flex-1">
         <div class="text-xs uppercase tracking-wide text-gray-500 mb-1">{{ $event->eventTypeLabel() }}</div>
         <h2 class="text-base font-semibold text-[#000435] mb-2 leading-snug">{{ $event->title }}</h2>
+        @if(function_exists('event_registered_event_ids') && in_array((int) $event->id, event_registered_event_ids(), true))
+            <p class="mb-2" style="color:#c00;font-weight:700;">Registered</p>
+        @endif
         @if($event->cpdCreditsLabel())
             <p class="text-sm text-gray-800 mb-1"><strong>CPD:</strong> {{ $event->cpdCreditsLabel() }}</p>
         @endif

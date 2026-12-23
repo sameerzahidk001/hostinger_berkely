@@ -2655,6 +2655,37 @@ if (!function_exists('ensure_journal_roles')) {
     }
 }
 
+if (!function_exists('event_registered_event_ids')) {
+    /**
+     * @return list<int>
+     */
+    function event_registered_event_ids(): array
+    {
+        static $ids = null;
+        if ($ids !== null) {
+            return $ids;
+        }
+        $ids = [];
+        if (! auth()->check()) {
+            return $ids;
+        }
+        try {
+            $ids = \App\Models\EventApplication::query()
+                ->where('user_id', auth()->id())
+                ->whereNotIn('status', ['withdrawn', 'rejected'])
+                ->pluck('event_id')
+                ->map(fn ($id) => (int) $id)
+                ->unique()
+                ->values()
+                ->all();
+        } catch (\Throwable $e) {
+            $ids = [];
+        }
+
+        return $ids;
+    }
+}
+
 if (!function_exists('event_role_names')) {
     /**
      * @return list<string>

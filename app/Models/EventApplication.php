@@ -137,9 +137,9 @@ class EventApplication extends Model
 
     public function canIssueTicket(): bool
     {
-        return $this->apply_as === 'attend'
-            && $this->status === 'approved'
-            && $this->isPaidOrFree();
+        return $this->status === 'approved'
+            && $this->isPaidOrFree()
+            && ! in_array((string) $this->status, ['withdrawn', 'rejected'], true);
     }
 
     public function assignParticipationRoleIfEligible(): void

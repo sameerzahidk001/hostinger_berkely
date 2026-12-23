@@ -308,6 +308,46 @@ class Event extends Model
         return $this->starts_at->isFuture() || ($this->ends_at && $this->ends_at->isFuture());
     }
 
+    public function pastOrUpcomingLabel(): string
+    {
+        return $this->isUpcoming() ? 'Upcoming' : 'Past';
+    }
+
+    public function cityCountryLabel(): string
+    {
+        if (! $this->isPhysical()) {
+            return 'Online';
+        }
+        $parts = array_filter([
+            trim((string) ($this->city ?? '')),
+            trim((string) ($this->country ?? '')),
+        ]);
+
+        return $parts !== [] ? implode(', ', $parts) : '—';
+    }
+
+    public function adminStatusLabel(): string
+    {
+        return $this->status === 'published' ? 'Active' : ($this->status === 'draft' ? 'Draft' : ucfirst((string) $this->status));
+    }
+
+    public function venueMapLink(): ?string
+    {
+        if (! $this->isPhysical()) {
+            return null;
+        }
+        $raw = Schema::hasColumn('events', 'venue_map_url') ? trim((string) ($this->venue_map_url ?? '')) : '';
+        if ($raw !== '' && preg_match('#^https?://#i', $raw) && ! str_contains($raw, 'output=embed')) {
+            return $raw;
+        }
+        $query = $this->venueDisplayLabel();
+        if ($query === '') {
+            return $raw !== '' ? $raw : null;
+        }
+
+        return 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($query);
+    }
+
     public function resolvedEventType(): string
     {
         $type = (string) ($this->event_type ?? '');

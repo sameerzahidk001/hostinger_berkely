@@ -534,6 +534,14 @@ Route::group(['middleware' => ['admin', 'restrict.delete', 'log.admin.activity']
             Route::get('/registrations/export', [\App\Http\Controllers\Admin\EventRegistrationsController::class, 'export'])->name('registrations.export');
             Route::put('/registrations/{id}/payment', [\App\Http\Controllers\Admin\EventRegistrationsController::class, 'markPayment'])->name('registrations.payment');
             Route::post('/registrations/{id}/ticket', [\App\Http\Controllers\Admin\EventRegistrationsController::class, 'issueTicket'])->name('registrations.ticket');
+            Route::post('/registrations/{id}/approve', [\App\Http\Controllers\Admin\EventRegistrationsController::class, 'approve'])->name('registrations.approve');
+            Route::get('/membership-types', [\App\Http\Controllers\Admin\EventMembershipTypeController::class, 'index'])->name('membership-types.index');
+            Route::get('/membership-types/create', [\App\Http\Controllers\Admin\EventMembershipTypeController::class, 'create'])->name('membership-types.create');
+            Route::post('/membership-types', [\App\Http\Controllers\Admin\EventMembershipTypeController::class, 'store'])->name('membership-types.store');
+            Route::get('/membership-types/{id}/edit', [\App\Http\Controllers\Admin\EventMembershipTypeController::class, 'edit'])->whereNumber('id')->name('membership-types.edit');
+            Route::put('/membership-types/{id}', [\App\Http\Controllers\Admin\EventMembershipTypeController::class, 'update'])->whereNumber('id')->name('membership-types.update');
+            Route::delete('/membership-types/{id}', [\App\Http\Controllers\Admin\EventMembershipTypeController::class, 'destroy'])->whereNumber('id')->name('membership-types.destroy');
+            Route::post('/membership-types/members/{userId}', [\App\Http\Controllers\Admin\EventMembershipTypeController::class, 'assign'])->whereNumber('userId')->name('membership-types.assign');
             Route::get('/certificates', [\App\Http\Controllers\Admin\EventCertificateController::class, 'index'])->name('certificates.index');
             Route::get('/certificates/issue', [\App\Http\Controllers\Admin\EventCertificateController::class, 'create'])->name('certificates.create');
             Route::post('/certificates', [\App\Http\Controllers\Admin\EventCertificateController::class, 'store'])->name('certificates.store');

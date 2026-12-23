@@ -1,0 +1,130 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+
+class EventMembershipType extends Model
+{
+    protected $table = 'event_membership_types';
+
+    protected $fillable = [
+        'name', 'slug', 'is_paid', 'is_default', 'is_active', 'sort_order',
+    ];
+
+    protected $casts = [
+        'is_paid' => 'boolean',
+        'is_default' => 'boolean',
+        'is_active' => 'boolean',
+        'sort_order' => 'integer',
+    ];
+
+    public static function ensureTable(): bool
+    {
+        try {
+            $created = false;
+            if (! Schema::hasTable('event_membership_types')) {
+                Schema::create('event_membership_types', function (Blueprint $table) {
+                    $table->id();
+                    $table->string('name', 180);
+                    $table->string('slug', 200)->unique();
+                    $table->boolean('is_paid')->default(false);
+                    $table->boolean('is_default')->default(false);
+                    $table->boolean('is_active')->default(true);
+                    $table->unsignedInteger('sort_order')->default(0);
+                    $table->timestamps();
+                });
+                $created = Schema::hasTable('event_membership_types');
+            }
+
+            if ($created) {
+                self::seedDefaults();
+            }
+
+            return Schema::hasTable('event_membership_types');
+        } catch (\Throwable $e) {
+            return Schema::hasTable('event_membership_types');
+        }
+    }
+
+    public static function seedDefaults(): void
+    {
+        if (! Schema::hasTable('event_membership_types')) {
+            return;
+        }
+
+        $defaults = [
+            ['name' => 'Standard Member', 'slug' => 'standard-member', 'is_paid' => false, 'is_default' => true, 'sort_order' => 10],
+            ['name' => 'Paid Member', 'slug' => 'paid-member', 'is_paid' => true, 'is_default' => false, 'sort_order' => 20],
+        ];
+
+        foreach ($defaults as $row) {
+            try {
+                self::query()->firstOrCreate(
+                    ['slug' => $row['slug']],
+                    [
+                        'name' => $row['name'],
+                        'is_paid' => $row['is_paid'],
+                        'is_default' => $row['is_default'],
+                        'is_active' => true,
+                        'sort_order' => $row['sort_order'],
+                    ]
+                );
+            } catch (\Throwable $e) {
+            }
+        }
+    }
+
+    public static function makeSlug(string $name, ?int $ignoreId = null): string
+    {
+        $base = Str::slug($name) ?: 'membership-type';
+        $slug = $base;
+        $i = 2;
+        while (self::query()->where('slug', $slug)->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))->exists()) {
+            $slug = $base . '-' . $i;
+            $i++;
+        }
+
+        return $slug;
+    }
+
+    public static function defaultType(): ?self
+    {
+        if (! self::ensureTable()) {
+            return null;
+        }
+
+        return self::query()->where('is_default', true)->orderBy('sort_order')->first()
+            ?: self::query()->where('slug', 'standard-member')->first()
+            ?: self::query()->orderBy('sort_order')->first();
+    }
+
+    public static function labelForUser($user): string
+    {
+        $fallback = 'Standard Member';
+        if (! $user) {
+            return $fallback;
+        }
+
+        self::ensureTable();
+        $slug = method_exists($user, 'eventMembershipTypeSlug')
+            ? $user->eventMembershipTypeSlug()
+            : 'standard-member';
+
+        if (Schema::hasTable('event_membership_types')) {
+            $type = self::query()->where('slug', $slug)->first();
+            if ($type) {
+                return (string) $type->name;
+            }
+            $default = self::defaultType();
+            if ($default) {
+                return (string) $default->name;
+            }
+        }
+
+        return in_array($slug, ['paid-member', 'paid', 'paid_member'], true) ? 'Paid Member' : $fallback;
+    }
+}
