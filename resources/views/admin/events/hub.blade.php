@@ -119,7 +119,7 @@
                     <p class="text-muted">Approve star ratings and comments before they appear publicly.</p>
                     <p>
                         <a class="btn btn-primary btn-sm" href="{{ route('admin.events.reviews.index', ['published' => 0]) }}">Pending reviews</a>
-                        <a class="btn btn-white btn-sm" href="{{ route('admin.events.reviews.index') }}">All reviews</a>
+                        <a class="btn btn-white btn-sm" href="{{ route('admin.events.reviews.index', ['published' => '']) }}">All reviews</a>
                     </p>
                 </div>
             </div>
