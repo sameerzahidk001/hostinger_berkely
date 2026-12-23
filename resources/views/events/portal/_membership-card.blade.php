@@ -10,6 +10,17 @@
     }
     $cardBackground = $cardUser && method_exists($cardUser, 'eventMembershipCardBackgroundUrl') ? $cardUser->eventMembershipCardBackgroundUrl() : null;
     $cardBackgroundLight = $cardUser && method_exists($cardUser, 'eventMembershipCardBackgroundIsLight') ? $cardUser->eventMembershipCardBackgroundIsLight() : false;
+    $cardLogo = asset('images/events/berkeley-events-logo-wht.png');
+    try {
+        $eventsBrand = function_exists('resolve_site_path_branding') ? resolve_site_path_branding('events') : null;
+        if ($eventsBrand && method_exists($eventsBrand, 'footerLogoUrl')) {
+            $brandLogo = $eventsBrand->footerLogoUrl() ?: (method_exists($eventsBrand, 'logoUrl') ? $eventsBrand->logoUrl() : null);
+            if ($brandLogo) {
+                $cardLogo = $brandLogo;
+            }
+        }
+    } catch (\Throwable $e) {
+    }
 @endphp
 <style>
     .events-membership-card {
@@ -39,20 +50,18 @@
         pointer-events: none;
         opacity: 0.55;
     }
-    .events-membership-card-brand {
-        font-family: Georgia, "Times New Roman", serif;
-        font-size: 28px;
-        line-height: 1;
-        letter-spacing: 0.04em;
-        color: #fff;
-        margin: 0;
+    .events-membership-card-logo {
+        display: block;
+        height: 42px;
+        width: auto;
+        max-width: 180px;
+        object-fit: contain;
+        object-position: left center;
     }
-    .events-membership-card-brand-sub {
-        margin: 4px 0 0;
-        color: #d4b15a;
-        font-size: 12px;
-        letter-spacing: 0.22em;
-        font-weight: 600;
+    .events-membership-card.is-light-bg .events-membership-card-logo {
+        background: rgba(7, 20, 40, 0.88);
+        padding: 6px 8px;
+        border-radius: 8px;
     }
     .events-membership-card-rule {
         width: 88%;
@@ -137,12 +146,10 @@
     .events-membership-card.is-light-bg {
         color: #1a1208;
     }
-    .events-membership-card.is-light-bg .events-membership-card-brand,
     .events-membership-card.is-light-bg .events-membership-card-name,
     .events-membership-card.is-light-bg .events-membership-card-value {
         color: #1a1208;
     }
-    .events-membership-card.is-light-bg .events-membership-card-brand-sub,
     .events-membership-card.is-light-bg .events-membership-card-kicker,
     .events-membership-card.is-light-bg .events-membership-card-label,
     .events-membership-card.is-light-bg .events-membership-card-photo {
@@ -180,8 +187,7 @@
         </g>
     </svg>
     <div>
-        <p class="events-membership-card-brand">BERKELEY</p>
-        <p class="events-membership-card-brand-sub">EVENTS</p>
+        <img src="{{ $cardLogo }}" alt="Berkeley Events" class="events-membership-card-logo">
         <hr class="events-membership-card-rule">
         <p class="events-membership-card-kicker">MEMBERSHIP CARD</p>
         <h2 class="events-membership-card-name">{{ $cardName }}</h2>
