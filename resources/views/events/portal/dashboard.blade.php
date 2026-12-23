@@ -3,6 +3,23 @@
 @section('content')
 @include('events.portal._nav')
 <style>
+    .events-dash-top {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 20px;
+        margin-bottom: 40px;
+        align-items: stretch;
+    }
+    .events-dash-stats {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+    }
+    @media (min-width: 960px) {
+        .events-dash-top {
+            grid-template-columns: minmax(0, 1fr) minmax(400px, 540px);
+        }
+    }
     .events-four-grid {
         display: grid;
         grid-template-columns: 1fr;
@@ -29,23 +46,26 @@
         <div class="mb-6 p-3 bg-green-50 border border-green-200 text-green-800">{{ session('status') ?: session('success') }}</div>
     @endif
 
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10">
-        <div class="border border-gray-200 bg-white p-5">
-            <div class="text-3xl font-bold text-[#000435]">{{ (int) ($stats['attend'] ?? 0) }}</div>
-            <div class="text-sm text-gray-600 mt-1">Registered as attendee</div>
+    <div class="events-dash-top">
+        <div class="events-dash-stats">
+            <div class="border border-gray-200 bg-white p-5">
+                <div class="text-3xl font-bold text-[#000435]">{{ (int) ($stats['attend'] ?? 0) }}</div>
+                <div class="text-sm text-gray-600 mt-1">Registered as attendee</div>
+            </div>
+            <div class="border border-gray-200 bg-white p-5">
+                <div class="text-3xl font-bold text-[#000435]">{{ (int) ($stats['speak'] ?? 0) }}</div>
+                <div class="text-sm text-gray-600 mt-1">Registered as speaker</div>
+            </div>
+            <div class="border border-gray-200 bg-white p-5">
+                <div class="text-3xl font-bold text-[#000435]">{{ (int) ($stats['sponsor'] ?? 0) }}</div>
+                <div class="text-sm text-gray-600 mt-1">Registered as sponsor</div>
+            </div>
+            <div class="border border-gray-200 bg-white p-5">
+                <div class="text-3xl font-bold text-[#000435]">{{ (int) ($stats['exhibit'] ?? 0) }}</div>
+                <div class="text-sm text-gray-600 mt-1">Registered as exhibitor</div>
+            </div>
         </div>
-        <div class="border border-gray-200 bg-white p-5">
-            <div class="text-3xl font-bold text-[#000435]">{{ (int) ($stats['speak'] ?? 0) }}</div>
-            <div class="text-sm text-gray-600 mt-1">Registered as speaker</div>
-        </div>
-        <div class="border border-gray-200 bg-white p-5">
-            <div class="text-3xl font-bold text-[#000435]">{{ (int) ($stats['sponsor'] ?? 0) }}</div>
-            <div class="text-sm text-gray-600 mt-1">Registered as sponsor</div>
-        </div>
-        <div class="border border-gray-200 bg-white p-5">
-            <div class="text-3xl font-bold text-[#000435]">{{ (int) ($stats['exhibit'] ?? 0) }}</div>
-            <div class="text-sm text-gray-600 mt-1">Registered as exhibitor</div>
-        </div>
+        @include('events.portal._membership-card', ['user' => $user])
     </div>
 
     @if(($myApplications ?? collect())->isNotEmpty())
