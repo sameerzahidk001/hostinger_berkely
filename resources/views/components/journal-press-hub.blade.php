@@ -182,7 +182,7 @@
             <div class="jph-explore-grid">
                 @if($subjects->isNotEmpty())
                     @foreach($subjects as $subject)
-                        <a href="{{ route('journal.articles.search', ['subject_id' => $subject->id]) }}">{{ $subject->name }}</a>
+                        <a href="{{ route('journal.journals.show', $subject->slug ?: $subject->id) }}">{{ $subject->name }}</a>
                     @endforeach
                 @else
                     @foreach(['Life Sciences', 'Physical Sciences', 'Medical Research', 'Environmental Science', 'Engineering', 'Social Sciences'] as $label)

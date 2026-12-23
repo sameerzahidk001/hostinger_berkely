@@ -39,6 +39,8 @@ class ReviewController extends Controller
             ]
         );
 
-        return back()->with('status', 'Thank you. Your review was submitted and will appear after approval.');
+        return redirect()
+            ->to(route('events.show', $event->slug) . '#reviews')
+            ->with('status', 'Thank you. Your review was submitted and will appear after approval.');
     }
 }

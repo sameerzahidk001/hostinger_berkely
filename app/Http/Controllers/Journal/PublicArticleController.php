@@ -30,7 +30,22 @@ class PublicArticleController extends Controller
 
         $row->increment('view_count');
 
-        return view('journal.public.article', compact('row'));
+        $banner = null;
+        if (function_exists('resolve_public_page_by_path')) {
+            $page = resolve_public_page_by_path('journal');
+            if ($page) {
+                $page->load('sections');
+                $banner = $page->sections->first(function ($section) {
+                    $decoded = is_string($section->data) ? json_decode($section->data, true) : $section->data;
+                    $section->data = is_array($decoded) ? $decoded : [];
+                    $type = $section->section_type ?: ($section->data['section_type'] ?? '');
+
+                    return in_array($type, ['banner', 'hero-banner'], true);
+                });
+            }
+        }
+
+        return view('journal.public.article', compact('row', 'banner'));
     }
 
     public function downloadPdf(string $slug)

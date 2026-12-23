@@ -201,7 +201,7 @@
                     · Latest article published {{ $journal->latest_published_at->format('M d, Y') }}
                 @endif
             </p>
-            <a class="journal-result-title" href="{{ route('journal.articles.search', ['subject_id' => $journal->id]) }}">{{ $journal->name }}</a>
+            <a class="journal-result-title" href="{{ route('journal.journals.show', $journal->slug ?: $journal->id) }}">{{ $journal->name }}</a>
         </article>
     @endforeach
 

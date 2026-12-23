@@ -136,7 +136,7 @@
                 <a href="{{ route('journal.news.show', $row->slug) }}" class="journal-news-card">
                     <h2>{{ $row->title }}</h2>
                     <p class="journal-news-excerpt">{{ $excerpt !== '' ? $excerpt : 'Details will be published soon.' }}</p>
-                    <p class="journal-news-date">Published Date: {{ optional($row->published_at)->format('Y-m-d') ?: '—' }}</p>
+                    <p class="journal-news-date">Published Date: {{ optional($row->published_at)->format('d M Y, H:i') ?: '—' }}</p>
                 </a>
             @endforeach
         </div>

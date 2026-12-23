@@ -306,6 +306,7 @@ class PublicEventController extends Controller
             \App\Models\EventReview::ensureTable();
             $canReview = \Illuminate\Support\Facades\Auth::check();
             $myReview = \App\Models\EventReview::query()
+                ->with('user')
                 ->where('event_id', $row->id)
                 ->where('user_id', \Illuminate\Support\Facades\Auth::id())
                 ->first();
