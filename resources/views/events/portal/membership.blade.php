@@ -49,9 +49,13 @@
         margin: 16px 0 28px;
     }
     @media (min-width: 768px) {
-        .events-membership-upgrade-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .events-membership-upgrade-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (min-width: 1100px) {
+        .events-membership-upgrade-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     }
     .events-membership-upgrade-card {
+        position: relative;
         border: 1px solid #c9a227;
         background: #fff;
         padding: 22px 20px 20px;
@@ -63,11 +67,33 @@
         overflow: hidden;
     }
     .events-membership-upgrade-card h3 {
-        margin: 0 0 10px;
+        margin: 0 56px 10px 0;
         color: #000435;
         font-size: 26px;
         line-height: 1.2;
         font-weight: 700;
+    }
+    .events-membership-upgrade-badge {
+        position: absolute;
+        top: 14px;
+        right: 14px;
+        width: 48px;
+        height: 48px;
+        object-fit: contain;
+        display: block;
+    }
+    .events-membership-upgrade-card .is-current-label {
+        display: inline-block;
+        background: #000435;
+        color: #fff;
+        padding: 8px 14px;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 700;
+    }
+    .events-membership-upgrade-card.is-platinum .is-current-label {
+        background: #d4b15a;
+        color: #171c26;
     }
     .events-membership-upgrade-card .fee {
         color: #000435;
@@ -263,7 +289,7 @@
     <h2 id="upgrade" class="text-xl font-semibold text-[#000435] mb-2">Upgrade Your Membership and Unlock More Benefits</h2>
     <p class="text-gray-600 mb-3">Earn more CPD credits, enjoy greater access to Berkeley Events, and expand your professional network through exclusive conferences, seminars and workshops.</p>
     <div class="events-membership-upgrade-grid">
-        @forelse(($otherTypes ?? collect()) as $type)
+        @forelse(($types ?? $otherTypes ?? collect()) as $type)
             @php
                 $typeToneKey = strtolower(trim(($type->slug ?? '') . ' ' . ($type->name ?? '')));
                 $typeTone = 'default';
@@ -276,9 +302,14 @@
                 } elseif (str_contains($typeToneKey, 'standard')) {
                     $typeTone = 'standard';
                 }
+                $isCurrent = $current && (int) $type->id === (int) $current->id;
                 $isDowngrade = $current && \App\Services\EventMembershipService::compareTypes($type, $current) < 0;
+                $badgeUrl = method_exists($type, 'badgeUrl') ? $type->badgeUrl() : null;
             @endphp
             <div class="events-membership-upgrade-card{{ $typeTone !== 'default' ? ' is-' . $typeTone : '' }}">
+                @if($badgeUrl)
+                    <img src="{{ $badgeUrl }}" alt="{{ $type->name }} badge" class="events-membership-upgrade-badge">
+                @endif
                 <h3>{{ $type->name }}</h3>
                 <div class="fee">{{ \App\Services\EventMembershipService::feeLabel($type) }} / year</div>
                 <div class="features">
@@ -288,13 +319,17 @@
                         <p class="text-gray-500 mb-0">Benefits will appear here.</p>
                     @endif
                 </div>
-                <form method="POST" action="{{ route('events.membership.upgrade', $type->id) }}"@if($isDowngrade) class="events-membership-downgrade-form" data-type-name="{{ $type->name }}"@endif>
-                    @csrf
-                    <button type="submit">{{ $isDowngrade ? 'Downgrade' : 'Upgrade' }}</button>
-                </form>
+                @if($isCurrent)
+                    <span class="is-current-label">Current</span>
+                @else
+                    <form method="POST" action="{{ route('events.membership.upgrade', $type->id) }}"@if($isDowngrade) class="events-membership-downgrade-form" data-type-name="{{ $type->name }}"@endif>
+                        @csrf
+                        <button type="submit">{{ $isDowngrade ? 'Downgrade' : 'Buy' }}</button>
+                    </form>
+                @endif
             </div>
         @empty
-            <p class="text-gray-500">No other membership types are available yet.</p>
+            <p class="text-gray-500">No membership types are available yet.</p>
         @endforelse
     </div>
 </div>

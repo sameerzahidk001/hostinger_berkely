@@ -46,6 +46,7 @@ class MembershipController extends Controller
         return view('events.portal.membership', [
             'user' => $user,
             'current' => $current,
+            'types' => $types,
             'otherTypes' => $otherTypes,
             'upgradeTypes' => $upgradeTypes,
             'downgradeTypes' => $downgradeTypes,
