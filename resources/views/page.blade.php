@@ -20,7 +20,7 @@
             }
         @endphp
         @if ($section->section_type === 'hero-banner')
-            <x-hero-banner background="{{ media_url($section->data['image'] ?? null) }}"
+            <x-hero-banner background="{{ cms_banner_image_url($section) }}"
                 :altText="image_alt($section->data['image_alt'] ?? null, $section->data['title'] ?? 'Hero banner')"
                 title="{{ $section->data['title'] ?? 'Default Title' }}"
                 subtitle="{{ $section->data['subtitle'] ?? 'Default Subtitle' }}" video="{{$section->data['video'] ?? '' }}" />
@@ -32,7 +32,7 @@
                 :subtitle="$section->data['subtitle'] ?? ''"
                 :description="$section->data['description'] ?? ''"
                 :backgroundColor="$section->data['background_color'] ?? '#000000'"
-                :image="media_url($section->data['image'] ?? null)"
+                :image="cms_banner_image_url($section)"
                 :altText="image_alt($section->data['image_alt'] ?? null, $section->data['title'] ?? 'Banner')"
                 :color="$section->data['color'] ?? ''"
                 :solidButtonUrl="$section->data['solid_button_url'] ?? ''"

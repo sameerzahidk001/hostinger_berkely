@@ -23,7 +23,7 @@
             {{-- @dd($section->data) --}}
             <x-hero-banner 
                 :id="$section->order + 1" 
-                :background="media_url($section->data['image'] ?? null)"
+                :background="cms_banner_image_url($section)"
                 :title="$section->data['title'] ?? 'Default Title'"
                 :subtitle="$section->data['subtitle'] ?? 'Default Subtitle'"
                 :description="$section->data['description'] ?? ''" 
@@ -38,7 +38,7 @@
                 :subtitle="$section->data['subtitle'] ?? ''"
                 :description="$section->data['description'] ?? ''"
                 :backgroundColor="$section->data['background_color'] ?? '#000000'"
-                :image="media_url($section->data['image'] ?? null)"
+                :image="cms_banner_image_url($section)"
                 :color="$section->data['color'] ?? ''"
                 :solidButtonUrl="$section->data['solid_button_url'] ?? ''"
                 :solidUrlTarget="$section->data['solid_url_target'] ?? '1'"

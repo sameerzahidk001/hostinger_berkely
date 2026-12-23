@@ -57,7 +57,7 @@ class PublicEventController extends Controller
         $rows = $listing->paginate($filters);
         $topics = $listing->topics();
 
-        $cmsSections = $this->listingCmsSections($tab);
+        $cmsSections = $this->listingCmsSections($request);
         $listingRoute = $tab === 'past' ? 'events.past' : ($request->routeIs('events.upcoming') ? 'events.upcoming' : 'events.index');
         $hasCmsBanner = $cmsSections->contains(function ($section) {
             return in_array($section->section_type, ['banner', 'hero-banner'], true);
@@ -72,40 +72,148 @@ class PublicEventController extends Controller
         ));
     }
 
-    private function listingCmsSections(string $tab)
+    private function listingCmsSections(Request $request)
     {
-        $paths = $tab === 'past'
-            ? ['events/past', 'events']
-            : ['events/upcoming', 'events'];
-
-        foreach ($paths as $path) {
-            if (! function_exists('resolve_public_page_by_path')) {
-                continue;
-            }
-            $page = resolve_public_page_by_path($path);
-            if (! $page) {
-                continue;
-            }
-            $page->load('sections');
-            if ($page->sections->isEmpty()) {
-                continue;
-            }
-
-            return $page->sections->map(function ($section) {
-                $decoded = is_string($section->data) ? json_decode($section->data, true) : $section->data;
-                $section->data = is_array($decoded) ? $decoded : [];
-                if (empty($section->section_type)) {
-                    $section->section_type = $section->data['section_type'] ?? null;
-                }
-                if (! empty($section->section_type) && is_string($section->section_type) && function_exists('normalize_section_type_key')) {
-                    $section->section_type = normalize_section_type_key($section->section_type) ?? $section->section_type;
-                }
-
-                return $section;
-            })->values();
+        if ($request->routeIs('events.past')) {
+            $paths = ['events/past', 'events', 'events/upcoming'];
+        } elseif ($request->routeIs('events.upcoming')) {
+            $paths = ['events/upcoming', 'events'];
+        } else {
+            $paths = ['events', 'events/upcoming'];
         }
 
-        return collect();
+        $sections = collect();
+        $usedPath = null;
+        foreach ($paths as $path) {
+            $loaded = $this->decodedPageSections($path);
+            if ($loaded->isEmpty()) {
+                continue;
+            }
+            $sections = $loaded;
+            $usedPath = $path;
+            break;
+        }
+
+        if ($sections->isEmpty()) {
+            return $sections;
+        }
+
+        $sections = $this->withSavedBannerImage($sections, $paths, $usedPath);
+
+        return $this->withEventCardsIfMissing($sections, $paths, $usedPath);
+    }
+
+    private function decodedPageSections(string $path)
+    {
+        if (! function_exists('resolve_public_page_by_path')) {
+            return collect();
+        }
+        $page = resolve_public_page_by_path($path);
+        if (! $page) {
+            return collect();
+        }
+        $page->load('sections');
+        if ($page->sections->isEmpty()) {
+            return collect();
+        }
+
+        return $page->sections->map(function ($section) {
+            $decoded = is_string($section->data) ? json_decode($section->data, true) : $section->data;
+            $section->data = is_array($decoded) ? $decoded : [];
+            if (empty($section->section_type)) {
+                $section->section_type = $section->data['section_type'] ?? null;
+            }
+            if (! empty($section->section_type) && is_string($section->section_type) && function_exists('normalize_section_type_key')) {
+                $section->section_type = normalize_section_type_key($section->section_type) ?? $section->section_type;
+            }
+
+            return $section;
+        })->values();
+    }
+
+    private function sectionBannerImagePath($section): ?string
+    {
+        $data = is_array($section->data ?? null) ? $section->data : [];
+        $image = $data['image'] ?? null;
+        if (is_array($image)) {
+            $image = $image['path'] ?? $image['url'] ?? $image['image'] ?? null;
+        }
+        if (! is_string($image)) {
+            return null;
+        }
+        $image = trim($image);
+        if ($image === '' || strtolower($image) === 'null') {
+            return null;
+        }
+        if (function_exists('displayable_media_url')) {
+            return displayable_media_url($image) ? $image : null;
+        }
+        if (function_exists('media_url') && media_url($image)) {
+            return $image;
+        }
+
+        return null;
+    }
+
+    private function withSavedBannerImage($sections, array $paths, ?string $usedPath)
+    {
+        $banner = $sections->first(function ($section) {
+            return in_array($section->section_type ?? '', ['banner', 'hero-banner'], true);
+        });
+        if (! $banner || $this->sectionBannerImagePath($banner)) {
+            return $sections;
+        }
+
+        foreach ($paths as $path) {
+            if ($path === $usedPath) {
+                continue;
+            }
+            foreach ($this->decodedPageSections($path) as $section) {
+                if (! in_array($section->section_type ?? '', ['banner', 'hero-banner'], true)) {
+                    continue;
+                }
+                $image = $this->sectionBannerImagePath($section);
+                if (! $image) {
+                    continue;
+                }
+                $data = is_array($banner->data) ? $banner->data : [];
+                $data['image'] = $image;
+                if (empty($data['image_alt']) && ! empty($section->data['image_alt'])) {
+                    $data['image_alt'] = $section->data['image_alt'];
+                }
+                $banner->data = $data;
+
+                return $sections;
+            }
+        }
+
+        return $sections;
+    }
+
+    private function withEventCardsIfMissing($sections, array $paths, ?string $usedPath)
+    {
+        $hasCards = $sections->contains(function ($section) {
+            return ($section->section_type ?? '') === 'event-cards';
+        });
+        if ($hasCards) {
+            return $sections;
+        }
+
+        foreach ($paths as $path) {
+            if ($path === $usedPath) {
+                continue;
+            }
+            $cards = $this->decodedPageSections($path)->filter(function ($section) {
+                return ($section->section_type ?? '') === 'event-cards';
+            })->values();
+            if ($cards->isEmpty()) {
+                continue;
+            }
+
+            return $sections->concat($cards)->values();
+        }
+
+        return $sections;
     }
 
     public function topic(string $slug)

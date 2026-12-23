@@ -612,12 +612,15 @@ class PagesController extends Controller
             return null;
         }
 
-        if ($source === 'upload' && $request->hasFile($fileKey)) {
+        // Save the uploaded file even if the editor radio did not arrive with the payload.
+        if ($request->hasFile($fileKey)) {
             $uploadedFile = $request->file($fileKey);
-            $filename = generateFileName($uploadedFile);
-            public_upload_move($uploadedFile, public_path('images/library'), $filename);
+            if ($uploadedFile && $uploadedFile->isValid()) {
+                $filename = generateFileName($uploadedFile);
+                public_upload_move($uploadedFile, public_path('images/library'), $filename);
 
-            return $filename;
+                return $filename;
+            }
         }
 
         return $this->preferMediaValue($submitted, $previous);

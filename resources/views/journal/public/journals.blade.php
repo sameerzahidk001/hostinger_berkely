@@ -14,7 +14,7 @@
         :subtitle="$section->data['subtitle'] ?? ''"
         :description="$section->data['description'] ?? ''"
         :backgroundColor="$section->data['background_color'] ?? '#000435'"
-        :image="media_url($section->data['image'] ?? null)"
+        :image="cms_banner_image_url($section)"
         :altText="image_alt($section->data['image_alt'] ?? null, $section->data['title'] ?? 'Banner')"
         :color="$section->data['color'] ?? ''"
         :solidButtonUrl="$section->data['solid_button_url'] ?? ''"
