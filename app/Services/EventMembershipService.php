@@ -57,7 +57,7 @@ class EventMembershipService
         }
     }
 
-    public static function activate(User $user, EventMembershipType $type): void
+    public static function activate(User $user, EventMembershipType $type, array $payment = []): void
     {
         User::ensureEventProfileColumn();
         $profile = is_array($user->event_profile) ? $user->event_profile : [];
@@ -68,6 +68,19 @@ class EventMembershipService
         } else {
             unset($profile['membership_expires_at']);
         }
+
+        $amount = array_key_exists('amount', $payment) ? (float) $payment['amount'] : (float) ($type->price ?? 0);
+        $currency = strtoupper(trim((string) ($payment['currency'] ?? ($type->currency ?: 'AED')))) ?: 'AED';
+        $profile['membership_paid_amount'] = $amount;
+        $profile['membership_paid_currency'] = $currency;
+        $profile['membership_payment_status'] = $amount > 0 ? 'paid' : 'free';
+        $profile['membership_paid_at'] = now()->toDateTimeString();
+        if (! empty($payment['reference'])) {
+            $profile['membership_payment_reference'] = (string) $payment['reference'];
+        } else {
+            unset($profile['membership_payment_reference']);
+        }
+
         unset($profile['membership_pending_type_id'], $profile['membership_pending_amount'], $profile['membership_pending_currency']);
         $user->event_profile = $profile;
         $user->save();
@@ -143,6 +156,75 @@ class EventMembershipService
         }
 
         return $currency . ' ' . number_format($amount, 2);
+    }
+
+    public static function paymentLabel(?User $user, ?EventMembershipType $type = null): string
+    {
+        $type = $type ?: ($user ? EventMembershipType::typeForUser($user) : null);
+        $amount = $user ? $user->eventProfile('membership_paid_amount') : null;
+        $currency = $user ? strtoupper(trim((string) $user->eventProfile('membership_paid_currency'))) : '';
+        $status = $user ? strtolower(trim((string) $user->eventProfile('membership_payment_status'))) : '';
+
+        if ($amount === null || $amount === '') {
+            return $type ? self::feeLabel($type) : 'Free';
+        }
+
+        $amount = (float) $amount;
+        if ($status === 'free' || $amount <= 0) {
+            return 'Free';
+        }
+
+        if ($currency === '') {
+            $currency = strtoupper(trim((string) (optional($type)->currency ?: 'AED'))) ?: 'AED';
+        }
+
+        return 'Paid · ' . $currency . ' ' . number_format($amount, 2);
+    }
+
+    public static function paymentDetails(?User $user, ?EventMembershipType $type = null): array
+    {
+        $type = $type ?: ($user ? EventMembershipType::typeForUser($user) : null);
+        $label = self::paymentLabel($user, $type);
+        $paidAt = $user ? self::parseDate($user->eventProfile('membership_paid_at')) : null;
+        $reference = $user ? trim((string) $user->eventProfile('membership_payment_reference')) : '';
+        $isPaid = str_starts_with($label, 'Paid');
+
+        return [
+            'label' => $label,
+            'is_paid' => $isPaid,
+            'paid_at' => $paidAt ? $paidAt->format('d M Y, H:i') : '',
+            'reference' => $reference,
+        ];
+    }
+
+    public static function typeRank(?EventMembershipType $type): array
+    {
+        if (! $type) {
+            return [0.0, 0, 0];
+        }
+
+        return [(float) ($type->price ?? 0), (int) ($type->sort_order ?? 0), (int) $type->id];
+    }
+
+    public static function compareTypes(?EventMembershipType $left, ?EventMembershipType $right): int
+    {
+        return self::typeRank($left) <=> self::typeRank($right);
+    }
+
+    public static function isHighestType(?EventMembershipType $current): bool
+    {
+        if (! $current) {
+            return false;
+        }
+
+        $types = EventMembershipType::query()->where('is_active', true)->get();
+        foreach ($types as $type) {
+            if (self::compareTypes($type, $current) > 0) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static function parseDate(mixed $value): ?Carbon

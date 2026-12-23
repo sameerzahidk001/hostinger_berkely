@@ -77,8 +77,10 @@
                         @endif
                         <p class="text-sm text-gray-800 mb-1"><strong>Date:</strong> {{ $event->listingDateLabel() }}</p>
                         <p class="text-sm text-gray-800 mb-1"><strong>Time:</strong> {{ $event->listingTimeLabel() }}</p>
-                        <p class="text-sm text-gray-800 mb-1"><strong>Venue:</strong> {{ $event->isPhysical() && $event->venueDisplayLabel() !== '' ? $event->venueDisplayLabel() : $event->locationLabel() }}</p>
-                        <p class="text-sm text-gray-800 mb-1"><strong>Joining fee:</strong> {{ $event->attendFeeLabel() }}</p>
+                        @if($event->isPhysical())
+                            <p class="text-sm text-gray-800 mb-1"><strong>Venue:</strong> {{ $event->venueDisplayLabel() !== '' ? $event->venueDisplayLabel() : $event->locationLabel() }}</p>
+                        @endif
+                        <p class="text-sm text-gray-800 mb-1"><strong>Attendee Joining Fee:</strong> {{ $event->attendFeeLabel() }}</p>
                     @endif
                     <p class="text-sm text-gray-800 mb-1"><strong>Participation:</strong> {{ \App\Models\EventApplication::typeLabel($app->apply_as) }}</p>
                     @if(optional($app->package)->name)

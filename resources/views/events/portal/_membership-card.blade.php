@@ -10,7 +10,7 @@
     }
     $cardBackground = $cardUser && method_exists($cardUser, 'eventMembershipCardBackgroundUrl') ? $cardUser->eventMembershipCardBackgroundUrl() : null;
     $cardBackgroundLight = $cardUser && method_exists($cardUser, 'eventMembershipCardBackgroundIsLight') ? $cardUser->eventMembershipCardBackgroundIsLight() : false;
-    $cardLogo = asset('images/events/berkeley-events-logo-wht.png');
+    $cardLogo = asset('images/events/berkeley-events-logo-wht.png') . '?v=20261224';
 @endphp
 <style>
     .events-membership-card {
@@ -42,9 +42,9 @@
     }
     .events-membership-card-logo {
         display: block;
-        height: 42px;
+        height: 48px;
         width: auto;
-        max-width: 180px;
+        max-width: 200px;
         object-fit: contain;
         object-position: left center;
     }
