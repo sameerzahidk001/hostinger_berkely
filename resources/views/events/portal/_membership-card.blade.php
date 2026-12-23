@@ -10,7 +10,7 @@
     }
     $cardBackground = $cardUser && method_exists($cardUser, 'eventMembershipCardBackgroundUrl') ? $cardUser->eventMembershipCardBackgroundUrl() : null;
     $cardBackgroundLight = $cardUser && method_exists($cardUser, 'eventMembershipCardBackgroundIsLight') ? $cardUser->eventMembershipCardBackgroundIsLight() : false;
-    $cardLogo = asset('images/events/berkeley-events-logo-wht.png') . '?v=20261224b';
+    $cardLogo = asset('images/events/berkeley-events-logo-wht.png') . '?v=20261224c';
     $cardBadge = $cardUser && method_exists($cardUser, 'eventMembershipBadgeUrl') ? $cardUser->eventMembershipBadgeUrl() : null;
 @endphp
 <style>
