@@ -29,6 +29,7 @@
                         <th>Badge</th>
                         <th>Card background</th>
                         <th>Features</th>
+                        <th>Yearly fee</th>
                         <th>Paid</th>
                         <th>Default</th>
                         <th>Status</th>
@@ -58,6 +59,7 @@
                                 @endif
                             </td>
                             <td>{{ $row->features ? \Illuminate\Support\Str::limit(trim(strip_tags($row->features)), 120) : '—' }}</td>
+                            <td>{{ \App\Services\EventMembershipService::feeLabel($row) }}</td>
                             <td>{{ $row->is_paid ? 'Yes' : 'No' }}</td>
                             <td>{{ $row->is_default ? 'Yes' : 'No' }}</td>
                             <td>{{ $row->is_active ? 'Active' : 'Hidden' }}</td>
@@ -73,7 +75,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="10" class="text-center text-muted">No membership types.</td></tr>
+                        <tr><td colspan="11" class="text-center text-muted">No membership types.</td></tr>
                     @endforelse
                     </tbody>
                 </table>

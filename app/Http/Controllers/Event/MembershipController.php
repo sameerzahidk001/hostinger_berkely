@@ -1,0 +1,161 @@
+<?php
+
+namespace App\Http\Controllers\Event;
+
+use App\Http\Controllers\Controller;
+use App\Models\EventMembershipType;
+use App\Services\EventMembershipService;
+use App\Services\EventSetupService;
+use App\Services\StripeCheckoutService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+use Stripe\StripeClient;
+
+class MembershipController extends Controller
+{
+    public function __construct()
+    {
+        app(EventSetupService::class)->ensureAll();
+        EventMembershipType::ensureTable();
+    }
+
+    public function index()
+    {
+        $user = Auth::user();
+        EventMembershipService::sync($user);
+        $user->refresh();
+
+        $current = EventMembershipType::typeForUser($user);
+        $others = EventMembershipType::query()
+            ->where('is_active', true)
+            ->when($current, fn ($q) => $q->where('id', '!=', $current->id))
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
+
+        return view('events.portal.membership', [
+            'user' => $user,
+            'current' => $current,
+            'others' => $others,
+            'startedLabel' => EventMembershipService::startedLabel($user),
+            'expiryLabel' => EventMembershipService::expiryLabel($user),
+            'needsRenewal' => EventMembershipService::needsRenewalReminder($user),
+        ]);
+    }
+
+    public function upgrade(Request $request, string $id)
+    {
+        $user = Auth::user();
+        EventMembershipService::sync($user);
+        $type = EventMembershipType::query()->where('is_active', true)->findOrFail($id);
+        $amount = (float) ($type->price ?? 0);
+
+        if ($amount <= 0) {
+            EventMembershipService::activate($user, $type);
+
+            return redirect()->route('events.membership')->with('success', $type->name . ' is now active for 1 year.');
+        }
+
+        $profile = is_array($user->event_profile) ? $user->event_profile : [];
+        $profile['membership_pending_type_id'] = (int) $type->id;
+        $profile['membership_pending_amount'] = $amount;
+        $profile['membership_pending_currency'] = strtoupper((string) ($type->currency ?: 'AED'));
+        $user->event_profile = $profile;
+        $user->save();
+
+        return redirect()->route('events.membership.checkout', $type->id);
+    }
+
+    public function checkout(string $id)
+    {
+        $user = Auth::user();
+        $type = EventMembershipType::query()->where('is_active', true)->findOrFail($id);
+        $amount = (float) ($type->price ?? 0);
+        if ($amount <= 0) {
+            return redirect()->route('events.membership');
+        }
+
+        return view('events.portal.membership-checkout', [
+            'user' => $user,
+            'type' => $type,
+            'feeLabel' => EventMembershipService::feeLabel($type),
+            'stripeReady' => app(StripeCheckoutService::class)->isEnabled(),
+        ]);
+    }
+
+    public function pay(Request $request, string $id, StripeCheckoutService $stripe)
+    {
+        $user = Auth::user();
+        $type = EventMembershipType::query()->where('is_active', true)->findOrFail($id);
+        $amount = (float) ($type->price ?? 0);
+        if ($amount <= 0) {
+            EventMembershipService::activate($user, $type);
+
+            return redirect()->route('events.membership')->with('success', $type->name . ' is now active for 1 year.');
+        }
+
+        if (! $stripe->isEnabled()) {
+            return back()->withErrors(['pay' => 'Card checkout is unavailable right now. Please contact the events team.']);
+        }
+
+        try {
+            $client = new StripeClient($stripe->secretKey());
+            $currency = strtolower((string) ($type->currency ?: 'aed'));
+            $session = $client->checkout->sessions->create([
+                'mode' => 'payment',
+                'success_url' => route('events.membership.checkout.return', $type->id) . '?session_id={CHECKOUT_SESSION_ID}',
+                'cancel_url' => route('events.membership.checkout', $type->id),
+                'line_items' => [[
+                    'quantity' => 1,
+                    'price_data' => [
+                        'currency' => $currency,
+                        'unit_amount' => (int) round($amount * 100),
+                        'product_data' => [
+                            'name' => $type->name . ' membership (1 year)',
+                        ],
+                    ],
+                ]],
+                'metadata' => [
+                    'membership_type_id' => (string) $type->id,
+                    'user_id' => (string) $user->id,
+                ],
+            ]);
+
+            return redirect()->away($session->url);
+        } catch (\Throwable $e) {
+            Log::warning('Membership Stripe checkout failed: ' . $e->getMessage());
+
+            return back()->withErrors(['pay' => 'Card checkout unavailable right now. Please contact the events team.']);
+        }
+    }
+
+    public function returnFromGateway(Request $request, string $id, StripeCheckoutService $stripe)
+    {
+        $user = Auth::user();
+        $type = EventMembershipType::query()->where('is_active', true)->findOrFail($id);
+        $sessionId = trim((string) $request->query('session_id', ''));
+        $paid = false;
+
+        if ($sessionId !== '' && $stripe->isEnabled()) {
+            try {
+                $client = new StripeClient($stripe->secretKey());
+                $session = $client->checkout->sessions->retrieve($sessionId);
+                $paid = ($session->payment_status ?? '') === 'paid'
+                    && (string) ($session->metadata->user_id ?? '') === (string) $user->id
+                    && (string) ($session->metadata->membership_type_id ?? '') === (string) $type->id;
+            } catch (\Throwable $e) {
+                Log::warning('Membership Stripe return failed: ' . $e->getMessage());
+            }
+        }
+
+        if (! $paid) {
+            return redirect()->route('events.membership.checkout', $type->id)
+                ->withErrors(['pay' => 'Payment was not confirmed. Please try again.']);
+        }
+
+        EventMembershipService::activate($user, $type);
+
+        return redirect()->route('events.membership')->with('success', 'Payment received. ' . $type->name . ' is active for 1 year.');
+    }
+}

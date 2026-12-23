@@ -1,6 +1,16 @@
 @php
     $eventUser = auth()->user();
+    if ($eventUser && class_exists(\App\Services\EventMembershipService::class)) {
+        \App\Services\EventMembershipService::sync($eventUser);
+        $eventUser->refresh();
+    }
     $eventMembershipNumber = $eventUser && method_exists($eventUser, 'eventMembershipNumber') ? $eventUser->eventMembershipNumber() : '';
+    $eventMembershipRenew = $eventUser && class_exists(\App\Services\EventMembershipService::class)
+        ? \App\Services\EventMembershipService::needsRenewalReminder($eventUser)
+        : false;
+    $eventMembershipExpiry = $eventUser && class_exists(\App\Services\EventMembershipService::class)
+        ? \App\Services\EventMembershipService::expiryLabel($eventUser)
+        : '';
     $eventMembershipType = $eventUser && method_exists($eventUser, 'eventMembershipTypeLabel') ? $eventUser->eventMembershipTypeLabel() : 'Standard Member';
     $eventMembershipBadge = $eventUser && method_exists($eventUser, 'eventMembershipBadgeUrl') ? $eventUser->eventMembershipBadgeUrl() : null;
     $navLink = 'events-portal-nav-link';
@@ -60,6 +70,7 @@
         <a href="{{ route('events.dashboard') }}" class="{{ $navLink }} {{ request()->routeIs('events.dashboard') ? 'is-active' : '' }}">Dashboard</a>
         <a href="{{ route('events.my-events') }}" class="{{ $navLink }} {{ request()->routeIs('events.my-events') ? 'is-active' : '' }}">My Events</a>
         <a href="{{ route('events.profile.edit') }}" class="{{ $navLink }} {{ request()->routeIs('events.profile.*') ? 'is-active' : '' }}">My profile</a>
+        <a href="{{ route('events.membership') }}" class="{{ $navLink }} {{ request()->routeIs('events.membership*') ? 'is-active' : '' }}">Membership</a>
         <a href="{{ route('events.speakers.show', auth()->id()) }}" class="{{ $navLink }}" target="_blank">Public profile</a>
         <a href="{{ route('events.index') }}" class="{{ $navLink }}">Browse events</a>
         @if($eventMembershipNumber !== '')
@@ -72,3 +83,74 @@
         @endif
     </nav>
 </div>
+@if(!empty($eventMembershipRenew))
+    <div class="events-membership-renew-banner">
+        Your membership expires on {{ $eventMembershipExpiry }}. Please renew to keep your current membership.
+        <a href="{{ route('events.membership') }}">Renew membership</a>
+    </div>
+    <div class="events-membership-renew-modal" id="events-membership-renew-modal" hidden>
+        <div class="events-membership-renew-dialog" role="dialog" aria-modal="true" aria-labelledby="events-membership-renew-title">
+            <h2 id="events-membership-renew-title">Renew membership</h2>
+            <p>Your membership expires on {{ $eventMembershipExpiry }}. Please renew now. If it is not renewed, it will automatically change to Standard Member.</p>
+            <div class="events-membership-renew-actions">
+                <a href="{{ route('events.membership') }}">Renew membership</a>
+                <button type="button" id="events-membership-renew-close">Close</button>
+            </div>
+        </div>
+    </div>
+    <style>
+        .events-membership-renew-banner {
+            background: #800000;
+            color: #fff;
+            text-align: center;
+            padding: 10px 16px;
+            font-size: 14px;
+        }
+        .events-membership-renew-banner a { color: #f0c36a; font-weight: 700; margin-left: 8px; }
+        .events-membership-renew-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.45);
+            z-index: 80;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .events-membership-renew-modal[hidden] { display: none; }
+        .events-membership-renew-dialog {
+            background: #fff;
+            max-width: 460px;
+            width: 100%;
+            padding: 22px;
+            border-top: 4px solid #c9a227;
+        }
+        .events-membership-renew-dialog h2 { margin: 0 0 10px; color: #000435; font-size: 20px; }
+        .events-membership-renew-actions { display: flex; gap: 10px; margin-top: 16px; }
+        .events-membership-renew-actions a,
+        .events-membership-renew-actions button {
+            background: #000435;
+            color: #fff;
+            border: 0;
+            padding: 8px 14px;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .events-membership-renew-actions button { background: #6b7280; }
+    </style>
+    <script>
+        (function () {
+            var modal = document.getElementById('events-membership-renew-modal');
+            if (!modal) return;
+            if (sessionStorage.getItem('eventsMembershipRenewClosed') === '1') return;
+            modal.hidden = false;
+            var closeBtn = document.getElementById('events-membership-renew-close');
+            if (closeBtn) {
+                closeBtn.addEventListener('click', function () {
+                    modal.hidden = true;
+                    sessionStorage.setItem('eventsMembershipRenewClosed', '1');
+                });
+            }
+        })();
+    </script>
+@endif

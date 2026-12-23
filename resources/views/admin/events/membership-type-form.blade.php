@@ -30,6 +30,16 @@
                         <label>Sort</label>
                         <input type="number" name="sort_order" class="form-control" value="{{ old('sort_order', $row->sort_order ?? 0) }}" min="0">
                     </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-3 form-group">
+                        <label>Yearly fee</label>
+                        <input type="number" step="0.01" min="0" name="price" class="form-control" value="{{ old('price', $row->price ?? 0) }}">
+                    </div>
+                    <div class="col-md-2 form-group">
+                        <label>Currency</label>
+                        <input name="currency" class="form-control" maxlength="8" value="{{ old('currency', $row->currency ?: 'AED') }}">
+                    </div>
                     <div class="col-md-4 form-group">
                         <label>&nbsp;</label>
                         <div><label><input type="checkbox" name="is_paid" value="1" @checked(old('is_paid', $row->is_paid ?? false))> Paid membership</label></div>
