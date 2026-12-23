@@ -54,38 +54,7 @@
     @if(($myApplications ?? collect())->isNotEmpty())
         <section class="mb-10">
             <h2 class="text-xl font-semibold text-[#000435] mb-4">My Registrations</h2>
-            <ul class="list-none m-0 p-0 divide-y border border-gray-200 bg-white">
-                @foreach($myApplications as $app)
-                    <li class="p-4 flex flex-col sm:flex-row sm:justify-between gap-3">
-                        <div>
-                            <div class="font-medium">{{ optional($app->event)->title ?: 'Event' }}</div>
-                            <div class="text-sm text-gray-500">
-                                {{ \App\Models\EventApplication::typeLabel($app->apply_as) }}
-                                · {{ $app->status === 'withdrawn' ? 'Withdrawn' : ucfirst($app->status) }}
-                                · {{ $app->feeLabel() }}
-                                · {{ ucfirst($app->payment_status ?: 'pending') }}
-                            </div>
-                            @if($app->status !== 'withdrawn' && ($app->payment_status ?? '') === 'unpaid' && (float) $app->amount > 0)
-                                <a href="{{ route('events.checkout.show', $app->id) }}" class="text-xs text-[#1c5fb8] underline">Pay now</a>
-                            @endif
-                        </div>
-                        <div class="flex gap-3 items-center text-sm">
-                            @if(optional($app->event)->slug)
-                                <a href="{{ route('events.show', $app->event->slug) }}" class="text-[#1c5fb8] underline">Event</a>
-                            @endif
-                            @if($app->hasTicket() || $app->canIssueTicket())
-                                <a href="{{ route('events.tickets.show', $app->id) }}" class="text-crimson underline">Ticket</a>
-                            @endif
-                            @if($app->status === 'pending')
-                                <form method="POST" action="{{ route('events.applications.withdraw', $app->id) }}" onsubmit="return confirm('Withdraw this registration?');">
-                                    @csrf
-                                    <button class="text-red-600 underline bg-transparent border-0 p-0 cursor-pointer">Withdraw</button>
-                                </form>
-                            @endif
-                        </div>
-                    </li>
-                @endforeach
-            </ul>
+            @include('events.portal._registration-boxes', ['registrations' => $myApplications, 'showWithdraw' => true])
         </section>
     @endif
 
