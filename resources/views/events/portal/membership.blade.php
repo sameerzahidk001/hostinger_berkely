@@ -149,7 +149,7 @@
         </table>
     </div>
 
-    <h2 id="upgrade" class="text-xl font-semibold text-[#000435] mb-2">Would you like to upgrade your membership and enjoy all events?</h2>
+    <h2 id="upgrade" class="text-xl font-semibold text-[#000435] mb-2">Would you like to upgrade your membership and more CPD credits and enjoy all our events?</h2>
     <div class="events-membership-upgrade-grid">
         @forelse($others as $type)
             <div class="events-membership-upgrade-card">
