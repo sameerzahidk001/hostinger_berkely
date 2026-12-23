@@ -162,17 +162,20 @@
     }
     @media (max-width: 767px) {
         #event-section-tabs {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
             flex-wrap: wrap;
             overflow-x: visible;
             width: 100%;
         }
         #event-section-tabs a {
-            flex: 1 1 calc(50% - 6px);
+            flex: none;
+            width: 100%;
             text-align: center;
             white-space: normal !important;
-            font-size: 11px !important;
+            font-size: 10px !important;
             line-height: 1.2 !important;
-            padding: 7px 6px !important;
+            padding: 7px 4px !important;
         }
         #event-hero-pin {
             display: block;
