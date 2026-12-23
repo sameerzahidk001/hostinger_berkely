@@ -58,6 +58,21 @@
             padding-right: 72px;
         }
     }
+    .events-four-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+    @media (min-width: 640px) {
+        .events-four-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+    @media (min-width: 1024px) {
+        .events-four-grid {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+    }
 </style>
 @if(empty($skipDuplicateEventCards))
 <div class="events-listing-shell {{ $needsOffset ? 'is-offset' : '' }}">
@@ -132,7 +147,7 @@
         </form>
     @endif
 
-    <div class="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 mb-4">
+    <div class="events-four-grid mb-4">
         @forelse($rows as $event)
             @include('events.public._event-card', ['event' => $event])
         @empty

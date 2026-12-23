@@ -245,8 +245,26 @@ class PublicEventController extends Controller
         }
 
         $rows = $query->paginate(12)->withQueryString();
+        $paths = ['events', 'events/upcoming'];
+        $sections = collect();
+        $usedPath = null;
+        foreach ($paths as $path) {
+            $loaded = $this->decodedPageSections($path);
+            if ($loaded->isEmpty()) {
+                continue;
+            }
+            $sections = $loaded;
+            $usedPath = $path;
+            break;
+        }
+        if ($sections->isNotEmpty()) {
+            $sections = $this->withSavedBannerImage($sections, $paths, $usedPath);
+        }
+        $bannerSection = $sections->first(function ($section) {
+            return in_array($section->section_type ?? '', ['banner', 'hero-banner'], true);
+        });
 
-        return view('events.public.topic', compact('topic', 'rows', 'tab'));
+        return view('events.public.topic', compact('topic', 'rows', 'tab', 'bannerSection'));
     }
 
     public function show(string $slug)
