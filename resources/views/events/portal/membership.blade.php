@@ -261,7 +261,8 @@
         </table>
     </div>
 
-    <h2 id="upgrade" class="text-xl font-semibold text-[#000435] mb-2">Would you like to upgrade your membership and more CPD credits and enjoy all our events?</h2>
+    <h2 id="upgrade" class="text-xl font-semibold text-[#000435] mb-2">Upgrade Your Membership and Unlock More Benefits</h2>
+    <p class="text-gray-600 mb-3">Earn more CPD credits, enjoy greater access to Berkeley Events, and expand your professional network through exclusive conferences, seminars and workshops.</p>
     <div class="events-membership-upgrade-grid">
         @forelse(($otherTypes ?? collect()) as $type)
             @php
