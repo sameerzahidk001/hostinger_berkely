@@ -29,6 +29,10 @@ class EventListingService
             $requestedTab = strtolower(trim((string) $request->query('tab', '')));
             if (in_array($requestedTab, ['all', 'upcoming', 'past'], true)) {
                 $tab = $requestedTab;
+            } elseif ($request->routeIs('events.past')) {
+                $tab = 'past';
+            } elseif ($request->routeIs('events.upcoming')) {
+                $tab = 'upcoming';
             }
         }
 

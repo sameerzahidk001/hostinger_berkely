@@ -12,17 +12,20 @@
     $queryKeep = request()->except(['page', 'tab']);
     $currentUrl = url()->current();
     $tabUrl = function (string $nextTab) use ($onEventsListing, $queryKeep, $currentUrl) {
+        if ($onEventsListing && $nextTab === 'all') {
+            return route('events.index', array_merge($queryKeep, ['tab' => 'all']));
+        }
         if ($onEventsListing && $nextTab === 'upcoming') {
-            return route('events.upcoming', $queryKeep);
+            return route('events.upcoming', array_merge($queryKeep, ['tab' => 'upcoming']));
         }
         if ($onEventsListing && $nextTab === 'past') {
-            return route('events.past', $queryKeep);
+            return route('events.past', array_merge($queryKeep, ['tab' => 'past']));
         }
 
         return $currentUrl . '?' . http_build_query(array_merge($queryKeep, ['tab' => $nextTab]));
     };
     $resetUrl = $onEventsListing
-        ? ($tab === 'past' ? route('events.past') : ($tab === 'all' ? url()->current() : route('events.upcoming')))
+        ? ($tab === 'past' ? route('events.past') : ($tab === 'all' ? route('events.index') : route('events.upcoming')))
         : $currentUrl;
     $heading = $filters['title'] !== '' ? $filters['title'] : ($cardConfig['title'] ?? '');
     $emptyLabel = $tab === 'all' ? 'events' : $tab . ' events';
