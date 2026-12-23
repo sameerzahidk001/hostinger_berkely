@@ -12,7 +12,7 @@ class EventMembershipType extends Model
     protected $table = 'event_membership_types';
 
     protected $fillable = [
-        'name', 'slug', 'features', 'is_paid', 'is_default', 'is_active', 'sort_order',
+        'name', 'slug', 'features', 'badge_image', 'is_paid', 'is_default', 'is_active', 'sort_order',
     ];
 
     protected $casts = [
@@ -32,6 +32,7 @@ class EventMembershipType extends Model
                     $table->string('name', 180);
                     $table->string('slug', 200)->unique();
                     $table->text('features')->nullable();
+                    $table->string('badge_image', 255)->nullable();
                     $table->boolean('is_paid')->default(false);
                     $table->boolean('is_default')->default(false);
                     $table->boolean('is_active')->default(true);
@@ -42,6 +43,7 @@ class EventMembershipType extends Model
             }
 
             self::ensureFeaturesColumn();
+            self::ensureBadgeColumn();
 
             if ($created) {
                 self::seedDefaults();
@@ -64,6 +66,60 @@ class EventMembershipType extends Model
             });
         } catch (\Throwable $e) {
         }
+    }
+
+    public static function ensureBadgeColumn(): void
+    {
+        try {
+            if (! Schema::hasTable('event_membership_types') || Schema::hasColumn('event_membership_types', 'badge_image')) {
+                return;
+            }
+            Schema::table('event_membership_types', function (Blueprint $table) {
+                $table->string('badge_image', 255)->nullable()->after('features');
+            });
+        } catch (\Throwable $e) {
+        }
+    }
+
+    public function badgeUrl(): ?string
+    {
+        if (! Schema::hasColumn('event_membership_types', 'badge_image')) {
+            return null;
+        }
+
+        $path = trim((string) ($this->badge_image ?? ''));
+        if ($path === '') {
+            return null;
+        }
+        if (function_exists('displayable_media_url')) {
+            $url = displayable_media_url($path);
+            if ($url) {
+                return $url;
+            }
+        }
+        if (preg_match('#^https?://#i', $path) || str_starts_with($path, '/')) {
+            return $path;
+        }
+
+        return asset(ltrim($path, '/'));
+    }
+
+    public static function typeForUser($user): ?self
+    {
+        if (! $user || ! self::ensureTable()) {
+            return null;
+        }
+
+        $slug = method_exists($user, 'eventMembershipTypeSlug')
+            ? $user->eventMembershipTypeSlug()
+            : 'standard-member';
+
+        $type = self::query()->where('slug', $slug)->first();
+        if ($type) {
+            return $type;
+        }
+
+        return self::defaultType();
     }
 
     public static function seedDefaults(): void

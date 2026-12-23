@@ -26,6 +26,7 @@
                     <tr>
                         <th>ID</th>
                         <th>Name</th>
+                        <th>Badge</th>
                         <th>Features</th>
                         <th>Paid</th>
                         <th>Default</th>
@@ -39,6 +40,14 @@
                         <tr>
                             <td>{{ $row->id }}</td>
                             <td>{{ $row->name }}</td>
+                            <td>
+                                @php $badgeUrl = method_exists($row, 'badgeUrl') ? $row->badgeUrl() : null; @endphp
+                                @if($badgeUrl)
+                                    <img src="{{ $badgeUrl }}" alt="" style="max-height:36px;max-width:36px;object-fit:contain;">
+                                @else
+                                    —
+                                @endif
+                            </td>
                             <td>{{ $row->features ? \Illuminate\Support\Str::limit(trim(strip_tags($row->features)), 120) : '—' }}</td>
                             <td>{{ $row->is_paid ? 'Yes' : 'No' }}</td>
                             <td>{{ $row->is_default ? 'Yes' : 'No' }}</td>
@@ -55,7 +64,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="8" class="text-center text-muted">No membership types.</td></tr>
+                        <tr><td colspan="9" class="text-center text-muted">No membership types.</td></tr>
                     @endforelse
                     </tbody>
                 </table>

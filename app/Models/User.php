@@ -156,6 +156,17 @@ class User extends Authenticatable implements MustVerifyEmail
         return 'Standard Member';
     }
 
+    public function eventMembershipBadgeUrl(): ?string
+    {
+        if (! class_exists(\App\Models\EventMembershipType::class)) {
+            return null;
+        }
+
+        $type = \App\Models\EventMembershipType::typeForUser($this);
+
+        return $type && method_exists($type, 'badgeUrl') ? $type->badgeUrl() : null;
+    }
+
     public function eventMembershipTypeSlug(): string
     {
         $plan = strtolower(trim((string) $this->eventProfile('membership_type', '')));

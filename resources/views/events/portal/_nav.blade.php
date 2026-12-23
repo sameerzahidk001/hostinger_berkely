@@ -2,6 +2,7 @@
     $eventUser = auth()->user();
     $eventMembershipNumber = $eventUser && method_exists($eventUser, 'eventMembershipNumber') ? $eventUser->eventMembershipNumber() : '';
     $eventMembershipType = $eventUser && method_exists($eventUser, 'eventMembershipTypeLabel') ? $eventUser->eventMembershipTypeLabel() : 'Standard Member';
+    $eventMembershipBadge = $eventUser && method_exists($eventUser, 'eventMembershipBadgeUrl') ? $eventUser->eventMembershipBadgeUrl() : null;
     $navLink = 'events-portal-nav-link';
 @endphp
 <style>
@@ -43,6 +44,15 @@
         margin-left: auto;
         color: #c9a227;
         font-size: 13px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .events-portal-nav-badge {
+        height: 22px;
+        width: 22px;
+        object-fit: contain;
+        display: block;
     }
 </style>
 <div class="events-portal-nav-wrap">
@@ -53,7 +63,12 @@
         <a href="{{ route('events.speakers.show', auth()->id()) }}" class="{{ $navLink }}" target="_blank">Public profile</a>
         <a href="{{ route('events.index') }}" class="{{ $navLink }}">Browse events</a>
         @if($eventMembershipNumber !== '')
-            <span class="events-portal-nav-role">{{ $eventMembershipNumber }} · {{ $eventMembershipType }}</span>
+            <span class="events-portal-nav-role">
+                @if($eventMembershipBadge)
+                    <img src="{{ $eventMembershipBadge }}" alt="" class="events-portal-nav-badge">
+                @endif
+                {{ $eventMembershipNumber }} · {{ $eventMembershipType }}
+            </span>
         @endif
     </nav>
 </div>

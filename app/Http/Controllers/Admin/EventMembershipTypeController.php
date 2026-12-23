@@ -68,8 +68,11 @@ class EventMembershipTypeController extends Controller
         ]);
         if (\Illuminate\Support\Facades\Schema::hasColumn('event_membership_types', 'features')) {
             $row->features = $data['features'] ?? null;
-            $row->save();
         }
+        if (\Illuminate\Support\Facades\Schema::hasColumn('event_membership_types', 'badge_image')) {
+            $row->badge_image = $this->resolveBadgeImage($request, null);
+        }
+        $row->save();
         $this->syncDefault($row);
 
         return redirect()->route('admin.events.membership-types.index')->with('success', 'Membership type added.');
@@ -86,6 +89,9 @@ class EventMembershipTypeController extends Controller
         $row->sort_order = (int) ($data['sort_order'] ?? 0);
         if (\Illuminate\Support\Facades\Schema::hasColumn('event_membership_types', 'features')) {
             $row->features = $data['features'] ?? null;
+        }
+        if (\Illuminate\Support\Facades\Schema::hasColumn('event_membership_types', 'badge_image')) {
+            $row->badge_image = $this->resolveBadgeImage($request, $row->badge_image);
         }
         if ($row->isDirty('name') || ! filled($row->slug)) {
             $row->slug = EventMembershipType::makeSlug($data['name'], (int) $row->id);
@@ -122,11 +128,41 @@ class EventMembershipTypeController extends Controller
 
     private function validated(Request $request): array
     {
+        $badgeRule = function_exists('lms_image_upload_rule')
+            ? lms_image_upload_rule()
+            : 'nullable|file|mimes:jpg,jpeg,png,gif,webp,svg|max:200';
+
         return $request->validate([
             'name' => 'required|string|max:180',
             'features' => 'nullable|string',
             'sort_order' => 'nullable|integer|min:0',
+            'badge_image' => $badgeRule,
         ]);
+    }
+
+    private function resolveBadgeImage(Request $request, ?string $current): ?string
+    {
+        if ($request->boolean('remove_badge_image') && ! $request->hasFile('badge_image')) {
+            return null;
+        }
+
+        if ($request->hasFile('badge_image')) {
+            $file = $request->file('badge_image');
+            $name = 'membership-badge-' . time() . '-' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
+            $dir = public_path('images/events/membership');
+            if (! is_dir($dir)) {
+                @mkdir($dir, 0775, true);
+            }
+            if (function_exists('public_upload_move')) {
+                public_upload_move($file, $dir, $name);
+            } else {
+                $file->move($dir, $name);
+            }
+
+            return 'images/events/membership/' . $name;
+        }
+
+        return $current ?: null;
     }
 
     private function syncDefault(EventMembershipType $row): void
