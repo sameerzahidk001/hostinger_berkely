@@ -63,6 +63,7 @@ class DashboardController extends Controller
             'speak' => 0,
             'sponsor' => 0,
             'exhibit' => 0,
+            'award' => 0,
         ];
         EventApplication::query()
             ->where('user_id', $user->id)

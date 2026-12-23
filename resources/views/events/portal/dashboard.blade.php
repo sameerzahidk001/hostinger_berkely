@@ -61,6 +61,10 @@
                 <div class="text-3xl font-bold text-[#000435]">{{ (int) ($stats['exhibit'] ?? 0) }}</div>
                 <div class="text-sm text-gray-600 mt-1">Registered as exhibitor</div>
             </div>
+            <div class="border border-gray-200 bg-white p-5">
+                <div class="text-3xl font-bold text-[#000435]">{{ (int) ($stats['award'] ?? 0) }}</div>
+                <div class="text-sm text-gray-600 mt-1">Registered award nominations</div>
+            </div>
         </div>
         @include('events.portal._membership-card', ['user' => $user])
     </div>
