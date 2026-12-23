@@ -62,7 +62,7 @@ class EventListingService
             ? ($request->query('to', $lockedTo) ?: $lockedTo)
             : $lockedTo;
 
-        if (! in_array($yearMode, ['all', 'this', 'next', 'custom'], true)) {
+        if (! in_array($yearMode, ['all', 'last', 'this', 'next', 'custom'], true)) {
             $yearMode = 'all';
         }
         if (($from || $to) && ($yearMode === 'custom' || $yearMode === 'all')) {
@@ -145,7 +145,9 @@ class EventListingService
         $yearMode = (string) ($filters['year'] ?? 'all');
         $from = $filters['from'] ?? null;
         $to = $filters['to'] ?? null;
-        if ($yearMode === 'this') {
+        if ($yearMode === 'last') {
+            $query->whereYear('starts_at', $year - 1);
+        } elseif ($yearMode === 'this') {
             $query->where(function ($q) use ($year) {
                 $q->whereNull('starts_at')
                     ->orWhereYear('starts_at', $year);
