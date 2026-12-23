@@ -39,9 +39,7 @@
         height: 64px;
     }
     #event-sticky-hero {
-        background: rgba(0, 4, 53, 0.62);
-        -webkit-backdrop-filter: blur(10px);
-        backdrop-filter: blur(10px);
+        background: #000000;
         top: 64px;
     }
     #event-hero-pin {
@@ -119,6 +117,10 @@
         font-size: 10px;
         color: #f8961f;
         text-transform: uppercase;
+    }
+    .event-countdown-units .event-countdown-days {
+        background: #800000;
+        border-color: #800000;
     }
     @media (max-width: 767px) {
         .event-hero-layout {
@@ -425,7 +427,7 @@
             <div id="event-countdown" class="event-countdown" data-start="{{ $countdownStart }}">
                 <div class="event-countdown-caption">Starts in</div>
                 <div class="event-countdown-units">
-                    <div><strong data-unit="days">0</strong><span>Days</span></div>
+                    <div class="event-countdown-days"><strong data-unit="days">0</strong><span>Days</span></div>
                     <div><strong data-unit="hours">0</strong><span>Hours</span></div>
                     <div><strong data-unit="minutes">0</strong><span>Minutes</span></div>
                     <div><strong data-unit="seconds">0</strong><span>Seconds</span></div>
