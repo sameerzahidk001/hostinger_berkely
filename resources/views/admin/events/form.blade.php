@@ -85,7 +85,26 @@
                     </div>
                     <div class="col-md-4 form-group">
                         <label>Timezone</label>
-                        <input name="timezone" class="form-control" value="{{ old('timezone', $row->timezone) }}" placeholder="Asia/Dubai">
+                        @php
+                            $selectedTimezone = old('timezone', $row->timezone ?: config('app.timezone'));
+                            $timezoneGroups = [];
+                            foreach (\DateTimeZone::listIdentifiers() as $timezoneId) {
+                                $region = str_contains($timezoneId, '/') ? strstr($timezoneId, '/', true) : 'Other';
+                                $timezoneGroups[$region][] = $timezoneId;
+                            }
+                            if ($selectedTimezone && ! in_array($selectedTimezone, \DateTimeZone::listIdentifiers(), true)) {
+                                $timezoneGroups['Current'][] = $selectedTimezone;
+                            }
+                        @endphp
+                        <select name="timezone" class="form-control">
+                            @foreach ($timezoneGroups as $region => $timezoneIds)
+                                <optgroup label="{{ $region }}">
+                                    @foreach ($timezoneIds as $timezoneId)
+                                        <option value="{{ $timezoneId }}" @selected($selectedTimezone === $timezoneId)>{{ $timezoneId }}</option>
+                                    @endforeach
+                                </optgroup>
+                            @endforeach
+                        </select>
                     </div>
                 </div>
                 <div class="row">
