@@ -18,10 +18,15 @@ class Menu extends Model
         'menu_group'
     ];
 
+    public function scopeOrdered($query)
+    {
+        return $query->orderByRaw('CAST(menu_order AS UNSIGNED)')->orderBy('name');
+    }
+
     // Get child menus (for multi-level menu)
     public function children()
     {
-        return $this->hasMany(Menu::class, 'parent_id');
+        return $this->hasMany(Menu::class, 'parent_id')->ordered();
     }
 
     // Get parent menu
