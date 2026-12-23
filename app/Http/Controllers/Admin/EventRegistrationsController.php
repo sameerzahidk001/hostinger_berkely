@@ -156,11 +156,15 @@ class EventRegistrationsController extends Controller
         ]);
         $row->payment_status = $data['payment_status'];
         $row->save();
-        $row->assignParticipationRoleIfEligible();
-
-        if ($row->canIssueTicket()) {
-            $row->ensureTicket();
+        if ($row->payment_status === 'paid') {
+            $row->approveAndIssueIfPaid();
             EventRegistrationMailer::sendConfirmation($row, true);
+        } else {
+            $row->assignParticipationRoleIfEligible();
+            if ($row->canIssueTicket()) {
+                $row->ensureTicket();
+                EventRegistrationMailer::sendConfirmation($row, true);
+            }
         }
 
         return back()->with('success', 'Payment status updated.');

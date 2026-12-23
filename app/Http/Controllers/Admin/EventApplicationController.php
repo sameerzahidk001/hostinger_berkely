@@ -41,9 +41,13 @@ class EventApplicationController extends Controller
         $row->reviewed_at = now();
         $row->save();
 
-        $row->assignParticipationRoleIfEligible();
-        if ($row->status === 'approved') {
-            $this->onApproved($event, $row);
+        if ($row->payment_status === 'paid') {
+            $row->approveAndIssueIfPaid();
+        } else {
+            $row->assignParticipationRoleIfEligible();
+            if ($row->status === 'approved') {
+                $this->onApproved($event, $row);
+            }
         }
 
         $row->loadMissing(['user', 'event']);

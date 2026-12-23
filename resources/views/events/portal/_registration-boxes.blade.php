@@ -51,10 +51,16 @@
         text-align: center;
     }
     .my-events-ticket,
-    .my-events-venue {
+    .my-events-venue,
+    .my-events-waiting {
         background: #fff;
         color: #000435;
         border: 1px solid #000435;
+    }
+    .my-events-waiting {
+        color: #6b7280;
+        border-color: #d1d5db;
+        cursor: default;
     }
 </style>
 <div class="my-events-list">
@@ -91,8 +97,10 @@
                 @if(optional($event)->slug)
                     <a href="{{ route('events.show', $event->slug) }}" class="my-events-view">View Event</a>
                 @endif
-                @if(! in_array((string) $app->status, ['withdrawn', 'rejected'], true))
+                @if($app->status === 'approved' && ($app->hasTicket() || $app->canIssueTicket()))
                     <a href="{{ route('events.tickets.show', $app->id) }}" class="my-events-ticket">Ticket</a>
+                @elseif($app->status === 'pending')
+                    <span class="my-events-waiting">Waiting for approval</span>
                 @endif
                 @if($event && $event->isPhysical() && $event->venueMapLink())
                     <a href="{{ $event->venueMapLink() }}" class="my-events-venue" target="_blank" rel="noopener">Venue location</a>

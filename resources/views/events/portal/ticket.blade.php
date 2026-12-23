@@ -70,10 +70,18 @@
         <p class="event-ticket-kicker">Berkeley Events · Ticket pass</p>
         <h1 class="event-ticket-title">{{ $event->title ?? 'Event' }}</h1>
         @if($event)
-            <p class="event-ticket-meta">{{ $event->listingDateLabel() }} · {{ $event->listingTimeLabel() }}</p>
-            @if($event->isPhysical() && $event->venueDisplayLabel() !== '')
-                <p class="event-ticket-line"><strong>Venue:</strong> {{ $event->venueDisplayLabel() }}</p>
+            <p class="event-ticket-meta">{{ $event->eventTypeLabel() }}</p>
+            @if($event->isPhysical())
+                @if(trim((string) ($event->venue ?? '')) !== '')
+                    <p class="event-ticket-line"><strong>Venue:</strong> {{ $event->venue }}</p>
+                @endif
+                @if($event->cityCountryLabel() !== '—' && $event->cityCountryLabel() !== 'Online')
+                    <p class="event-ticket-line"><strong>Location:</strong> {{ $event->cityCountryLabel() }}</p>
+                @elseif($event->venueDisplayLabel() !== '')
+                    <p class="event-ticket-line"><strong>Location:</strong> {{ $event->venueDisplayLabel() }}</p>
+                @endif
             @endif
+            <p class="event-ticket-meta">{{ $event->listingDateLabel() }} · {{ $event->listingTimeLabel() }}</p>
         @endif
         <p class="event-ticket-name">{{ $user->name ?? '—' }}</p>
         @if($designation !== '')
