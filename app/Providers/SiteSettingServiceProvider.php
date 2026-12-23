@@ -27,7 +27,7 @@ class SiteSettingServiceProvider extends ServiceProvider
             static $shared = null;
             if ($shared === null) {
                 $settings = SiteSettings::query()->first();
-                $menus = Menu::with('children')->whereNull('parent_id')->orderBy('menu_order')->get();
+                $menus = Menu::with('children')->whereNull('parent_id')->ordered()->get();
                 $shared = [
                     'settings' => $settings,
                     'widgets' => Widget::all(),

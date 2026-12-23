@@ -13,8 +13,7 @@ class MenuController extends Controller
     {
         $all = Menu::with('parent')
             ->orderBy('menu_group')
-            ->orderBy('menu_order')
-            ->orderBy('name')
+            ->ordered()
             ->get();
         $byParent = $all->groupBy(function ($item) {
             return $item->parent_id ? (string) $item->parent_id : '0';

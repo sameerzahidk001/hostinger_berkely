@@ -480,7 +480,7 @@
                             <div
                                 class="mega-menu-two absolute left-0 top-full z-[1000] hidden min-w-[280px] w-max max-w-[420px] group-hover:block bg-white shadow-lg border border-gray-100 border-t-2 border-t-primary">
                                 <ul class="list-none m-0 p-0 py-2">
-                                    @foreach ($menu->children->sortBy('menu_order') as $child)
+                                    @foreach ($menu->children->sortBy(fn ($child) => (int) $child->menu_order) as $child)
                                         <li>
                                             <a href="{{ public_menu_href($child->link) }}"
                                                 class="flex gap-2 items-start text-black transition-colors duration-150 hover:bg-navy hover:text-white px-4 py-2 whitespace-normal">
@@ -922,6 +922,7 @@
                         $n = strtolower(trim((string) ($menu->name ?? '')));
                         return in_array($n, ['enquire', 'enquirer', 'login', 'register', 'my account', 'cart'], true);
                     })
+                    ->sortBy(fn ($menu) => (int) $menu->menu_order)
                     ->values();
             @endphp
             <div class="grid w-full gap-4 md:grid-cols-2 lg:grid-cols-4 place-items-start">
