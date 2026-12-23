@@ -172,6 +172,31 @@ class Event extends Model
         return $this->partners->filter(fn (EventPartner $p) => $p->displayArea() === 'exhibitor')->values();
     }
 
+    public function paidCompanyNames(string $applyAs)
+    {
+        $applications = $this->relationLoaded('applications')
+            ? $this->applications
+            : $this->applications()->with('user')->get();
+
+        return $applications
+            ->filter(function ($application) use ($applyAs) {
+                return $application->apply_as === $applyAs
+                    && $application->isPaidOrFree()
+                    && ! in_array($application->status, ['rejected', 'withdrawn'], true);
+            })
+            ->map(function ($application) {
+                $organisation = trim((string) ($application->organisation ?? ''));
+                if ($organisation !== '') {
+                    return $organisation;
+                }
+
+                return trim((string) (optional($application->user)->name ?? ''));
+            })
+            ->filter()
+            ->unique(fn ($name) => strtolower($name))
+            ->values();
+    }
+
     /** @return \Illuminate\Support\Collection<string, \Illuminate\Support\Collection<int, EventPartner>> */
     public function partnersGroupedBySection()
     {
