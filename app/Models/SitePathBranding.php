@@ -27,6 +27,7 @@ class SitePathBranding extends Model
         'footer_title_color',
         'footer_social',
         'footer_whatsapp',
+        'footer_widgets',
     ];
 
     protected $casts = [
@@ -34,6 +35,7 @@ class SitePathBranding extends Model
         'custom_footer' => 'boolean',
         'footer_social' => 'array',
         'footer_whatsapp' => 'array',
+        'footer_widgets' => 'array',
     ];
 
     public static function ensureTable(): bool
@@ -94,6 +96,7 @@ class SitePathBranding extends Model
             'footer_title_color' => fn (Blueprint $t) => $t->string('footer_title_color', 32)->nullable(),
             'footer_social' => fn (Blueprint $t) => $t->json('footer_social')->nullable(),
             'footer_whatsapp' => fn (Blueprint $t) => $t->json('footer_whatsapp')->nullable(),
+            'footer_widgets' => fn (Blueprint $t) => $t->json('footer_widgets')->nullable(),
         ];
 
         foreach ($cols as $name => $adder) {
@@ -133,6 +136,38 @@ class SitePathBranding extends Model
             $out[] = [
                 'label' => $label !== '' ? $label : 'WhatsApp',
                 'url' => $url,
+            ];
+        }
+
+        return $out;
+    }
+
+    /**
+     * @return list<array{title:string,description:string,menu:string}>
+     */
+    public function footerWidgets(): array
+    {
+        try {
+            self::ensureFooterColumns();
+        } catch (\Throwable $e) {
+            return [];
+        }
+        $rows = is_array($this->footer_widgets ?? null) ? $this->footer_widgets : [];
+        $out = [];
+        foreach ($rows as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+            $title = trim((string) ($row['title'] ?? ''));
+            $description = trim((string) ($row['description'] ?? ''));
+            $menu = trim((string) ($row['menu'] ?? ''));
+            if ($title === '' && $description === '' && $menu === '') {
+                continue;
+            }
+            $out[] = [
+                'title' => $title,
+                'description' => $description,
+                'menu' => $menu,
             ];
         }
 

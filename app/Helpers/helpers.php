@@ -174,6 +174,10 @@ if (!function_exists('section_type_aliases')) {
             'event-speakers' => 'event-speakers',
             'speakers' => 'event-speakers',
             'speakers-members' => 'event-speakers',
+            'topic-cards' => 'topic-cards',
+            'topic-card' => 'topic-cards',
+            'topics' => 'topic-cards',
+            'event-topics' => 'topic-cards',
             'faq' => 'faq',
             'faqs' => 'faq',
             'faq-section' => 'faq',
@@ -3541,6 +3545,81 @@ if (! function_exists('public_menu_href')) {
         }
 
         return $link;
+    }
+}
+
+if (! function_exists('disabled_public_page_paths')) {
+    /**
+     * Full public paths of disabled CMS pages, used to hide those links from every site menu.
+     *
+     * @return list<string>
+     */
+    function disabled_public_page_paths(): array
+    {
+        static $paths = null;
+        if (is_array($paths)) {
+            return $paths;
+        }
+
+        $paths = [];
+        if (! function_exists('pages_status_enabled') || ! pages_status_enabled()) {
+            return $paths;
+        }
+
+        try {
+            $pages = \App\Models\Page::query()->where('status', 0)->with('parent')->get();
+            foreach ($pages as $page) {
+                $full = strtolower(trim((string) $page->full_url, '/'));
+                if ($full !== '') {
+                    $paths[] = $full;
+                }
+            }
+        } catch (\Throwable $e) {
+            $paths = [];
+        }
+
+        return $paths = array_values(array_unique($paths));
+    }
+}
+
+if (! function_exists('menu_link_points_to_disabled_page')) {
+    function menu_link_points_to_disabled_page(?string $link): bool
+    {
+        $link = trim((string) $link);
+        if ($link === '' || $link === '#' || str_starts_with($link, 'mailto:') || str_starts_with($link, 'tel:')) {
+            return false;
+        }
+
+        $href = function_exists('public_menu_href') ? public_menu_href($link) : $link;
+        $path = parse_url($href, PHP_URL_PATH);
+        $path = strtolower(trim((string) ($path !== null && $path !== '' ? $path : $href), '/'));
+        if ($path === '' || $path === 'home') {
+            return false;
+        }
+
+        return in_array($path, disabled_public_page_paths(), true);
+    }
+}
+
+if (! function_exists('public_menus_without_disabled_pages')) {
+    function public_menus_without_disabled_pages($menus)
+    {
+        return collect($menus)->map(function ($menu) {
+            $children = collect($menu->children ?? [])->reject(function ($child) {
+                return menu_link_points_to_disabled_page($child->link ?? null);
+            })->values();
+            if (is_object($menu) && method_exists($menu, 'setRelation')) {
+                $menu->setRelation('children', $children);
+            } elseif (is_object($menu)) {
+                $menu->children = $children;
+            }
+
+            return $menu;
+        })->reject(function ($menu) {
+            $hasChildren = collect($menu->children ?? [])->isNotEmpty();
+
+            return ! $hasChildren && menu_link_points_to_disabled_page($menu->link ?? null);
+        })->values();
     }
 }
 

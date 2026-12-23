@@ -73,4 +73,5 @@
     </div>
     <div class="mt-8">{{ $rows->links() }}</div>
 </div>
+@include('events.public._topic-cards', ['topics' => $topics ?? collect()])
 @endsection
