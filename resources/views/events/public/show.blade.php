@@ -39,7 +39,9 @@
         height: 64px;
     }
     #event-sticky-hero {
-        background: #000000;
+        background: rgba(0, 0, 0, 0.78);
+        -webkit-backdrop-filter: blur(8px);
+        backdrop-filter: blur(8px);
         top: 64px;
     }
     #event-hero-pin {
@@ -101,8 +103,8 @@
     }
     .event-countdown-units div {
         min-width: 58px;
-        background: rgba(255,255,255,.08);
-        border: 1px solid #c9a227;
+        background: #800000;
+        border: 1px solid #800000;
         padding: 6px 4px 5px;
     }
     .event-countdown-units strong {
@@ -115,12 +117,8 @@
         display: block;
         margin-top: 2px;
         font-size: 10px;
-        color: #f8961f;
+        color: #fff;
         text-transform: uppercase;
-    }
-    .event-countdown-units .event-countdown-days {
-        background: #800000;
-        border-color: #800000;
     }
     @media (max-width: 767px) {
         .event-hero-layout {
