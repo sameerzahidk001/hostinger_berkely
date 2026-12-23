@@ -52,6 +52,20 @@
                     @endif
                 </div>
                 <div class="form-group">
+                    <label>Membership card background image</label>
+                    <input type="file" name="card_background" class="form-control" accept="image/*">
+                    <p class="help-block" style="margin-top:6px;">Upload the membership card background. Image must be 200 KB or smaller.</p>
+                    @php $cardBgUrl = $row->exists && method_exists($row, 'cardBackgroundUrl') ? $row->cardBackgroundUrl() : null; @endphp
+                    @if($cardBgUrl)
+                        <div style="margin-top:8px;">
+                            <img src="{{ $cardBgUrl }}" alt="Membership card background" style="max-height:90px;max-width:180px;object-fit:cover;background:#f8f8f8;padding:4px;border:1px solid #e7eaec;">
+                            <label class="checkbox-inline" style="display:block;margin-top:6px;">
+                                <input type="checkbox" name="remove_card_background" value="1"> Remove card background image
+                            </label>
+                        </div>
+                    @endif
+                </div>
+                <div class="form-group">
                     <label>Features</label>
                     <textarea name="features" class="form-control text-editor" rows="8">{{ old('features', $row->features) }}</textarea>
                 </div>

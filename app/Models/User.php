@@ -181,6 +181,28 @@ class User extends Authenticatable implements MustVerifyEmail
         return $type && method_exists($type, 'badgeUrl') ? $type->badgeUrl() : null;
     }
 
+    public function eventMembershipCardBackgroundUrl(): ?string
+    {
+        if (! class_exists(\App\Models\EventMembershipType::class)) {
+            return null;
+        }
+
+        $type = \App\Models\EventMembershipType::typeForUser($this);
+
+        return $type && method_exists($type, 'cardBackgroundUrl') ? $type->cardBackgroundUrl() : null;
+    }
+
+    public function eventMembershipCardBackgroundIsLight(): bool
+    {
+        if (! class_exists(\App\Models\EventMembershipType::class)) {
+            return false;
+        }
+
+        $type = \App\Models\EventMembershipType::typeForUser($this);
+
+        return $type && method_exists($type, 'cardBackgroundIsLight') ? $type->cardBackgroundIsLight() : false;
+    }
+
     public function eventMembershipTypeSlug(): string
     {
         $plan = strtolower(trim((string) $this->eventProfile('membership_type', '')));

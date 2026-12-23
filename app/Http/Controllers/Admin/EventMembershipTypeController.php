@@ -70,7 +70,10 @@ class EventMembershipTypeController extends Controller
             $row->features = $data['features'] ?? null;
         }
         if (\Illuminate\Support\Facades\Schema::hasColumn('event_membership_types', 'badge_image')) {
-            $row->badge_image = $this->resolveBadgeImage($request, null);
+            $row->badge_image = $this->resolveMembershipImage($request, 'badge_image', 'remove_badge_image', 'membership-badge-', null);
+        }
+        if (\Illuminate\Support\Facades\Schema::hasColumn('event_membership_types', 'card_background')) {
+            $row->card_background = $this->resolveMembershipImage($request, 'card_background', 'remove_card_background', 'membership-card-bg-', null);
         }
         $row->save();
         $this->syncDefault($row);
@@ -91,7 +94,10 @@ class EventMembershipTypeController extends Controller
             $row->features = $data['features'] ?? null;
         }
         if (\Illuminate\Support\Facades\Schema::hasColumn('event_membership_types', 'badge_image')) {
-            $row->badge_image = $this->resolveBadgeImage($request, $row->badge_image);
+            $row->badge_image = $this->resolveMembershipImage($request, 'badge_image', 'remove_badge_image', 'membership-badge-', $row->badge_image);
+        }
+        if (\Illuminate\Support\Facades\Schema::hasColumn('event_membership_types', 'card_background')) {
+            $row->card_background = $this->resolveMembershipImage($request, 'card_background', 'remove_card_background', 'membership-card-bg-', $row->card_background);
         }
         if ($row->isDirty('name') || ! filled($row->slug)) {
             $row->slug = EventMembershipType::makeSlug($data['name'], (int) $row->id);
@@ -137,18 +143,19 @@ class EventMembershipTypeController extends Controller
             'features' => 'nullable|string',
             'sort_order' => 'nullable|integer|min:0',
             'badge_image' => $badgeRule,
+            'card_background' => $badgeRule,
         ]);
     }
 
-    private function resolveBadgeImage(Request $request, ?string $current): ?string
+    private function resolveMembershipImage(Request $request, string $fileKey, string $removeKey, string $prefix, ?string $current): ?string
     {
-        if ($request->boolean('remove_badge_image') && ! $request->hasFile('badge_image')) {
+        if ($request->boolean($removeKey) && ! $request->hasFile($fileKey)) {
             return null;
         }
 
-        if ($request->hasFile('badge_image')) {
-            $file = $request->file('badge_image');
-            $name = 'membership-badge-' . time() . '-' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
+        if ($request->hasFile($fileKey)) {
+            $file = $request->file($fileKey);
+            $name = $prefix . time() . '-' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
             $dir = public_path('images/events/membership');
             if (! is_dir($dir)) {
                 @mkdir($dir, 0775, true);

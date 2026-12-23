@@ -27,6 +27,7 @@
                         <th>ID</th>
                         <th>Name</th>
                         <th>Badge</th>
+                        <th>Card background</th>
                         <th>Features</th>
                         <th>Paid</th>
                         <th>Default</th>
@@ -48,6 +49,14 @@
                                     —
                                 @endif
                             </td>
+                            <td>
+                                @php $cardBgUrl = method_exists($row, 'cardBackgroundUrl') ? $row->cardBackgroundUrl() : null; @endphp
+                                @if($cardBgUrl)
+                                    <img src="{{ $cardBgUrl }}" alt="" style="max-height:36px;max-width:64px;object-fit:cover;">
+                                @else
+                                    —
+                                @endif
+                            </td>
                             <td>{{ $row->features ? \Illuminate\Support\Str::limit(trim(strip_tags($row->features)), 120) : '—' }}</td>
                             <td>{{ $row->is_paid ? 'Yes' : 'No' }}</td>
                             <td>{{ $row->is_default ? 'Yes' : 'No' }}</td>
@@ -64,7 +73,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="9" class="text-center text-muted">No membership types.</td></tr>
+                        <tr><td colspan="10" class="text-center text-muted">No membership types.</td></tr>
                     @endforelse
                     </tbody>
                 </table>
