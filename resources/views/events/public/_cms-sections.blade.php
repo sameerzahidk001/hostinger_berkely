@@ -1,6 +1,7 @@
 @php
     $cmsSections = collect($cmsSections ?? []);
     $breadcrumb = $breadcrumb ?? [];
+    $GLOBALS['berkeley_shown_event_card_ids'] = [];
 @endphp
 @foreach ($cmsSections as $section)
     @if ($section->section_type === 'hero-banner')

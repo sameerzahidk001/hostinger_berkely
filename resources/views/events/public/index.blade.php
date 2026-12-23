@@ -94,19 +94,12 @@
 @endif
 
 @if(($topics ?? collect())->isNotEmpty())
-    <div class="events-listing-shell" style="padding-top:0;">
-        <section class="mb-4">
+    <div class="events-listing-shell" style="padding-top:0;padding-bottom:2.5rem;">
+        <section class="mb-2">
             <h2 class="text-xl font-semibold text-[#000435] mb-4">Topics</h2>
-            <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div class="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
                 @foreach($topics as $topic)
-                    <a href="{{ route('events.topics.show', $topic->slug) }}"
-                       class="block border border-gray-200 bg-white p-5 no-underline hover:shadow-md transition-shadow">
-                        <h3 class="text-lg font-semibold text-[#000435] mb-2">{{ $topic->name }}</h3>
-                        @if($topic->description)
-                            <p class="text-sm text-gray-600 mb-3">{{ \Illuminate\Support\Str::limit($topic->description, 110) }}</p>
-                        @endif
-                        <p class="text-xs text-[#1c5fb8] mb-0">{{ (int) ($topic->upcoming_events_count ?? 0) }} upcoming event(s)</p>
-                    </a>
+                    @include('events.public._topic-card', ['topic' => $topic])
                 @endforeach
             </div>
         </section>

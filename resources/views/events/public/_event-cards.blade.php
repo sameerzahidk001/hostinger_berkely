@@ -3,6 +3,18 @@
     $cardConfig = is_array($cardConfig ?? null) ? $cardConfig : [];
     $filters = $listing->resolveFilters(request(), $cardConfig);
     $rows = $listing->paginate($filters);
+    if (! isset($GLOBALS['berkeley_shown_event_card_ids']) || ! is_array($GLOBALS['berkeley_shown_event_card_ids'])) {
+        $GLOBALS['berkeley_shown_event_card_ids'] = [];
+    }
+    $pageEventIds = collect($rows->items())->map(fn ($event) => (int) $event->id)->all();
+    $freshEventIds = array_values(array_diff($pageEventIds, $GLOBALS['berkeley_shown_event_card_ids']));
+    $skipDuplicateEventCards = $pageEventIds !== [] && $freshEventIds === [];
+    if (! $skipDuplicateEventCards) {
+        $GLOBALS['berkeley_shown_event_card_ids'] = array_values(array_unique(array_merge(
+            $GLOBALS['berkeley_shown_event_card_ids'],
+            $pageEventIds
+        )));
+    }
     $topics = $listing->topics();
     $year = (int) now()->format('Y');
     $tab = $filters['tab'];
@@ -35,7 +47,7 @@
     .events-listing-shell {
         width: 100%;
         box-sizing: border-box;
-        padding: 28px 1.5rem 2.5rem;
+        padding: 20px 1.5rem 1.25rem;
     }
     .events-listing-shell.is-offset {
         padding-top: 88px;
@@ -47,6 +59,7 @@
         }
     }
 </style>
+@if(empty($skipDuplicateEventCards))
 <div class="events-listing-shell {{ $needsOffset ? 'is-offset' : '' }}">
     @if($heading !== '')
         <h2 class="text-3xl font-bold text-[#000435] mb-5">{{ $heading }}</h2>
@@ -119,7 +132,7 @@
         </form>
     @endif
 
-    <div class="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 mb-8">
+    <div class="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 mb-4">
         @forelse($rows as $event)
             @include('events.public._event-card', ['event' => $event])
         @empty
@@ -128,3 +141,4 @@
     </div>
     <div class="mb-4">{{ $rows->links() }}</div>
 </div>
+@endif
