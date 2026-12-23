@@ -229,7 +229,35 @@ class SitePathBranding extends Model
 
     public function footerLogoUrl(): ?string
     {
-        return $this->customFooterLogoUrl() ?: $this->logoUrl();
+        $custom = $this->customFooterLogoUrl();
+        if ($custom && $this->footerLogoBelongsToThisPath($custom)) {
+            return $custom;
+        }
+
+        return $this->logoUrl();
+    }
+
+    /**
+     * A path footer must not show another path's logo if the saved file was mixed up.
+     */
+    private function footerLogoBelongsToThisPath(string $url): bool
+    {
+        $prefix = self::normalizePrefix($this->path_prefix);
+        $haystack = strtolower($url . ' ' . (string) ($this->footer_logo ?? ''));
+
+        if ($prefix === 'events' || str_starts_with($prefix, 'events/')) {
+            return ! str_contains($haystack, 'journal');
+        }
+
+        if ($prefix === 'journal' || str_starts_with($prefix, 'journal/') || $prefix === 'academic-journal' || str_starts_with($prefix, 'academic-journal/')) {
+            return ! str_contains($haystack, 'events-logo') && ! str_contains($haystack, 'berkeley-events');
+        }
+
+        if ($prefix === 'consulting' || str_starts_with($prefix, 'consulting/')) {
+            return ! str_contains($haystack, 'journal') && ! str_contains($haystack, 'events-logo') && ! str_contains($haystack, 'berkeley-events');
+        }
+
+        return true;
     }
 
     public function loginHeroUrl(): ?string
