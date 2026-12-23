@@ -12,6 +12,7 @@ class MenuController extends Controller
     public function index(Request $request)
     {
         $group = trim((string) $request->query('group', ''));
+        $section = trim((string) $request->query('section', ''));
         $q = trim((string) $request->query('q', ''));
         $menuGroups = Menu::query()
             ->whereNotNull('menu_group')
@@ -20,6 +21,16 @@ class MenuController extends Controller
             ->groupBy('menu_group')
             ->orderBy('menu_group')
             ->get();
+        $pathGroups = ['journal', 'academic-journal', 'events', 'consulting'];
+        $schoolGroups = $menuGroups->filter(function ($row) use ($pathGroups) {
+            return ! in_array(strtolower((string) $row->menu_group), $pathGroups, true);
+        })->values();
+        $siteGroups = $menuGroups->filter(function ($row) use ($pathGroups) {
+            return in_array(strtolower((string) $row->menu_group), $pathGroups, true);
+        })->values();
+        if ($section === '' && $group !== '' && ! in_array(strtolower($group), $pathGroups, true)) {
+            $section = 'school';
+        }
 
         $menus = collect();
         if ($group !== '') {
@@ -61,7 +72,10 @@ class MenuController extends Controller
             'allMenus' => $menus,
             'menuGroups' => $menuGroups->pluck('menu_group')->values(),
             'menuGroupCounts' => $menuGroups,
+            'schoolGroups' => $schoolGroups,
+            'siteGroups' => $siteGroups,
             'group' => $group,
+            'section' => $section,
             'q' => $q,
         ]);
     }
