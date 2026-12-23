@@ -20,6 +20,24 @@ class MembershipController extends Controller
         EventMembershipType::ensureTable();
     }
 
+    public function publicIndex()
+    {
+        if (Auth::check()) {
+            return redirect()->route('events.membership');
+        }
+
+        EventMembershipType::ensureTable();
+        $types = EventMembershipType::query()
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
+
+        return view('events.public.memberships', [
+            'types' => $types,
+        ]);
+    }
+
     public function index()
     {
         $user = Auth::user();

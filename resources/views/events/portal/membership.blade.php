@@ -40,7 +40,8 @@
     .events-membership-features li,
     .events-membership-upgrade-card .features li {
         display: list-item;
-        margin: 0 0 4px;
+        margin: 0;
+        line-height: 1.2;
     }
     .events-membership-upgrade-grid {
         display: grid;
@@ -61,6 +62,7 @@
         padding: 22px 20px 20px;
         display: flex;
         flex-direction: column;
+        align-items: flex-start;
         min-height: 100%;
         border-radius: 18px;
         box-shadow: 0 10px 24px rgba(0, 4, 53, 0.08);
@@ -84,12 +86,16 @@
     }
     .events-membership-upgrade-card .is-current-label {
         display: inline-block;
+        align-self: flex-start;
         background: #000435;
         color: #fff;
         padding: 8px 14px;
         border-radius: 8px;
         font-size: 14px;
         font-weight: 700;
+    }
+    .events-membership-upgrade-card form {
+        align-self: flex-start;
     }
     .events-membership-upgrade-card.is-platinum .is-current-label {
         background: #d4b15a;
@@ -101,7 +107,7 @@
         margin-bottom: 12px;
         font-size: 16px;
     }
-    .events-membership-upgrade-card .features { flex: 1; margin-bottom: 16px; }
+    .events-membership-upgrade-card .features { flex: 1; margin-bottom: 16px; width: 100%; }
     .events-membership-upgrade-card.is-standard {
         border-color: #2f6fbf;
         background: linear-gradient(165deg, #eaf3ff 0%, #8eb6ea 55%, #3d7cc4 100%);
@@ -324,7 +330,7 @@
                 @else
                     <form method="POST" action="{{ route('events.membership.upgrade', $type->id) }}"@if($isDowngrade) class="events-membership-downgrade-form" data-type-name="{{ $type->name }}"@endif>
                         @csrf
-                        <button type="submit">{{ $isDowngrade ? 'Downgrade' : 'Buy' }}</button>
+                        <button type="submit">{{ $isDowngrade ? 'Downgrade' : 'Upgrade' }}</button>
                     </form>
                 @endif
             </div>

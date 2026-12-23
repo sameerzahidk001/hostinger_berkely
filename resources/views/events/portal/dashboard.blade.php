@@ -39,7 +39,7 @@
     .events-dash-card {
         max-width: 540px;
         width: 100%;
-        margin-left: auto;
+        margin-left: 0;
     }
     @media (min-width: 640px) {
         .events-dash-stats {
