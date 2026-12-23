@@ -12,7 +12,7 @@ class EventMembershipType extends Model
     protected $table = 'event_membership_types';
 
     protected $fillable = [
-        'name', 'slug', 'features', 'badge_image', 'card_background', 'is_paid', 'is_default', 'is_active', 'sort_order',
+        'name', 'slug', 'features', 'badge_image', 'card_background', 'price', 'currency', 'is_paid', 'is_default', 'is_active', 'sort_order',
     ];
 
     protected $casts = [
@@ -20,6 +20,7 @@ class EventMembershipType extends Model
         'is_default' => 'boolean',
         'is_active' => 'boolean',
         'sort_order' => 'integer',
+        'price' => 'float',
     ];
 
     public static function ensureTable(): bool
@@ -34,6 +35,8 @@ class EventMembershipType extends Model
                     $table->text('features')->nullable();
                     $table->string('badge_image', 255)->nullable();
                     $table->string('card_background', 255)->nullable();
+                    $table->decimal('price', 10, 2)->nullable();
+                    $table->string('currency', 8)->nullable();
                     $table->boolean('is_paid')->default(false);
                     $table->boolean('is_default')->default(false);
                     $table->boolean('is_active')->default(true);
@@ -46,6 +49,7 @@ class EventMembershipType extends Model
             self::ensureFeaturesColumn();
             self::ensureBadgeColumn();
             self::ensureCardBackgroundColumn();
+            self::ensurePriceColumns();
 
             if ($created) {
                 self::seedDefaults();
@@ -95,6 +99,26 @@ class EventMembershipType extends Model
                     $column->after('badge_image');
                 }
             });
+        } catch (\Throwable $e) {
+        }
+    }
+
+    public static function ensurePriceColumns(): void
+    {
+        try {
+            if (! Schema::hasTable('event_membership_types')) {
+                return;
+            }
+            if (! Schema::hasColumn('event_membership_types', 'price')) {
+                Schema::table('event_membership_types', function (Blueprint $table) {
+                    $table->decimal('price', 10, 2)->nullable();
+                });
+            }
+            if (! Schema::hasColumn('event_membership_types', 'currency')) {
+                Schema::table('event_membership_types', function (Blueprint $table) {
+                    $table->string('currency', 8)->nullable();
+                });
+            }
         } catch (\Throwable $e) {
         }
     }

@@ -75,6 +75,7 @@ class EventMembershipTypeController extends Controller
         if (\Illuminate\Support\Facades\Schema::hasColumn('event_membership_types', 'card_background')) {
             $row->card_background = $this->resolveMembershipImage($request, 'card_background', 'remove_card_background', 'membership-card-bg-', null);
         }
+        $this->savePrice($row, $data);
         $row->save();
         $this->syncDefault($row);
 
@@ -99,6 +100,7 @@ class EventMembershipTypeController extends Controller
         if (\Illuminate\Support\Facades\Schema::hasColumn('event_membership_types', 'card_background')) {
             $row->card_background = $this->resolveMembershipImage($request, 'card_background', 'remove_card_background', 'membership-card-bg-', $row->card_background);
         }
+        $this->savePrice($row, $data);
         if ($row->isDirty('name') || ! filled($row->slug)) {
             $row->slug = EventMembershipType::makeSlug($data['name'], (int) $row->id);
         }
@@ -126,8 +128,12 @@ class EventMembershipTypeController extends Controller
             'membership_type' => 'required|string|max:200',
         ]);
         $type = EventMembershipType::query()->where('slug', $data['membership_type'])->where('is_active', true)->firstOrFail();
-        $user->setEventMembershipType($type->slug);
-        $user->save();
+        if (class_exists(\App\Services\EventMembershipService::class)) {
+            \App\Services\EventMembershipService::activate($user, $type);
+        } else {
+            $user->setEventMembershipType($type->slug);
+            $user->save();
+        }
 
         return back()->with('success', 'Membership type updated for ' . $user->name . '.');
     }
@@ -142,9 +148,22 @@ class EventMembershipTypeController extends Controller
             'name' => 'required|string|max:180',
             'features' => 'nullable|string',
             'sort_order' => 'nullable|integer|min:0',
+            'price' => 'nullable|numeric|min:0',
+            'currency' => 'nullable|string|max:8',
             'badge_image' => $badgeRule,
             'card_background' => $badgeRule,
         ]);
+    }
+
+    private function savePrice(EventMembershipType $row, array $data): void
+    {
+        if (\Illuminate\Support\Facades\Schema::hasColumn('event_membership_types', 'price')) {
+            $row->price = $data['price'] ?? 0;
+        }
+        if (\Illuminate\Support\Facades\Schema::hasColumn('event_membership_types', 'currency')) {
+            $currency = strtoupper(trim((string) ($data['currency'] ?? 'AED')));
+            $row->currency = $currency !== '' ? $currency : 'AED';
+        }
     }
 
     private function resolveMembershipImage(Request $request, string $fileKey, string $removeKey, string $prefix, ?string $current): ?string

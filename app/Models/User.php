@@ -158,6 +158,10 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function eventMembershipExpiryLabel(): string
     {
+        if (class_exists(\App\Services\EventMembershipService::class)) {
+            return \App\Services\EventMembershipService::expiryLabel($this);
+        }
+
         $raw = trim((string) $this->eventProfile('membership_expires_at', ''));
         if ($raw === '') {
             return '—';
