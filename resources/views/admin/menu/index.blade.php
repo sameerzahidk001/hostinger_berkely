@@ -3,7 +3,7 @@
 @section('title', 'Menu Management')
 
 @section('content')
-    <!-- menu-edit-v7 -->
+    <!-- menu-edit-v8 -->
     <div class="row">
         <div class="col-lg-12">
             <div class="ibox float-e-margins">
@@ -32,27 +32,43 @@
                         $submenuCount = $menus->filter(function ($m) { return $m->parent_id; })->count();
                         $childCounts = $menus->filter(function ($m) { return $m->parent_id; })->groupBy('parent_id')->map->count();
                     @endphp
-                    <p class="text-muted">Open one site menu at a time. Journal, Events, Consulting, and the school menus are listed separately so this page stays light.</p>
+                    <p class="text-muted">Open one menu at a time. School menus are grouped together, then Journal, Events, and Consulting.</p>
                     <div style="margin-bottom:14px;">
-                        @foreach ($menuGroupCounts as $menuGroupRow)
-                            @php
-                                $groupName = (string) $menuGroupRow->menu_group;
-                                $groupLabel = match (strtolower($groupName)) {
-                                    'journal', 'academic-journal' => 'Journal',
-                                    'events' => 'Events',
-                                    'consulting' => 'Consulting',
-                                    default => ucfirst($groupName),
-                                };
-                            @endphp
-                            <a href="{{ route('menu.index', ['group' => $groupName]) }}"
-                                class="btn btn-sm {{ strcasecmp((string) $group, $groupName) === 0 ? 'btn-primary' : 'btn-default' }}"
-                                style="margin:0 6px 6px 0;">
-                                {{ $groupLabel }} ({{ (int) $menuGroupRow->item_count }})
-                            </a>
-                        @endforeach
+                        <div style="margin-bottom:8px;">
+                            <strong style="display:inline-block; min-width:92px;">School</strong>
+                            @forelse ($schoolGroups as $menuGroupRow)
+                                @php $groupName = (string) $menuGroupRow->menu_group; @endphp
+                                <a href="{{ route('menu.index', ['group' => $groupName, 'section' => 'school']) }}"
+                                    class="btn btn-sm {{ strcasecmp((string) $group, $groupName) === 0 ? 'btn-primary' : 'btn-default' }}"
+                                    style="margin:0 6px 6px 0;">
+                                    {{ ucfirst($groupName) }} ({{ (int) $menuGroupRow->item_count }})
+                                </a>
+                            @empty
+                                <span class="text-muted">No school menus yet.</span>
+                            @endforelse
+                        </div>
+                        <div>
+                            <strong style="display:inline-block; min-width:92px;">Other sites</strong>
+                            @foreach ($siteGroups as $menuGroupRow)
+                                @php
+                                    $groupName = (string) $menuGroupRow->menu_group;
+                                    $groupLabel = match (strtolower($groupName)) {
+                                        'journal', 'academic-journal' => 'Journal',
+                                        'events' => 'Events',
+                                        'consulting' => 'Consulting',
+                                        default => ucfirst($groupName),
+                                    };
+                                @endphp
+                                <a href="{{ route('menu.index', ['group' => $groupName]) }}"
+                                    class="btn btn-sm {{ strcasecmp((string) $group, $groupName) === 0 ? 'btn-primary' : 'btn-default' }}"
+                                    style="margin:0 6px 6px 0;">
+                                    {{ $groupLabel }} ({{ (int) $menuGroupRow->item_count }})
+                                </a>
+                            @endforeach
+                        </div>
                     </div>
                     @if ($group === '')
-                        <p>Choose Journal, Events, Consulting, or a school menu above.</p>
+                        <p>Choose a School menu, or Journal, Events, or Consulting.</p>
                     @else
                     <p class="text-muted">{{ $menus->count() }} items ({{ $submenuCount }} submenu{{ $submenuCount === 1 ? '' : 's' }}) in <strong>{{ $group }}</strong>.</p>
                     <form method="GET" action="{{ route('menu.index') }}" class="form-inline" style="margin-bottom:12px;">

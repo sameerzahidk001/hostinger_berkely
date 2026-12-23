@@ -248,6 +248,7 @@
                      <a href="javascript:void(0)"><i class="fa fa-sitemap"></i> <span class="nav-label">Pages</span> <span class="fa arrow"></span></a>
                      <ul class="nav nav-second-level">
                         <li><a href="{{ route('pages.index') }}">School Pages</a></li>
+                        <li><a href="{{ route('menu.index', ['section' => 'school']) }}">School Menu</a></li>
                         <li class="{{ request()->is('admin/media*') ? 'active' : '' }}"><a href="{{ route('admin.media.index') }}">Media</a></li>
                         <li><a href="{{ route('admin.pages.disabled') }}">Disabled Pages</a></li>
                         <li class="{{ request()->is('admin/pages/fees*') || request()->is('admin/pages/*/fees*') ? 'active' : '' }}">
