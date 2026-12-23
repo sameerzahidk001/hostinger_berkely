@@ -21,8 +21,8 @@ class DashboardController extends Controller
     public function index()
     {
         $user = Auth::user();
-        $roleNames = $user->roles()->pluck('name')->map(fn ($n) => normalize_role_key($n))->filter(fn ($n) => is_event_role_name($n))->values()->all();
-        $roleLabels = collect($roleNames)->map(fn ($r) => EventRoleService::label($r))->all();
+        $roleLabels = EventRoleService::visibleLabelsForUser($user);
+        $roleNames = $roleLabels;
 
         $upcoming = Event::query()
             ->where('status', 'published')
@@ -60,7 +60,11 @@ class DashboardController extends Controller
         ];
         EventApplication::query()
             ->where('user_id', $user->id)
-            ->where('status', '!=', 'withdrawn')
+            ->whereNotIn('status', ['withdrawn', 'rejected'])
+            ->where(function ($query) {
+                $query->whereNotIn('apply_as', ['sponsor', 'exhibit'])
+                    ->orWhereIn('payment_status', ['paid', 'free']);
+            })
             ->selectRaw('apply_as, COUNT(*) as total')
             ->groupBy('apply_as')
             ->get()
@@ -88,6 +92,21 @@ class DashboardController extends Controller
             'myApplications' => $myApplications,
             'publicProfileUrl' => route('events.speakers.show', $user->id),
             'stats' => $stats,
+        ]);
+    }
+
+    public function myEvents()
+    {
+        $user = Auth::user();
+        $registrations = EventApplication::query()
+            ->with('event')
+            ->where('user_id', $user->id)
+            ->orderByDesc('id')
+            ->get();
+
+        return view('events.portal.my-events', [
+            'user' => $user,
+            'registrations' => $registrations,
         ]);
     }
 }

@@ -1,5 +1,5 @@
 @php
-    $eventRoles = auth()->user()?->roles()->pluck('name')->map(fn ($n) => normalize_role_key($n))->filter(fn ($n) => is_event_role_name($n))->values() ?? collect();
+    $eventRoleLabels = \App\Services\EventRoleService::visibleLabelsForUser(auth()->user());
     $navLink = 'events-portal-nav-link';
 @endphp
 <style>
@@ -46,11 +46,12 @@
 <div class="events-portal-nav-wrap">
     <nav class="events-portal-nav">
         <a href="{{ route('events.dashboard') }}" class="{{ $navLink }} {{ request()->routeIs('events.dashboard') ? 'is-active' : '' }}">Dashboard</a>
+        <a href="{{ route('events.my-events') }}" class="{{ $navLink }} {{ request()->routeIs('events.my-events') ? 'is-active' : '' }}">My Events</a>
         <a href="{{ route('events.profile.edit') }}" class="{{ $navLink }} {{ request()->routeIs('events.profile.*') ? 'is-active' : '' }}">My profile</a>
         <a href="{{ route('events.speakers.show', auth()->id()) }}" class="{{ $navLink }}" target="_blank">Public profile</a>
         <a href="{{ route('events.index') }}" class="{{ $navLink }}">Browse events</a>
-        @if($eventRoles->isNotEmpty())
-            <span class="events-portal-nav-role">{{ $eventRoles->map(fn ($r) => \App\Services\EventRoleService::label($r))->implode(', ') }}</span>
+        @if(!empty($eventRoleLabels))
+            <span class="events-portal-nav-role">{{ implode(', ', $eventRoleLabels) }}</span>
         @endif
     </nav>
 </div>

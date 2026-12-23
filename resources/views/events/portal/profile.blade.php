@@ -10,25 +10,39 @@
 @endphp
 <link href="https://cdn.jsdelivr.net/npm/summernote@0.8.18/dist/summernote-lite.min.css" rel="stylesheet">
 @include('events.portal._nav')
-<div class="container mx-auto px-4 pb-16 max-w-3xl" style="padding-top:24px;">
+<div class="w-full px-4 pb-16" style="padding-top:24px;">
+    <style>
+        .events-profile-shell { width: 100%; box-sizing: border-box; }
+        @media (min-width: 1200px) {
+            .events-profile-shell { padding-left: 56px; padding-right: 56px; }
+        }
+        .events-profile-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 16px;
+        }
+        @media (min-width: 768px) {
+            .events-profile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (min-width: 1100px) {
+            .events-profile-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
+        .events-profile-grid .span-all { grid-column: 1 / -1; }
+    </style>
+    <div class="events-profile-shell">
     <h1 class="text-3xl font-bold text-[#000435] mb-2">My Events profile</h1>
-    <p class="text-gray-600 mb-4">
-        One profile for Berkeley Events — used when you attend, speak, sponsor, exhibit, or are nominated.
-        Fill what applies; leave the rest blank.
-    </p>
     @php $publicStatus = $user->eventPublicProfileStatus(); @endphp
     @if($publicStatus === 'approved')
         <div class="mb-6 p-3 bg-green-50 border border-green-200 text-sm text-green-900">
-            Public profile status: <strong>Approved</strong> — visible on the public Events site.
-            Saving changes will send it back for review.
+            Public profile status: <strong>Approved</strong>
         </div>
     @elseif($publicStatus === 'hidden')
         <div class="mb-6 p-3 bg-gray-50 border border-gray-200 text-sm text-gray-800">
-            Public profile status: <strong>Hidden</strong> by staff. You can still edit; ask admin/content writer to re-approve.
+            Public profile status: <strong>Hidden</strong>
         </div>
     @else
         <div class="mb-6 p-3 bg-amber-50 border border-amber-200 text-sm text-amber-900">
-            Public profile status: <strong>Pending approval</strong> — not shown publicly until an admin or content writer approves it.
+            Public profile status: <strong>Pending approval</strong>
         </div>
     @endif
 
@@ -44,7 +58,7 @@
 
         <section>
             <h2 class="text-lg font-semibold text-[#000435] mb-3 border-b pb-2">Contact</h2>
-            <div class="grid md:grid-cols-2 gap-4">
+            <div class="events-profile-grid">
                 <div>
                     <label class="block text-sm mb-1">Full name *</label>
                     <input name="name" class="w-full border p-2" required value="{{ old('name', $user->name) }}">
@@ -79,7 +93,7 @@
 
         <section>
             <h2 class="text-lg font-semibold text-[#000435] mb-3 border-b pb-2">Professional identity</h2>
-            <div class="grid md:grid-cols-2 gap-4">
+            <div class="events-profile-grid">
                 <div>
                     <label class="block text-sm mb-1">Job title / role</label>
                     <input name="job_title" class="w-full border p-2" value="{{ old('job_title', $eventProfile['job_title'] ?? '') }}" placeholder="e.g. CFO, Partner, Director">
@@ -96,7 +110,7 @@
                     <label class="block text-sm mb-1">LinkedIn</label>
                     <input type="url" name="linkedin" class="w-full border p-2" value="{{ old('linkedin', $user->linkedin) }}" placeholder="https://linkedin.com/in/…">
                 </div>
-                <div class="md:col-span-2">
+                <div class="span-all">
                     <label class="block text-sm mb-1">Instagram URL</label>
                     <input type="url" name="instagram_url" class="w-full border p-2" value="{{ old('instagram_url', $eventProfile['instagram_url'] ?? '') }}" placeholder="https://instagram.com/…">
                 </div>
@@ -142,7 +156,7 @@
 
         <section>
             <h2 class="text-lg font-semibold text-[#000435] mb-3 border-b pb-2">Password</h2>
-            <div class="grid md:grid-cols-2 gap-4">
+            <div class="events-profile-grid">
                 <div>
                     <label class="block text-sm mb-1">New password</label>
                     <input type="password" name="password" class="w-full border p-2" autocomplete="new-password">
@@ -161,6 +175,7 @@
             </a>
         </div>
     </form>
+    </div>
 </div>
 
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>

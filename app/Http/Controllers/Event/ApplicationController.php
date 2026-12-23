@@ -151,7 +151,8 @@ class ApplicationController extends Controller
             ]));
         }
 
-        $this->ensureApplicantRole(Auth::user(), $type);
+        $application->setRelation('user', Auth::user());
+        $application->assignParticipationRoleIfEligible();
         EventRegistrationMailer::sendConfirmation($application);
 
         if ($amount > 0 || in_array($type, ['sponsor', 'exhibit'], true)) {
@@ -174,7 +175,7 @@ class ApplicationController extends Controller
         $row->status = 'withdrawn';
         $row->save();
 
-        return back()->with('success', 'Application withdrawn.');
+        return back()->with('success', 'Registration withdrawn.');
     }
 
     private function publishedEvent(string $slug): Event

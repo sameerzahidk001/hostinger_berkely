@@ -41,6 +41,7 @@ class EventApplicationController extends Controller
         $row->reviewed_at = now();
         $row->save();
 
+        $row->assignParticipationRoleIfEligible();
         if ($row->status === 'approved') {
             $this->onApproved($event, $row);
         }
@@ -56,15 +57,8 @@ class EventApplicationController extends Controller
 
     private function onApproved(Event $event, EventApplication $row): void
     {
-        EventRoleService::ensureRoles();
-        $roleName = EventApplication::roleForType($row->apply_as);
+        $row->assignParticipationRoleIfEligible();
         $user = $row->user;
-        if ($user && $roleName && Schema::hasTable('roles')) {
-            $role = Role::query()->where('name', $roleName)->first();
-            if ($role && ! $user->roles()->where('roles.id', $role->id)->exists()) {
-                $user->roles()->attach($role->id);
-            }
-        }
 
         if ($row->apply_as === 'speak' && $user) {
             EventSpeaker::ensureTable();

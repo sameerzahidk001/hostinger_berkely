@@ -24,7 +24,7 @@
                 <img src="{{ $qrUrl }}" alt="Ticket QR" width="220" height="220" class="border border-gray-200">
             </div>
         @endif
-        <p class="text-sm text-gray-500 text-center mb-0">Show this QR at the entrance.</p>
+        <p class="text-sm text-gray-500 text-center mb-0">{{ optional($event)->isPhysical() ? 'Show this QR at the entrance.' : 'Show this ticket pass for event joining.' }}</p>
     </div>
     <div class="mt-4 flex flex-wrap gap-3 print:hidden">
         <button type="button" onclick="window.print()" class="bg-crimson text-white px-4 py-2 border-0 cursor-pointer">Print</button>
