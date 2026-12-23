@@ -3,7 +3,7 @@
 @section('title', 'Menu Management')
 
 @section('content')
-    <!-- menu-edit-v6 -->
+    <!-- menu-edit-v7 -->
     <div class="row">
         <div class="col-lg-12">
             <div class="ibox float-e-margins">
@@ -32,22 +32,37 @@
                         $submenuCount = $menus->filter(function ($m) { return $m->parent_id; })->count();
                         $childCounts = $menus->filter(function ($m) { return $m->parent_id; })->groupBy('parent_id')->map->count();
                     @endphp
-                    <p class="text-muted">{{ $menus->count() }} items ({{ $submenuCount }} submenu{{ $submenuCount === 1 ? '' : 's' }}). Website dropdown items (for example School of Law, School of Banking) are the <strong>Submenu</strong> rows under their parent — for those schools that parent is <strong>Academies</strong>, not Online School.</p>
+                    <p class="text-muted">Open one site menu at a time. Journal, Events, Consulting, and the school menus are listed separately so this page stays light.</p>
+                    <div style="margin-bottom:14px;">
+                        @foreach ($menuGroupCounts as $menuGroupRow)
+                            @php
+                                $groupName = (string) $menuGroupRow->menu_group;
+                                $groupLabel = match (strtolower($groupName)) {
+                                    'journal', 'academic-journal' => 'Journal',
+                                    'events' => 'Events',
+                                    'consulting' => 'Consulting',
+                                    default => ucfirst($groupName),
+                                };
+                            @endphp
+                            <a href="{{ route('menu.index', ['group' => $groupName]) }}"
+                                class="btn btn-sm {{ strcasecmp((string) $group, $groupName) === 0 ? 'btn-primary' : 'btn-default' }}"
+                                style="margin:0 6px 6px 0;">
+                                {{ $groupLabel }} ({{ (int) $menuGroupRow->item_count }})
+                            </a>
+                        @endforeach
+                    </div>
+                    @if ($group === '')
+                        <p>Choose Journal, Events, Consulting, or a school menu above.</p>
+                    @else
+                    <p class="text-muted">{{ $menus->count() }} items ({{ $submenuCount }} submenu{{ $submenuCount === 1 ? '' : 's' }}) in <strong>{{ $group }}</strong>.</p>
                     <form method="GET" action="{{ route('menu.index') }}" class="form-inline" style="margin-bottom:12px;">
-                        <div class="form-group" style="margin-right:8px;">
-                            <select name="group" id="lms-menu-group" class="form-control">
-                                <option value="">All groups</option>
-                                @foreach ($menuGroups as $menuGroup)
-                                    <option value="{{ $menuGroup }}" {{ strcasecmp((string) $group, (string) $menuGroup) === 0 ? 'selected' : '' }}>{{ ucfirst($menuGroup) }}</option>
-                                @endforeach
-                            </select>
-                        </div>
+                        <input type="hidden" name="group" value="{{ $group }}">
                         <div class="form-group" style="margin-right:8px; min-width:280px;">
-                            <input type="search" name="q" id="lms-menu-filter" class="form-control" value="{{ $q }}" placeholder="Search name, parent, or link (try journal or Contact)" style="width:100%;">
+                            <input type="search" name="q" id="lms-menu-filter" class="form-control" value="{{ $q }}" placeholder="Search name, parent, or link" style="width:100%;">
                         </div>
                         <button type="submit" class="btn btn-primary btn-sm">Show</button>
-                        @if ($group !== '' || $q !== '')
-                            <a href="{{ route('menu.index') }}" class="btn btn-default btn-sm" style="margin-left:6px;">Clear</a>
+                        @if ($q !== '')
+                            <a href="{{ route('menu.index', ['group' => $group]) }}" class="btn btn-default btn-sm" style="margin-left:6px;">Clear</a>
                         @endif
                     </form>
                     <div class="table-responsive">
@@ -106,6 +121,7 @@
                         </tbody>
                     </table>
                     </div>
+                    @endif
                 </div>
             </div>
         </div>
@@ -207,8 +223,8 @@
                                 <label for="menu_group_select">Select Existing Group</label>
                                 <select id="menu_group_select" class="form-control">
                                     <option value="">Select a Menu Group</option>
-                                    @foreach ($menuGroups as $group)
-                                        <option value="{{ $group }}">{{ ucfirst($group) }}</option>
+                                    @foreach ($menuGroups as $menuGroupOption)
+                                        <option value="{{ $menuGroupOption }}" {{ strcasecmp((string) $group, (string) $menuGroupOption) === 0 ? 'selected' : '' }}>{{ ucfirst($menuGroupOption) }}</option>
                                     @endforeach
                                 </select>
                             </div>
@@ -219,7 +235,7 @@
                             <div class="form-group">
                                 <label for="menu_group">New Menu Group</label>
                                 <input type="text" name="menu_group" id="menu_group" class="form-control"
-                                    placeholder="Enter new menu group">
+                                    value="{{ $group }}" placeholder="Enter new menu group">
                             </div>
                         </div>
 

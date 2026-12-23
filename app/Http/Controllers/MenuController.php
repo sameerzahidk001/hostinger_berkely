@@ -11,54 +11,56 @@ class MenuController extends Controller
     // Show the list of menu items
     public function index(Request $request)
     {
-        $all = Menu::with('parent')
-            ->orderBy('menu_group')
-            ->ordered()
-            ->get();
-        $byParent = $all->groupBy(function ($item) {
-            return $item->parent_id ? (string) $item->parent_id : '0';
-        });
-        $allMenus = collect();
-        foreach ($all->whereNull('parent_id') as $root) {
-            $allMenus->push($root);
-            foreach ($byParent->get((string) $root->id, collect()) as $child) {
-                $allMenus->push($child);
-            }
-        }
-        foreach ($all as $item) {
-            if (! $allMenus->contains('id', $item->id)) {
-                $allMenus->push($item);
-            }
-        }
-
         $group = trim((string) $request->query('group', ''));
         $q = trim((string) $request->query('q', ''));
-        $menus = $allMenus;
+        $menuGroups = Menu::query()
+            ->whereNotNull('menu_group')
+            ->where('menu_group', '!=', '')
+            ->selectRaw('menu_group, COUNT(*) as item_count')
+            ->groupBy('menu_group')
+            ->orderBy('menu_group')
+            ->get();
+
+        $menus = collect();
         if ($group !== '') {
-            $menus = $menus->filter(function ($menu) use ($group) {
-                return strcasecmp((string) $menu->menu_group, $group) === 0;
-            })->values();
-        }
-        if ($q !== '') {
-            $needle = mb_strtolower($q);
-            $menus = $menus->filter(function ($menu) use ($needle) {
-                $haystack = mb_strtolower(trim(
-                    ($menu->menu_group ?? '') . ' ' .
-                    ($menu->name ?? '') . ' ' .
-                    ($menu->link ?? '') . ' ' .
-                    (optional($menu->parent)->name ?? '')
-                ));
+            $all = Menu::with('parent')
+                ->where('menu_group', $group)
+                ->ordered()
+                ->get();
+            $byParent = $all->groupBy(function ($item) {
+                return $item->parent_id ? (string) $item->parent_id : '0';
+            });
+            foreach ($all->whereNull('parent_id') as $root) {
+                $menus->push($root);
+                foreach ($byParent->get((string) $root->id, collect()) as $child) {
+                    $menus->push($child);
+                }
+            }
+            foreach ($all as $item) {
+                if (! $menus->contains('id', $item->id)) {
+                    $menus->push($item);
+                }
+            }
+            if ($q !== '') {
+                $needle = mb_strtolower($q);
+                $menus = $menus->filter(function ($menu) use ($needle) {
+                    $haystack = mb_strtolower(trim(
+                        ($menu->menu_group ?? '') . ' ' .
+                        ($menu->name ?? '') . ' ' .
+                        ($menu->link ?? '') . ' ' .
+                        (optional($menu->parent)->name ?? '')
+                    ));
 
-                return mb_strpos($haystack, $needle) !== false;
-            })->values();
+                    return mb_strpos($haystack, $needle) !== false;
+                })->values();
+            }
         }
-
-        $menuGroups = $allMenus->pluck('menu_group')->unique()->filter()->values();
 
         return view('admin.menu.index', [
             'menus' => $menus,
-            'allMenus' => $allMenus,
-            'menuGroups' => $menuGroups,
+            'allMenus' => $menus,
+            'menuGroups' => $menuGroups->pluck('menu_group')->values(),
+            'menuGroupCounts' => $menuGroups,
             'group' => $group,
             'q' => $q,
         ]);
@@ -154,7 +156,7 @@ class MenuController extends Controller
 
     $menu->save();
 
-    return redirect()->route('menu.index')->with('success', 'Menu added successfully.');
+    return redirect()->route('menu.index', ['group' => $menu->menu_group])->with('success', 'Menu added successfully.');
 }
 
 public function update(Request $request, Menu $menu)
@@ -192,7 +194,7 @@ public function update(Request $request, Menu $menu)
 
     $menu->save();
 
-    return redirect()->route('menu.index')->with('success', 'Menu item updated successfully.');
+    return redirect()->route('menu.index', ['group' => $menu->menu_group])->with('success', 'Menu item updated successfully.');
 }
 
     // Show the form to edit an existing menu item
@@ -205,9 +207,10 @@ public function update(Request $request, Menu $menu)
     // Delete the menu item
     public function destroy(Menu $menu)
     {
+        $group = $menu->menu_group;
         $menu->delete();
 
-        return redirect()->route('menu.index')->with('success', 'Menu item deleted successfully');
+        return redirect()->route('menu.index', array_filter(['group' => $group]))->with('success', 'Menu item deleted successfully');
     }
     public function activateGroup(Request $request, $menuGroup)
     {
