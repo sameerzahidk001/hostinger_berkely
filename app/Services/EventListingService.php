@@ -172,15 +172,25 @@ class EventListingService
 
             return EventTopic::query()
                 ->where('is_active', true)
-                ->withCount(['publishedEvents as upcoming_events_count' => function ($q) use ($now) {
-                    $q->where(function ($q2) use ($now) {
-                        $q2->whereNull('starts_at')
-                            ->orWhere('starts_at', '>=', $now)
-                            ->orWhere(function ($q3) use ($now) {
-                                $q3->whereNotNull('ends_at')->where('ends_at', '>=', $now);
-                            });
-                    });
-                }])
+                ->withCount([
+                    'publishedEvents as upcoming_events_count' => function ($q) use ($now) {
+                        $q->where(function ($q2) use ($now) {
+                            $q2->whereNull('starts_at')
+                                ->orWhere('starts_at', '>=', $now)
+                                ->orWhere(function ($q3) use ($now) {
+                                    $q3->whereNotNull('ends_at')->where('ends_at', '>=', $now);
+                                });
+                        });
+                    },
+                    'publishedEvents as past_events_count' => function ($q) use ($now) {
+                        $q->where(function ($q2) use ($now) {
+                            $q2->whereNotNull('ends_at')->where('ends_at', '<', $now)
+                                ->orWhere(function ($q3) use ($now) {
+                                    $q3->whereNull('ends_at')->whereNotNull('starts_at')->where('starts_at', '<', $now);
+                                });
+                        });
+                    },
+                ])
                 ->orderBy('sort_order')
                 ->orderBy('name')
                 ->get();

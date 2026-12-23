@@ -7,7 +7,8 @@
         @if(!empty($topic->description))
             <p class="text-sm mb-3" style="color:#e8eef8;">{{ \Illuminate\Support\Str::limit($topic->description, 110) }}</p>
         @endif
-        <p class="text-sm mb-3" style="color:#ffffff;"><strong>Upcoming:</strong> {{ (int) ($topic->upcoming_events_count ?? 0) }} event(s)</p>
+        <p class="text-sm mb-1" style="color:#ffffff;"><strong>Upcoming:</strong> {{ (int) ($topic->upcoming_events_count ?? 0) }} event(s)</p>
+        <p class="text-sm mb-3" style="color:#ffffff;"><strong>Past:</strong> {{ (int) ($topic->past_events_count ?? 0) }} event(s)</p>
         <span class="mt-auto inline-block text-center text-sm px-4 py-2" style="background:#ffffff;color:#000435;">View events</span>
     </div>
 </a>
