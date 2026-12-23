@@ -31,18 +31,24 @@
     </style>
     <div class="events-profile-shell">
     <h1 class="text-3xl font-bold text-[#000435] mb-2">My Events profile</h1>
-    @php $publicStatus = $user->eventPublicProfileStatus(); @endphp
+    @php
+        $publicStatus = $user->eventPublicProfileStatus();
+        $publicProfileUrl = route('events.speakers.show', $user->id);
+    @endphp
     @if($publicStatus === 'approved')
         <div class="mb-6 p-3 bg-green-50 border border-green-200 text-sm text-green-900">
             Public profile status: <strong>Approved</strong>
+            · <a href="{{ $publicProfileUrl }}" class="underline" target="_blank" rel="noopener">{{ $publicProfileUrl }}</a>
         </div>
     @elseif($publicStatus === 'hidden')
         <div class="mb-6 p-3 bg-gray-50 border border-gray-200 text-sm text-gray-800">
             Public profile status: <strong>Hidden</strong>
+            · <a href="{{ $publicProfileUrl }}" class="underline" target="_blank" rel="noopener">{{ $publicProfileUrl }}</a>
         </div>
     @else
         <div class="mb-6 p-3 bg-amber-50 border border-amber-200 text-sm text-amber-900">
             Public profile status: <strong>Pending approval</strong>
+            · <a href="{{ $publicProfileUrl }}" class="underline" target="_blank" rel="noopener">{{ $publicProfileUrl }}</a>
         </div>
     @endif
 

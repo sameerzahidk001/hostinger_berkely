@@ -18,17 +18,20 @@
     .events-dash-stat {
         border: 1px solid #e5e7eb;
         background: #fff;
-        padding: 16px 14px;
+        padding: 14px 12px;
         min-width: 0;
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+        white-space: nowrap;
     }
     .events-dash-stat-num {
-        font-size: 28px;
+        font-size: 22px;
         font-weight: 700;
         color: #000435;
-        line-height: 1.1;
+        line-height: 1.2;
     }
     .events-dash-stat-label {
-        margin-top: 6px;
         font-size: 13px;
         line-height: 1.3;
         color: #4b5563;
@@ -46,6 +49,11 @@
     @media (min-width: 960px) {
         .events-dash-stats {
             grid-template-columns: repeat(5, minmax(0, 1fr));
+        }
+    }
+    @media (max-width: 959px) {
+        .events-dash-stat {
+            white-space: normal;
         }
     }
     .events-four-grid {
@@ -74,24 +82,24 @@
     <div class="events-dash-top">
         <div class="events-dash-stats">
             <div class="events-dash-stat">
-                <div class="events-dash-stat-num">{{ (int) ($stats['attend'] ?? 0) }}</div>
-                <div class="events-dash-stat-label">Registered as attendee</div>
+                <span class="events-dash-stat-num">{{ (int) ($stats['attend'] ?? 0) }}</span>
+                <span class="events-dash-stat-label">: Registered as attendee</span>
             </div>
             <div class="events-dash-stat">
-                <div class="events-dash-stat-num">{{ (int) ($stats['speak'] ?? 0) }}</div>
-                <div class="events-dash-stat-label">Registered as speaker</div>
+                <span class="events-dash-stat-num">{{ (int) ($stats['speak'] ?? 0) }}</span>
+                <span class="events-dash-stat-label">: Registered as speaker</span>
             </div>
             <div class="events-dash-stat">
-                <div class="events-dash-stat-num">{{ (int) ($stats['sponsor'] ?? 0) }}</div>
-                <div class="events-dash-stat-label">Registered as sponsor</div>
+                <span class="events-dash-stat-num">{{ (int) ($stats['sponsor'] ?? 0) }}</span>
+                <span class="events-dash-stat-label">: Registered as sponsor</span>
             </div>
             <div class="events-dash-stat">
-                <div class="events-dash-stat-num">{{ (int) ($stats['exhibit'] ?? 0) }}</div>
-                <div class="events-dash-stat-label">Registered as exhibitor</div>
+                <span class="events-dash-stat-num">{{ (int) ($stats['exhibit'] ?? 0) }}</span>
+                <span class="events-dash-stat-label">: Registered as exhibitor</span>
             </div>
             <div class="events-dash-stat">
-                <div class="events-dash-stat-num">{{ (int) ($stats['award'] ?? 0) }}</div>
-                <div class="events-dash-stat-label">Registered award nominations</div>
+                <span class="events-dash-stat-num">{{ (int) ($stats['award'] ?? 0) }}</span>
+                <span class="events-dash-stat-label">: Registered award nominations</span>
             </div>
         </div>
         <div class="events-dash-card">
