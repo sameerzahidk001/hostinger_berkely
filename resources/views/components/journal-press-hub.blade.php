@@ -109,9 +109,19 @@
     .jph-about-card a span { display: inline-flex; width: 1.5rem; height: 1.5rem; align-items: center; justify-content: center; background: #1c5fb8; color: #fff; font-size: 0.875rem; }
     .jph-explore { background: #fff; border: 1px solid #e5e7eb; border-radius: 2px; padding: 1.25rem 1.5rem; box-sizing: border-box; max-width: 100%; }
     @media (min-width: 768px) { .jph-explore { padding: 2rem; } }
-    .jph-explore-grid { display: grid; grid-template-columns: 1fr; gap: 0.5rem 2rem; }
+    .jph-explore-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
     @media (min-width: 640px) { .jph-explore-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    .jph-explore-grid a { color: #1c5fb8; text-decoration: underline; padding: 0.25rem 0; }
+    @media (min-width: 1100px) { .jph-explore-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .jph-explore-grid a {
+        display: block;
+        color: #1c5fb8;
+        text-decoration: none;
+        font-weight: 600;
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        padding: 14px 16px;
+    }
+    .jph-explore-grid a:hover { box-shadow: 0 8px 18px rgba(0, 4, 53, 0.08); }
     .jph-explore-note { font-size: 0.875rem; color: #6b7280; margin: 1.5rem 0 0; }
 </style>
 
