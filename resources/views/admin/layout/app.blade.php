@@ -417,6 +417,7 @@
                         <li><a href="{{ route('admin.journal.overview') }}">Overview</a></li>
                         @if(admin_menu_allowed('pages'))
                         <li><a href="{{ route('pages.index', ['section' => 'journal']) }}">Journal Pages</a></li>
+                        <li><a href="{{ route('menu.index', ['group' => 'journal']) }}">Journal Menu</a></li>
                         <li><a href="{{ route('admin.pages.disabled', ['section' => 'journal']) }}">Disabled Pages</a></li>
                         @endif
                         <li><a href="{{ route('admin.journal.subjects.index') }}">Subjects</a></li>
@@ -454,6 +455,7 @@
                         <li class="{{ request()->routeIs('admin.events.hub') ? 'active' : '' }}"><a href="{{ route('admin.events.hub') }}">Overview</a></li>
                         @if(admin_menu_allowed('pages'))
                         <li><a href="{{ route('pages.index', ['section' => 'events']) }}">Event Pages</a></li>
+                        <li><a href="{{ route('menu.index', ['group' => 'events']) }}">Events Menu</a></li>
                         <li><a href="{{ route('admin.pages.disabled', ['section' => 'events']) }}">Disabled Pages</a></li>
                         @endif
                         <li class="{{ request()->routeIs('admin.events.index') ? 'active' : '' }}"><a href="{{ route('admin.events.index') }}">All events</a></li>
@@ -489,6 +491,7 @@
                         <li><a href="{{ route('admin.consulting.hub') }}">Overview</a></li>
                         @if(admin_menu_allowed('pages'))
                         <li><a href="{{ route('pages.index', ['section' => 'consulting']) }}">Consulting Pages</a></li>
+                        <li><a href="{{ route('menu.index', ['group' => 'consulting']) }}">Consulting Menu</a></li>
                         <li><a href="{{ route('admin.pages.disabled', ['section' => 'consulting']) }}">Disabled Pages</a></li>
                         @endif
                         <li><a href="{{ url('/consulting') }}" target="_blank">Public site</a></li>
