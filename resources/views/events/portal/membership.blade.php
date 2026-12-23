@@ -218,7 +218,7 @@
                     <th>Payment</th>
                     <th>Membership started</th>
                     <th>Expiry date</th>
-                    <th>{{ !empty($isHighest) ? 'Downgrade' : 'Upgrade' }}</th>
+                    <th>Change</th>
                 </tr>
             </thead>
             <tbody>
@@ -245,11 +245,13 @@
                                     <button type="submit">Renew</button>
                                 </form>
                             @endif
-                            @if(!empty($isHighest) && ($downgradeTypes ?? collect())->isNotEmpty())
-                                <a href="#downgrade" class="events-membership-renew">Downgrade</a>
-                            @elseif(($upgradeTypes ?? collect())->isNotEmpty())
+                            @if(($upgradeTypes ?? collect())->isNotEmpty())
                                 <a href="#upgrade" class="events-membership-renew">Upgrade</a>
-                            @elseif(!($current && ($needsRenewal || $current->is_paid)))
+                            @endif
+                            @if(($downgradeTypes ?? collect())->isNotEmpty())
+                                <a href="#upgrade" class="events-membership-renew">Downgrade</a>
+                            @endif
+                            @if(($upgradeTypes ?? collect())->isEmpty() && ($downgradeTypes ?? collect())->isEmpty() && !($current && ($needsRenewal || $current->is_paid)))
                                 —
                             @endif
                         </div>
@@ -259,78 +261,131 @@
         </table>
     </div>
 
-    @if(!empty($isHighest))
-        <h2 id="downgrade" class="text-xl font-semibold text-[#000435] mb-2">Would you like to downgrade your membership?</h2>
-        <div class="events-membership-upgrade-grid">
-            @forelse(($downgradeTypes ?? collect()) as $type)
-                @php
-                    $typeToneKey = strtolower(trim(($type->slug ?? '') . ' ' . ($type->name ?? '')));
-                    $typeTone = 'default';
-                    if (str_contains($typeToneKey, 'platinum')) {
-                        $typeTone = 'platinum';
-                    } elseif (str_contains($typeToneKey, 'gold')) {
-                        $typeTone = 'gold';
-                    } elseif (str_contains($typeToneKey, 'silver')) {
-                        $typeTone = 'silver';
-                    } elseif (str_contains($typeToneKey, 'standard')) {
-                        $typeTone = 'standard';
-                    }
-                @endphp
-                <div class="events-membership-upgrade-card{{ $typeTone !== 'default' ? ' is-' . $typeTone : '' }}">
-                    <h3>{{ $type->name }}</h3>
-                    <div class="fee">{{ \App\Services\EventMembershipService::feeLabel($type) }} / year</div>
-                    <div class="features">
-                        @if($type->features)
-                            {!! $type->features !!}
-                        @else
-                            <p class="text-gray-500 mb-0">Benefits will appear here.</p>
-                        @endif
-                    </div>
-                    <form method="POST" action="{{ route('events.membership.upgrade', $type->id) }}" onsubmit="return confirm('Downgrade to {{ $type->name }}?');">
-                        @csrf
-                        <button type="submit">Downgrade</button>
-                    </form>
+    <h2 id="upgrade" class="text-xl font-semibold text-[#000435] mb-2">Would you like to upgrade your membership and more CPD credits and enjoy all our events?</h2>
+    <div class="events-membership-upgrade-grid">
+        @forelse(($otherTypes ?? collect()) as $type)
+            @php
+                $typeToneKey = strtolower(trim(($type->slug ?? '') . ' ' . ($type->name ?? '')));
+                $typeTone = 'default';
+                if (str_contains($typeToneKey, 'platinum')) {
+                    $typeTone = 'platinum';
+                } elseif (str_contains($typeToneKey, 'gold')) {
+                    $typeTone = 'gold';
+                } elseif (str_contains($typeToneKey, 'silver')) {
+                    $typeTone = 'silver';
+                } elseif (str_contains($typeToneKey, 'standard')) {
+                    $typeTone = 'standard';
+                }
+                $isDowngrade = $current && \App\Services\EventMembershipService::compareTypes($type, $current) < 0;
+            @endphp
+            <div class="events-membership-upgrade-card{{ $typeTone !== 'default' ? ' is-' . $typeTone : '' }}">
+                <h3>{{ $type->name }}</h3>
+                <div class="fee">{{ \App\Services\EventMembershipService::feeLabel($type) }} / year</div>
+                <div class="features">
+                    @if($type->features)
+                        {!! $type->features !!}
+                    @else
+                        <p class="text-gray-500 mb-0">Benefits will appear here.</p>
+                    @endif
                 </div>
-            @empty
-                <p class="text-gray-500">No lower membership types are available.</p>
-            @endforelse
-        </div>
-    @else
-        <h2 id="upgrade" class="text-xl font-semibold text-[#000435] mb-2">Would you like to upgrade your membership and more CPD credits and enjoy all our events?</h2>
-        <div class="events-membership-upgrade-grid">
-            @forelse(($upgradeTypes ?? collect()) as $type)
-                @php
-                    $typeToneKey = strtolower(trim(($type->slug ?? '') . ' ' . ($type->name ?? '')));
-                    $typeTone = 'default';
-                    if (str_contains($typeToneKey, 'platinum')) {
-                        $typeTone = 'platinum';
-                    } elseif (str_contains($typeToneKey, 'gold')) {
-                        $typeTone = 'gold';
-                    } elseif (str_contains($typeToneKey, 'silver')) {
-                        $typeTone = 'silver';
-                    } elseif (str_contains($typeToneKey, 'standard')) {
-                        $typeTone = 'standard';
-                    }
-                @endphp
-                <div class="events-membership-upgrade-card{{ $typeTone !== 'default' ? ' is-' . $typeTone : '' }}">
-                    <h3>{{ $type->name }}</h3>
-                    <div class="fee">{{ \App\Services\EventMembershipService::feeLabel($type) }} / year</div>
-                    <div class="features">
-                        @if($type->features)
-                            {!! $type->features !!}
-                        @else
-                            <p class="text-gray-500 mb-0">Benefits will appear here.</p>
-                        @endif
-                    </div>
-                    <form method="POST" action="{{ route('events.membership.upgrade', $type->id) }}">
-                        @csrf
-                        <button type="submit">Upgrade</button>
-                    </form>
-                </div>
-            @empty
-                <p class="text-gray-500">No higher membership types are available yet.</p>
-            @endforelse
-        </div>
-    @endif
+                <form method="POST" action="{{ route('events.membership.upgrade', $type->id) }}"@if($isDowngrade) class="events-membership-downgrade-form" data-type-name="{{ $type->name }}"@endif>
+                    @csrf
+                    <button type="submit">{{ $isDowngrade ? 'Downgrade' : 'Upgrade' }}</button>
+                </form>
+            </div>
+        @empty
+            <p class="text-gray-500">No other membership types are available yet.</p>
+        @endforelse
+    </div>
 </div>
+<div class="events-membership-lightbox" id="events-membership-downgrade-modal" hidden>
+    <div class="events-membership-lightbox-dialog" role="dialog" aria-modal="true" aria-labelledby="events-membership-downgrade-title">
+        <h2 id="events-membership-downgrade-title">Downgrade membership</h2>
+        <p id="events-membership-downgrade-text">Downgrade this membership?</p>
+        <div class="events-membership-lightbox-actions">
+            <button type="button" id="events-membership-downgrade-ok">OK</button>
+            <button type="button" id="events-membership-downgrade-cancel">Cancel</button>
+        </div>
+    </div>
+</div>
+<style>
+    .events-membership-lightbox {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.45);
+        z-index: 90;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+    }
+    .events-membership-lightbox[hidden] { display: none; }
+    .events-membership-lightbox-dialog {
+        background: #fff;
+        max-width: 420px;
+        width: 100%;
+        padding: 22px;
+        border-radius: 16px;
+        border-top: 4px solid #c9a227;
+        box-shadow: 0 16px 40px rgba(0, 4, 53, 0.2);
+    }
+    .events-membership-lightbox-dialog h2 {
+        margin: 0 0 10px;
+        color: #000435;
+        font-size: 20px;
+    }
+    .events-membership-lightbox-dialog p { margin: 0; color: #1f2937; }
+    .events-membership-lightbox-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 16px;
+    }
+    .events-membership-lightbox-actions button {
+        background: #000435;
+        color: #fff;
+        border: 0;
+        padding: 8px 16px;
+        border-radius: 8px;
+        cursor: pointer;
+    }
+    .events-membership-lightbox-actions button#events-membership-downgrade-cancel {
+        background: #6b7280;
+    }
+</style>
+<script>
+    (function () {
+        var modal = document.getElementById('events-membership-downgrade-modal');
+        var text = document.getElementById('events-membership-downgrade-text');
+        var okBtn = document.getElementById('events-membership-downgrade-ok');
+        var cancelBtn = document.getElementById('events-membership-downgrade-cancel');
+        var pendingForm = null;
+        if (!modal || !okBtn || !cancelBtn) return;
+
+        function closeModal() {
+            modal.hidden = true;
+            pendingForm = null;
+        }
+
+        document.querySelectorAll('.events-membership-downgrade-form').forEach(function (form) {
+            form.addEventListener('submit', function (event) {
+                if (form.getAttribute('data-confirmed') === '1') return;
+                event.preventDefault();
+                pendingForm = form;
+                var name = form.getAttribute('data-type-name') || 'this membership';
+                if (text) text.textContent = 'Downgrade to ' + name + '?';
+                modal.hidden = false;
+            });
+        });
+
+        okBtn.addEventListener('click', function () {
+            if (!pendingForm) return;
+            pendingForm.setAttribute('data-confirmed', '1');
+            pendingForm.submit();
+        });
+        cancelBtn.addEventListener('click', closeModal);
+        modal.addEventListener('click', function (event) {
+            if (event.target === modal) closeModal();
+        });
+    })();
+</script>
 @endsection

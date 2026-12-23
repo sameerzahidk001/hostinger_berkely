@@ -32,21 +32,17 @@
         gap: 16px 20px;
         align-items: start;
     }
-    .events-membership-card.has-badge {
-        grid-template-columns: minmax(0, 1fr) 96px 142px;
-    }
     .events-membership-card-badge-wrap {
         position: relative;
         z-index: 1;
         display: flex;
-        align-items: center;
-        justify-content: center;
-        align-self: center;
-        min-height: 96px;
+        align-items: flex-end;
+        justify-content: flex-start;
+        margin-top: 14px;
     }
     .events-membership-card-badge {
-        width: 88px;
-        height: 88px;
+        width: 78px;
+        height: 78px;
         object-fit: contain;
         display: block;
     }
@@ -175,13 +171,8 @@
         display: none;
     }
     @media (max-width: 520px) {
-        .events-membership-card,
-        .events-membership-card.has-badge {
+        .events-membership-card {
             grid-template-columns: 1fr;
-            min-height: 0;
-        }
-        .events-membership-card-badge-wrap {
-            justify-content: flex-start;
             min-height: 0;
         }
         .events-membership-card-photo-wrap {
@@ -189,7 +180,7 @@
         }
     }
 </style>
-<article class="events-membership-card{{ $cardBackground ? ' has-custom-bg' : '' }}{{ $cardBackgroundLight ? ' is-light-bg' : '' }}{{ $cardBadge ? ' has-badge' : '' }}" aria-label="Membership card"@if($cardBackground) style="background-image:url('{{ $cardBackground }}');"@endif>
+<article class="events-membership-card{{ $cardBackground ? ' has-custom-bg' : '' }}{{ $cardBackgroundLight ? ' is-light-bg' : '' }}" aria-label="Membership card"@if($cardBackground) style="background-image:url('{{ $cardBackground }}');"@endif>
     <svg class="events-membership-card-waves" viewBox="0 0 210 210" aria-hidden="true">
         <g fill="none" stroke="#1b3a68" stroke-width="1.2">
             <circle cx="150" cy="70" r="38"></circle>
@@ -209,12 +200,12 @@
         <p class="events-membership-card-value">{{ $cardType }}</p>
         <p class="events-membership-card-label">MEMBERSHIP NUMBER</p>
         <p class="events-membership-card-value" style="margin-bottom:0;">{{ $cardNumber }}</p>
+        @if($cardBadge)
+            <div class="events-membership-card-badge-wrap">
+                <img src="{{ $cardBadge }}" alt="{{ $cardType }} badge" class="events-membership-card-badge">
+            </div>
+        @endif
     </div>
-    @if($cardBadge)
-        <div class="events-membership-card-badge-wrap">
-            <img src="{{ $cardBadge }}" alt="{{ $cardType }} badge" class="events-membership-card-badge">
-        </div>
-    @endif
     <div class="events-membership-card-photo-wrap">
         <div class="events-membership-card-photo">
             @if($cardPhoto)
