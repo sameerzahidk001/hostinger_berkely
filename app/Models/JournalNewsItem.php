@@ -43,6 +43,13 @@ class JournalNewsItem extends Model
         }
     }
 
+    public function plainBody(): string
+    {
+        $text = html_entity_decode(strip_tags((string) $this->body), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+        return trim(preg_replace('/\s+/u', ' ', $text) ?? '');
+    }
+
     public static function uniqueSlug(string $title, ?int $ignoreId = null): string
     {
         $base = Str::slug($title) ?: 'item';

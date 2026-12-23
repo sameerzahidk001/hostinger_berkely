@@ -502,9 +502,11 @@ Route::group(['middleware' => ['admin', 'restrict.delete', 'log.admin.activity']
             Route::put('/policies/{id}', [\App\Http\Controllers\Admin\Journal\PolicyController::class, 'update'])->name('policies.update');
             Route::delete('/policies/{id}', [\App\Http\Controllers\Admin\Journal\PolicyController::class, 'destroy'])->name('policies.destroy');
             Route::get('/news', [\App\Http\Controllers\Admin\Journal\NewsController::class, 'index'])->name('news.index');
+            Route::get('/news/create', [\App\Http\Controllers\Admin\Journal\NewsController::class, 'create'])->name('news.create');
             Route::post('/news', [\App\Http\Controllers\Admin\Journal\NewsController::class, 'store'])->name('news.store');
-            Route::put('/news/{id}', [\App\Http\Controllers\Admin\Journal\NewsController::class, 'update'])->name('news.update');
-            Route::delete('/news/{id}', [\App\Http\Controllers\Admin\Journal\NewsController::class, 'destroy'])->name('news.destroy');
+            Route::get('/news/{id}/edit', [\App\Http\Controllers\Admin\Journal\NewsController::class, 'edit'])->whereNumber('id')->name('news.edit');
+            Route::put('/news/{id}', [\App\Http\Controllers\Admin\Journal\NewsController::class, 'update'])->whereNumber('id')->name('news.update');
+            Route::delete('/news/{id}', [\App\Http\Controllers\Admin\Journal\NewsController::class, 'destroy'])->whereNumber('id')->name('news.destroy');
             Route::get('/issues', [\App\Http\Controllers\Admin\Journal\IssueController::class, 'index'])->name('issues.index');
             Route::post('/issues', [\App\Http\Controllers\Admin\Journal\IssueController::class, 'store'])->name('issues.store');
             Route::put('/issues/{id}', [\App\Http\Controllers\Admin\Journal\IssueController::class, 'update'])->name('issues.update');
