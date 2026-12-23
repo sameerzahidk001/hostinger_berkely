@@ -137,15 +137,48 @@ class EventApplication extends Model
 
     public function canIssueTicket(): bool
     {
-        if ($this->apply_as !== 'attend' || $this->status !== 'approved' || ! $this->isPaidOrFree()) {
-            return false;
-        }
-        $event = $this->relationLoaded('event') ? $this->event : $this->event()->first();
-        if (! $event) {
-            return false;
+        return $this->apply_as === 'attend'
+            && $this->status === 'approved'
+            && $this->isPaidOrFree();
+    }
+
+    public function assignParticipationRoleIfEligible(): void
+    {
+        if (in_array((string) $this->status, ['withdrawn', 'rejected'], true) || ! $this->isPaidOrFree()) {
+            return;
         }
 
-        return method_exists($event, 'isPhysical') ? $event->isPhysical() : ($event->resolvedEventType() === 'physical_conference');
+        \App\Services\EventRoleService::ensureRoles();
+        $roleName = self::roleForType((string) $this->apply_as);
+        $user = $this->relationLoaded('user') ? $this->user : $this->user()->first();
+        if (! $user || ! $roleName || ! Schema::hasTable('roles')) {
+            return;
+        }
+
+        $role = \App\Models\Role::query()->where('name', $roleName)->first();
+        if ($role && ! $user->roles()->where('roles.id', $role->id)->exists()) {
+            $user->roles()->attach($role->id);
+        }
+    }
+
+    public function memberTypeLabel(): string
+    {
+        $user = $this->relationLoaded('user') ? $this->user : $this->user()->first();
+        $labels = \App\Services\EventRoleService::visibleLabelsForUser($user);
+
+        return $labels !== [] ? implode(', ', $labels) : 'Events member';
+    }
+
+    public function registeredAtLabel(): string
+    {
+        $when = $this->created_at;
+        if (! $when) {
+            return '—';
+        }
+        $event = $this->relationLoaded('event') ? $this->event : $this->event()->first();
+        $tz = optional($event)->timezone ?: config('app.timezone');
+
+        return $when->timezone($tz)->format('d M Y, H:i') . ($tz ? ' ' . $tz : '');
     }
 
     public function hasTicket(): bool

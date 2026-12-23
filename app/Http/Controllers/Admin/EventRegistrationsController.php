@@ -21,6 +21,9 @@ class EventRegistrationsController extends Controller
         $eventId = $request->query('event_id');
         $type = $request->query('type');
         $payment = $request->query('payment');
+        $search = trim((string) $request->query('q', ''));
+        $sort = (string) $request->query('sort', 'id');
+        $dir = strtolower((string) $request->query('dir', 'desc')) === 'asc' ? 'asc' : 'desc';
 
         $events = Event::query()->orderByDesc('starts_at')->get(['id', 'title', 'starts_at', 'status']);
 
@@ -54,18 +57,93 @@ class EventRegistrationsController extends Controller
             ->limit(50)
             ->get();
 
-        $list = EventApplication::query()
-            ->with(['event', 'user', 'package'])
-            ->when($eventId, fn ($q) => $q->where('event_id', $eventId))
-            ->when($type && in_array($type, EventApplication::TYPES, true), fn ($q) => $q->where('apply_as', $type))
-            ->when($payment && in_array($payment, EventApplication::PAYMENT_STATUSES, true), fn ($q) => $q->where('payment_status', $payment))
-            ->orderByDesc('id')
+        $list = $this->filteredListQuery($eventId, $type, $payment, $search, $sort, $dir)
             ->paginate(40)
             ->withQueryString();
 
         return view('admin.events.registrations', compact(
-            'events', 'eventId', 'type', 'payment', 'byType', 'byPayment', 'perEvent', 'list'
+            'events', 'eventId', 'type', 'payment', 'search', 'sort', 'dir', 'byType', 'byPayment', 'perEvent', 'list'
         ));
+    }
+
+    public function export(Request $request)
+    {
+        $rows = $this->filteredListQuery(
+            $request->query('event_id'),
+            $request->query('type'),
+            $request->query('payment'),
+            trim((string) $request->query('q', '')),
+            (string) $request->query('sort', 'id'),
+            strtolower((string) $request->query('dir', 'desc')) === 'asc' ? 'asc' : 'desc'
+        )->get();
+
+        $filename = 'event-registrations-' . now()->format('Ymd-His') . '.csv';
+
+        return response()->streamDownload(function () use ($rows) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, ['ID', 'Event', 'Member Name', 'Email', 'Phone', 'Member type', 'Type', 'Fee', 'Payment', 'Status', 'Registration date time', 'Ticket']);
+            foreach ($rows as $row) {
+                fputcsv($out, [
+                    $row->id,
+                    optional($row->event)->title,
+                    optional($row->user)->name,
+                    optional($row->user)->email,
+                    optional($row->user)->mobile_number,
+                    $row->memberTypeLabel(),
+                    EventApplication::typeLabel((string) $row->apply_as),
+                    $row->feeLabel(),
+                    ucfirst((string) ($row->payment_status ?: 'pending')),
+                    ucfirst((string) $row->status),
+                    $row->registeredAtLabel(),
+                    $row->hasTicket() ? $row->ticket_code : '',
+                ]);
+            }
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv']);
+    }
+
+    private function filteredListQuery($eventId, $type, $payment, string $search, string $sort, string $dir)
+    {
+        $allowedSort = ['id', 'event', 'member', 'phone', 'type', 'fee', 'payment', 'status', 'registered'];
+        if (! in_array($sort, $allowedSort, true)) {
+            $sort = 'id';
+        }
+
+        $query = EventApplication::query()
+            ->with(['event', 'user.roles', 'package'])
+            ->select('event_applications.*')
+            ->when($eventId, fn ($q) => $q->where('event_applications.event_id', $eventId))
+            ->when($type && in_array($type, EventApplication::TYPES, true), fn ($q) => $q->where('event_applications.apply_as', $type))
+            ->when($payment && in_array($payment, EventApplication::PAYMENT_STATUSES, true), fn ($q) => $q->where('event_applications.payment_status', $payment));
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('event_applications.id', $search)
+                    ->orWhereHas('event', fn ($event) => $event->where('title', 'like', '%' . $search . '%'))
+                    ->orWhereHas('user', function ($user) use ($search) {
+                        $user->where('name', 'like', '%' . $search . '%')
+                            ->orWhere('email', 'like', '%' . $search . '%')
+                            ->orWhere('mobile_number', 'like', '%' . $search . '%');
+                    });
+            });
+        }
+
+        if (in_array($sort, ['event', 'member', 'phone'], true)) {
+            $query->leftJoin('events', 'events.id', '=', 'event_applications.event_id')
+                ->leftJoin('users', 'users.id', '=', 'event_applications.user_id');
+        }
+
+        return match ($sort) {
+            'event' => $query->orderBy('events.title', $dir),
+            'member' => $query->orderBy('users.name', $dir),
+            'phone' => $query->orderBy('users.mobile_number', $dir),
+            'type' => $query->orderBy('event_applications.apply_as', $dir),
+            'fee' => $query->orderBy('event_applications.amount', $dir),
+            'payment' => $query->orderBy('event_applications.payment_status', $dir),
+            'status' => $query->orderBy('event_applications.status', $dir),
+            'registered' => $query->orderBy('event_applications.created_at', $dir),
+            default => $query->orderBy('event_applications.id', $dir),
+        };
     }
 
     public function markPayment(Request $request, string $id)
@@ -76,6 +154,7 @@ class EventRegistrationsController extends Controller
         ]);
         $row->payment_status = $data['payment_status'];
         $row->save();
+        $row->assignParticipationRoleIfEligible();
 
         if ($row->canIssueTicket()) {
             $row->ensureTicket();
@@ -89,7 +168,7 @@ class EventRegistrationsController extends Controller
     {
         $row = EventApplication::query()->with(['event', 'user'])->findOrFail($id);
         if (! $row->canIssueTicket()) {
-            return back()->with('fail', 'Ticket can only be issued for approved, paid/free attend registrations on physical events.');
+            return back()->with('fail', 'Ticket can only be issued for approved, paid or free attend registrations.');
         }
         $row->ensureTicket(true);
         EventRegistrationMailer::sendTicketOnly($row);

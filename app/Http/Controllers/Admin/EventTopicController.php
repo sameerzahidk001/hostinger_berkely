@@ -21,6 +21,18 @@ class EventTopicController extends Controller
         return view('admin.events.topics', compact('rows'));
     }
 
+    public function create()
+    {
+        return view('admin.events.topic-form', ['row' => new EventTopic(['is_active' => true, 'sort_order' => 0])]);
+    }
+
+    public function edit(string $id)
+    {
+        $row = EventTopic::query()->findOrFail($id);
+
+        return view('admin.events.topic-form', compact('row'));
+    }
+
     public function store(Request $request)
     {
         $data = $request->validate([
@@ -36,7 +48,7 @@ class EventTopicController extends Controller
             'is_active' => $request->boolean('is_active', true),
         ]);
 
-        return back()->with('success', 'Topic added.');
+        return redirect()->route('admin.events.topics.index')->with('success', 'Topic added.');
     }
 
     public function update(Request $request, string $id)
@@ -56,7 +68,7 @@ class EventTopicController extends Controller
         }
         $row->save();
 
-        return back()->with('success', 'Topic updated.');
+        return redirect()->route('admin.events.topics.index')->with('success', 'Topic updated.');
     }
 
     public function destroy(string $id)

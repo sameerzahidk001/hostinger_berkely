@@ -4,26 +4,27 @@
 @auth
     @include('events.portal._nav')
 @endauth
-<div class="container mx-auto px-4 {{ auth()->check() ? 'pt-8' : 'pt-[100px]' }} pb-16 max-w-2xl">
-    <p class="text-sm text-gray-500 mb-3">
-        <a href="{{ route('events.show', $event->slug) }}" class="text-[#1c5fb8] underline">{{ $event->title }}</a>
-        <span class="mx-1">›</span> {{ $typeLabel }}
-    </p>
-    <h1 class="text-3xl font-bold text-[#000435] mb-2">{{ $typeLabel }}</h1>
-    <p class="text-gray-600 mb-2">{{ $event->eventTypeLabel() }} · {{ $event->dateRangeLabel() }}</p>
-    <p class="text-gray-500 mb-4">{{ $event->locationLabel() }}</p>
+<div class="container mx-auto px-4 {{ auth()->check() ? 'pt-8' : 'pt-[100px]' }} pb-16" style="max-width:860px;">
+    <div class="border border-gray-200 bg-white p-6 mb-6">
+        <p class="text-sm uppercase tracking-wide text-crimson font-semibold mb-2">{{ $typeLabel }}</p>
+        <h1 class="text-3xl font-bold text-[#000435] mb-3">{{ $event->title }}</h1>
+        <p class="text-gray-700 mb-1">{{ $event->eventTypeLabel() }}</p>
+        <p class="text-gray-700 mb-1">{{ $event->listingDateLabel() }}</p>
+        <p class="text-gray-700 mb-1">{{ $event->listingTimeLabel() }}</p>
+        <p class="text-gray-700 mb-4">{{ $event->locationLabel() }}</p>
 
-    @if(! in_array($type, ['sponsor', 'exhibit'], true))
-        <div class="mb-6 border border-[#000435]/10 bg-[#f7f8fc] p-4">
-            <div class="text-sm text-gray-600">Registration fee</div>
-            <div class="text-2xl font-bold text-[#000435]">{{ $feeLabel ?? 'Free' }}</div>
-            @if(($fee['amount'] ?? 0) <= 0)
-                <p class="text-sm text-gray-500 mb-0 mt-1">Free registration — no card details required. Confirmation email will show {{ strtoupper($fee['currency'] ?? 'AED') }} 0.00.</p>
-            @else
-                <p class="text-sm text-gray-500 mb-0 mt-1">You will be asked to complete payment after submitting this form.</p>
-            @endif
-        </div>
-    @endif
+        @if(! in_array($type, ['sponsor', 'exhibit'], true))
+            <div class="border border-[#000435]/10 bg-[#f7f8fc] p-4">
+                <div class="text-sm text-gray-600">Registration fee</div>
+                <div class="text-2xl font-bold text-[#000435]">{{ $feeLabel ?? 'Free' }}</div>
+                @if(($fee['amount'] ?? 0) <= 0)
+                    <p class="text-sm text-gray-500 mb-0 mt-1">Free registration. Confirmation email will show {{ strtoupper($fee['currency'] ?? 'AED') }} 0.00.</p>
+                @else
+                    <p class="text-sm text-gray-500 mb-0 mt-1">Payment is completed after you register.</p>
+                @endif
+            </div>
+        @endif
+    </div>
 
     @if(session('status'))
         <div class="mb-4 p-3 bg-blue-50 border border-blue-200 text-blue-900">{{ session('status') }}</div>
@@ -36,17 +37,17 @@
 
     @if($existing && in_array($existing->status, ['pending', 'approved'], true) && $existing->isPaidOrFree())
         <div class="border border-gray-200 bg-white p-5">
-            <p class="mb-2">Your application status: <strong>{{ ucfirst($existing->status) }}</strong></p>
+            <p class="mb-2">Your registration status: <strong>{{ ucfirst($existing->status) }}</strong></p>
             <p class="text-sm text-gray-600">Fee: {{ $existing->feeLabel() }} · Payment: {{ ucfirst($existing->payment_status) }}</p>
             <a href="{{ route('events.dashboard') }}" class="text-[#1c5fb8] underline text-sm">Back to dashboard</a>
         </div>
     @elseif(! $applicationsOpen)
         <div class="border border-amber-200 bg-amber-50 p-5 text-amber-900">Applications are closed for this event.</div>
     @else
-        <form method="POST" action="{{ route('events.apply.store', [$event->slug, $type]) }}" class="border border-gray-200 bg-white p-5 space-y-4">
+        <form method="POST" action="{{ route('events.apply.store', [$event->slug, $type]) }}" class="border border-gray-200 bg-white p-5">
             @csrf
             @if(in_array($type, ['sponsor', 'exhibit'], true))
-                <div>
+                <div class="mb-4">
                     <label class="block text-sm mb-2">Choose package *</label>
                     @forelse($packages as $pkg)
                         <label class="flex gap-3 border p-3 mb-2 cursor-pointer">
@@ -60,21 +61,9 @@
                         <p class="text-red-600 text-sm">No packages have been published for this option yet. Contact the event team.</p>
                     @endforelse
                 </div>
-                <button class="bg-[#000435] text-white px-5 py-2" @disabled(($packages ?? collect())->isEmpty())>Continue to checkout</button>
+                <button class="bg-[#000435] text-white px-5 py-2" @disabled(($packages ?? collect())->isEmpty())>Register</button>
             @else
-                <div>
-                    <label class="block text-sm mb-1">Job title</label>
-                    <input name="job_title" class="w-full border p-2" value="{{ old('job_title', auth()->user()->eventProfile('job_title') ?? '') }}">
-                </div>
-                <div>
-                    <label class="block text-sm mb-1">Organisation</label>
-                    <input name="organisation" class="w-full border p-2" value="{{ old('organisation', auth()->user()->eventProfile('organisation') ?? '') }}">
-                </div>
-                <div>
-                    <label class="block text-sm mb-1">Message / interest note</label>
-                    <textarea name="message" rows="5" class="w-full border p-2">{{ old('message') }}</textarea>
-                </div>
-                <button class="bg-[#000435] text-white px-5 py-2">Submit registration</button>
+                <button class="bg-[#000435] text-white px-5 py-2">Register</button>
             @endif
             <a href="{{ route('events.show', $event->slug) }}" class="ml-3 text-sm text-[#1c5fb8] underline">Cancel</a>
         </form>

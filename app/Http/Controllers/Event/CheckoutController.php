@@ -113,6 +113,7 @@ class CheckoutController extends Controller
         if ($application->payment_status !== 'paid' && (float) $application->amount > 0) {
             $application->payment_status = 'paid';
             $application->save();
+            $application->assignParticipationRoleIfEligible();
             EventRegistrationMailer::sendConfirmation($application);
         }
 

@@ -80,4 +80,48 @@ class EventRoleService
             default => ucfirst(str_replace('_', ' ', $key)),
         };
     }
+
+    /**
+     * @return list<string>
+     */
+    public static function visibleLabelsForUser($user): array
+    {
+        if (! $user) {
+            return [];
+        }
+
+        $roleNames = $user->roles()->pluck('name')
+            ->map(fn ($n) => normalize_role_key($n))
+            ->filter(fn ($n) => is_event_role_name($n))
+            ->values();
+
+        $qualified = \App\Models\EventApplication::query()
+            ->where('user_id', $user->id)
+            ->whereNotIn('status', ['withdrawn', 'rejected'])
+            ->whereIn('payment_status', ['paid', 'free'])
+            ->pluck('apply_as')
+            ->map(fn ($type) => \App\Models\EventApplication::roleForType((string) $type))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        if (\App\Models\EventSpeaker::query()->where('user_id', $user->id)->exists()) {
+            $qualified[] = 'event_speaker';
+        }
+
+        $labels = [];
+        foreach ($roleNames as $roleName) {
+            if ($roleName !== 'event_member' && ! in_array($roleName, $qualified, true)) {
+                continue;
+            }
+            $labels[] = self::label($roleName);
+        }
+
+        if ($labels === [] && $roleNames->contains('event_member')) {
+            $labels[] = self::label('event_member');
+        }
+
+        return array_values(array_unique($labels));
+    }
 }
