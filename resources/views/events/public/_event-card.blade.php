@@ -1,29 +1,29 @@
-<article class="events-public-card" style="border:1px solid #e5e7eb;background:#fff;overflow:hidden;display:flex;flex-direction:column;border-radius:16px;">
+<article class="events-public-card" style="border:1px solid #e6e1dc;background:#F5F3F1;overflow:hidden;display:flex;flex-direction:column;border-radius:16px;box-shadow:0 10px 24px rgba(0,4,53,0.12);">
     @if($event->bannerUrl())
         <img src="{{ $event->bannerUrl() }}" alt="{{ $event->title }}" class="w-full h-auto object-contain bg-[#eef2f7]" style="display:block;width:100%;height:auto;object-fit:contain;background:#eef2f7;">
     @else
         <div class="w-full h-40 bg-[#eef2f7] flex items-center justify-center text-gray-400 text-xs uppercase tracking-wide" style="height:160px;background:#eef2f7;display:flex;align-items:center;justify-content:center;color:#9ca3af;font-size:12px;letter-spacing:0.08em;text-transform:uppercase;">Featured image</div>
     @endif
-    <div class="p-4 flex flex-col flex-1" style="padding:14px 16px 16px;display:flex;flex-direction:column;flex:1;">
-        <div class="text-xs uppercase tracking-wide text-gray-500 mb-1" style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#6b7280;margin:0 0 4px;">{{ $event->eventTypeLabel() }}</div>
-        <h2 class="text-base font-semibold text-[#000435] mb-2 leading-snug" style="margin:0 0 6px;color:#000435;font-size:16px;font-weight:700;line-height:1.25;">{{ $event->title }}</h2>
+    <div class="p-4 flex flex-col flex-1" style="padding:14px 16px 16px;display:flex;flex-direction:column;flex:1;background:#F5F3F1;">
+        <div class="text-xs uppercase tracking-wide text-gray-500 mb-1" style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#6b7280;margin:0 0 3px;">{{ $event->eventTypeLabel() }}</div>
+        <h2 class="text-base font-semibold text-[#000435] mb-2 leading-snug" style="margin:0 0 4px;color:#000435;font-family:Georgia,'Times New Roman',serif;font-size:18px;font-weight:700;line-height:1.2;">{{ $event->title }}</h2>
         @if(function_exists('event_registered_event_ids') && in_array((int) $event->id, event_registered_event_ids(), true))
-            <p class="mb-2" style="color:#c00;font-weight:700;margin:0 0 4px;line-height:1.25;">Registered</p>
+            <p class="mb-2" style="color:#c00;font-weight:700;margin:0 0 3px;line-height:1.2;">Registered</p>
         @endif
         @if($event->cpdCreditsLabel())
-            <p class="text-sm text-gray-800 mb-1" style="margin:0 0 2px;color:#1f2937;font-size:14px;line-height:1.25;"><strong>CPD:</strong> {{ $event->cpdCreditsLabel() }}</p>
+            <p class="text-sm text-gray-800 mb-1" style="margin:0;color:#1f2937;font-size:14px;line-height:1.2;"><strong>CPD:</strong> {{ $event->cpdCreditsLabel() }}</p>
         @endif
-        <p class="text-sm text-gray-800 mb-1" style="margin:0 0 2px;color:#1f2937;font-size:14px;line-height:1.25;"><strong>Date:</strong> {{ $event->listingDateLabel() }}</p>
-        <p class="text-sm text-gray-800 mb-1" style="margin:0 0 2px;color:#1f2937;font-size:14px;line-height:1.25;"><strong>Time:</strong> {{ $event->listingTimeLabel() }}</p>
+        <p class="text-sm text-gray-800 mb-1" style="margin:0;color:#1f2937;font-size:14px;line-height:1.2;"><strong>Date:</strong> {{ $event->listingDateLabel() }}</p>
+        <p class="text-sm text-gray-800 mb-1" style="margin:0;color:#1f2937;font-size:14px;line-height:1.2;"><strong>Time:</strong> {{ $event->listingTimeLabel() }}</p>
         @if($event->isPhysical() && $event->venueDisplayLabel() !== '')
-            <p class="text-sm text-gray-900 mb-1" style="margin:0 0 2px;color:#111827;font-size:14px;line-height:1.25;">
+            <p class="text-sm text-gray-900 mb-1" style="margin:0;color:#111827;font-size:14px;line-height:1.2;">
                 <strong>Venue:</strong> {{ $event->venueDisplayLabel() }}
                 <a href="{{ route('events.show', $event->slug) }}#venue" class="text-[#1c5fb8] underline ml-1">(Map)</a>
             </p>
         @endif
-        <p class="text-sm text-gray-800 mb-3" style="margin:0 0 10px;color:#1f2937;font-size:14px;line-height:1.25;"><strong>Joining fee:</strong> {{ $event->attendFeeLabel() }}</p>
+        <p class="text-sm text-gray-800 mb-3" style="margin:0 0 10px;color:#1f2937;font-size:14px;line-height:1.2;"><strong>Joining fee:</strong> {{ $event->attendFeeLabel() }}</p>
         <a href="{{ route('events.show', $event->slug) }}"
            class="mt-auto inline-block text-center bg-[#000435] text-white text-sm px-4 py-2 no-underline"
-           style="margin-top:auto;display:inline-block;text-align:center;background:#000435;color:#fff;font-size:14px;padding:8px 16px;text-decoration:none;border-radius:8px;">Read more</a>
+           style="margin-top:auto;display:block;width:100%;box-sizing:border-box;text-align:center;background:#000435;color:#fff;font-size:14px;font-weight:700;letter-spacing:0.02em;padding:10px 16px;text-decoration:none;border-radius:8px;box-shadow:0 4px 10px rgba(0,4,53,0.18);">Read more</a>
     </div>
 </article>

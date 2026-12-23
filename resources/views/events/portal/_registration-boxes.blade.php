@@ -6,7 +6,7 @@
     .my-events-list {
         display: flex;
         flex-direction: column;
-        gap: 5px;
+        gap: 12px;
     }
     .my-events-box {
         display: flex;
@@ -14,10 +14,19 @@
         justify-content: space-between;
         gap: 16px;
         border: 2px solid #c9a227;
-        background: #fff;
+        background: #F5F3F1;
         padding: 16px;
         border-radius: 16px;
         overflow: hidden;
+        box-shadow: 0 10px 24px rgba(0, 4, 53, 0.12);
+    }
+    .my-events-box h2 {
+        margin: 0 0 6px;
+        color: #000435;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 22px;
+        font-weight: 700;
+        line-height: 1.2;
     }
     .my-events-details {
         flex: 1 1 280px;
@@ -26,7 +35,11 @@
     .my-events-fields {
         display: grid;
         grid-template-columns: 1fr;
-        gap: 4px 24px;
+        gap: 1px 24px;
+    }
+    .my-events-fields p {
+        margin: 0;
+        line-height: 1.25;
     }
     @media (min-width: 640px) {
         .my-events-fields {
@@ -36,33 +49,45 @@
     .my-events-actions {
         display: flex;
         flex-direction: column;
-        align-items: flex-end;
+        align-items: stretch;
         justify-content: center;
         gap: 8px;
-        flex: 0 0 auto;
+        flex: 0 0 176px;
+        width: 176px;
     }
     .my-events-view,
     .my-events-ticket,
-    .my-events-venue {
+    .my-events-venue,
+    .my-events-waiting {
         display: inline-block;
+        width: 100%;
+        box-sizing: border-box;
         background: #000435;
         color: #fff;
         text-decoration: none;
-        padding: 8px 16px;
+        padding: 9px 12px;
         white-space: nowrap;
         text-align: center;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        box-shadow: 0 4px 10px rgba(0, 4, 53, 0.18);
     }
     .my-events-ticket,
-    .my-events-venue,
-    .my-events-waiting {
+    .my-events-venue {
         background: #fff;
         color: #000435;
         border: 1px solid #000435;
+        box-shadow: none;
     }
     .my-events-waiting {
+        background: #fff;
         color: #6b7280;
-        border-color: #d1d5db;
+        border: 1px solid #d1d5db;
         cursor: default;
+        box-shadow: none;
+        font-weight: 600;
     }
 </style>
 <div class="my-events-list">
@@ -70,7 +95,7 @@
         @php $event = $app->event; @endphp
         <article class="my-events-box">
             <div class="my-events-details">
-                <h2 class="text-xl font-semibold text-[#000435] mb-2">{{ optional($event)->title ?: 'Event' }}</h2>
+                <h2>{{ optional($event)->title ?: 'Event' }}</h2>
                 <div class="my-events-fields">
                     @if($event)
                         <p class="text-sm text-gray-800 mb-1"><strong>Type:</strong> {{ $event->eventTypeLabel() }}</p>
