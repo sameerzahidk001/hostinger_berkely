@@ -12,7 +12,7 @@ class EventMembershipType extends Model
     protected $table = 'event_membership_types';
 
     protected $fillable = [
-        'name', 'slug', 'is_paid', 'is_default', 'is_active', 'sort_order',
+        'name', 'slug', 'features', 'is_paid', 'is_default', 'is_active', 'sort_order',
     ];
 
     protected $casts = [
@@ -31,6 +31,7 @@ class EventMembershipType extends Model
                     $table->id();
                     $table->string('name', 180);
                     $table->string('slug', 200)->unique();
+                    $table->text('features')->nullable();
                     $table->boolean('is_paid')->default(false);
                     $table->boolean('is_default')->default(false);
                     $table->boolean('is_active')->default(true);
@@ -40,6 +41,8 @@ class EventMembershipType extends Model
                 $created = Schema::hasTable('event_membership_types');
             }
 
+            self::ensureFeaturesColumn();
+
             if ($created) {
                 self::seedDefaults();
             }
@@ -47,6 +50,19 @@ class EventMembershipType extends Model
             return Schema::hasTable('event_membership_types');
         } catch (\Throwable $e) {
             return Schema::hasTable('event_membership_types');
+        }
+    }
+
+    public static function ensureFeaturesColumn(): void
+    {
+        try {
+            if (! Schema::hasTable('event_membership_types') || Schema::hasColumn('event_membership_types', 'features')) {
+                return;
+            }
+            Schema::table('event_membership_types', function (Blueprint $table) {
+                $table->text('features')->nullable()->after('slug');
+            });
+        } catch (\Throwable $e) {
         }
     }
 

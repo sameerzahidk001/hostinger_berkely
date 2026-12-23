@@ -25,6 +25,7 @@
                     <thead>
                     <tr>
                         <th>Name</th>
+                        <th>Features</th>
                         <th>Paid</th>
                         <th>Default</th>
                         <th>Status</th>
@@ -36,6 +37,7 @@
                     @forelse($rows as $row)
                         <tr>
                             <td>{{ $row->name }}</td>
+                            <td>{{ $row->features ? \Illuminate\Support\Str::limit(trim(strip_tags($row->features)), 120) : '—' }}</td>
                             <td>{{ $row->is_paid ? 'Yes' : 'No' }}</td>
                             <td>{{ $row->is_default ? 'Yes' : 'No' }}</td>
                             <td>{{ $row->is_active ? 'Active' : 'Hidden' }}</td>
@@ -51,7 +53,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="text-center text-muted">No membership types.</td></tr>
+                        <tr><td colspan="7" class="text-center text-muted">No membership types.</td></tr>
                     @endforelse
                     </tbody>
                 </table>
