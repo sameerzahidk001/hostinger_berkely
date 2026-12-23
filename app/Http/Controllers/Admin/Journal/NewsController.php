@@ -17,19 +17,24 @@ class NewsController extends Controller
 
     public function index()
     {
-        $rows = JournalNewsItem::query()->orderByDesc('published_at')->orderByDesc('id')->get();
+        $rows = JournalNewsItem::query()->orderByDesc('published_at')->orderByDesc('id')->paginate(30);
 
         return view('admin.journal.news.index', compact('rows'));
     }
 
-    public function store(Request $request)
+    public function create()
     {
-        $data = $request->validate([
-            'title' => 'required|string|max:220',
-            'type' => 'required|in:news,event',
-            'body' => 'nullable|string',
+        $row = new JournalNewsItem([
+            'type' => 'news',
+            'is_published' => false,
         ]);
 
+        return view('admin.journal.news.form', compact('row'));
+    }
+
+    public function store(Request $request)
+    {
+        $data = $this->validated($request);
         $published = $request->boolean('is_published');
         JournalNewsItem::query()->create([
             'title' => $data['title'],
@@ -40,18 +45,20 @@ class NewsController extends Controller
             'published_at' => $published ? now() : null,
         ]);
 
-        return back()->with('success', 'Item added.');
+        return redirect()->route('admin.journal.news.index')->with('success', 'Item added.');
+    }
+
+    public function edit(string $id)
+    {
+        $row = JournalNewsItem::query()->findOrFail($id);
+
+        return view('admin.journal.news.form', compact('row'));
     }
 
     public function update(Request $request, string $id)
     {
         $row = JournalNewsItem::query()->findOrFail($id);
-        $data = $request->validate([
-            'title' => 'required|string|max:220',
-            'type' => 'required|in:news,event',
-            'body' => 'nullable|string',
-        ]);
-
+        $data = $this->validated($request);
         $published = $request->boolean('is_published');
         $row->title = $data['title'];
         $row->type = $data['type'];
@@ -66,13 +73,22 @@ class NewsController extends Controller
         }
         $row->save();
 
-        return back()->with('success', 'Item updated. Published items are listed on News & events.');
+        return redirect()->route('admin.journal.news.index')->with('success', 'Item updated. Published items are listed on News & events.');
     }
 
     public function destroy(string $id)
     {
         JournalNewsItem::query()->where('id', $id)->delete();
 
-        return back()->with('success', 'Item deleted.');
+        return redirect()->route('admin.journal.news.index')->with('success', 'Item deleted.');
+    }
+
+    private function validated(Request $request): array
+    {
+        return $request->validate([
+            'title' => 'required|string|max:220',
+            'type' => 'required|in:news,event',
+            'body' => 'nullable|string',
+        ]);
     }
 }

@@ -61,13 +61,20 @@ class PublicHubController extends Controller
 
     public function newsIndex()
     {
+        $type = request('type');
+        if (! in_array($type, ['news', 'event'], true)) {
+            $type = '';
+        }
+
         $rows = JournalNewsItem::query()
             ->where('is_published', true)
+            ->when($type !== '', fn ($query) => $query->where('type', $type))
             ->orderByDesc('published_at')
             ->orderByDesc('id')
-            ->paginate(20);
+            ->paginate(12)
+            ->withQueryString();
 
-        return view('journal.public.news-index', compact('rows'));
+        return view('journal.public.news-index', compact('rows', 'type'));
     }
 
     public function newsShow(string $slug)
