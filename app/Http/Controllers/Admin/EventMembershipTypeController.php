@@ -66,6 +66,10 @@ class EventMembershipTypeController extends Controller
             'is_active' => $request->boolean('is_active', true),
             'sort_order' => (int) ($data['sort_order'] ?? 0),
         ]);
+        if (\Illuminate\Support\Facades\Schema::hasColumn('event_membership_types', 'features')) {
+            $row->features = $data['features'] ?? null;
+            $row->save();
+        }
         $this->syncDefault($row);
 
         return redirect()->route('admin.events.membership-types.index')->with('success', 'Membership type added.');
@@ -80,6 +84,9 @@ class EventMembershipTypeController extends Controller
         $row->is_default = $request->boolean('is_default');
         $row->is_active = $request->boolean('is_active');
         $row->sort_order = (int) ($data['sort_order'] ?? 0);
+        if (\Illuminate\Support\Facades\Schema::hasColumn('event_membership_types', 'features')) {
+            $row->features = $data['features'] ?? null;
+        }
         if ($row->isDirty('name') || ! filled($row->slug)) {
             $row->slug = EventMembershipType::makeSlug($data['name'], (int) $row->id);
         }
@@ -117,6 +124,7 @@ class EventMembershipTypeController extends Controller
     {
         return $request->validate([
             'name' => 'required|string|max:180',
+            'features' => 'nullable|string',
             'sort_order' => 'nullable|integer|min:0',
         ]);
     }

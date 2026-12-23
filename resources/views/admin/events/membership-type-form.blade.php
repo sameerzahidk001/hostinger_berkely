@@ -37,6 +37,10 @@
                         <div><label><input type="checkbox" name="is_active" value="1" @checked(old('is_active', $row->is_active ?? true))> Active</label></div>
                     </div>
                 </div>
+                <div class="form-group">
+                    <label>Features</label>
+                    <textarea name="features" class="form-control text-editor" rows="8">{{ old('features', $row->features) }}</textarea>
+                </div>
                 <button class="btn btn-primary">{{ $row->exists ? 'Save membership type' : 'Add membership type' }}</button>
                 <a href="{{ route('admin.events.membership-types.index') }}" class="btn btn-white">Back</a>
             </form>
@@ -44,3 +48,18 @@
     </div>
 </div>
 @endsection
+@push('script')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var textarea = document.querySelector('textarea[name="features"]');
+    var form = textarea ? textarea.form : null;
+    if (!form) return;
+    form.addEventListener('submit', function () {
+        var editable = form.querySelector('.ck-editor__editable');
+        if (editable) {
+            textarea.value = editable.innerHTML;
+        }
+    });
+});
+</script>
+@endpush
