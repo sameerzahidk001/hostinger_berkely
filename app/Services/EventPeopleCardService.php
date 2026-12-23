@@ -99,8 +99,15 @@ class EventPeopleCardService
     public function fromSpeaker(EventSpeaker $speaker): array
     {
         $user = $speaker->user;
+        $website = trim((string) ($speaker->website_url ?: ($user ? $user->eventProfile('website_url', '') : '')));
         $linkedin = trim((string) ($speaker->linkedin_url ?: ($user->linkedin ?? '')));
         $instagram = trim((string) ($speaker->instagram_url ?: ($user ? $user->eventProfile('instagram_url', '') : '')));
+        if ($linkedin === '' && $this->urlLooksLike($website, 'linkedin.com')) {
+            $linkedin = $website;
+        }
+        if ($instagram === '' && $this->urlLooksLike($website, 'instagram.com')) {
+            $instagram = $website;
+        }
 
         return [
             'name' => (string) $speaker->name,
@@ -108,6 +115,7 @@ class EventPeopleCardService
             'role' => $speaker->featured_role ? str_replace('_', ' ', (string) $speaker->featured_role) : '',
             'job_title' => (string) ($speaker->job_title ?? ''),
             'organisation' => (string) ($speaker->organisation ?? ''),
+            'credentials' => (string) ($speaker->credentials ?? ''),
             'bio' => (string) ($speaker->bio ?? ''),
             'linkedin' => $linkedin,
             'instagram' => $instagram,
@@ -121,12 +129,19 @@ class EventPeopleCardService
     public function fromMember(User $user): array
     {
         $profile = $user->eventProfile();
-        $photo = function_exists('displayable_media_url')
-            ? displayable_media_url($user->image)
-            : null;
+        $photo = EventSpeaker::resolvePhotoUrl($user->image);
         $profileUrl = null;
         if ((int) ($user->approved ?? 0) === 1 && $user->eventPublicProfileIsVisible()) {
             $profileUrl = route('events.speakers.show', $user->id);
+        }
+        $website = trim((string) ($profile['website_url'] ?? ''));
+        $linkedin = trim((string) ($user->linkedin ?? ''));
+        $instagram = trim((string) ($profile['instagram_url'] ?? ''));
+        if ($linkedin === '' && $this->urlLooksLike($website, 'linkedin.com')) {
+            $linkedin = $website;
+        }
+        if ($instagram === '' && $this->urlLooksLike($website, 'instagram.com')) {
+            $instagram = $website;
         }
 
         return [
@@ -135,11 +150,17 @@ class EventPeopleCardService
             'role' => 'Member',
             'job_title' => (string) ($profile['job_title'] ?? ''),
             'organisation' => (string) ($profile['organisation'] ?? ''),
+            'credentials' => '',
             'bio' => (string) ($user->short_description ?? ''),
-            'linkedin' => trim((string) ($user->linkedin ?? '')),
-            'instagram' => trim((string) ($profile['instagram_url'] ?? '')),
+            'linkedin' => $linkedin,
+            'instagram' => $instagram,
             'profile_url' => $profileUrl,
         ];
+    }
+
+    private function urlLooksLike(string $url, string $hostPart): bool
+    {
+        return $url !== '' && str_contains(strtolower($url), strtolower($hostPart));
     }
 
     /**

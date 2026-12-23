@@ -765,7 +765,7 @@
             @if($paidSponsorNames->isNotEmpty())
                 <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 mb-8">
                     @foreach($paidSponsorNames as $companyName)
-                        <div class="flex flex-col items-center text-center">
+                        <div class="event-company-box flex flex-col items-center text-center" style="border:1px solid #e0c98a;border-radius:16px;padding:18px 16px;background:#fff;box-sizing:border-box;">
                             <span class="text-[#000435] font-medium text-sm">{{ $companyName }}</span>
                         </div>
                     @endforeach
@@ -796,7 +796,7 @@
             @if($paidExhibitorNames->isNotEmpty())
                 <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 mb-8">
                     @foreach($paidExhibitorNames as $companyName)
-                        <div class="flex flex-col items-center text-center">
+                        <div class="event-company-box flex flex-col items-center text-center" style="border:1px solid #e0c98a;border-radius:16px;padding:18px 16px;background:#fff;box-sizing:border-box;">
                             <span class="text-[#000435] font-medium text-sm">{{ $companyName }}</span>
                         </div>
                     @endforeach
