@@ -19,17 +19,18 @@
     <div class="ibox">
         <div class="ibox-content table-responsive">
             <table class="table table-bordered">
-                <thead><tr><th>Name</th><th>Type</th><th>Active</th><th></th></tr></thead>
+                <thead><tr><th>ID</th><th>Name</th><th>Type</th><th>Active</th><th></th></tr></thead>
                 <tbody>
                 @forelse($templates as $t)
                     <tr>
+                        <td>{{ $t->id }}</td>
                         <td>{{ $t->name }}</td>
                         <td>{{ $t->cert_type ?: '—' }}</td>
                         <td>{{ $t->is_active ? 'Yes' : 'No' }}</td>
                         <td><a href="{{ route('admin.events.certificates.edit-template', $t->id) }}" class="btn btn-xs btn-primary">Edit</a></td>
                     </tr>
                 @empty
-                    <tr><td colspan="4" class="text-muted text-center">No event templates yet.</td></tr>
+                    <tr><td colspan="5" class="text-muted text-center">No event templates yet.</td></tr>
                 @endforelse
                 </tbody>
             </table>

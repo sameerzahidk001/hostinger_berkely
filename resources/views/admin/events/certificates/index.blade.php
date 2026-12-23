@@ -20,23 +20,24 @@
     <div class="ibox"><div class="ibox-content table-responsive">
         <table class="table table-bordered">
             <thead>
-            <tr><th>Code</th><th>Recipient</th><th>Event</th><th>Type</th><th>Issued</th><th></th></tr>
+            <tr><th>ID</th><th>Issued</th><th>Code</th><th>Recipient</th><th>Event</th><th>Type</th><th></th></tr>
             </thead>
             <tbody>
             @forelse($rows as $row)
                 <tr>
+                    <td>{{ $row->id }}</td>
+                    <td>{{ optional($row->issued_at)->format('d M Y') }}</td>
                     <td><code>{{ $row->certificate_code }}</code></td>
                     <td>{{ $row->recipient_name }}<br><small>{{ optional($row->user)->email }}</small></td>
                     <td>{{ $row->event_title }}</td>
                     <td>{{ $row->cert_type }}</td>
-                    <td>{{ optional($row->issued_at)->format('d M Y') }}</td>
                     <td>
                         <a href="{{ route('admin.events.certificates.download', $row->id) }}" class="btn btn-xs btn-primary">PDF</a>
                         <a href="{{ $row->verifyUrl() }}" target="_blank" class="btn btn-xs btn-white">Verify</a>
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="6" class="text-center text-muted">No certificates issued yet.</td></tr>
+                <tr><td colspan="7" class="text-center text-muted">No certificates issued yet.</td></tr>
             @endforelse
             </tbody>
         </table>

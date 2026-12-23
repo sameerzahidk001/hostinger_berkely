@@ -24,6 +24,7 @@
                 <table class="table table-bordered table-striped">
                     <thead>
                     <tr>
+                        <th>ID</th>
                         <th>Name</th>
                         <th>Sort</th>
                         <th>Description</th>
@@ -34,6 +35,7 @@
                     <tbody>
                     @forelse($rows as $row)
                         <tr>
+                            <td>{{ $row->id }}</td>
                             <td>
                                 <a href="{{ route('admin.events.topics.edit', $row->id) }}">{{ $row->name }}</a>
                                 <div class="text-muted" style="font-size:12px;">Slug: {{ $row->slug }} · <a href="{{ route('events.topics.show', $row->slug) }}" target="_blank">Public card</a></div>
@@ -50,7 +52,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="5" class="text-center text-muted">No topics yet.</td></tr>
+                        <tr><td colspan="6" class="text-center text-muted">No topics yet.</td></tr>
                     @endforelse
                     </tbody>
                 </table>

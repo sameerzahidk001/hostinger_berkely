@@ -34,6 +34,7 @@
                 <table class="table table-bordered table-striped">
                     <thead>
                         <tr>
+                            <th>ID</th>
                             <th style="width:64px;">Photo</th>
                             <th>Name</th>
                             <th>Job title</th>
@@ -45,6 +46,7 @@
                     <tbody>
                         @forelse($speakers as $speaker)
                             <tr>
+                                <td>{{ $speaker->id }}</td>
                                 <td>
                                     @if($speaker->photoUrl())
                                         <img src="{{ $speaker->photoUrl() }}" alt="" style="width:40px;height:48px;object-fit:cover;">
@@ -68,7 +70,7 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="6" class="text-muted">No speakers found.</td></tr>
+                            <tr><td colspan="7" class="text-muted">No speakers found.</td></tr>
                         @endforelse
                     </tbody>
                 </table>

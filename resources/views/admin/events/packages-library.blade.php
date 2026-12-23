@@ -46,6 +46,7 @@
             <table class="table table-bordered">
                 <thead>
                     <tr>
+                        <th>ID</th>
                         <th>Kind</th>
                         <th>Name</th>
                         <th>Fee</th>
@@ -56,6 +57,7 @@
                 <tbody>
                     @forelse($templates as $tpl)
                         <tr>
+                            <td>{{ $tpl->id }}</td>
                             <td>{{ ucfirst($tpl->kind) }}</td>
                             <td>{{ $tpl->name }}</td>
                             <td>{{ $tpl->feeLabel() }}</td>
@@ -69,7 +71,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="5" class="text-muted">No packages yet.</td></tr>
+                        <tr><td colspan="6" class="text-muted">No packages yet.</td></tr>
                     @endforelse
                 </tbody>
             </table>

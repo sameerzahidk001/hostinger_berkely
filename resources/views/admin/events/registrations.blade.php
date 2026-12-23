@@ -51,6 +51,7 @@
                 <table class="table table-bordered table-condensed">
                     <thead>
                     <tr>
+                        <th>ID</th>
                         <th>Event date</th>
                         <th>Event</th>
                         <th>Past or upcoming</th>
@@ -64,6 +65,7 @@
                     <tbody>
                     @forelse($perEvent as $ev)
                         <tr>
+                            <td>{{ $ev->id }}</td>
                             <td>{{ $ev->listingDateLabel() }}</td>
                             <td><a href="{{ route('admin.events.registrations', ['event_id' => $ev->id]) }}">{{ $ev->title }}</a></td>
                             <td>{{ $ev->pastOrUpcomingLabel() }}</td>
@@ -80,7 +82,7 @@
                             <td>{{ $ev->free_count }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="14" class="text-center text-muted">No events.</td></tr>
+                        <tr><td colspan="15" class="text-center text-muted">No events.</td></tr>
                     @endforelse
                     </tbody>
                 </table>
@@ -147,8 +149,8 @@
                 <table class="table table-bordered">
                     <thead>
                     <tr>
-                        <th><a href="{{ $sortUrl('registered') }}">Registration date time</a></th>
                         <th><a href="{{ $sortUrl('id') }}">ID</a></th>
+                        <th><a href="{{ $sortUrl('registered') }}">Registration date time</a></th>
                         <th><a href="{{ $sortUrl('event') }}">Event</a></th>
                         <th><a href="{{ $sortUrl('member') }}">Member Name</a></th>
                         <th><a href="{{ $sortUrl('phone') }}">Phone</a></th>
@@ -164,8 +166,8 @@
                     <tbody>
                     @forelse($list as $row)
                         <tr>
-                            <td>{{ $row->registeredAtLabel() }}</td>
                             <td>{{ $row->id }}</td>
+                            <td>{{ $row->registeredAtLabel() }}</td>
                             <td>{{ optional($row->event)->title }}</td>
                             <td>{{ optional($row->user)->name }}<br><small>{{ optional($row->user)->email }}</small></td>
                             <td>{{ optional($row->user)->mobile_number ?: '—' }}</td>
