@@ -3,7 +3,7 @@
 @section('title', 'Menu Management')
 
 @section('content')
-    <!-- menu-edit-v5 -->
+    <!-- menu-edit-v6 -->
     <div class="row">
         <div class="col-lg-12">
             <div class="ibox float-e-margins">
@@ -33,10 +33,24 @@
                         $childCounts = $menus->filter(function ($m) { return $m->parent_id; })->groupBy('parent_id')->map->count();
                     @endphp
                     <p class="text-muted">{{ $menus->count() }} items ({{ $submenuCount }} submenu{{ $submenuCount === 1 ? '' : 's' }}). Website dropdown items (for example School of Law, School of Banking) are the <strong>Submenu</strong> rows under their parent — for those schools that parent is <strong>Academies</strong>, not Online School.</p>
-                    <div class="form-group">
-                        <input type="search" id="lms-menu-filter" class="form-control" placeholder="Search name, parent, or link (try Academies or School of)">
-                    </div>
-                    <div class="table-responsive" style="overflow:visible;">
+                    <form method="GET" action="{{ route('menu.index') }}" class="form-inline" style="margin-bottom:12px;">
+                        <div class="form-group" style="margin-right:8px;">
+                            <select name="group" id="lms-menu-group" class="form-control">
+                                <option value="">All groups</option>
+                                @foreach ($menuGroups as $menuGroup)
+                                    <option value="{{ $menuGroup }}" {{ strcasecmp((string) $group, (string) $menuGroup) === 0 ? 'selected' : '' }}>{{ ucfirst($menuGroup) }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="form-group" style="margin-right:8px; min-width:280px;">
+                            <input type="search" name="q" id="lms-menu-filter" class="form-control" value="{{ $q }}" placeholder="Search name, parent, or link (try journal or Contact)" style="width:100%;">
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-sm">Show</button>
+                        @if ($group !== '' || $q !== '')
+                            <a href="{{ route('menu.index') }}" class="btn btn-default btn-sm" style="margin-left:6px;">Clear</a>
+                        @endif
+                    </form>
+                    <div class="table-responsive">
                     <table class="table table-striped table-bordered table-hover" id="lms-menu-list">
                         <thead>
                             <tr>
@@ -63,7 +77,7 @@
                                             @endif
                                         @endif
                                     </td>
-                                    <td>{{ $menu->link }}</td>
+                                    <td style="word-break:break-all; max-width:420px;">{{ $menu->link }}</td>
                                     <td>{{ $menu->menu_order }}</td>
                                     <td>{{ $menu->parent ? $menu->parent->name : 'None' }}</td>
                                     <td>
@@ -98,7 +112,8 @@
     </div>
 
     @php
-        $uniqueMenuGroups = $menus->pluck('menu_group')->unique()->filter()->values();
+        $uniqueMenuGroups = $menuGroups;
+        $parentMenus = $allMenus;
     @endphp
     <div class="modal fade" id="editMenuModal" tabindex="-1" role="dialog" aria-labelledby="editMenuModalLabel" aria-hidden="true">
         <div class="modal-dialog" role="document">
@@ -132,26 +147,18 @@
                             <input type="text" name="custom_url" id="edit_custom_url" class="form-control" value="">
                         </div>
                         <div class="form-group">
-                            <label for="edit_pages">Or pick an existing page</label>
-                            <select class="form-control js-edit-page js-page-search" id="edit_pages"
-                                data-name="#edit_custom_name" data-url="#edit_custom_url"
-                                data-placeholder="Type to find a page (e.g. Verify Certificate)">
-                                <option value="">Keep current name and URL</option>
-                                @foreach ($pages as $page)
-                                    <option value="{{ $page->id }}"
-                                        data-name="{{ $page->page_name }}"
-                                        data-link="{{ url('/' . ltrim((string) ($page->url ?? $page->page_link ?? ''), '/')) }}">
-                                        {{ $page->page_name }}
-                                    </option>
-                                @endforeach
-                            </select>
+                            <label for="edit_page_search">Or pick an existing page</label>
+                            <input type="search" class="form-control js-menu-page-search" id="edit_page_search"
+                                data-name="#edit_custom_name" data-url="#edit_custom_url" data-results="#edit_page_results"
+                                placeholder="Type at least 2 letters (e.g. Contact)" autocomplete="off">
+                            <div id="edit_page_results" class="list-group js-menu-page-results" style="max-height:180px; overflow:auto; margin-top:6px;"></div>
                         </div>
 
                         <div class="form-group">
                             <label for="edit_parent_id">Parent Menu (Optional)</label>
                             <select name="parent_id" id="edit_parent_id" class="form-control">
                                 <option value="">None (Will act as its own parent)</option>
-                                @foreach ($menus as $parent)
+                                @foreach ($parentMenus as $parent)
                                     <option value="{{ $parent->id }}">
                                         {{ $parent->parent_id ? (optional($parent->parent)->name . ' → ' . $parent->name) : $parent->name }}
                                     </option>
@@ -198,12 +205,9 @@
                         <div id="existingGroup" class="group-section">
                             <div class="form-group">
                                 <label for="menu_group_select">Select Existing Group</label>
-                                @php
-                                    $uniqueMenuGroups = $menus->pluck('menu_group')->unique();
-                                @endphp
                                 <select id="menu_group_select" class="form-control">
                                     <option value="">Select a Menu Group</option>
-                                    @foreach ($uniqueMenuGroups as $group)
+                                    @foreach ($menuGroups as $group)
                                         <option value="{{ $group }}">{{ ucfirst($group) }}</option>
                                     @endforeach
                                 </select>
@@ -231,17 +235,11 @@
                             <h6>Add Menus from Existing Pages</h6>
                             <div class="form-group">
                                 <label for="pages">Select Page</label>
-                                <select class="form-control js-page-search" id="pages" data-placeholder="Type to find a page (e.g. Verify Certificate)">
-                                    <option value="">None</option>
-                                    @forelse ($pages as $page)
-                                        <option value="{{ $page->id }}" data-link="{{ $page->url }}" data-name="{{ $page->page_name }}">
-                                            {{ $page->page_name ?: ('Page #'.$page->id) }}
-                                        </option>
-                                    @empty
-                                        <option value="" disabled>No pages found</option>
-                                    @endforelse
-                                </select>
-                                <p class="help-block">{{ $pages->count() }} page{{ $pages->count() === 1 ? '' : 's' }} available. Click and type to search.</p>
+                                <input type="search" class="form-control js-menu-page-search" id="pages"
+                                    data-name="#page_name" data-url="#selected_page_link" data-id="#selected_page_id" data-results="#add_page_results"
+                                    placeholder="Type at least 2 letters (e.g. Verify Certificate)" autocomplete="off">
+                                <div id="add_page_results" class="list-group js-menu-page-results" style="max-height:180px; overflow:auto; margin-top:6px;"></div>
+                                <p class="help-block">Type a page name or URL, then click the page.</p>
                                 <input type="hidden" name="page_id" id="selected_page_id" value="">
                                 <input type="hidden" name="page_link" id="selected_page_link" value="">
                             </div>
@@ -274,7 +272,7 @@
                             <label for="parent_id">Parent Menu (Optional)</label>
                             <select name="parent_id" id="parent_id" class="form-control">
                                 <option value="">None (Will act as its own parent)</option>
-                                @foreach ($menus as $menu)
+                                @foreach ($parentMenus as $menu)
                                     <option value="{{ $menu->id }}">
                                         {{ ucfirst($menu->menu_group) }} — {{ $menu->parent_id ? (optional($menu->parent)->name . ' → ' . $menu->name) : $menu->name }}
                                     </option>
@@ -298,267 +296,174 @@
         </div>
     </div>
 @endsection
-
 @push('style')
-<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
 <style>
-.select2-container { width: 100% !important; }
-#addMenuModal,
-#addMenuModal .modal-dialog,
-#addMenuModal .modal-content,
-#addMenuModal .modal-body,
-.modal .modal-dialog,
-.modal .modal-content,
-.modal .modal-body {
-    overflow: visible !important;
-}
-.select2-container--open { z-index: 2060 !important; }
-.select2-dropdown { z-index: 2070 !important; }
-.select2-search__field {
-    pointer-events: auto !important;
-    width: 100% !important;
-}
-select.js-page-search.select2-hidden-accessible {
-    position: absolute !important;
-    left: -99999px !important;
-    height: 1px !important;
-}
+#lms-menu-list td { vertical-align: middle; }
+.js-menu-page-results .list-group-item { cursor: pointer; }
 </style>
 @endpush
 @push('script')
-    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <!-- Page-Level Scripts -->
-    <script>
-        function confirmDelete(id) {
-            Swal.fire({
+<script>
+    function confirmDelete(id) {
+        var submitDelete = function () {
+            var form = document.getElementById('delete-form-' + id);
+            if (form) form.submit();
+        };
+        if (window.swal) {
+            swal({
                 title: 'Are you sure?',
                 text: "You won't be able to revert this!",
-                icon: 'warning',
+                type: 'warning',
                 showCancelButton: true,
                 confirmButtonColor: '#3085d6',
                 cancelButtonColor: '#d33',
                 confirmButtonText: 'Yes, delete it!'
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    document.getElementById('delete-form-' + id).submit();
-                }
+            }, function (isConfirm) {
+                if (isConfirm) submitDelete();
+            });
+            return;
+        }
+        if (window.confirm('Delete this menu item?')) submitDelete();
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        var searchUrl = @json(route('menu.page-search'));
+        var filter = document.getElementById('lms-menu-filter');
+        var table = document.getElementById('lms-menu-list');
+        var groupSelect = document.getElementById('lms-menu-group');
+
+        function applyClientFilter() {
+            if (!filter || !table) return;
+            var q = (filter.value || '').toLowerCase();
+            table.querySelectorAll('tbody tr').forEach(function (row) {
+                row.style.display = !q || (row.textContent || '').toLowerCase().indexOf(q) !== -1 ? '' : 'none';
             });
         }
-        document.addEventListener('DOMContentLoaded', function () {
-            var filter = document.getElementById('lms-menu-filter');
-            var table = document.getElementById('lms-menu-list');
-            if (filter && table) {
-                filter.addEventListener('input', function () {
-                    var q = (this.value || '').toLowerCase();
-                    table.querySelectorAll('tbody tr').forEach(function (row) {
-                        row.style.display = !q || (row.textContent || '').toLowerCase().indexOf(q) !== -1 ? '' : 'none';
-                    });
-                });
-            }
-            document.querySelectorAll('.js-edit-page').forEach(function (sel) {
-                sel.addEventListener('change', function () {
-                    var opt = this.options[this.selectedIndex];
-                    if (!opt || !this.value) return;
-                    var nameEl = document.querySelector(this.getAttribute('data-name'));
-                    var urlEl = document.querySelector(this.getAttribute('data-url'));
-                    if (nameEl && opt.getAttribute('data-name')) nameEl.value = opt.getAttribute('data-name');
-                    if (urlEl && opt.getAttribute('data-link')) urlEl.value = opt.getAttribute('data-link');
-                });
+        if (filter) filter.addEventListener('input', applyClientFilter);
+        if (groupSelect) {
+            groupSelect.addEventListener('change', function () {
+                groupSelect.form.submit();
             });
-            if (!(window.jQuery && jQuery.fn.select2)) {
-                document.addEventListener('click', function (e) {
-                    var button = e.target && e.target.closest ? e.target.closest('.js-open-menu-edit') : null;
-                    if (!button) return;
-                    e.preventDefault();
-                    var form = document.getElementById('editMenuForm');
-                    var modal = document.getElementById('editMenuModal');
-                    if (!form || !modal) return;
-                    form.setAttribute('action', button.getAttribute('data-action') || '#');
-                    var group = document.getElementById('edit_menu_group');
-                    var name = document.getElementById('edit_custom_name');
-                    var url = document.getElementById('edit_custom_url');
-                    var order = document.getElementById('edit_menu_order');
-                    var parent = document.getElementById('edit_parent_id');
-                    if (group) group.value = button.getAttribute('data-group') || '';
-                    if (name) name.value = button.getAttribute('data-name') || '';
-                    if (url) url.value = button.getAttribute('data-link') || '';
-                    if (order) order.value = button.getAttribute('data-order') || '';
-                    if (parent) parent.value = button.getAttribute('data-parent') || '';
-                    modal.classList.add('in');
-                    modal.style.display = 'block';
-                    modal.setAttribute('aria-hidden', 'false');
+        }
+
+        function openEdit(button) {
+            var menuId = String(button.getAttribute('data-id') || '');
+            var form = document.getElementById('editMenuForm');
+            var modal = document.getElementById('editMenuModal');
+            if (!form || !modal) return;
+            form.setAttribute('action', button.getAttribute('data-action') || '#');
+            var group = document.getElementById('edit_menu_group');
+            var name = document.getElementById('edit_custom_name');
+            var url = document.getElementById('edit_custom_url');
+            var order = document.getElementById('edit_menu_order');
+            var parent = document.getElementById('edit_parent_id');
+            var pageSearch = document.getElementById('edit_page_search');
+            var pageResults = document.getElementById('edit_page_results');
+            if (group) group.value = button.getAttribute('data-group') || '';
+            if (name) name.value = button.getAttribute('data-name') || '';
+            if (url) url.value = button.getAttribute('data-link') || '';
+            if (order) order.value = button.getAttribute('data-order') || '';
+            if (parent) {
+                Array.prototype.forEach.call(parent.options, function (opt) {
+                    opt.disabled = false;
+                    opt.hidden = false;
                 });
-            }
-            if (window.jQuery && jQuery.fn.select2) {
-                function bindPageSelect($el) {
-                    $el.off('select2:select.menuPages change.menuPages').on('select2:select.menuPages change.menuPages', function () {
-                        var opt = this.options[this.selectedIndex];
-                        if (!opt) return;
-                        var name = opt.getAttribute('data-name') || '';
-                        var link = opt.getAttribute('data-link') || '';
-                        var nameTarget = $el.attr('data-name');
-                        var urlTarget = $el.attr('data-url');
-                        if (nameTarget && document.querySelector(nameTarget)) {
-                            document.querySelector(nameTarget).value = name;
-                        }
-                        if (urlTarget && document.querySelector(urlTarget)) {
-                            document.querySelector(urlTarget).value = link;
-                        }
-                        if (this.id === 'pages') {
-                            var nameInput = document.getElementById('page_name');
-                            var hiddenId = document.getElementById('selected_page_id');
-                            var hiddenLink = document.getElementById('selected_page_link');
-                            if (nameInput) nameInput.value = name;
-                            if (hiddenId) hiddenId.value = this.value;
-                            if (hiddenLink) hiddenLink.value = link;
-                        }
-                    });
+                if (menuId) {
+                    var selfOpt = parent.querySelector('option[value="' + menuId + '"]');
+                    if (selfOpt) {
+                        selfOpt.disabled = true;
+                        selfOpt.hidden = true;
+                    }
                 }
-                function initPageSearch(scope) {
-                    var $root = scope ? $(scope) : $(document);
-                    $root.find('select.js-page-search').each(function () {
-                        var $el = $(this);
-                        var $modal = $el.closest('.modal');
-                        if ($el.hasClass('select2-hidden-accessible')) {
-                            $el.select2('destroy');
+                parent.value = button.getAttribute('data-parent') || '';
+            }
+            if (pageSearch) pageSearch.value = '';
+            if (pageResults) pageResults.innerHTML = '';
+            if (window.jQuery && jQuery.fn.modal) {
+                jQuery(modal).modal('show');
+            } else {
+                modal.classList.add('in');
+                modal.style.display = 'block';
+                modal.setAttribute('aria-hidden', 'false');
+            }
+        }
+
+        document.addEventListener('click', function (e) {
+            var button = e.target && e.target.closest ? e.target.closest('.js-open-menu-edit') : null;
+            if (!button) return;
+            e.preventDefault();
+            openEdit(button);
+        });
+
+        var timers = {};
+        document.querySelectorAll('.js-menu-page-search').forEach(function (input) {
+            input.addEventListener('input', function () {
+                var results = document.querySelector(input.getAttribute('data-results'));
+                var q = (input.value || '').trim();
+                if (!results) return;
+                if (q.length < 2) {
+                    results.innerHTML = '';
+                    return;
+                }
+                clearTimeout(timers[input.id]);
+                timers[input.id] = setTimeout(function () {
+                    fetch(searchUrl + '?q=' + encodeURIComponent(q), {
+                        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+                    }).then(function (res) { return res.json(); }).then(function (rows) {
+                        results.innerHTML = '';
+                        if (!rows || !rows.length) {
+                            results.innerHTML = '<div class="list-group-item">No matching pages</div>';
+                            return;
                         }
-                        $el.select2({
-                            placeholder: $el.data('placeholder') || 'Type to find a page',
-                            allowClear: true,
-                            width: '100%',
-                            minimumResultsForSearch: 0,
-                            dropdownParent: $modal.length ? $modal : $(document.body)
+                        rows.forEach(function (row) {
+                            var item = document.createElement('button');
+                            item.type = 'button';
+                            item.className = 'list-group-item';
+                            item.textContent = row.name + ' — ' + row.link;
+                            item.addEventListener('click', function () {
+                                var nameEl = document.querySelector(input.getAttribute('data-name'));
+                                var urlEl = document.querySelector(input.getAttribute('data-url'));
+                                var idEl = input.getAttribute('data-id') ? document.querySelector(input.getAttribute('data-id')) : null;
+                                if (nameEl) nameEl.value = row.name || '';
+                                if (urlEl) urlEl.value = input.id === 'pages' ? (row.url || '') : (row.link || '');
+                                if (idEl) idEl.value = row.id || '';
+                                input.value = row.name || '';
+                                results.innerHTML = '';
+                            });
+                            results.appendChild(item);
                         });
-                        bindPageSelect($el);
+                    }).catch(function () {
+                        results.innerHTML = '<div class="list-group-item">Could not search pages</div>';
                     });
-                }
-                window.initMenuPageSearch = initPageSearch;
-                $(document).on('shown.bs.modal', '.modal', function () {
-                    $(document).off('focusin.bs.modal');
-                    initPageSearch(this);
-                });
-                $(document).on('select2:open', function () {
-                    var field = document.querySelector('.select2-container--open .select2-search__field');
-                    if (field) {
-                        setTimeout(function () { field.focus(); }, 50);
-                    }
-                });
-                $(document).on('click', '.js-open-menu-edit', function (e) {
-                    e.preventDefault();
-                    var $btn = $(this);
-                    var menuId = String($btn.attr('data-id') || '');
-                    var $form = $('#editMenuForm');
-                    var $modal = $('#editMenuModal');
-                    if (!$form.length || !$modal.length) return;
-                    $form.attr('action', $btn.attr('data-action') || '#');
-                    $('#edit_menu_group').val($btn.attr('data-group') || '');
-                    $('#edit_custom_name').val($btn.attr('data-name') || '');
-                    $('#edit_custom_url').val($btn.attr('data-link') || '');
-                    $('#edit_menu_order').val($btn.attr('data-order') || '');
-                    $('#edit_parent_id option').prop('disabled', false).show();
-                    if (menuId) {
-                        $('#edit_parent_id option[value="' + menuId + '"]').prop('disabled', true).hide();
-                    }
-                    $('#edit_parent_id').val($btn.attr('data-parent') || '');
-                    var $pageSelect = $('#edit_pages');
-                    $pageSelect.val('');
-                    if ($pageSelect.hasClass('select2-hidden-accessible')) {
-                        $pageSelect.trigger('change.select2');
-                    }
-                    $modal.attr('aria-hidden', 'false').removeAttr('inert');
-                    $modal.modal('show');
-                });
-                $(document).on('show.bs.modal shown.bs.modal', '.modal', function () {
-                    this.setAttribute('aria-hidden', 'false');
-                    this.removeAttribute('inert');
-                });
-                $(document).on('hide.bs.modal', '.modal', function () {
-                    if (this.contains(document.activeElement)) {
-                        document.activeElement.blur();
-                    }
-                });
-            }
-            document.addEventListener('click', function (e) {
-                var button = e.target && e.target.closest ? e.target.closest('.js-show-section') : null;
-                if (!button) return;
-                e.preventDefault();
-                e.stopPropagation();
-                var sel = button.getAttribute('data-section');
-                var target = sel ? document.querySelector(sel) : null;
-                if (!target) return;
-                target.classList.remove('hidden');
-                if (typeof window.initMenuPageSearch === 'function') {
-                    window.initMenuPageSearch(target);
-                }
-                if (typeof target.scrollIntoView === 'function') {
-                    target.scrollIntoView({ block: 'nearest' });
-                }
+                }, 200);
             });
-            // Handle menu section toggling
-            document.querySelectorAll('.menu-toggle').forEach(function (button) {
-                button.addEventListener('click', function () {
-                    document.querySelectorAll('.menu-section').forEach(function (section) {
-                        section.classList.add('hidden');
-                    });
+        });
 
-                    const target = document.querySelector(this.getAttribute('data-target') || this.getAttribute('data-section'));
-                    if (target) target.classList.remove('hidden');
+        document.addEventListener('click', function (e) {
+            var button = e.target && e.target.closest ? e.target.closest('.js-show-section') : null;
+            if (!button) return;
+            e.preventDefault();
+            var target = document.querySelector(button.getAttribute('data-section'));
+            if (target) target.classList.remove('hidden');
+        });
+
+        document.querySelectorAll('.group-toggle').forEach(function (button) {
+            button.addEventListener('click', function () {
+                document.querySelectorAll('.group-section').forEach(function (section) {
+                    section.classList.add('hidden');
                 });
+                var target = document.querySelector(button.getAttribute('data-target'));
+                if (target) target.classList.remove('hidden');
             });
+        });
 
-            // Handle group section toggling
-            document.querySelectorAll('.group-toggle').forEach(function (button) {
-                button.addEventListener('click', function () {
-                    document.querySelectorAll('.group-section').forEach(function (section) {
-                        section.classList.add('hidden');
-                    });
-
-                    const target = document.querySelector(this.getAttribute('data-target'));
-                    target.classList.remove('hidden');
-                });
-            });
-
-            // Pre-fill the menu group input if an existing group is selected
-            const menuGroupSelect = document.getElementById('menu_group_select');
-            const menuGroupInput = document.getElementById('menu_group');
-
+        var menuGroupSelect = document.getElementById('menu_group_select');
+        var menuGroupInput = document.getElementById('menu_group');
+        if (menuGroupSelect && menuGroupInput) {
             menuGroupSelect.addEventListener('change', function () {
-                if (this.value) {
-                    menuGroupInput.value = this.value;
-                } else {
-                    menuGroupInput.value = '';
-                }
+                menuGroupInput.value = this.value || '';
             });
-
-            // Handle existing page selection
-            const pagesSelect = document.getElementById('pages');
-            const pageNameInput = document.getElementById('page_name');
-            const pageLinkInput = document.getElementById('selected_page_link');
-
-            if (pagesSelect && pageNameInput) {
-                pagesSelect.addEventListener('change', function () {
-                    const selectedOption = this.options[this.selectedIndex];
-                    pageNameInput.value = selectedOption.getAttribute('data-name') || '';
-                    if (pageLinkInput) {
-                        pageLinkInput.value = selectedOption.getAttribute('data-link') || '';
-                    }
-                });
-            }
-        });
-        document.addEventListener('DOMContentLoaded', function () {
-            const pageDropdown = document.getElementById('pages');
-            const hiddenPageId = document.getElementById('selected_page_id');
-            const hiddenPageLink = document.getElementById('selected_page_link');
-
-            if (pageDropdown) {
-                pageDropdown.addEventListener('change', function () {
-                    if (hiddenPageId) hiddenPageId.value = this.value;
-                    if (hiddenPageLink && this.selectedOptions[0]) {
-                        hiddenPageLink.value = this.selectedOptions[0].getAttribute('data-link') || '';
-                    }
-                });
-            }
-        });
-    </script>
+        }
+    });
+</script>
 @endpush

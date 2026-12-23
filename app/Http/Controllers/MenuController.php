@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 class MenuController extends Controller
 {
     // Show the list of menu items
-    public function index()
+    public function index(Request $request)
     {
         $all = Menu::with('parent')
             ->orderBy('menu_group')
@@ -19,29 +19,83 @@ class MenuController extends Controller
         $byParent = $all->groupBy(function ($item) {
             return $item->parent_id ? (string) $item->parent_id : '0';
         });
-        $menus = collect();
+        $allMenus = collect();
         foreach ($all->whereNull('parent_id') as $root) {
-            $menus->push($root);
+            $allMenus->push($root);
             foreach ($byParent->get((string) $root->id, collect()) as $child) {
-                $menus->push($child);
+                $allMenus->push($child);
             }
         }
         foreach ($all as $item) {
-            if (! $menus->contains('id', $item->id)) {
-                $menus->push($item);
+            if (! $allMenus->contains('id', $item->id)) {
+                $allMenus->push($item);
             }
         }
-        try {
-            Page::ensureVerifyCertificatePage();
-        } catch (\Throwable $e) {
-            // Menu picker must still load if the verify page cannot be created.
+
+        $group = trim((string) $request->query('group', ''));
+        $q = trim((string) $request->query('q', ''));
+        $menus = $allMenus;
+        if ($group !== '') {
+            $menus = $menus->filter(function ($menu) use ($group) {
+                return strcasecmp((string) $menu->menu_group, $group) === 0;
+            })->values();
         }
-        try {
-            $pages = Page::query()->orderBy('page_name')->orderBy('id')->get(['id', 'page_name', 'url']);
-        } catch (\Throwable $e) {
-            $pages = collect();
+        if ($q !== '') {
+            $needle = mb_strtolower($q);
+            $menus = $menus->filter(function ($menu) use ($needle) {
+                $haystack = mb_strtolower(trim(
+                    ($menu->menu_group ?? '') . ' ' .
+                    ($menu->name ?? '') . ' ' .
+                    ($menu->link ?? '') . ' ' .
+                    (optional($menu->parent)->name ?? '')
+                ));
+
+                return mb_strpos($haystack, $needle) !== false;
+            })->values();
         }
-        return view('admin.menu.index', compact('menus','pages'));
+
+        $menuGroups = $allMenus->pluck('menu_group')->unique()->filter()->values();
+
+        return view('admin.menu.index', [
+            'menus' => $menus,
+            'allMenus' => $allMenus,
+            'menuGroups' => $menuGroups,
+            'group' => $group,
+            'q' => $q,
+        ]);
+    }
+
+    public function searchPages(Request $request)
+    {
+        $q = trim((string) $request->query('q', ''));
+        if (mb_strlen($q) < 2) {
+            return response()->json([]);
+        }
+
+        try {
+            $pages = Page::query()
+                ->where(function ($query) use ($q) {
+                    $query->where('page_name', 'like', '%' . $q . '%')
+                        ->orWhere('url', 'like', '%' . $q . '%');
+                })
+                ->orderBy('page_name')
+                ->orderBy('id')
+                ->limit(20)
+                ->get(['id', 'page_name', 'url']);
+        } catch (\Throwable $e) {
+            return response()->json([]);
+        }
+
+        return response()->json($pages->map(function (Page $page) {
+            $path = ltrim((string) ($page->url ?? ''), '/');
+
+            return [
+                'id' => $page->id,
+                'name' => $page->page_name ?: ('Page #' . $page->id),
+                'url' => $path,
+                'link' => url('/' . $path),
+            ];
+        })->values());
     }
 
     // Show the form to create a new menu item
