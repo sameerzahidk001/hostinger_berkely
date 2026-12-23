@@ -28,20 +28,24 @@ class EventMembershipService
                 $profile['membership_started_at'] = $started->toDateString();
                 $changed = true;
             }
-            if (! $expires) {
+
+            $type = EventMembershipType::typeForUser($user);
+            $isPaid = self::isPaidType($type);
+            if ($isPaid && ! $expires) {
                 $expires = $started->copy()->addYear();
                 $profile['membership_expires_at'] = $expires->toDateString();
                 $changed = true;
             }
-
-            $type = EventMembershipType::typeForUser($user);
-            $isPaid = $type && $type->is_paid && ! $type->is_default && $type->slug !== 'standard-member';
+            if (! $isPaid && filled($profile['membership_expires_at'] ?? null)) {
+                unset($profile['membership_expires_at']);
+                $expires = null;
+                $changed = true;
+            }
             if ($isPaid && $expires && now()->startOfDay()->gt($expires->copy()->startOfDay())) {
                 $default = EventMembershipType::defaultType();
                 $profile['membership_type'] = $default?->slug ?: 'standard-member';
                 $profile['membership_started_at'] = now()->toDateString();
-                $profile['membership_expires_at'] = now()->addYear()->toDateString();
-                unset($profile['membership_pending_type_id'], $profile['membership_pending_amount'], $profile['membership_pending_currency']);
+                unset($profile['membership_expires_at'], $profile['membership_pending_type_id'], $profile['membership_pending_amount'], $profile['membership_pending_currency']);
                 $changed = true;
             }
 
@@ -59,7 +63,11 @@ class EventMembershipService
         $profile = is_array($user->event_profile) ? $user->event_profile : [];
         $profile['membership_type'] = $type->slug;
         $profile['membership_started_at'] = now()->toDateString();
-        $profile['membership_expires_at'] = now()->addYear()->toDateString();
+        if (self::isPaidType($type)) {
+            $profile['membership_expires_at'] = now()->addYear()->toDateString();
+        } else {
+            unset($profile['membership_expires_at']);
+        }
         unset($profile['membership_pending_type_id'], $profile['membership_pending_amount'], $profile['membership_pending_currency']);
         $user->event_profile = $profile;
         $user->save();
@@ -84,9 +92,21 @@ class EventMembershipService
 
     public static function expiryLabel(?User $user): string
     {
+        if ($user) {
+            $type = EventMembershipType::typeForUser($user);
+            if (! self::isPaidType($type)) {
+                return 'Valid forever';
+            }
+        }
+
         $date = self::expiresAt($user);
 
         return $date ? $date->format('d M Y') : '—';
+    }
+
+    public static function isPaidType(?EventMembershipType $type): bool
+    {
+        return (bool) ($type && $type->is_paid && ! $type->is_default && $type->slug !== 'standard-member');
     }
 
     public static function needsRenewalReminder(?User $user): bool
