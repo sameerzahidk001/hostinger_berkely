@@ -705,6 +705,7 @@
                                                     <label for="sections_{{ $i }}_default_year" class="form-label">Default year:</label>
                                                     <select id="sections_{{ $i }}_default_year" name="sections[{{ $i }}][default_year]" class="form-control">
                                                         <option value="all" @selected(($section['default_year'] ?? 'all') === 'all')>All years</option>
+                                                        <option value="last" @selected(($section['default_year'] ?? '') === 'last')>Last year</option>
                                                         <option value="this" @selected(($section['default_year'] ?? '') === 'this')>This year</option>
                                                         <option value="next" @selected(($section['default_year'] ?? '') === 'next')>Next year</option>
                                                         <option value="custom" @selected(($section['default_year'] ?? '') === 'custom')>Custom range</option>
@@ -5642,6 +5643,7 @@
                                                                             <label for="sections_${count}_default_year" class="form-label">Default year:</label>
                                                                             <select id="sections_${count}_default_year" name="sections[${count}][default_year]" class="form-control">
                                                                                 <option value="all" selected>All years</option>
+                                                                                <option value="last">Last year</option>
                                                                                 <option value="this">This year</option>
                                                                                 <option value="next">Next year</option>
                                                                                 <option value="custom">Custom range</option>
