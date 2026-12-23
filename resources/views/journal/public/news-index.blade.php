@@ -1,7 +1,29 @@
 @extends('layouts.app')
 @section('title', 'News & events')
 @section('content')
+@php
+    $cmsSections = collect($cmsSections ?? []);
+    $cmsSections = $cmsSections->map(function ($section) {
+        if (in_array($section->section_type ?? '', ['banner', 'hero-banner'], true)) {
+            $data = is_array($section->data) ? $section->data : [];
+            if (trim(strip_tags((string) ($data['title'] ?? ''))) === '') {
+                $data['title'] = 'News & events';
+                $section->data = $data;
+            }
+        }
+        return $section;
+    });
+@endphp
 <style>
+    .journal-news-shell {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 28px 1.5rem 4rem;
+    }
+    .journal-news-shell.is-offset { padding-top: 96px; }
+    @media (min-width: 1200px) {
+        .journal-news-shell { padding-left: 72px; padding-right: 72px; }
+    }
     .journal-news-filter {
         display: flex;
         flex-wrap: wrap;
@@ -72,8 +94,30 @@
         font-size: 14px;
     }
 </style>
-<div class="container mx-auto px-4 pt-[100px] pb-16 max-w-6xl">
-    <h1 class="text-3xl font-bold mb-6 text-[#000435]">News &amp; events</h1>
+@if(!empty($hasCmsBanner))
+    @include('events.public._cms-sections', ['cmsSections' => $cmsSections, 'hasCmsBanner' => true])
+@else
+    <x-banner
+        id="journal-news-banner"
+        :breadcrumb="[]"
+        title="News & events"
+        subtitle=""
+        description=""
+        backgroundColor="#000435"
+        image=""
+        altText="News and events"
+        color="#ffffff"
+        solidButtonUrl=""
+        solidButtonText=""
+        solidUrlTarget="1"
+        outlineButtonUrl=""
+        outlineButtonText=""
+        outlineUrlTarget="1"
+    />
+    @include('events.public._cms-sections', ['cmsSections' => $cmsSections, 'hasCmsBanner' => true])
+@endif
+<section class="journal-news-shell" aria-label="News and events cards">
+    <h2 class="text-2xl font-bold mb-4 text-[#000435]">News &amp; events</h2>
     <form method="GET" action="{{ route('journal.news.index') }}" class="journal-news-filter">
         <label for="journal-news-type">Filter</label>
         <select id="journal-news-type" name="type">
@@ -98,5 +142,5 @@
         </div>
         <div class="mt-6">{{ $rows->links() }}</div>
     @endif
-</div>
+</section>
 @endsection

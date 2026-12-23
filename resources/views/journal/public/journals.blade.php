@@ -4,41 +4,89 @@
 @php
     $journalBannerSections = collect(optional($page ?? null)->sections)->where('section_type', 'banner');
 @endphp
+<style>
+    .journal-subject-shell {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 28px 1.5rem 4rem;
+    }
+    .journal-subject-shell.is-offset { padding-top: 96px; }
+    @media (min-width: 1200px) {
+        .journal-subject-shell { padding-left: 72px; padding-right: 72px; }
+    }
+    .journal-subject-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 16px;
+        margin: 0 0 36px;
+    }
+    @media (min-width: 700px) {
+        .journal-subject-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (min-width: 1100px) {
+        .journal-subject-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    .journal-subject-card {
+        display: block;
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        padding: 18px;
+        text-decoration: none;
+        color: #1c5fb8;
+        font-weight: 600;
+        min-height: 72px;
+    }
+    .journal-subject-card:hover { box-shadow: 0 8px 18px rgba(0, 4, 53, 0.08); }
+</style>
 @foreach ($journalBannerSections as $section)
     <x-banner
         :id="$section->id"
         :breadcrumb="[]"
         :solidUrlTarget="$section->data['solid_url_target'] ?? '1'"
         :outlineUrlTarget="$section->data['outline_url_target'] ?? '1'"
-        :title="$section->data['title'] ?? ''"
+        :title="trim((string) ($section->data['title'] ?? '')) !== '' ? $section->data['title'] : 'Journals'"
         :subtitle="$section->data['subtitle'] ?? ''"
         :description="$section->data['description'] ?? ''"
         :backgroundColor="$section->data['background_color'] ?? '#000435'"
         :image="cms_banner_image_url($section)"
         :altText="image_alt($section->data['image_alt'] ?? null, $section->data['title'] ?? 'Banner')"
-        :color="$section->data['color'] ?? ''"
+        :color="$section->data['color'] ?? '#ffffff'"
         :solidButtonUrl="$section->data['solid_button_url'] ?? ''"
         :solidButtonText="$section->data['solid_button_text'] ?? ''"
         :outlineButtonUrl="$section->data['outline_button_url'] ?? ''"
         :outlineButtonText="$section->data['outline_button_text'] ?? ''"
     />
 @endforeach
-<div class="container mx-auto px-4 {{ $journalBannerSections->isNotEmpty() ? 'pt-8' : 'pt-[100px]' }} pb-16 max-w-5xl">
-    @if ($journalBannerSections->isEmpty())
-    <h1 class="text-3xl font-bold mb-3 text-[#000435]">Journals</h1>
-    <p class="text-gray-600 mb-8">Browse subjects and published articles. PDF download requires sign in.</p>
-    @endif
-
-    <h2 class="text-xl font-bold mb-3">Research journals</h2>
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2 mb-10">
+@if ($journalBannerSections->isEmpty())
+    <x-banner
+        id="journal-subjects-banner"
+        :breadcrumb="[]"
+        title="Journals"
+        subtitle=""
+        description=""
+        backgroundColor="#000435"
+        image=""
+        altText="Journals"
+        color="#ffffff"
+        solidButtonUrl=""
+        solidButtonText=""
+        solidUrlTarget="1"
+        outlineButtonUrl=""
+        outlineButtonText=""
+        outlineUrlTarget="1"
+    />
+@endif
+<section class="journal-subject-shell" aria-label="Journal cards">
+    <h2 class="text-2xl font-bold mb-4 text-[#000435]">Research journals</h2>
+    <div class="journal-subject-grid">
         @forelse($subjects as $subject)
-            <a href="{{ route('journal.articles.search', ['subject_id' => $subject->id]) }}" class="text-[#1c5fb8] underline py-1">{{ $subject->name }}</a>
+            <a href="{{ route('journal.articles.search', ['subject_id' => $subject->id]) }}" class="journal-subject-card">{{ $subject->name }}</a>
         @empty
-            <a href="{{ route('journal.articles.search') }}" class="text-[#1c5fb8] underline">All articles</a>
+            <a href="{{ route('journal.articles.search') }}" class="journal-subject-card">All articles</a>
         @endforelse
     </div>
 
-    <h2 class="text-xl font-bold mb-4">Most recent</h2>
+    <h2 class="text-xl font-bold mb-4 text-[#000435]">Most recent</h2>
     @forelse($recent as $article)
         <a href="{{ route('journal.articles.show', $article->slug) }}" class="block border-b border-gray-200 py-3 no-underline">
             <span class="text-lg text-[#1c5fb8] font-semibold">{{ $article->title }}</span>
@@ -46,5 +94,5 @@
     @empty
         <p class="text-gray-500">Published articles will appear here.</p>
     @endforelse
-</div>
+</section>
 @endsection
