@@ -21,7 +21,7 @@
         top: 64px;
         z-index: 40;
         margin-top: 64px;
-        background: #000435;
+        background: #800000;
         border-bottom: 2px solid #c9a227;
     }
     .events-portal-nav {
@@ -64,6 +64,20 @@
         object-fit: contain;
         display: block;
     }
+    .events-portal-identity {
+        margin: 0;
+        padding: 14px 1.5rem 0;
+        color: #8a6d1d;
+        font-size: 22px;
+        font-weight: 700;
+        line-height: 1.3;
+    }
+    @media (min-width: 1200px) {
+        .events-portal-identity {
+            padding-left: 72px;
+            padding-right: 72px;
+        }
+    }
 </style>
 <div class="events-portal-nav-wrap">
     <nav class="events-portal-nav">
@@ -83,6 +97,9 @@
         @endif
     </nav>
 </div>
+@if($eventUser)
+    <p class="events-portal-identity">{{ $eventUser->name }}@if($eventMembershipNumber !== '') · {{ $eventMembershipNumber }}@endif</p>
+@endif
 @if(!empty($eventMembershipRenew))
     <div class="events-membership-renew-banner">
         Your membership expires on {{ $eventMembershipExpiry }}. Please renew to keep your current membership.
