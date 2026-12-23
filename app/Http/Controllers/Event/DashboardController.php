@@ -99,10 +99,16 @@ class DashboardController extends Controller
     {
         $user = Auth::user();
         $registrations = EventApplication::query()
-            ->with('event')
+            ->with(['event', 'package'])
             ->where('user_id', $user->id)
-            ->orderByDesc('id')
-            ->get();
+            ->get()
+            ->sortByDesc(function ($app) {
+                $eventTime = optional(optional($app->event)->starts_at)->timestamp ?? 0;
+                $registered = optional($app->created_at)->timestamp ?? 0;
+
+                return sprintf('%010d-%010d', $eventTime, $registered);
+            })
+            ->values();
 
         return view('events.portal.my-events', [
             'user' => $user,
