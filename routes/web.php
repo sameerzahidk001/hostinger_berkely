@@ -254,6 +254,7 @@ Route::group(['middleware' => ['admin', 'restrict.delete', 'log.admin.activity']
         Route::delete('/media', [MediaController::class, 'destroy'])->name('admin.media.destroy');
 
         // FILE MANAGER ENDS
+        Route::get('menu-page-search', [MenuController::class, 'searchPages'])->name('menu.page-search');
         Route::resource('menu', MenuController::class);
         Route::post('/admin/menus/activate-group/{menuGroup}', [MenuController::class, 'activateGroup'])->name('menu.activateGroup');
         Route::get('/home-edit', [HomepageController::class, 'edit'])->name('homepage.edit');
