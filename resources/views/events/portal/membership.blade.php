@@ -76,6 +76,15 @@
         font-size: 16px;
     }
     .events-membership-upgrade-card .features { flex: 1; margin-bottom: 16px; }
+    .events-membership-upgrade-card.is-standard {
+        border-color: #2f6fbf;
+        background: linear-gradient(165deg, #eaf3ff 0%, #8eb6ea 55%, #3d7cc4 100%);
+        color: #000435;
+    }
+    .events-membership-upgrade-card.is-standard h3,
+    .events-membership-upgrade-card.is-standard .fee {
+        color: #000435;
+    }
     .events-membership-upgrade-card.is-silver {
         border-color: #8e99a6;
         background: linear-gradient(165deg, #f7f8fa 0%, #d5dbe3 58%, #c3cad3 100%);
@@ -209,6 +218,8 @@
                     $typeTone = 'gold';
                 } elseif (str_contains($typeToneKey, 'silver')) {
                     $typeTone = 'silver';
+                } elseif (str_contains($typeToneKey, 'standard')) {
+                    $typeTone = 'standard';
                 }
             @endphp
             <div class="events-membership-upgrade-card{{ $typeTone !== 'default' ? ' is-' . $typeTone : '' }}">
