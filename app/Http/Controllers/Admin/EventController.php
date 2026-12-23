@@ -156,7 +156,7 @@ class EventController extends Controller
             'event_type' => 'required|in:physical_conference,online_conference',
             'starts_at' => 'nullable|date',
             'ends_at' => 'nullable|date',
-            'timezone' => 'nullable|string|max:64',
+            'timezone' => 'nullable|timezone',
             'venue' => 'nullable|string|max:255',
             'venue_address' => 'nullable|string|max:500',
             'venue_map_url' => 'nullable|string|max:500',

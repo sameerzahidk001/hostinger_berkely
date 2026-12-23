@@ -39,7 +39,7 @@
         height: 64px;
     }
     #event-sticky-hero {
-        background: rgba(0, 4, 53, 0.86);
+        background: rgba(0, 4, 53, 0.62);
         -webkit-backdrop-filter: blur(10px);
         backdrop-filter: blur(10px);
         top: 64px;
@@ -359,14 +359,18 @@
     <div class="event-page-shell pt-5 pb-5">
         <div class="event-hero-layout">
         <div class="event-hero-main">
-            <p class="text-xs sm:text-sm mb-2 flex flex-wrap items-center gap-x-2 gap-y-1" style="{{ $goldStyle }}">
+            <p class="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1" style="{{ $goldStyle }}; font-size:11px; font-weight:700; line-height:1.3;">
                 <a href="{{ route('events.index') }}" class="underline" style="{{ $goldStyle }}">Events</a>
                 @if($primaryTopic)
                     <span style="opacity:.7" aria-hidden="true">|</span>
                     <a href="{{ route('events.topics.show', $primaryTopic->slug) }}" class="underline" style="{{ $goldStyle }}">{{ $primaryTopic->name }}</a>
                 @endif
                 <span style="opacity:.7" aria-hidden="true">|</span>
-                <span>{{ $row->eventTypeLabel() }}</span>
+                @if($row->resolvedEventType() === 'online_conference')
+                    <a href="{{ route('events.index', ['tab' => 'all', 'type' => 'online_conference']) }}" class="underline" style="{{ $goldStyle }}">{{ $row->eventTypeLabel() }}</a>
+                @else
+                    <span>{{ $row->eventTypeLabel() }}</span>
+                @endif
             </p>
             @php
                 $subtitle = trim((string) ($row->subtitle ?? ''));
@@ -379,24 +383,24 @@
             @endif
             <h1 class="text-2xl sm:text-3xl md:text-4xl font-bold mb-2 leading-tight">{{ $row->title }}</h1>
 
-            <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs sm:text-sm mb-2" style="{{ $goldStyle }}">
+            <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs sm:text-sm mb-2" style="color:#ffffff;">
                 @if($row->cpdCreditsLabel())
                     <span><strong class="font-semibold">CPD:</strong> {{ $row->cpdCreditsLabel() }}</span>
-                    <span style="opacity:.6" aria-hidden="true">|</span>
+                    <span style="{{ $goldStyle }}" aria-hidden="true">|</span>
                 @endif
                 <span><strong class="font-semibold">Date:</strong> {{ $row->listingDateLabel() }}</span>
-                <span style="opacity:.6" aria-hidden="true">|</span>
+                <span style="{{ $goldStyle }}" aria-hidden="true">|</span>
                 <span><strong class="font-semibold">Time:</strong> {{ $row->listingTimeLabel() }}</span>
                 @if($row->isPhysical() && $row->venueDisplayLabel() !== '')
-                    <span style="opacity:.6" aria-hidden="true">|</span>
+                    <span style="{{ $goldStyle }}" aria-hidden="true">|</span>
                     <span>
                         <strong class="font-semibold">Venue:</strong> {{ $row->venueDisplayLabel() }}
                         @if($row->hasVenueSection())
-                            <a href="#venue" data-event-scroll class="underline ml-1" style="{{ $goldStyle }}">(Map)</a>
+                            <a href="#venue" data-event-scroll class="underline ml-1" style="color:#ffffff;">(Map)</a>
                         @endif
                     </span>
                 @endif
-                <span style="opacity:.6" aria-hidden="true">|</span>
+                <span style="{{ $goldStyle }}" aria-hidden="true">|</span>
                 <span><strong class="font-semibold">Joining fee:</strong> {{ $row->attendFeeLabel() }}</span>
             </div>
 
