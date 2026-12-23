@@ -90,7 +90,7 @@
             <div class="ibox">
                 <div class="ibox-title"><h5>Packages &amp; fees</h5></div>
                 <div class="ibox-content">
-                    <p class="text-muted">Reusable attend / sponsor / exhibitor package templates.</p>
+                    <p class="text-muted">Create sponsor and exhibitor packages once, then choose them on each event.</p>
                     <p>
                         <a class="btn btn-primary btn-sm" href="{{ route('admin.events.packages.index') }}">Package templates</a>
                     </p>

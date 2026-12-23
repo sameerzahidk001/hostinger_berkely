@@ -324,9 +324,50 @@ class Event extends Model
         return array_key_exists($type, $this->enabledApplyOptions());
     }
 
+    public function hasStarted(): bool
+    {
+        return $this->starts_at !== null && now()->gte($this->starts_at);
+    }
+
+    public function hasEnded(): bool
+    {
+        return $this->ends_at !== null && now()->gt($this->ends_at);
+    }
+
+    public function showCountdown(): bool
+    {
+        return $this->starts_at !== null && ! $this->hasEnded();
+    }
+
+    public function uniqueActivePackages(string $kind)
+    {
+        $rows = $this->packages
+            ->where('kind', $kind)
+            ->where('is_active', true)
+            ->sortBy('id')
+            ->sortBy('sort_order')
+            ->values();
+        $seen = [];
+
+        return $rows->filter(function ($pkg) use (&$seen) {
+            $key = $pkg->copied_from_id
+                ? 'template-' . $pkg->copied_from_id
+                : 'name-' . strtolower(trim((string) $pkg->kind) . '|' . trim((string) $pkg->name) . '|' . (string) $pkg->amount);
+            if (isset($seen[$key])) {
+                return false;
+            }
+            $seen[$key] = true;
+
+            return true;
+        })->values();
+    }
+
     public function applicationsOpen(): bool
     {
         if (! $this->isPublished()) {
+            return false;
+        }
+        if ($this->hasStarted()) {
             return false;
         }
         $now = now();

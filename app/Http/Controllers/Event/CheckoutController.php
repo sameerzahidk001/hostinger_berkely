@@ -50,7 +50,7 @@ class CheckoutController extends Controller
     public function pay(Request $request, string $id, StripeCheckoutService $stripe)
     {
         $application = EventApplication::query()
-            ->with('event')
+            ->with(['event', 'package'])
             ->where('user_id', Auth::id())
             ->findOrFail($id);
 
@@ -77,7 +77,7 @@ class CheckoutController extends Controller
                             'currency' => $currency,
                             'unit_amount' => $amountCents,
                             'product_data' => [
-                                'name' => 'Event registration: ' . (optional($application->event)->title ?: 'Berkeley Event'),
+                                'name' => trim((optional($application->event)->title ?: 'Berkeley Event') . (optional($application->package)->name ? ' — ' . $application->package->name : '')),
                             ],
                         ],
                     ]],

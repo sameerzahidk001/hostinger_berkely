@@ -235,10 +235,13 @@
     </div>
 
     @if($row->exists)
+        <p style="margin-bottom:16px;">
+            <a href="{{ route('admin.events.edit', $row->id) }}" class="btn btn-primary btn-sm">Event details</a>
+            <a href="{{ route('admin.events.agenda.edit', $row->id) }}" class="btn btn-white btn-sm">Agenda</a>
+        </p>
         @include('admin.events.partials.applications', ['event' => $row])
         @include('admin.events.partials.packages', ['event' => $row])
         @include('admin.events.partials.partners', ['event' => $row])
-        @include('admin.events.partials.agenda', ['event' => $row, 'speakerChoices' => $speakerChoices ?? collect()])
         @include('admin.events.partials.gallery', ['event' => $row])
         @include('admin.events.partials.livestreams', ['event' => $row])
         <form method="POST" action="{{ route('admin.events.destroy', $row->id) }}" onsubmit="return confirm('Delete this event and its agenda?');">

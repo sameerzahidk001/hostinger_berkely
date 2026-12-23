@@ -1,86 +1,60 @@
 @php
-    $templates = \App\Models\EventPackage::query()->where('is_template', true)->where('is_active', true)->orderBy('kind')->orderBy('name')->get();
-    $packages = $event->packages ?? collect();
+    $templates = \App\Models\EventPackage::query()
+        ->where('is_template', true)
+        ->where('is_active', true)
+        ->orderBy('kind')
+        ->orderBy('name')
+        ->get();
+    $assigned = ($event->packages ?? collect())->where('is_active', true);
+    $selectedTemplateIds = $assigned->pluck('copied_from_id')->filter()->map(fn ($id) => (int) $id)->unique()->all();
+    $legacyPackages = $assigned->filter(fn ($pkg) => ! $pkg->copied_from_id);
 @endphp
 <div class="ibox" id="packages">
     <div class="ibox-title"><h5>Sponsor &amp; exhibitor packages</h5></div>
     <div class="ibox-content">
-        @if($templates->isNotEmpty())
-            <form method="POST" action="{{ route('admin.events.packages.copy-library', $event->id) }}" class="form-inline" style="margin-bottom:16px;">
-                @csrf
-                <label style="margin-right:8px;">Copy template:</label>
-                <select name="template_id" class="form-control input-sm" required>
-                    @foreach($templates as $tpl)
-                        <option value="{{ $tpl->id }}">{{ ucfirst($tpl->kind) }} — {{ $tpl->name }} ({{ $tpl->feeLabel() }})</option>
-                    @endforeach
-                </select>
-                <button class="btn btn-white btn-sm" style="margin-left:8px;">Assign to this event</button>
-                <a href="{{ route('admin.events.packages.index') }}" class="btn btn-link btn-sm">Manage templates</a>
-            </form>
-        @endif
-
-        <h4>+ Add package</h4>
-        <form method="POST" action="{{ route('admin.events.packages.store', $event->id) }}">
+        <p class="text-muted">Choose the packages for this event. Create or edit packages in <a href="{{ route('admin.events.packages.index') }}">Package library</a>.</p>
+        <form method="POST" action="{{ route('admin.events.packages.sync', $event->id) }}">
             @csrf
             <div class="row">
-                <div class="col-md-2 form-group">
-                    <label>Kind</label>
-                    <select name="kind" class="form-control" required>
-                        <option value="sponsor">Sponsorship</option>
-                        <option value="exhibitor">Exhibitor</option>
-                    </select>
+                <div class="col-md-6">
+                    <h4>Sponsorship</h4>
+                    @php $sponsorTemplates = $templates->where('kind', 'sponsor'); @endphp
+                    @forelse($sponsorTemplates as $tpl)
+                        <label style="display:block;font-weight:normal;margin-bottom:6px;">
+                            <input type="checkbox" name="template_ids[]" value="{{ $tpl->id }}" {{ in_array((int) $tpl->id, $selectedTemplateIds, true) ? 'checked' : '' }}>
+                            {{ $tpl->name }} — {{ $tpl->feeLabel() }}
+                        </label>
+                    @empty
+                        <p class="text-muted">No sponsorship packages in the library yet.</p>
+                    @endforelse
                 </div>
-                <div class="col-md-3 form-group"><label>Name *</label><input name="name" class="form-control" required placeholder="Gold Sponsor"></div>
-                <div class="col-md-2 form-group">
-                    <label>Currency</label>
-                    <select name="currency" class="form-control">
-                        @foreach(\App\Models\Event::CURRENCIES as $cur)<option value="{{ $cur }}">{{ $cur }}</option>@endforeach
-                    </select>
+                <div class="col-md-6">
+                    <h4>Exhibitor</h4>
+                    @php $exhibitorTemplates = $templates->where('kind', 'exhibitor'); @endphp
+                    @forelse($exhibitorTemplates as $tpl)
+                        <label style="display:block;font-weight:normal;margin-bottom:6px;">
+                            <input type="checkbox" name="template_ids[]" value="{{ $tpl->id }}" {{ in_array((int) $tpl->id, $selectedTemplateIds, true) ? 'checked' : '' }}>
+                            {{ $tpl->name }} — {{ $tpl->feeLabel() }}
+                        </label>
+                    @empty
+                        <p class="text-muted">No exhibitor packages in the library yet.</p>
+                    @endforelse
                 </div>
-                <div class="col-md-2 form-group"><label>Amount</label><input type="number" step="0.01" min="0" name="amount" class="form-control" value="0"></div>
-                <div class="col-md-2 form-group"><label>Sort</label><input type="number" name="sort_order" class="form-control" value="0"></div>
             </div>
-            <div class="form-group"><label>Features / inclusions</label><textarea name="features" class="form-control" rows="2" placeholder="Logo on stage, 2 passes, booth…"></textarea></div>
-            <label><input type="checkbox" name="is_active" value="1" checked> Active</label>
-            <div style="margin-top:8px;"><button class="btn btn-primary btn-sm">Add package</button></div>
+            @if($legacyPackages->isNotEmpty())
+                <hr>
+                <h4>Packages already on this event</h4>
+                <p class="text-muted">These were added before the library picker. Untick to hide them from the public event page.</p>
+                @foreach($legacyPackages as $pkg)
+                    <label style="display:block;font-weight:normal;margin-bottom:6px;">
+                        <input type="checkbox" name="legacy_package_ids[]" value="{{ $pkg->id }}" checked>
+                        {{ ucfirst($pkg->kind) }} — {{ $pkg->name }} — {{ $pkg->feeLabel() }}
+                    </label>
+                @endforeach
+            @endif
+            <div style="margin-top:12px;">
+                <button class="btn btn-primary btn-sm">Save packages</button>
+            </div>
         </form>
-
-        <hr>
-        @forelse($packages as $pkg)
-            <div style="border:1px solid #e7eaec;padding:12px;margin-bottom:12px;">
-                <form method="POST" action="{{ route('admin.events.packages.update', [$event->id, $pkg->id]) }}">
-                    @csrf @method('PUT')
-                    <div class="row">
-                        <div class="col-md-2 form-group">
-                            <label>Kind</label>
-                            <select name="kind" class="form-control">
-                                <option value="sponsor" @selected($pkg->kind==='sponsor')>Sponsorship</option>
-                                <option value="exhibitor" @selected($pkg->kind==='exhibitor')>Exhibitor</option>
-                            </select>
-                        </div>
-                        <div class="col-md-3 form-group"><label>Name</label><input name="name" class="form-control" value="{{ $pkg->name }}" required></div>
-                        <div class="col-md-2 form-group">
-                            <label>Currency</label>
-                            <select name="currency" class="form-control">
-                                @foreach(\App\Models\Event::CURRENCIES as $cur)
-                                    <option value="{{ $cur }}" @selected($pkg->currency===$cur)>{{ $cur }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="col-md-2 form-group"><label>Amount</label><input type="number" step="0.01" min="0" name="amount" class="form-control" value="{{ $pkg->amount }}"></div>
-                        <div class="col-md-2 form-group"><label>Sort</label><input type="number" name="sort_order" class="form-control" value="{{ $pkg->sort_order }}"></div>
-                    </div>
-                    <div class="form-group"><label>Features</label><textarea name="features" class="form-control" rows="2">{{ $pkg->features }}</textarea></div>
-                    <label><input type="checkbox" name="is_active" value="1" {{ $pkg->is_active ? 'checked' : '' }}> Active</label>
-                    <div style="margin-top:8px;"><button class="btn btn-primary btn-sm">Save</button></div>
-                </form>
-                <form method="POST" action="{{ route('admin.events.packages.destroy', [$event->id, $pkg->id]) }}" onsubmit="return confirm('Remove package?');" style="margin-top:6px;">
-                    @csrf @method('DELETE')
-                    <button class="btn btn-danger btn-xs">Delete</button>
-                </form>
-            </div>
-        @empty
-            <p class="text-muted">No packages on this event yet.</p>
-        @endforelse
     </div>
 </div>

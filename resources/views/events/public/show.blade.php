@@ -5,10 +5,14 @@
     $tz = $row->timezone ?: config('app.timezone');
     $applyOptions = $row->enabledApplyOptions();
     $open = $row->applicationsOpen();
+    $eventStarted = $row->hasStarted();
     $sponsorCompanies = $row->sponsorCompanies();
     $exhibitorCompanies = $row->exhibitorCompanies();
-    $showSponsorsTab = $sponsorCompanies->isNotEmpty() || $row->sponsorPackages->isNotEmpty();
-    $showExhibitorsTab = $exhibitorCompanies->isNotEmpty() || $row->exhibitorPackages->isNotEmpty();
+    $sponsorPackages = $row->uniqueActivePackages('sponsor');
+    $exhibitorPackages = $row->uniqueActivePackages('exhibitor');
+    $showRegisterTab = $applyOptions !== [] && ! $eventStarted;
+    $showSponsorsTab = ! $eventStarted && ($sponsorCompanies->isNotEmpty() || $sponsorPackages->isNotEmpty());
+    $showExhibitorsTab = ! $eventStarted && ($exhibitorCompanies->isNotEmpty() || $exhibitorPackages->isNotEmpty());
     $showLivestreamTab = $row->showLivestreamGalleryTab();
     $livestreams = $showLivestreamTab ? $row->publicLivestreams : collect();
 @endphp
@@ -390,7 +394,7 @@
                 <a href="#overview" data-event-tab class="{{ $tabActive }}">Overview</a>
                 @if($row->show_agenda || $row->show_speakers)<a href="#agenda" data-event-tab class="{{ $tabIdle }}">Agenda &amp; speakers</a>@endif
                 @if($row->hasVenueSection())<a href="#venue" data-event-tab class="{{ $tabIdle }}">Venue</a>@endif
-                @if($applyOptions !== [])<a href="#register" data-event-tab class="{{ $tabIdle }}">Register</a>@endif
+                @if($showRegisterTab)<a href="#register" data-event-tab class="{{ $tabIdle }}">Register</a>@endif
                 @if($showSponsorsTab)<a href="#sponsors" data-event-tab class="{{ $tabIdle }}">Sponsors</a>@endif
                 @if($showExhibitorsTab)<a href="#exhibitors" data-event-tab class="{{ $tabIdle }}">Exhibitors</a>@endif
                 @if($showLivestreamTab)<a href="#livestream-gallery" data-event-tab class="{{ $tabIdle }}">Livestream Gallery</a>@endif
@@ -399,7 +403,7 @@
                 <a href="#reviews" data-event-tab class="{{ $tabIdle }}">Reviews</a>
             </nav>
         </div>
-        @if($row->starts_at)
+        @if($row->showCountdown())
             @php
                 $countdownTz = $row->timezone ?: config('app.timezone');
                 $countdownStart = $row->starts_at->copy()->timezone($countdownTz)->toIso8601String();
@@ -714,7 +718,7 @@
         </section>
     @endif
 
-    @if($applyOptions !== [])
+    @if($showRegisterTab)
         <section class="mb-12 p-5" id="register">
             <h2 class="{{ $sectionHeading }} mb-2">Register</h2>
             <p class="text-gray-600 mb-2">Attendee fee: <strong>{{ $row->attendFeeLabel() }}</strong>
@@ -744,10 +748,10 @@
         <section class="mb-12" id="sponsors">
             <h2 class="{{ $sectionHeading }}">Sponsors</h2>
             @include('events.public._company-grid', ['companies' => $sponsorCompanies, 'gridClass' => 'mb-8'])
-            @if($row->sponsorPackages->isNotEmpty())
+            @if($sponsorPackages->isNotEmpty())
                 <h3 class="text-2xl font-bold text-crimson mb-4 {{ $sponsorCompanies->isNotEmpty() ? 'mt-2' : '' }}">Sponsorship packages</h3>
                 <div class="grid md:grid-cols-3 gap-4">
-                    @foreach($row->sponsorPackages as $pkg)
+                    @foreach($sponsorPackages as $pkg)
                         <article class="border border-gray-200 bg-white p-5">
                             <h3 class="text-lg font-semibold text-[#000435]">{{ $pkg->name }}</h3>
                             <p class="text-[#1c5fb8] font-semibold my-2">{{ $pkg->feeLabel() }}</p>
@@ -766,10 +770,10 @@
         <section class="mb-12" id="exhibitors">
             <h2 class="{{ $sectionHeading }}">Exhibitors</h2>
             @include('events.public._company-grid', ['companies' => $exhibitorCompanies, 'gridClass' => 'mb-8'])
-            @if($row->exhibitorPackages->isNotEmpty())
+            @if($exhibitorPackages->isNotEmpty())
                 <h3 class="text-2xl font-bold text-crimson mb-4 {{ $exhibitorCompanies->isNotEmpty() ? 'mt-2' : '' }}">Exhibitor packages</h3>
                 <div class="grid md:grid-cols-3 gap-4">
-                    @foreach($row->exhibitorPackages as $pkg)
+                    @foreach($exhibitorPackages as $pkg)
                         <article class="border border-gray-200 bg-white p-5">
                             <h3 class="text-lg font-semibold text-[#000435]">{{ $pkg->name }}</h3>
                             <p class="text-[#1c5fb8] font-semibold my-2">{{ $pkg->feeLabel() }}</p>

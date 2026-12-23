@@ -21,7 +21,7 @@ class EventPackageController extends Controller
         $templates = EventPackage::query()
             ->where('is_template', true)
             ->orderBy('kind')
-            ->orderBy('sort_order')
+            ->orderBy('name')
             ->get();
 
         return view('admin.events.packages-library', compact('templates'));
@@ -34,47 +34,70 @@ class EventPackageController extends Controller
         $data['is_template'] = true;
         EventPackage::query()->create($data);
 
-        return back()->with('success', 'Package template saved.');
+        return back()->with('success', 'Package saved.');
+    }
+
+    public function editTemplate(string $id)
+    {
+        $template = EventPackage::query()->where('is_template', true)->findOrFail($id);
+
+        return view('admin.events.package-form', compact('template'));
+    }
+
+    public function updateTemplate(Request $request, string $id)
+    {
+        $template = EventPackage::query()->where('is_template', true)->findOrFail($id);
+        $data = $this->validated($request);
+        $template->fill($data);
+        $template->is_active = $request->boolean('is_active');
+        $template->save();
+
+        return redirect()
+            ->route('admin.events.packages.index')
+            ->with('success', 'Package updated.');
+    }
+
+    public function toggleTemplate(string $id)
+    {
+        $template = EventPackage::query()->where('is_template', true)->findOrFail($id);
+        $template->is_active = ! $template->is_active;
+        $template->save();
+
+        return back()->with('success', $template->is_active ? 'Package enabled.' : 'Package disabled.');
     }
 
     public function store(Request $request, string $eventId)
     {
-        $event = Event::query()->findOrFail($eventId);
-        $data = $this->validated($request);
-        $data['event_id'] = $event->id;
-        $data['is_template'] = false;
-        EventPackage::query()->create($data);
-
-        return back()->with('success', 'Package added to event.');
+        return redirect()
+            ->route('admin.events.edit', $eventId)
+            ->with('success', 'Choose packages from the library on this event.');
     }
 
     public function update(Request $request, string $eventId, string $id)
     {
-        $row = EventPackage::query()->where('event_id', $eventId)->findOrFail($id);
-        $data = $this->validated($request);
-        $row->fill($data);
-        $row->is_active = $request->boolean('is_active', true);
-        $row->save();
-
-        return back()->with('success', 'Package updated.');
+        return redirect()
+            ->route('admin.events.edit', $eventId)
+            ->with('success', 'Edit packages in the package library.');
     }
 
     public function destroy(string $eventId, string $id)
     {
-        EventPackage::query()->where('event_id', $eventId)->where('id', $id)->delete();
+        $row = EventPackage::query()->where('event_id', $eventId)->findOrFail($id);
+        $row->is_active = false;
+        $row->save();
 
-        return back()->with('success', 'Package removed.');
+        return back()->with('success', 'Package removed from this event.');
     }
 
     public function copyToEvent(Request $request, string $id)
     {
-        $template = EventPackage::query()->findOrFail($id);
+        $template = EventPackage::query()->where('is_template', true)->findOrFail($id);
         $data = $request->validate([
             'event_id' => 'required|integer|exists:events,id',
         ]);
         $template->copyToEvent((int) $data['event_id']);
 
-        return back()->with('success', 'Package copied to event.');
+        return back()->with('success', 'Package assigned to event.');
     }
 
     public function copyFromLibrary(Request $request, string $eventId)
@@ -83,10 +106,51 @@ class EventPackageController extends Controller
         $data = $request->validate([
             'template_id' => 'required|integer|exists:event_packages,id',
         ]);
-        $template = EventPackage::query()->findOrFail($data['template_id']);
+        $template = EventPackage::query()->where('is_template', true)->findOrFail($data['template_id']);
         $template->copyToEvent((int) $event->id);
 
-        return back()->with('success', 'Template package assigned to this event.');
+        return back()->with('success', 'Package assigned to this event.');
+    }
+
+    public function syncForEvent(Request $request, string $eventId)
+    {
+        $event = Event::query()->with('packages')->findOrFail($eventId);
+        $templateIds = array_values(array_unique(array_map('intval', $request->input('template_ids', []))));
+        $legacyIds = array_values(array_unique(array_map('intval', $request->input('legacy_package_ids', []))));
+
+        $templates = EventPackage::query()
+            ->where('is_template', true)
+            ->whereIn('id', $templateIds ?: [0])
+            ->get()
+            ->keyBy('id');
+
+        foreach ($templates as $template) {
+            $template->copyToEvent((int) $event->id);
+        }
+
+        $event->load('packages');
+        $keptCopy = [];
+        foreach ($event->packages as $package) {
+            if ($package->copied_from_id) {
+                $templateId = (int) $package->copied_from_id;
+                $keep = in_array($templateId, $templateIds, true) && empty($keptCopy[$templateId]);
+                if ($keep) {
+                    $keptCopy[$templateId] = true;
+                }
+                if ((bool) $package->is_active !== $keep) {
+                    $package->is_active = $keep;
+                    $package->save();
+                }
+                continue;
+            }
+            $keep = in_array((int) $package->id, $legacyIds, true);
+            if ((bool) $package->is_active !== $keep) {
+                $package->is_active = $keep;
+                $package->save();
+            }
+        }
+
+        return back()->with('success', 'Event packages saved.');
     }
 
     private function validated(Request $request): array
