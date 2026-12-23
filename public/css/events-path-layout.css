@@ -1,0 +1,21 @@
+/* Events path only. Banner height follows the journal page banner. */
+body.events-path-layout .cms-banner-section {
+  min-height: 0 !important;
+}
+@media (min-width: 768px) {
+  body.events-path-layout .cms-banner-section,
+  body.events-path-layout .cms-banner-media-col {
+    min-height: 0 !important;
+  }
+}
+
+/* Black section + black text is unreadable. Keep the dark background and use light copy. */
+body.events-path-layout section.page-section[style*="#000000"] .cms-html[style*="#000000"],
+body.events-path-layout section.page-section[style*="#000000"] h2[style*="#000000"],
+body.events-path-layout section.page-section[style*="rgb(0, 0, 0)"] .cms-html[style*="rgb(0, 0, 0)"] {
+  color: #ffffff !important;
+}
+body.events-path-layout section.page-section[style*="#000000"] .cms-html[style*="#000000"] *,
+body.events-path-layout section.page-section[style*="rgb(0, 0, 0)"] .cms-html[style*="rgb(0, 0, 0)"] * {
+  color: inherit !important;
+}

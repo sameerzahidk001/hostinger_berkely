@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Event;
 use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\EventTopic;
+use App\Services\EventListingService;
 use App\Services\EventSetupService;
 use Illuminate\Http\Request;
 
@@ -38,92 +39,36 @@ class PublicEventController extends Controller
         $tab = $listingTab === 'past' || ($listingTab === null && $request->query('tab') === 'past')
             ? 'past'
             : 'upcoming';
-        $typeFilter = $request->query('type', '');
-        $topicSlug = trim((string) $request->query('topic', ''));
-        $yearMode = $request->query('year', 'all'); // this|next|custom|all
-        $from = $request->query('from');
-        $to = $request->query('to');
-        $location = trim((string) $request->query('location', ''));
-        $now = now();
+        $listing = app(EventListingService::class);
+        $filters = $listing->resolveFilters($request, [
+            'event_scope' => $tab,
+            'show_tabs' => '0',
+            'show_filters' => '1',
+        ]);
+        $filters['tab'] = $tab;
+        $typeFilter = $filters['type'];
+        $topicSlug = $filters['topic'];
+        $yearMode = $filters['year'];
+        $from = $filters['from'];
+        $to = $filters['to'];
+        $location = $filters['location'];
+        $year = (int) now()->format('Y');
 
-        $query = Event::query()->with('topics')->where('status', 'published');
-
-        if ($tab === 'past') {
-            $query->where(function ($q) use ($now) {
-                $q->whereNotNull('ends_at')->where('ends_at', '<', $now)
-                    ->orWhere(function ($q2) use ($now) {
-                        $q2->whereNull('ends_at')->whereNotNull('starts_at')->where('starts_at', '<', $now);
-                    });
-            })->orderByDesc('starts_at');
-        } else {
-            $query->where(function ($q) use ($now) {
-                $q->whereNull('starts_at')
-                    ->orWhere('starts_at', '>=', $now)
-                    ->orWhere(function ($q2) use ($now) {
-                        $q2->whereNotNull('ends_at')->where('ends_at', '>=', $now);
-                    });
-            })->orderBy('starts_at');
-        }
-
-        if (in_array($typeFilter, ['physical_conference', 'online_conference'], true)) {
-            $query->where('event_type', $typeFilter);
-        }
-
-        if ($topicSlug !== '') {
-            $query->whereHas('topics', fn ($q) => $q->where('event_topics.slug', $topicSlug));
-        }
-
-        if ($location !== '') {
-            $query->where(function ($q) use ($location) {
-                $q->where('city', 'like', '%' . $location . '%')
-                    ->orWhere('country', 'like', '%' . $location . '%')
-                    ->orWhere('venue', 'like', '%' . $location . '%');
-            });
-        }
-
-        $year = (int) $now->format('Y');
-        if ($yearMode === 'this') {
-            $query->where(function ($q) use ($year) {
-                $q->whereNull('starts_at')
-                    ->orWhereYear('starts_at', $year);
-            });
-        } elseif ($yearMode === 'next') {
-            $query->whereYear('starts_at', $year + 1);
-        } elseif ($yearMode === 'custom') {
-            if ($from) {
-                $query->whereDate('starts_at', '>=', $from);
-            }
-            if ($to) {
-                $query->whereDate('starts_at', '<=', $to);
-            }
-        }
-
-        $rows = $query->paginate(20)->withQueryString();
-        $now = now();
-        $topics = EventTopic::query()
-            ->where('is_active', true)
-            ->withCount(['publishedEvents as upcoming_events_count' => function ($q) use ($now) {
-                $q->where(function ($q2) use ($now) {
-                    $q2->whereNull('starts_at')
-                        ->orWhere('starts_at', '>=', $now)
-                        ->orWhere(function ($q3) use ($now) {
-                            $q3->whereNotNull('ends_at')->where('ends_at', '>=', $now);
-                        });
-                });
-            }])
-            ->orderBy('sort_order')
-            ->orderBy('name')
-            ->get();
+        $rows = $listing->paginate($filters);
+        $topics = $listing->topics();
 
         $cmsSections = $this->listingCmsSections($tab);
         $listingRoute = $tab === 'past' ? 'events.past' : ($request->routeIs('events.upcoming') ? 'events.upcoming' : 'events.index');
         $hasCmsBanner = $cmsSections->contains(function ($section) {
             return in_array($section->section_type, ['banner', 'hero-banner'], true);
         });
+        $hasEventCards = $cmsSections->contains(function ($section) {
+            return ($section->section_type ?? '') === 'event-cards';
+        });
 
         return view('events.public.index', compact(
             'rows', 'tab', 'topics', 'typeFilter', 'topicSlug', 'yearMode', 'from', 'to', 'location', 'year',
-            'cmsSections', 'listingRoute', 'hasCmsBanner'
+            'cmsSections', 'listingRoute', 'hasCmsBanner', 'hasEventCards'
         ));
     }
 
@@ -131,10 +76,8 @@ class PublicEventController extends Controller
     {
         $paths = $tab === 'past'
             ? ['events/past', 'events']
-            : ['events', 'events/upcoming'];
+            : ['events/upcoming', 'events'];
 
-        $sections = collect();
-        $seen = [];
         foreach ($paths as $path) {
             if (! function_exists('resolve_public_page_by_path')) {
                 continue;
@@ -144,18 +87,25 @@ class PublicEventController extends Controller
                 continue;
             }
             $page->load('sections');
-            foreach ($page->sections as $section) {
-                if (isset($seen[$section->id])) {
-                    continue;
-                }
-                $seen[$section->id] = true;
+            if ($page->sections->isEmpty()) {
+                continue;
+            }
+
+            return $page->sections->map(function ($section) {
                 $decoded = is_string($section->data) ? json_decode($section->data, true) : $section->data;
                 $section->data = is_array($decoded) ? $decoded : [];
-                $sections->push($section);
-            }
+                if (empty($section->section_type)) {
+                    $section->section_type = $section->data['section_type'] ?? null;
+                }
+                if (! empty($section->section_type) && is_string($section->section_type) && function_exists('normalize_section_type_key')) {
+                    $section->section_type = normalize_section_type_key($section->section_type) ?? $section->section_type;
+                }
+
+                return $section;
+            })->values();
         }
 
-        return $sections;
+        return collect();
     }
 
     public function topic(string $slug)

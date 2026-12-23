@@ -545,11 +545,18 @@ class PagesController extends Controller
             $request
         );
 
-        $redirectRoute = pages_status_enabled() && normalize_page_status($request->input('status')) === 0
-            ? 'admin.pages.disabled'
-            : 'pages.index';
+        $disabled = pages_status_enabled() && normalize_page_status($request->input('status')) === 0;
 
-        return redirect()->route($redirectRoute)->with('success', 'Page saved successfully!');
+        return $this->redirectToPagesList($page, $disabled)->with('success', 'Page saved successfully!');
+    }
+
+    private function redirectToPagesList(Page $page, bool $disabled = false)
+    {
+        $section = function_exists('cms_page_section') ? cms_page_section($page) : 'school';
+        $params = $section === 'school' ? [] : ['section' => $section];
+        $route = $disabled ? 'admin.pages.disabled' : 'pages.index';
+
+        return redirect()->route($route, $params);
     }
 
     private function normalizePageUrlInput(Request $request): void
@@ -676,6 +683,7 @@ class PagesController extends Controller
         $page = Page::findOrFail($id);
         $pageLabel = $page->page_name ?: $page->url;
         $wasDisabled = pages_status_enabled() && (int) ($page->status ?? 1) === 0;
+        $section = function_exists('cms_page_section') ? cms_page_section($page) : 'school';
 
         $page->sections()->delete();
         $page->seo()->delete();
@@ -685,7 +693,7 @@ class PagesController extends Controller
             record_panel_activity(
                 'Page Deleted',
                 $pageLabel . ($wasDisabled ? ' (was disabled)' : ''),
-                route('pages.index'),
+                route('pages.index', $section === 'school' ? [] : ['section' => $section]),
                 request()
             );
             session()->flash('sucess', 'Record deleted successfullly!');
@@ -693,6 +701,6 @@ class PagesController extends Controller
             session()->flash('failed', 'Failed to delete Record');
         }
 
-        return redirect()->route('pages.index');
+        return redirect()->route('pages.index', $section === 'school' ? [] : ['section' => $section]);
     }
 }

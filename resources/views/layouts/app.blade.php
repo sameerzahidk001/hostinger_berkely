@@ -404,10 +404,14 @@
 @php
     $pathRootForLayout = explode('/', trim(request()->path(), '/'))[0] ?? '';
     $isJournalPathLayout = $pathRootForLayout === 'journal' || $pathRootForLayout === 'academic-journal';
+    $isEventsPathLayout = $pathRootForLayout === 'events';
 @endphp
-<body class="min-h-screen flex flex-col{{ $isJournalPathLayout ? ' journal-path-layout' : '' }}">
+<body class="min-h-screen flex flex-col{{ $isJournalPathLayout ? ' journal-path-layout' : '' }}{{ $isEventsPathLayout ? ' events-path-layout' : '' }}">
     @if($isJournalPathLayout)
     <link rel="stylesheet" href="{{ asset('css/journal-path-layout.css') }}?v=5">
+    @endif
+    @if($isEventsPathLayout)
+    <link rel="stylesheet" href="{{ asset('css/events-path-layout.css') }}?v=1">
     @endif
     <header>
         {!! strip_waf_captcha_html($settings->header_settings ?? '') !!}
@@ -638,9 +642,19 @@
 
     @php
         $page_faqs = get_page_faqs(request());
+        $pageHasFaqSection = false;
+        if ($page_faqs && isset($page_faqs->sections)) {
+            $pageHasFaqSection = collect($page_faqs->sections)->contains(function ($section) {
+                $type = function_exists('normalize_section_type_key')
+                    ? (normalize_section_type_key((string) ($section->section_type ?? '')) ?? (string) ($section->section_type ?? ''))
+                    : (string) ($section->section_type ?? '');
+
+                return $type === 'faq';
+            });
+        }
     @endphp
 
-    @if($page_faqs && isset($page_faqs->faqs) && $page_faqs->faqs->isNotEmpty())
+    @if(! $pageHasFaqSection && $page_faqs && isset($page_faqs->faqs) && $page_faqs->faqs->isNotEmpty())
         <section class="flex flex-col min-h-[53px] px-6 bg-[#f5f5f5] py-[44px] items-center min-[1200px]:px-[72px]">
 
             <div class="w-[100%] md:w-[75%]">

@@ -396,6 +396,12 @@
                 :title="$section->data['title'] ?? ''"
                 :description="$section->data['description'] ?? ''"
             />
+        @elseif($section->section_type === 'event-cards')
+            @include('events.public._event-cards', ['cardConfig' => $section->data ?? []])
+        @elseif($section->section_type === 'event-speakers')
+            @include('events.public._people-cards', ['cardConfig' => $section->data ?? []])
+        @elseif($section->section_type === 'faq')
+            <x-faq-section :title="$section->data['title'] ?? ''" :faqs="$section->data['faqs'] ?? []" />
         @endif
     @endforeach
 

@@ -15,14 +15,14 @@ if (!function_exists('get_page_faqs')) {
         if ($currentUrl === '') {
             $homeId = \App\Models\SiteSettings::value('home');
 
-            return $homeId ? Page::with('faqs')->find($homeId) : collect();
+            return $homeId ? Page::with(['faqs', 'sections'])->find($homeId) : collect();
         }
         $pageSlug = basename($currentUrl);
         $page = Page::query()
             ->where(function ($q) use ($pageSlug, $currentUrl) {
                 $q->where('url', $pageSlug)->orWhere('url', $currentUrl);
             })
-            ->with('faqs')
+            ->with(['faqs', 'sections'])
             ->first();
         return $page ? $page : collect();
     }
@@ -167,6 +167,16 @@ if (!function_exists('section_type_aliases')) {
             'testimonials' => 'testimonials',
             'content' => 'content',
             'instructors' => 'instructors',
+            'event-cards' => 'event-cards',
+            'event-card' => 'event-cards',
+            'events-cards' => 'event-cards',
+            'event-list' => 'event-cards',
+            'event-speakers' => 'event-speakers',
+            'speakers' => 'event-speakers',
+            'speakers-members' => 'event-speakers',
+            'faq' => 'faq',
+            'faqs' => 'faq',
+            'faq-section' => 'faq',
         ];
     }
 }
@@ -2795,6 +2805,9 @@ if (! function_exists('cms_page_section')) {
             }
             if (! $row && is_object($page) && (int) ($page->id ?? 0) === $id) {
                 $row = $page;
+            }
+            if (! $row && $lookup === null && class_exists(\App\Models\Page::class)) {
+                $row = \App\Models\Page::query()->select(['id', 'parent_id', 'url'])->find($id);
             }
             if (! $row) {
                 return 'school';

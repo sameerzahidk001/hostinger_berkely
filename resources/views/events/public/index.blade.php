@@ -24,7 +24,8 @@
         }
     }
 </style>
-@include('events.public._cms-sections', ['cmsSections' => $cmsSections ?? collect()])
+@include('events.public._cms-sections', ['cmsSections' => $cmsSections ?? collect(), 'hasCmsBanner' => $hasCmsBanner ?? false])
+@if(empty($hasEventCards))
 <div class="events-listing-shell {{ !empty($hasCmsBanner) ? '' : 'is-offset' }}">
     <h1 class="text-3xl font-bold text-[#000435] mb-5">What’s On</h1>
 
@@ -89,8 +90,11 @@
         @endforelse
     </div>
     <div class="mb-10">{{ $rows->links() }}</div>
+</div>
+@endif
 
-    @if(($topics ?? collect())->isNotEmpty())
+@if(($topics ?? collect())->isNotEmpty())
+    <div class="events-listing-shell" style="padding-top:0;">
         <section class="mb-4">
             <h2 class="text-xl font-semibold text-[#000435] mb-4">Topics</h2>
             <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -106,6 +110,6 @@
                 @endforeach
             </div>
         </section>
-    @endif
-</div>
+    </div>
+@endif
 @endsection

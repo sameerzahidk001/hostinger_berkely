@@ -265,6 +265,8 @@
                                         <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
                                             data-section="filterCourses">Filter Courses</button>
                                         <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
+                                            data-section="eventCards">Event Cards</button>
+                                        <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
                                             data-section="course-agendas">Agenda</button>
                                         <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
                                             data-section="content">Content</button>
@@ -276,6 +278,10 @@
                                             data-section="search-bar">Search Bar</button>
                                         <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
                                             data-section="instructors">Instructors</button>
+                                        <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
+                                            data-section="eventSpeakers">Speakers / Members</button>
+                                        <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
+                                            data-section="faq">FAQ</button>
                                     </div>
                                 </div>
                             </div>
@@ -590,6 +596,119 @@
                                                 </div>
                                                 <div class="col-md-12">
                                                     <label for="sections_{{ $i }}_description" class="form-label">Description:</label>
+                                                    <textarea class="form-control editor" id="sections_{{ $i }}_description"
+                                                        name="sections[{{ $i }}][description]">{{ $section['description'] ?? '' }}</textarea>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            @elseif ($section['section_type'] === "event-cards")
+                                @php
+                                    $eventCardTopics = collect();
+                                    try {
+                                        if (class_exists(\App\Models\EventTopic::class) && \Illuminate\Support\Facades\Schema::hasTable('event_topics')) {
+                                            $eventCardTopics = \App\Models\EventTopic::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get();
+                                        }
+                                    } catch (\Throwable $e) {
+                                        $eventCardTopics = collect();
+                                    }
+                                    $eventScope = $section['event_scope'] ?? 'all';
+                                    $showEventTabs = array_key_exists('show_tabs', $section) ? in_array((string) $section['show_tabs'], ['1', 'true', 'on', 'yes'], true) : true;
+                                    $showEventFilters = array_key_exists('show_filters', $section) ? in_array((string) $section['show_filters'], ['1', 'true', 'on', 'yes'], true) : true;
+                                @endphp
+                                <div class="wrapper wrapper-content animated fadeInRight ibox-container" style="padding-bottom:0px;">
+                                    <div class="ibox float-e-margins" style="margin-bottom: 0;">
+                                        <div class="ibox-title">
+                                            <h5>Event Cards</h5>
+                                            <div class="ibox-tools">
+                                                <a class="collapse-link"><i class="fa fa-chevron-up"></i></a>
+                                                <a class="close-link"><i class="fa fa-times"></i></a>
+                                            </div>
+                                        </div>
+                                        <div class="ibox-content">
+                                            <input type="hidden" name="sections[{{ $i }}][section_id]"
+                                                value="{{ $page->sections[$i]->id }}">
+                                            <input type="hidden" id="sections_{{ $i }}_section_type"
+                                                name="sections[{{ $i }}][section_type]" value="event-cards">
+                                            <div class="row">
+                                                <div class="col-md-6">
+                                                    <label for="sections_{{ $i }}_title" class="form-label">Title:</label>
+                                                    <input type="text" id="sections_{{ $i }}_title" name="sections[{{ $i }}][title]"
+                                                        value="{{ $section['title'] ?? '' }}" class="form-control" placeholder="What’s On">
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <label for="sections_{{ $i }}_event_scope" class="form-label">Event list:</label>
+                                                    <select id="sections_{{ $i }}_event_scope" name="sections[{{ $i }}][event_scope]" class="form-control">
+                                                        <option value="all" @selected($eventScope === 'all')>All events</option>
+                                                        <option value="upcoming" @selected($eventScope === 'upcoming')>Upcoming events</option>
+                                                        <option value="past" @selected($eventScope === 'past')>Past events</option>
+                                                    </select>
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <label class="form-label d-block">Tabs:</label>
+                                                    <input type="hidden" name="sections[{{ $i }}][show_tabs]" value="0">
+                                                    <label class="form-check form-label">
+                                                        <input type="checkbox" name="sections[{{ $i }}][show_tabs]" value="1" @checked($showEventTabs)>
+                                                        Show All / Upcoming / Past tabs
+                                                    </label>
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <label class="form-label d-block">Filters:</label>
+                                                    <input type="hidden" name="sections[{{ $i }}][show_filters]" value="0">
+                                                    <label class="form-check form-label">
+                                                        <input type="checkbox" name="sections[{{ $i }}][show_filters]" value="1" @checked($showEventFilters)>
+                                                        Show event filters
+                                                    </label>
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <label for="sections_{{ $i }}_per_page" class="form-label">Events per page:</label>
+                                                    <input type="number" min="1" max="48" id="sections_{{ $i }}_per_page"
+                                                        name="sections[{{ $i }}][per_page]" value="{{ $section['per_page'] ?? 20 }}" class="form-control">
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <label for="sections_{{ $i }}_default_type" class="form-label">Default type:</label>
+                                                    <select id="sections_{{ $i }}_default_type" name="sections[{{ $i }}][default_type]" class="form-control">
+                                                        <option value="">All types</option>
+                                                        <option value="physical_conference" @selected(($section['default_type'] ?? '') === 'physical_conference')>Physical conference</option>
+                                                        <option value="online_conference" @selected(($section['default_type'] ?? '') === 'online_conference')>Online conference</option>
+                                                    </select>
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <label for="sections_{{ $i }}_default_topic" class="form-label">Default topic:</label>
+                                                    <select id="sections_{{ $i }}_default_topic" name="sections[{{ $i }}][default_topic]" class="form-control">
+                                                        <option value="">All topics</option>
+                                                        @foreach($eventCardTopics as $topic)
+                                                            <option value="{{ $topic->slug }}" @selected(($section['default_topic'] ?? '') === $topic->slug)>{{ $topic->name }}</option>
+                                                        @endforeach
+                                                    </select>
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <label for="sections_{{ $i }}_default_location" class="form-label">Default location:</label>
+                                                    <input type="text" id="sections_{{ $i }}_default_location" name="sections[{{ $i }}][default_location]"
+                                                        value="{{ $section['default_location'] ?? '' }}" class="form-control" placeholder="City or country">
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <label for="sections_{{ $i }}_default_year" class="form-label">Default year:</label>
+                                                    <select id="sections_{{ $i }}_default_year" name="sections[{{ $i }}][default_year]" class="form-control">
+                                                        <option value="all" @selected(($section['default_year'] ?? 'all') === 'all')>All years</option>
+                                                        <option value="this" @selected(($section['default_year'] ?? '') === 'this')>This year</option>
+                                                        <option value="next" @selected(($section['default_year'] ?? '') === 'next')>Next year</option>
+                                                        <option value="custom" @selected(($section['default_year'] ?? '') === 'custom')>Custom range</option>
+                                                    </select>
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <label for="sections_{{ $i }}_default_from" class="form-label">Default from:</label>
+                                                    <input type="date" id="sections_{{ $i }}_default_from" name="sections[{{ $i }}][default_from]"
+                                                        value="{{ $section['default_from'] ?? '' }}" class="form-control">
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <label for="sections_{{ $i }}_default_to" class="form-label">Default to:</label>
+                                                    <input type="date" id="sections_{{ $i }}_default_to" name="sections[{{ $i }}][default_to]"
+                                                        value="{{ $section['default_to'] ?? '' }}" class="form-control">
+                                                </div>
+                                                <div class="col-md-12">
+                                                    <label for="sections_{{ $i }}_description" class="form-label">Text above the cards:</label>
                                                     <textarea class="form-control editor" id="sections_{{ $i }}_description"
                                                         name="sections[{{ $i }}][description]">{{ $section['description'] ?? '' }}</textarea>
                                                 </div>
@@ -2826,6 +2945,110 @@
                                         </div>
                                     </div>
                                 </div>
+                            @elseif ($section['section_type'] === "event-speakers")
+                                @php
+                                    $speakerChoices = app(\App\Services\EventPeopleCardService::class)->speakerChoices();
+                                    $memberChoices = app(\App\Services\EventPeopleCardService::class)->memberChoices();
+                                    $selectedSpeakerIds = array_map('intval', (array) ($section['speaker_ids'] ?? []));
+                                    $selectedMemberIds = array_map('intval', (array) ($section['member_ids'] ?? []));
+                                @endphp
+                                <div class="wrapper wrapper-content animated fadeInRight ibox-container" style="padding-bottom:0px;">
+                                    <div class="ibox float-e-margins" style="margin-bottom: 0;">
+                                        <div class="ibox-title">
+                                            <h5>Speakers / Members</h5>
+                                            <div class="ibox-tools">
+                                                <a class="collapse-link"><i class="fa fa-chevron-up"></i></a>
+                                                <a class="close-link"><i class="fa fa-times"></i></a>
+                                            </div>
+                                        </div>
+                                        <div class="ibox-content">
+                                            <input type="hidden" name="sections[{{ $i }}][section_id]"
+                                                value="{{ $page->sections[$i]->id }}">
+                                            <input type="hidden" name="sections[{{ $i }}][section_type]" value="event-speakers">
+                                            <div class="row">
+                                                <div class="col-md-6">
+                                                    <label class="form-label">Title:</label>
+                                                    <input type="text" name="sections[{{ $i }}][title]" value="{{ $section['title'] ?? '' }}" class="form-control" placeholder="Speakers">
+                                                </div>
+                                                <div class="col-md-12">
+                                                    <label class="form-label">Text above the cards:</label>
+                                                    <textarea class="form-control editor" name="sections[{{ $i }}][description]">{{ $section['description'] ?? '' }}</textarea>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <label class="form-label">Speakers from the list:</label>
+                                                    <div style="max-height:220px;overflow:auto;border:1px solid #e7eaec;padding:8px;">
+                                                        @forelse($speakerChoices as $speakerChoice)
+                                                            <label style="display:block;margin:0 0 4px;font-weight:normal;">
+                                                                <input type="checkbox" name="sections[{{ $i }}][speaker_ids][]" value="{{ $speakerChoice->id }}"
+                                                                    @checked(in_array((int) $speakerChoice->id, $selectedSpeakerIds, true))>
+                                                                {{ $speakerChoice->name }}
+                                                                @if($speakerChoice->job_title || $speakerChoice->organisation)
+                                                                    <span class="text-muted"> — {{ trim(($speakerChoice->job_title ?: '') . ($speakerChoice->organisation ? (($speakerChoice->job_title ? ', ' : '') . $speakerChoice->organisation) : '')) }}</span>
+                                                                @endif
+                                                            </label>
+                                                        @empty
+                                                            <p class="text-muted" style="margin:0;">Add speakers in Events Hub → Speakers, then choose them here.</p>
+                                                        @endforelse
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <label class="form-label">Members from the list:</label>
+                                                    <div style="max-height:220px;overflow:auto;border:1px solid #e7eaec;padding:8px;">
+                                                        @forelse($memberChoices as $memberChoice)
+                                                            <label style="display:block;margin:0 0 4px;font-weight:normal;">
+                                                                <input type="checkbox" name="sections[{{ $i }}][member_ids][]" value="{{ $memberChoice->id }}"
+                                                                    @checked(in_array((int) $memberChoice->id, $selectedMemberIds, true))>
+                                                                {{ $memberChoice->name }}
+                                                            </label>
+                                                        @empty
+                                                            <p class="text-muted" style="margin:0;">Approved public member profiles will appear here.</p>
+                                                        @endforelse
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            @elseif ($section['section_type'] === "faq")
+                                @php
+                                    $faqItems = array_values((array) ($section['faqs'] ?? []));
+                                    if ($faqItems === []) {
+                                        $faqItems = [['question' => '', 'answer' => '']];
+                                    }
+                                @endphp
+                                <div class="wrapper wrapper-content animated fadeInRight ibox-container" style="padding-bottom:0px;">
+                                    <div class="ibox float-e-margins" style="margin-bottom: 0;">
+                                        <div class="ibox-title">
+                                            <h5>FAQ</h5>
+                                            <div class="ibox-tools">
+                                                <a class="collapse-link"><i class="fa fa-chevron-up"></i></a>
+                                                <a class="close-link"><i class="fa fa-times"></i></a>
+                                            </div>
+                                        </div>
+                                        <div class="ibox-content">
+                                            <input type="hidden" name="sections[{{ $i }}][section_id]"
+                                                value="{{ $page->sections[$i]->id }}">
+                                            <input type="hidden" name="sections[{{ $i }}][section_type]" value="faq">
+                                            <div class="row">
+                                                <div class="col-md-6">
+                                                    <label class="form-label">Title:</label>
+                                                    <input type="text" name="sections[{{ $i }}][title]" value="{{ $section['title'] ?? 'FAQ' }}" class="form-control">
+                                                </div>
+                                            </div>
+                                            <div id="sections_{{ $i }}_faqs_container">
+                                                @foreach($faqItems as $faqIndex => $faqItem)
+                                                    <div class="faq-item" style="border:1px solid #e7eaec;padding:12px;margin-top:12px;">
+                                                        <label class="form-label">Question:</label>
+                                                        <input type="text" name="sections[{{ $i }}][faqs][{{ $faqIndex }}][question]" value="{{ $faqItem['question'] ?? '' }}" class="form-control">
+                                                        <label class="form-label" style="margin-top:8px;">Answer:</label>
+                                                        <textarea class="form-control editor" name="sections[{{ $i }}][faqs][{{ $faqIndex }}][answer]">{{ $faqItem['answer'] ?? '' }}</textarea>
+                                                    </div>
+                                                @endforeach
+                                            </div>
+                                            <button type="button" class="btn btn-light" style="margin-top:12px;" onclick="addFaqItem({{ $i }})">Add FAQ</button>
+                                        </div>
+                                    </div>
+                                </div>
                             @elseif ($section['section_type'] === "instructors")
                                 <div class="wrapper wrapper-content animated fadeInRight ibox-container" style="padding-bottom:0px;">
                                     <div class="ibox float-e-margins" style="margin-bottom: 0;">
@@ -2955,6 +3178,47 @@
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
 
     <script>
+        @php
+            $eventCardTopicOptionsHtml = '';
+            try {
+                if (class_exists(\App\Models\EventTopic::class) && \Illuminate\Support\Facades\Schema::hasTable('event_topics')) {
+                    foreach (\App\Models\EventTopic::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get() as $topicOption) {
+                        $eventCardTopicOptionsHtml .= '<option value="' . e($topicOption->slug) . '">' . e($topicOption->name) . '</option>';
+                    }
+                }
+            } catch (\Throwable $e) {
+                $eventCardTopicOptionsHtml = '';
+            }
+        @endphp
+        window.eventCardTopicOptions = @json($eventCardTopicOptionsHtml);
+        @php
+            $eventSpeakerChoicesJson = [];
+            $eventMemberChoicesJson = [];
+            try {
+                $peopleCards = app(\App\Services\EventPeopleCardService::class);
+                foreach ($peopleCards->speakerChoices() as $speakerChoice) {
+                    $label = $speakerChoice->name;
+                    $extra = trim(($speakerChoice->job_title ?: '') . ($speakerChoice->organisation ? (($speakerChoice->job_title ? ', ' : '') . $speakerChoice->organisation) : ''));
+                    $eventSpeakerChoicesJson[] = ['id' => (int) $speakerChoice->id, 'label' => $extra !== '' ? ($label . ' — ' . $extra) : $label];
+                }
+                foreach ($peopleCards->memberChoices() as $memberChoice) {
+                    $eventMemberChoicesJson[] = ['id' => (int) $memberChoice->id, 'label' => (string) $memberChoice->name];
+                }
+            } catch (\Throwable $e) {
+                $eventSpeakerChoicesJson = [];
+                $eventMemberChoicesJson = [];
+            }
+        @endphp
+        window.eventSpeakerChoices = @json($eventSpeakerChoicesJson);
+        window.eventMemberChoices = @json($eventMemberChoicesJson);
+        window.eventPeopleChoiceHtml = function (count, field, choices, emptyText) {
+            if (!choices || !choices.length) {
+                return '<p class="text-muted" style="margin:0;">' + emptyText + '</p>';
+            }
+            return choices.map(function (choice) {
+                return '<label style="display:block;margin:0 0 4px;font-weight:normal;"><input type="checkbox" name="sections[' + count + '][' + field + '][]" value="' + choice.id + '"> ' + $('<div>').text(choice.label).html() + '</label>';
+            }).join('');
+        };
         $(document).ready(function () {
             function slugify(text) {
                 return text.toString().toLowerCase().trim()
@@ -3694,6 +3958,18 @@
             if (section === "course-agendas" || section === "agenda") {
                 sectionName = "Agenda";
                 section = "course-agendas";
+            }
+            if (section === "eventCards" || section === "event-cards") {
+                sectionName = "Event Cards";
+                section = "eventCards";
+            }
+            if (section === "eventSpeakers" || section === "event-speakers") {
+                sectionName = "Speakers / Members";
+                section = "eventSpeakers";
+            }
+            if (section === "faq" || section === "faqs") {
+                sectionName = "FAQ";
+                section = "faq";
             }
             const existingSections = document.querySelectorAll(`.ibox-container`);
             const count = existingSections.length;
@@ -5249,6 +5525,168 @@
                                                 </div>
                                             </div>
                                         `;
+            } else if (section === "eventCards") {
+                sectionHTML = `
+                                                        <div class="wrapper wrapper-content animated fadeInRight ibox-container" style="padding-bottom:0px;">
+                                                            <div class="ibox float-e-margins" style="margin-bottom: 0;">
+                                                                <div class="ibox-title">
+                                                                    <h5>${sectionName}</h5>
+                                                                    <div class="ibox-tools">
+                                                                        <a class="collapse-link"><i class="fa fa-chevron-up"></i></a>
+                                                                        <a class="close-link"><i class="fa fa-times"></i></a>
+                                                                    </div>
+                                                                </div>
+                                                                <div class="ibox-content">
+                                                                    <input type="hidden" id="sections_${count}_section_type" name="sections[${count}][section_type]" value="event-cards">
+                                                                    <div class="row">
+                                                                        <div class="col-md-6">
+                                                                            <label for="sections_${count}_title" class="form-label">Title:</label>
+                                                                            <input type="text" id="sections_${count}_title" name="sections[${count}][title]" class="form-control" placeholder="What's On" value="What's On">
+                                                                        </div>
+                                                                        <div class="col-md-6">
+                                                                            <label for="sections_${count}_event_scope" class="form-label">Event list:</label>
+                                                                            <select id="sections_${count}_event_scope" name="sections[${count}][event_scope]" class="form-control">
+                                                                                <option value="all" selected>All events</option>
+                                                                                <option value="upcoming">Upcoming events</option>
+                                                                                <option value="past">Past events</option>
+                                                                            </select>
+                                                                        </div>
+                                                                        <div class="col-md-4">
+                                                                            <label class="form-label d-block">Tabs:</label>
+                                                                            <input type="hidden" name="sections[${count}][show_tabs]" value="0">
+                                                                            <label class="form-check form-label">
+                                                                                <input type="checkbox" name="sections[${count}][show_tabs]" value="1" checked>
+                                                                                Show All / Upcoming / Past tabs
+                                                                            </label>
+                                                                        </div>
+                                                                        <div class="col-md-4">
+                                                                            <label class="form-label d-block">Filters:</label>
+                                                                            <input type="hidden" name="sections[${count}][show_filters]" value="0">
+                                                                            <label class="form-check form-label">
+                                                                                <input type="checkbox" name="sections[${count}][show_filters]" value="1" checked>
+                                                                                Show event filters
+                                                                            </label>
+                                                                        </div>
+                                                                        <div class="col-md-4">
+                                                                            <label for="sections_${count}_per_page" class="form-label">Events per page:</label>
+                                                                            <input type="number" min="1" max="48" id="sections_${count}_per_page" name="sections[${count}][per_page]" class="form-control" value="20">
+                                                                        </div>
+                                                                        <div class="col-md-4">
+                                                                            <label for="sections_${count}_default_type" class="form-label">Default type:</label>
+                                                                            <select id="sections_${count}_default_type" name="sections[${count}][default_type]" class="form-control">
+                                                                                <option value="">All types</option>
+                                                                                <option value="physical_conference">Physical conference</option>
+                                                                                <option value="online_conference">Online conference</option>
+                                                                            </select>
+                                                                        </div>
+                                                                        <div class="col-md-4">
+                                                                            <label for="sections_${count}_default_topic" class="form-label">Default topic:</label>
+                                                                            <select id="sections_${count}_default_topic" name="sections[${count}][default_topic]" class="form-control">
+                                                                                <option value="">All topics</option>
+                                                                                ${window.eventCardTopicOptions || ''}
+                                                                            </select>
+                                                                        </div>
+                                                                        <div class="col-md-4">
+                                                                            <label for="sections_${count}_default_location" class="form-label">Default location:</label>
+                                                                            <input type="text" id="sections_${count}_default_location" name="sections[${count}][default_location]" class="form-control" placeholder="City or country">
+                                                                        </div>
+                                                                        <div class="col-md-4">
+                                                                            <label for="sections_${count}_default_year" class="form-label">Default year:</label>
+                                                                            <select id="sections_${count}_default_year" name="sections[${count}][default_year]" class="form-control">
+                                                                                <option value="all" selected>All years</option>
+                                                                                <option value="this">This year</option>
+                                                                                <option value="next">Next year</option>
+                                                                                <option value="custom">Custom range</option>
+                                                                            </select>
+                                                                        </div>
+                                                                        <div class="col-md-4">
+                                                                            <label for="sections_${count}_default_from" class="form-label">Default from:</label>
+                                                                            <input type="date" id="sections_${count}_default_from" name="sections[${count}][default_from]" class="form-control">
+                                                                        </div>
+                                                                        <div class="col-md-4">
+                                                                            <label for="sections_${count}_default_to" class="form-label">Default to:</label>
+                                                                            <input type="date" id="sections_${count}_default_to" name="sections[${count}][default_to]" class="form-control">
+                                                                        </div>
+                                                                        <div class="col-md-12">
+                                                                            <label for="sections_${count}_description" class="form-label">Text above the cards:</label>
+                                                                            <textarea class="form-control editor" id="sections_${count}_description" name="sections[${count}][description]" placeholder="Write something here..."></textarea>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    `;
+            } else if (section === "eventSpeakers") {
+                sectionHTML = `
+                                                        <div class="wrapper wrapper-content animated fadeInRight ibox-container" style="padding-bottom:0px;">
+                                                            <div class="ibox float-e-margins" style="margin-bottom: 0;">
+                                                                <div class="ibox-title">
+                                                                    <h5>${sectionName}</h5>
+                                                                    <div class="ibox-tools">
+                                                                        <a class="collapse-link"><i class="fa fa-chevron-up"></i></a>
+                                                                        <a class="close-link"><i class="fa fa-times"></i></a>
+                                                                    </div>
+                                                                </div>
+                                                                <div class="ibox-content">
+                                                                    <input type="hidden" name="sections[${count}][section_type]" value="event-speakers">
+                                                                    <div class="row">
+                                                                        <div class="col-md-6">
+                                                                            <label class="form-label">Title:</label>
+                                                                            <input type="text" name="sections[${count}][title]" class="form-control" placeholder="Speakers" value="Speakers">
+                                                                        </div>
+                                                                        <div class="col-md-12">
+                                                                            <label class="form-label">Text above the cards:</label>
+                                                                            <textarea class="form-control editor" name="sections[${count}][description]"></textarea>
+                                                                        </div>
+                                                                        <div class="col-md-6">
+                                                                            <label class="form-label">Speakers from the list:</label>
+                                                                            <div style="max-height:220px;overflow:auto;border:1px solid #e7eaec;padding:8px;">
+                                                                                ${window.eventPeopleChoiceHtml(count, 'speaker_ids', window.eventSpeakerChoices, 'Add speakers in Events Hub → Speakers, then choose them here.')}
+                                                                            </div>
+                                                                        </div>
+                                                                        <div class="col-md-6">
+                                                                            <label class="form-label">Members from the list:</label>
+                                                                            <div style="max-height:220px;overflow:auto;border:1px solid #e7eaec;padding:8px;">
+                                                                                ${window.eventPeopleChoiceHtml(count, 'member_ids', window.eventMemberChoices, 'Approved public member profiles will appear here.')}
+                                                                            </div>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    `;
+            } else if (section === "faq") {
+                sectionHTML = `
+                                                        <div class="wrapper wrapper-content animated fadeInRight ibox-container" style="padding-bottom:0px;">
+                                                            <div class="ibox float-e-margins" style="margin-bottom: 0;">
+                                                                <div class="ibox-title">
+                                                                    <h5>${sectionName}</h5>
+                                                                    <div class="ibox-tools">
+                                                                        <a class="collapse-link"><i class="fa fa-chevron-up"></i></a>
+                                                                        <a class="close-link"><i class="fa fa-times"></i></a>
+                                                                    </div>
+                                                                </div>
+                                                                <div class="ibox-content">
+                                                                    <input type="hidden" name="sections[${count}][section_type]" value="faq">
+                                                                    <div class="row">
+                                                                        <div class="col-md-6">
+                                                                            <label class="form-label">Title:</label>
+                                                                            <input type="text" name="sections[${count}][title]" class="form-control" value="FAQ">
+                                                                        </div>
+                                                                    </div>
+                                                                    <div id="sections_${count}_faqs_container">
+                                                                        <div class="faq-item" style="border:1px solid #e7eaec;padding:12px;margin-top:12px;">
+                                                                            <label class="form-label">Question:</label>
+                                                                            <input type="text" name="sections[${count}][faqs][0][question]" class="form-control">
+                                                                            <label class="form-label" style="margin-top:8px;">Answer:</label>
+                                                                            <textarea class="form-control editor" name="sections[${count}][faqs][0][answer]"></textarea>
+                                                                        </div>
+                                                                    </div>
+                                                                    <button type="button" class="btn btn-light" style="margin-top:12px;" onclick="addFaqItem(${count})">Add FAQ</button>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    `;
             } else if (section === "instructors") {
                 sectionHTML = `
                                                         <div class="wrapper wrapper-content animated fadeInRight ibox-container" style="padding-bottom:0px;">
@@ -5442,6 +5880,22 @@
         });
 
         // Expose builders/helpers for dynamic HTML onclick attributes and Add Section buttons.
+        function addFaqItem(sectionCount) {
+            const container = document.querySelector('#sections_' + sectionCount + '_faqs_container');
+            if (!container) {
+                return;
+            }
+            const faqIndex = container.querySelectorAll('.faq-item').length;
+            container.insertAdjacentHTML('beforeend',
+                '<div class="faq-item" style="border:1px solid #e7eaec;padding:12px;margin-top:12px;">' +
+                    '<label class="form-label">Question:</label>' +
+                    '<input type="text" name="sections[' + sectionCount + '][faqs][' + faqIndex + '][question]" class="form-control">' +
+                    '<label class="form-label" style="margin-top:8px;">Answer:</label>' +
+                    '<textarea class="form-control editor" name="sections[' + sectionCount + '][faqs][' + faqIndex + '][answer]"></textarea>' +
+                '</div>'
+            );
+        }
+        window.addFaqItem = addFaqItem;
         window.editSections = editSections;
         window.addCard = addCard;
         window.addCareer = addCareer;
