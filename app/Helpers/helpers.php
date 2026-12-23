@@ -3882,6 +3882,21 @@ if (! function_exists('seo_add_responsive_srcset')) {
                 return $m[0];
             }
             $src = html_entity_decode($srcMatch[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            $srcHost = strtolower((string) parse_url($src, PHP_URL_HOST));
+            if ($srcHost !== '') {
+                $appHost = strtolower((string) parse_url((string) config('app.url'), PHP_URL_HOST));
+                $ownHosts = array_values(array_filter([
+                    $appHost,
+                    $appHost !== '' ? 'www.' . $appHost : '',
+                    'eduberkeley.com',
+                    'www.eduberkeley.com',
+                    'berkeleyschool.org',
+                    'www.berkeleyschool.org',
+                ]));
+                if (! in_array($srcHost, $ownHosts, true)) {
+                    return $m[0];
+                }
+            }
             $path = parse_url($src, PHP_URL_PATH) ?: $src;
             $path = ltrim((string) $path, '/');
             if (str_starts_with($path, 'public/')) {

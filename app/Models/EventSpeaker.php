@@ -211,23 +211,92 @@ class EventSpeaker extends Model
 
     public function photoUrl(): ?string
     {
+        $candidates = [];
         $photo = trim((string) $this->photo);
-        if ($photo === '') {
+        if ($photo !== '') {
+            $candidates[] = $photo;
+        }
+
+        $user = $this->relationLoaded('user') ? $this->user : null;
+        $userImage = trim((string) ($user->image ?? ''));
+        if ($userImage !== '' && ! in_array($userImage, $candidates, true)) {
+            $candidates[] = $userImage;
+        }
+
+        foreach ($candidates as $candidate) {
+            $url = self::resolvePhotoUrl($candidate);
+            if ($url) {
+                return $url;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Return a photo URL that can actually be shown. Missing local files stay hidden
+     * so cards fall back to initials instead of a broken image.
+     */
+    public static function resolvePhotoUrl(mixed $photo): ?string
+    {
+        if (is_array($photo)) {
+            $photo = $photo['path'] ?? $photo['url'] ?? $photo['image'] ?? ($photo[0] ?? null);
+        }
+
+        $photo = trim((string) $photo);
+        if ($photo === '' || $photo === 'null') {
             return null;
         }
+
         if (function_exists('displayable_media_url')) {
             $url = displayable_media_url($photo);
             if ($url) {
                 return $url;
             }
         }
-        if (preg_match('#^https?://#i', $photo) || str_starts_with($photo, '/')) {
-            return $photo;
-        }
-        if (str_starts_with($photo, 'uploads/') || str_starts_with($photo, 'images/')) {
-            return asset(ltrim($photo, '/'));
+
+        $wordpress = self::wordpressPhotoUrl($photo);
+        if ($wordpress) {
+            return $wordpress;
         }
 
-        return asset('images/' . ltrim($photo, '/'));
+        if (preg_match('#^https?://#i', $photo)) {
+            $host = strtolower((string) parse_url($photo, PHP_URL_HOST));
+            $ownHosts = [
+                'eduberkeley.com',
+                'www.eduberkeley.com',
+                'berkeleyschool.org',
+                'www.berkeleyschool.org',
+            ];
+            $appHost = strtolower((string) parse_url((string) config('app.url'), PHP_URL_HOST));
+            if ($appHost !== '') {
+                $ownHosts[] = $appHost;
+                $ownHosts[] = 'www.' . $appHost;
+            }
+
+            if ($host !== '' && ! in_array($host, $ownHosts, true)) {
+                return $photo;
+            }
+        }
+
+        return null;
+    }
+
+    private static function wordpressPhotoUrl(string $photo): ?string
+    {
+        $path = $photo;
+        if (preg_match('#^https?://#i', $photo)) {
+            $path = (string) parse_url($photo, PHP_URL_PATH);
+        }
+
+        $path = ltrim(str_replace('\\', '/', $path), '/');
+        if (str_starts_with($path, 'images/library/')) {
+            $path = substr($path, strlen('images/library/'));
+        }
+        if (! str_starts_with($path, 'wp-content/uploads/')) {
+            return null;
+        }
+
+        return 'https://women.berkeleyme.com/' . $path;
     }
 }

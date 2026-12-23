@@ -1,6 +1,7 @@
 @php
     /** @var \Illuminate\Support\Collection|\App\Models\EventPartner[] $companies */
     $companies = $companies ?? collect();
+    $companyBoxStyle = 'border:1px solid #e0c98a;border-radius:16px;padding:18px 16px;background:#fff;box-sizing:border-box;';
 @endphp
 @if($companies->isNotEmpty())
     <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 {{ $gridClass ?? '' }}">
@@ -9,7 +10,7 @@
                 $href = $partner->websiteHref();
                 $bio = $partner->bioText();
             @endphp
-            <div class="flex flex-col items-center text-center">
+            <div class="event-company-box flex flex-col items-center text-center" style="{{ $companyBoxStyle }}">
                 @if($partner->logoUrl())
                     @if($href)
                         <a href="{{ $href }}" target="_blank" rel="noopener noreferrer" class="block mb-3 no-underline">
