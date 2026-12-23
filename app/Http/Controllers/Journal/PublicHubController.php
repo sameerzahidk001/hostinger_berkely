@@ -77,7 +77,7 @@ class PublicHubController extends Controller
             ->paginate(12)
             ->withQueryString();
 
-        $cmsSections = $this->journalPageSections('journal/news-events');
+        $cmsSections = $this->withJournalBannerImage($this->journalPageSections('journal/news-events'));
         $hasCmsBanner = $cmsSections->contains(function ($section) {
             return in_array($section->section_type ?? '', ['banner', 'hero-banner'], true);
         });
@@ -92,11 +92,68 @@ class PublicHubController extends Controller
             ->where('is_published', true)
             ->firstOrFail();
 
-        $banner = $this->journalPageSections('journal/news-events')->first(function ($section) {
+        $banner = $this->withJournalBannerImage($this->journalPageSections('journal/news-events'))->first(function ($section) {
             return in_array($section->section_type ?? '', ['banner', 'hero-banner'], true);
         });
 
         return view('journal.public.news-show', compact('row', 'banner'));
+    }
+
+    private function withJournalBannerImage($sections)
+    {
+        $sections = collect($sections);
+        $needsImage = $sections->contains(function ($section) {
+            return in_array($section->section_type ?? '', ['banner', 'hero-banner'], true)
+                && ! $this->sectionHasBannerImage($section);
+        });
+        if (! $needsImage) {
+            return $sections;
+        }
+
+        $hubImage = $this->journalHubBannerImage();
+        if ($hubImage === null) {
+            return $sections;
+        }
+
+        return $sections->map(function ($section) use ($hubImage) {
+            if (! in_array($section->section_type ?? '', ['banner', 'hero-banner'], true) || $this->sectionHasBannerImage($section)) {
+                return $section;
+            }
+            $data = is_array($section->data) ? $section->data : [];
+            $data['image'] = $hubImage;
+            $section->data = $data;
+
+            return $section;
+        })->values();
+    }
+
+    private function sectionHasBannerImage($section): bool
+    {
+        $image = cms_banner_image_url($section);
+        if (! is_string($image) || trim($image) === '') {
+            return false;
+        }
+        if (function_exists('displayable_media_url')) {
+            $data = is_array($section->data ?? null) ? $section->data : [];
+
+            return displayable_media_url($data['image'] ?? $data['banner_image'] ?? $data['background_image'] ?? null) !== null;
+        }
+
+        return true;
+    }
+
+    private function journalHubBannerImage(): ?string
+    {
+        $hubBanner = $this->journalPageSections('journal')->first(function ($section) {
+            return in_array($section->section_type ?? '', ['banner', 'hero-banner'], true);
+        });
+        if (! $hubBanner || ! $this->sectionHasBannerImage($hubBanner)) {
+            return null;
+        }
+        $data = is_array($hubBanner->data) ? $hubBanner->data : [];
+        $image = $data['image'] ?? $data['banner_image'] ?? $data['background_image'] ?? null;
+
+        return is_string($image) && trim($image) !== '' ? $image : null;
     }
 
     private function journalPageSections(string $path)
