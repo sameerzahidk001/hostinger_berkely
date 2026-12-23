@@ -15,11 +15,26 @@ class PathSectionSetupService
      *
      * @return array{journal: array<string, mixed>, events: array<string, mixed>}
      */
-    public function ensureDefaults(): array
+    public function ensureDefaults(bool $force = false): array
     {
+        static $cached = null;
+        if (! $force && is_array($cached)) {
+            return $cached;
+        }
+
+        if (! $force && $this->defaultsReady()) {
+            $cached = [
+                'journal' => ['prefix' => 'journal', 'menu_group' => 'journal'],
+                'events' => ['prefix' => 'events', 'menu_group' => 'events'],
+                'consulting' => ['prefix' => 'consulting', 'menu_group' => 'consulting'],
+            ];
+
+            return $cached;
+        }
+
         $this->migrateJournalPathToShortUrl();
 
-        return [
+        $cached = [
             'journal' => $this->ensureSection([
                 'name' => 'Academic Journal',
                 'prefix' => 'journal',
@@ -68,6 +83,36 @@ class PathSectionSetupService
                 ],
             ]),
         ];
+
+        return $cached;
+    }
+
+    private function defaultsReady(): bool
+    {
+        try {
+            if (! Schema::hasTable('pages') || ! Schema::hasTable('menus')) {
+                return false;
+            }
+
+            $legacyJournal = Page::query()->whereNull('parent_id')->where('url', 'academic-journal')->exists();
+            $journalHub = Page::query()->whereNull('parent_id')->where('url', 'journal')->exists();
+            if ($legacyJournal && ! $journalHub) {
+                return false;
+            }
+
+            foreach (['journal', 'events', 'consulting'] as $prefix) {
+                if (! Page::query()->whereNull('parent_id')->where('url', $prefix)->exists()) {
+                    return false;
+                }
+                if (! Menu::query()->where('menu_group', $prefix)->where('name', 'Home')->exists()) {
+                    return false;
+                }
+            }
+
+            return true;
+        } catch (\Throwable $e) {
+            return false;
+        }
     }
 
     /**
@@ -264,10 +309,6 @@ class PathSectionSetupService
                 'menu_group' => $group,
             ]);
             $home->save();
-        } else {
-            $home->link = $hubLink;
-            $home->is_active = 1;
-            $home->save();
         }
 
         $order = 2;
@@ -290,12 +331,6 @@ class PathSectionSetupService
                     'is_active' => 1,
                     'menu_group' => $group,
                 ]);
-                $item->save();
-            } else {
-                $item->name = $child['name'];
-                $item->link = $link;
-                $item->menu_order = $order;
-                $item->is_active = 1;
                 $item->save();
             }
             $order++;
@@ -322,11 +357,6 @@ class PathSectionSetupService
                     'is_active' => 1,
                     'menu_group' => $group,
                 ]);
-                $item->save();
-            } else {
-                $item->link = $link;
-                $item->is_active = 1;
-                $item->menu_order = $authItem['order'];
                 $item->save();
             }
         }

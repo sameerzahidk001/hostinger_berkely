@@ -40,6 +40,11 @@ class SitePathBranding extends Model
 
     public static function ensureTable(): bool
     {
+        static $ready = null;
+        if ($ready !== null) {
+            return $ready;
+        }
+
         try {
             if (! Schema::hasTable('site_path_brandings')) {
                 Schema::create('site_path_brandings', function (Blueprint $table) {
@@ -58,9 +63,13 @@ class SitePathBranding extends Model
             self::ensureLoginHeroColumn();
             self::ensureFooterLogoColumn();
 
-            return Schema::hasTable('site_path_brandings');
+            $ready = Schema::hasTable('site_path_brandings');
+
+            return $ready;
         } catch (\Throwable $e) {
-            return Schema::hasTable('site_path_brandings');
+            $ready = Schema::hasTable('site_path_brandings');
+
+            return $ready;
         }
     }
 

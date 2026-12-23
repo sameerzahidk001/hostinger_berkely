@@ -3,7 +3,7 @@
 @section('title', 'Menu Management')
 
 @section('content')
-    <!-- menu-edit-v4 -->
+    <!-- menu-edit-v5 -->
     <div class="row">
         <div class="col-lg-12">
             <div class="ibox float-e-margins">
@@ -68,7 +68,13 @@
                                     <td>{{ $menu->parent ? $menu->parent->name : 'None' }}</td>
                                     <td>
                                         <button type="button" class="btn btn-info btn-sm js-open-menu-edit"
-                                            data-modal="#editMenuModal-{{ $menu->id }}">Edit</button>
+                                            data-id="{{ $menu->id }}"
+                                            data-group="{{ $menu->menu_group }}"
+                                            data-name="{{ $menu->name }}"
+                                            data-link="{{ $menu->link }}"
+                                            data-parent="{{ $menu->parent_id }}"
+                                            data-order="{{ $menu->menu_order }}"
+                                            data-action="{{ route('menu.update', $menu->id) }}">Edit</button>
                                         <form id="delete-form-{{ $menu->id }}" action="{{ route('menu.destroy', $menu->id) }}" method="POST" style="display:inline;">
                                             @csrf
                                             @method('DELETE')
@@ -91,100 +97,81 @@
         </div>
     </div>
 
-    @foreach ($menus as $menu)
-                                <div class="modal fade" id="editMenuModal-{{ $menu->id }}" tabindex="-1" role="dialog"
-                                    aria-labelledby="editMenuModalLabel-{{ $menu->id }}" aria-hidden="true">
-                                    <div class="modal-dialog" role="document">
-                                        <div class="modal-content">
-                                            <form action="{{ route('menu.update', $menu->id) }}" method="POST">
-                                                @csrf
-                                                @method('PUT')
-                                                <div class="modal-header">
-                                                    <h5 class="modal-title" id="editMenuModalLabel-{{ $menu->id }}">Edit Menu
-                                                    </h5>
-                                                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                                                        <span aria-hidden="true">&times;</span>
-                                                    </button>
-                                                </div>
-                                                <div class="modal-body">
-                                                    <!-- Menu Group Section -->
-                                                    <div class="form-group">
-                                                        <label for="menu_group_{{ $menu->id }}">Menu Group</label>
-                                                        <select name="menu_group" id="menu_group_{{ $menu->id }}"
-                                                            class="form-control">
-                                                            @php
-                                                                $uniqueMenuGroups = $menus->pluck('menu_group')->unique();
-                                                            @endphp
-                                                            @foreach ($uniqueMenuGroups as $group)
-                                                                <option value="{{ $group }}" {{ $menu->menu_group == $group ? 'selected' : '' }}>
-                                                                    {{ ucfirst($group) }}
-                                                                </option>
-                                                            @endforeach
-                                                        </select>
-                                                    </div>
+    @php
+        $uniqueMenuGroups = $menus->pluck('menu_group')->unique()->filter()->values();
+    @endphp
+    <div class="modal fade" id="editMenuModal" tabindex="-1" role="dialog" aria-labelledby="editMenuModalLabel" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <form id="editMenuForm" action="#" method="POST">
+                    @csrf
+                    @method('PUT')
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="editMenuModalLabel">Edit Menu</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="form-group">
+                            <label for="edit_menu_group">Menu Group</label>
+                            <select name="menu_group" id="edit_menu_group" class="form-control">
+                                @foreach ($uniqueMenuGroups as $group)
+                                    <option value="{{ $group }}">{{ ucfirst($group) }}</option>
+                                @endforeach
+                            </select>
+                        </div>
 
-                                                    <p class="text-muted">Change the name or URL, then click <strong>Update Menu</strong>.</p>
-                                                    <div class="form-group">
-                                                        <label for="custom_name_{{ $menu->id }}">Menu Name</label>
-                                                        <input type="text" name="custom_name"
-                                                            id="custom_name_{{ $menu->id }}" class="form-control"
-                                                            value="{{ $menu->name }}">
-                                                    </div>
-                                                    <div class="form-group">
-                                                        <label for="custom_url_{{ $menu->id }}">URL</label>
-                                                        <input type="text" name="custom_url" id="custom_url_{{ $menu->id }}"
-                                                            class="form-control" value="{{ $menu->link }}">
-                                                    </div>
-                                                    <div class="form-group">
-                                                        <label for="pages_{{ $menu->id }}">Or pick an existing page</label>
-                                                        <select class="form-control js-edit-page js-page-search"
-                                                            id="pages_{{ $menu->id }}"
-                                                            data-name="#custom_name_{{ $menu->id }}"
-                                                            data-url="#custom_url_{{ $menu->id }}"
-                                                            data-placeholder="Type to find a page (e.g. Verify Certificate)">
-                                                            <option value="">Keep current name and URL</option>
-                                                            @foreach ($pages as $page)
-                                                                <option value="{{ $page->id }}"
-                                                                    data-name="{{ $page->page_name }}"
-                                                                    data-link="{{ url('/' . ltrim((string) ($page->url ?? $page->page_link ?? ''), '/')) }}">
-                                                                    {{ $page->page_name }}
-                                                                </option>
-                                                            @endforeach
-                                                        </select>
-                                                    </div>
+                        <p class="text-muted">Change the name or URL, then click <strong>Update Menu</strong>.</p>
+                        <div class="form-group">
+                            <label for="edit_custom_name">Menu Name</label>
+                            <input type="text" name="custom_name" id="edit_custom_name" class="form-control" value="">
+                        </div>
+                        <div class="form-group">
+                            <label for="edit_custom_url">URL</label>
+                            <input type="text" name="custom_url" id="edit_custom_url" class="form-control" value="">
+                        </div>
+                        <div class="form-group">
+                            <label for="edit_pages">Or pick an existing page</label>
+                            <select class="form-control js-edit-page js-page-search" id="edit_pages"
+                                data-name="#edit_custom_name" data-url="#edit_custom_url"
+                                data-placeholder="Type to find a page (e.g. Verify Certificate)">
+                                <option value="">Keep current name and URL</option>
+                                @foreach ($pages as $page)
+                                    <option value="{{ $page->id }}"
+                                        data-name="{{ $page->page_name }}"
+                                        data-link="{{ url('/' . ltrim((string) ($page->url ?? $page->page_link ?? ''), '/')) }}">
+                                        {{ $page->page_name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
 
-                                                    <!-- Parent Menu Selection -->
-                                                    <div class="form-group">
-                                                        <label for="parent_id_{{ $menu->id }}">Parent Menu (Optional)</label>
-                                                        <select name="parent_id" id="parent_id_{{ $menu->id }}"
-                                                            class="form-control">
-                                                            <option value="">None (Will act as its own parent)</option>
-                                                            @foreach ($menus as $parent)
-                                                                @if($parent->id !== $menu->id)
-                                                                <option value="{{ $parent->id }}" {{ $menu->parent_id == $parent->id ? 'selected' : '' }}>
-                                                                    {{ $parent->parent_id ? (optional($parent->parent)->name . ' → ' . $parent->name) : $parent->name }}
-                                                                </option>
-                                                                @endif
-                                                            @endforeach
-                                                        </select>
-                                                    </div>
+                        <div class="form-group">
+                            <label for="edit_parent_id">Parent Menu (Optional)</label>
+                            <select name="parent_id" id="edit_parent_id" class="form-control">
+                                <option value="">None (Will act as its own parent)</option>
+                                @foreach ($menus as $parent)
+                                    <option value="{{ $parent->id }}">
+                                        {{ $parent->parent_id ? (optional($parent->parent)->name . ' → ' . $parent->name) : $parent->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
 
-                                                    <div class="form-group">
-                                                        <label for="menu_order_{{ $menu->id }}">Menu Order</label>
-                                                        <input type="number" name="menu_order" id="menu_order_{{ $menu->id }}"
-                                                            class="form-control" value="{{ $menu->menu_order }}">
-                                                    </div>
-                                                </div>
-                                                <div class="modal-footer">
-                                                    <button type="button" class="btn btn-secondary"
-                                                        data-dismiss="modal">Close</button>
-                                                    <button type="submit" class="btn btn-primary">Update Menu</button>
-                                                </div>
-                                            </form>
-                                        </div>
-                                    </div>
-                                </div>
-    @endforeach
+                        <div class="form-group">
+                            <label for="edit_menu_order">Menu Order</label>
+                            <input type="number" name="menu_order" id="edit_menu_order" class="form-control" value="">
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-primary">Update Menu</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
 
     <!-- Add Menu Modal -->
     <div class="modal fade" id="addMenuModal" tabindex="-1" role="dialog" aria-labelledby="addMenuModalLabel">
@@ -379,6 +366,30 @@ select.js-page-search.select2-hidden-accessible {
                     if (urlEl && opt.getAttribute('data-link')) urlEl.value = opt.getAttribute('data-link');
                 });
             });
+            if (!(window.jQuery && jQuery.fn.select2)) {
+                document.addEventListener('click', function (e) {
+                    var button = e.target && e.target.closest ? e.target.closest('.js-open-menu-edit') : null;
+                    if (!button) return;
+                    e.preventDefault();
+                    var form = document.getElementById('editMenuForm');
+                    var modal = document.getElementById('editMenuModal');
+                    if (!form || !modal) return;
+                    form.setAttribute('action', button.getAttribute('data-action') || '#');
+                    var group = document.getElementById('edit_menu_group');
+                    var name = document.getElementById('edit_custom_name');
+                    var url = document.getElementById('edit_custom_url');
+                    var order = document.getElementById('edit_menu_order');
+                    var parent = document.getElementById('edit_parent_id');
+                    if (group) group.value = button.getAttribute('data-group') || '';
+                    if (name) name.value = button.getAttribute('data-name') || '';
+                    if (url) url.value = button.getAttribute('data-link') || '';
+                    if (order) order.value = button.getAttribute('data-order') || '';
+                    if (parent) parent.value = button.getAttribute('data-parent') || '';
+                    modal.classList.add('in');
+                    modal.style.display = 'block';
+                    modal.setAttribute('aria-hidden', 'false');
+                });
+            }
             if (window.jQuery && jQuery.fn.select2) {
                 function bindPageSelect($el) {
                     $el.off('select2:select.menuPages change.menuPages').on('select2:select.menuPages change.menuPages', function () {
@@ -435,11 +446,28 @@ select.js-page-search.select2-hidden-accessible {
                 });
                 $(document).on('click', '.js-open-menu-edit', function (e) {
                     e.preventDefault();
-                    var sel = $(this).attr('data-modal');
-                    var $m = $(sel);
-                    if (!$m.length) return;
-                    $m.attr('aria-hidden', 'false').removeAttr('inert');
-                    $m.modal('show');
+                    var $btn = $(this);
+                    var menuId = String($btn.attr('data-id') || '');
+                    var $form = $('#editMenuForm');
+                    var $modal = $('#editMenuModal');
+                    if (!$form.length || !$modal.length) return;
+                    $form.attr('action', $btn.attr('data-action') || '#');
+                    $('#edit_menu_group').val($btn.attr('data-group') || '');
+                    $('#edit_custom_name').val($btn.attr('data-name') || '');
+                    $('#edit_custom_url').val($btn.attr('data-link') || '');
+                    $('#edit_menu_order').val($btn.attr('data-order') || '');
+                    $('#edit_parent_id option').prop('disabled', false).show();
+                    if (menuId) {
+                        $('#edit_parent_id option[value="' + menuId + '"]').prop('disabled', true).hide();
+                    }
+                    $('#edit_parent_id').val($btn.attr('data-parent') || '');
+                    var $pageSelect = $('#edit_pages');
+                    $pageSelect.val('');
+                    if ($pageSelect.hasClass('select2-hidden-accessible')) {
+                        $pageSelect.trigger('change.select2');
+                    }
+                    $modal.attr('aria-hidden', 'false').removeAttr('inert');
+                    $modal.modal('show');
                 });
                 $(document).on('show.bs.modal shown.bs.modal', '.modal', function () {
                     this.setAttribute('aria-hidden', 'false');
