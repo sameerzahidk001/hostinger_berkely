@@ -218,29 +218,36 @@
                 </div>
                 <hr>
                 <h4>Contact (public Contact tab)</h4>
-                <div class="row">
-                    <div class="col-md-4 form-group">
-                        <label>Contact name</label>
-                        <input name="contact_name" class="form-control" value="{{ old('contact_name', $row->contact_name ?? '') }}" placeholder="Events desk">
+                <p class="text-muted">Choose event members. The public Contact tab shows each selected member with their email and phone.</p>
+                @php
+                    $selectedMemberIds = array_map('intval', old('contact_member_ids', $row->contactMemberIds()));
+                @endphp
+                @if(($memberChoices ?? collect())->isNotEmpty())
+                    <input type="text" id="event-contact-member-filter" class="form-control" placeholder="Filter members by name, email, or phone" style="margin-bottom:8px;max-width:360px;">
+                    <div id="event-contact-member-list" style="max-height:220px;overflow:auto;border:1px solid #e7eaec;padding:8px;margin-bottom:12px;">
+                        @foreach($memberChoices as $member)
+                            @php
+                                $memberEmail = trim((string) ($member->email ?? ''));
+                                $memberPhone = trim((string) ($member->mobile_number ?? ''));
+                                $memberHaystack = strtolower(trim($member->name . ' ' . $memberEmail . ' ' . $memberPhone));
+                            @endphp
+                            <label class="event-contact-member-option" data-search="{{ $memberHaystack }}" style="display:block;margin:0 0 6px;font-weight:normal;">
+                                <input type="checkbox" name="contact_member_ids[]" value="{{ $member->id }}"
+                                    {{ in_array((int) $member->id, $selectedMemberIds, true) ? 'checked' : '' }}>
+                                {{ $member->name }}
+                                <span class="text-muted">
+                                    @if($memberEmail !== '') — {{ $memberEmail }}@endif
+                                    @if($memberPhone !== '') · {{ $memberPhone }}@endif
+                                </span>
+                            </label>
+                        @endforeach
                     </div>
-                    <div class="col-md-4 form-group">
-                        <label>Email</label>
-                        <input type="email" name="contact_email" class="form-control" value="{{ old('contact_email', $row->contact_email ?? '') }}" placeholder="events@example.com">
-                    </div>
-                    <div class="col-md-4 form-group">
-                        <label>Phone</label>
-                        <input name="contact_phone" class="form-control" value="{{ old('contact_phone', $row->contact_phone ?? '') }}" placeholder="+971 …">
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-md-4 form-group">
-                        <label>WhatsApp</label>
-                        <input name="contact_whatsapp" class="form-control" value="{{ old('contact_whatsapp', $row->contact_whatsapp ?? '') }}" placeholder="+971… or https://wa.me/…">
-                    </div>
-                    <div class="col-md-8 form-group">
-                        <label>Contact notes</label>
-                        <textarea name="contact_notes" class="form-control" rows="2" maxlength="2000" placeholder="Office hours, preferred contact method, etc.">{{ old('contact_notes', $row->contact_notes ?? '') }}</textarea>
-                    </div>
+                @else
+                    <p class="text-muted">No event members yet. Members appear here after they register on the Events site.</p>
+                @endif
+                <div class="form-group">
+                    <label>Contact notes</label>
+                    <textarea name="contact_notes" class="form-control" rows="2" maxlength="2000" placeholder="Office hours, preferred contact method, etc.">{{ old('contact_notes', $row->contact_notes ?? '') }}</textarea>
                 </div>
                 <label class="checkbox-inline"><input type="checkbox" name="show_speakers" value="1" {{ old('show_speakers', $row->show_speakers) ? 'checked' : '' }}> Show Speakers card</label>
                 <label class="checkbox-inline" style="margin-left:12px;"><input type="checkbox" name="show_agenda" value="1" {{ old('show_agenda', $row->show_agenda) ? 'checked' : '' }}> Show Agenda card</label>
@@ -269,4 +276,17 @@
         </form>
     @endif
 </div>
+<script>
+(function () {
+    var filter = document.getElementById('event-contact-member-filter');
+    if (!filter) return;
+    filter.addEventListener('input', function () {
+        var needle = (filter.value || '').toLowerCase();
+        document.querySelectorAll('.event-contact-member-option').forEach(function (row) {
+            var hay = row.getAttribute('data-search') || '';
+            row.style.display = !needle || hay.indexOf(needle) !== -1 ? 'block' : 'none';
+        });
+    });
+})();
+</script>
 @endsection

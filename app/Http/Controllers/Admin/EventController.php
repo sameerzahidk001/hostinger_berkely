@@ -56,6 +56,7 @@ class EventController extends Controller
             ]),
             'topics' => $this->topicOptions(),
             'selectedTopicIds' => old('topic_ids', []),
+            'memberChoices' => $this->memberChoices(),
         ]);
     }
 
@@ -95,6 +96,7 @@ class EventController extends Controller
             'topics' => $this->topicOptions(),
             'selectedTopicIds' => old('topic_ids', $row->topics->pluck('id')->all()),
             'speakerChoices' => \App\Models\EventSpeaker::choicesForEvent((int) $row->id),
+            'memberChoices' => $this->memberChoices(),
         ]);
     }
 
@@ -178,6 +180,8 @@ class EventController extends Controller
             'contact_phone' => 'nullable|string|max:80',
             'contact_whatsapp' => 'nullable|string|max:80',
             'contact_notes' => 'nullable|string|max:2000',
+            'contact_member_ids' => 'nullable|array',
+            'contact_member_ids.*' => 'integer',
         ]);
 
         unset($data['featured_image'], $data['remove_featured_image']);
@@ -201,7 +205,26 @@ class EventController extends Controller
             }
         }
 
+        Event::ensureFeatureColumns();
+        if (! Schema::hasColumn('events', 'contact_member_ids')) {
+            unset($data['contact_member_ids']);
+        } else {
+            $ids = array_values(array_unique(array_map('intval', $data['contact_member_ids'] ?? [])));
+            $allowed = $this->memberChoices()->pluck('id')->map(fn ($id) => (int) $id)->all();
+            $data['contact_member_ids'] = array_values(array_intersect($ids, $allowed));
+        }
+
         return $data;
+    }
+
+    private function memberChoices()
+    {
+        $roles = function_exists('event_role_names') ? event_role_names() : ['event_member'];
+
+        return \App\Models\User::query()
+            ->whereHas('roles', fn ($q) => $q->whereIn('name', $roles))
+            ->orderBy('name')
+            ->get(['id', 'name', 'email', 'mobile_number']);
     }
 
     private function resolveBannerImage(Request $request, ?string $current, ?string $pathInput): ?string
