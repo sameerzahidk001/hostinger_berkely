@@ -3,7 +3,7 @@
 @section('content')
 <div class="row wrapper border-bottom white-bg page-heading">
     <div class="col-lg-8">
-        <h2>Event reviews</h2>
+        <h2>Event review comments</h2>
         <ol class="breadcrumb">
             <li><a href="{{ route('admin.events.hub') }}">Events Hub</a></li>
             <li class="active"><strong>Reviews</strong></li>
@@ -17,8 +17,8 @@
             <form method="GET" class="form-inline" style="margin-bottom:12px;">
                 <select name="published" class="form-control">
                     <option value="">All</option>
-                    <option value="0" @selected($published==='0')>Pending</option>
-                    <option value="1" @selected($published==='1')>Published</option>
+                    <option value="0" @selected((string) $published === '0')>Pending</option>
+                    <option value="1" @selected((string) $published === '1')>Approved</option>
                 </select>
                 <button class="btn btn-primary btn-sm" style="margin-left:8px;">Filter</button>
             </form>
@@ -33,13 +33,13 @@
                             <td>{{ optional($row->event)->title }}</td>
                             <td>{{ optional($row->user)->name }}<br><small>{{ optional($row->user)->email }}</small></td>
                             <td>{{ $row->stars }}/5</td>
-                            <td>{{ \Illuminate\Support\Str::limit((string) $row->comment, 120) }}</td>
-                            <td>{{ $row->is_published ? 'Published' : 'Pending' }}</td>
+                            <td style="max-width:360px;white-space:pre-line;">{{ $row->comment }}</td>
+                            <td>{{ $row->is_published ? 'Approved' : 'Pending' }}</td>
                             <td>
                                 <form method="POST" action="{{ route('admin.events.reviews.update', $row->id) }}" style="display:inline;">
                                     @csrf @method('PUT')
                                     <input type="hidden" name="is_published" value="{{ $row->is_published ? 0 : 1 }}">
-                                    <button class="btn btn-xs btn-primary">{{ $row->is_published ? 'Unpublish' : 'Publish' }}</button>
+                                    <button class="btn btn-xs btn-primary">{{ $row->is_published ? 'Hide from public' : 'Approve' }}</button>
                                 </form>
                                 <form method="POST" action="{{ route('admin.events.reviews.destroy', $row->id) }}" style="display:inline;" onsubmit="return confirm('Delete review?');">
                                     @csrf @method('DELETE')

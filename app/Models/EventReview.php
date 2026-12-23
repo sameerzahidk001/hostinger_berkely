@@ -54,12 +54,6 @@ class EventReview extends Model
 
     public static function userCanReview(int $eventId, int $userId): bool
     {
-        return EventApplication::query()
-            ->where('event_id', $eventId)
-            ->where('user_id', $userId)
-            ->where('status', 'approved')
-            ->where('apply_as', 'attend')
-            ->whereIn('payment_status', ['paid', 'free'])
-            ->exists();
+        return $eventId > 0 && $userId > 0;
     }
 }

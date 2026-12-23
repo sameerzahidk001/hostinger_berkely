@@ -304,7 +304,7 @@ class PublicEventController extends Controller
         $myReview = null;
         if (\Illuminate\Support\Facades\Auth::check()) {
             \App\Models\EventReview::ensureTable();
-            $canReview = \App\Models\EventReview::userCanReview((int) $row->id, (int) \Illuminate\Support\Facades\Auth::id());
+            $canReview = \Illuminate\Support\Facades\Auth::check();
             $myReview = \App\Models\EventReview::query()
                 ->where('event_id', $row->id)
                 ->where('user_id', \Illuminate\Support\Facades\Auth::id())

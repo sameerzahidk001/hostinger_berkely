@@ -17,7 +17,7 @@ class EventReviewController extends Controller
 
     public function index(Request $request)
     {
-        $published = $request->query('published');
+        $published = $request->query('published', '0');
         $rows = EventReview::query()
             ->with(['event', 'user'])
             ->when($published === '1', fn ($q) => $q->where('is_published', true))
@@ -38,7 +38,7 @@ class EventReviewController extends Controller
         $row->is_published = $request->boolean('is_published');
         $row->save();
 
-        return back()->with('success', $row->is_published ? 'Review published.' : 'Review unpublished.');
+        return back()->with('success', $row->is_published ? 'Review approved for public view.' : 'Review hidden from public view.');
     }
 
     public function destroy(string $id)

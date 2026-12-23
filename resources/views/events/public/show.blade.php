@@ -38,6 +38,27 @@
         background: #000435;
         height: 64px;
     }
+    .event-star-rating {
+        display: inline-flex;
+        flex-direction: row-reverse;
+        gap: 2px;
+    }
+    .event-star-rating input {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+    }
+    .event-star-rating label {
+        cursor: pointer;
+        font-size: 28px;
+        line-height: 1;
+        color: #d1d5db;
+    }
+    .event-star-rating input:checked ~ label,
+    .event-star-rating label:hover,
+    .event-star-rating label:hover ~ label {
+        color: #f8961f;
+    }
     #event-sticky-hero {
         background: rgba(0, 0, 0, 0.64);
         -webkit-backdrop-filter: blur(8px);
@@ -979,25 +1000,31 @@
             <form method="POST" action="{{ route('events.reviews.store', $row->slug) }}" class="border border-gray-200 bg-white p-5 mb-6">
                 @csrf
                 <h3 class="text-lg font-semibold text-[#000435] mb-3">{{ $myReview ? 'Update your review' : 'Leave a review' }}</h3>
-                <label class="block text-sm mb-1">Stars</label>
-                <select name="stars" class="border p-2 mb-3" required>
-                    @for($i = 5; $i >= 1; $i--)
-                        <option value="{{ $i }}" @selected((int) old('stars', optional($myReview)->stars ?: 5) === $i)>{{ $i }} / 5</option>
-                    @endfor
-                </select>
-                <label class="block text-sm mb-1">Comment</label>
-                <textarea name="comment" rows="3" class="w-full border p-2 mb-3" maxlength="2000" placeholder="Share your experience…">{{ old('comment', optional($myReview)->comment) }}</textarea>
-                <p class="text-xs text-gray-500 mb-3">Reviews appear publicly after admin approval.</p>
+                @if($myReview && ! $myReview->is_published)
+                    <p class="text-sm text-amber-800 bg-amber-50 border border-amber-200 p-2 mb-3">Your review is waiting for admin approval.</p>
+                @endif
+                <fieldset class="mb-3" style="border:0;padding:0;margin:0 0 12px;">
+                    <legend class="block text-sm mb-1">Star rating *</legend>
+                    <div class="event-star-rating" role="radiogroup" aria-label="Star rating">
+                        @for($i = 5; $i >= 1; $i--)
+                            <input type="radio" id="event-star-{{ $i }}" name="stars" value="{{ $i }}" required @checked((int) old('stars', optional($myReview)->stars) === $i)>
+                            <label for="event-star-{{ $i }}" title="{{ $i }} star{{ $i === 1 ? '' : 's' }}">★</label>
+                        @endfor
+                    </div>
+                </fieldset>
+                <label class="block text-sm mb-1" for="event-review-comment">Review comment *</label>
+                <textarea id="event-review-comment" name="comment" rows="3" class="w-full border p-2 mb-3" maxlength="2000" required placeholder="Share your experience…">{{ old('comment', optional($myReview)->comment) }}</textarea>
+                <p class="text-xs text-gray-500 mb-3">Star rating and comment are required. Reviews appear publicly after admin approval.</p>
                 <button class="bg-crimson text-white px-4 py-2 border-0 cursor-pointer">Submit review</button>
             </form>
         @elseif(!auth()->check())
-            <p class="text-gray-600 mb-4"><a href="{{ path_login_url('events') }}" class="text-crimson underline">Sign in</a> as a registered attendee to leave a review.</p>
+            <p class="text-gray-600 mb-4"><a href="{{ path_login_url('events') }}" class="text-crimson underline">Sign in</a> to leave a star rating and review comment.</p>
         @endif
 
         @php $publishedReviews = $row->publishedReviews ?? collect(); @endphp
         @forelse($publishedReviews as $review)
             <article class="border border-gray-200 bg-white p-4 mb-3">
-                <p class="mb-1 font-semibold text-[#000435]">{{ optional($review->user)->name ?: 'Attendee' }} · {{ $review->stars }}/5</p>
+                <p class="mb-1 font-semibold text-[#000435]">{{ optional($review->user)->name ?: 'Member' }} · {{ str_repeat('★', (int) $review->stars) }}{{ str_repeat('☆', max(0, 5 - (int) $review->stars)) }}</p>
                 @if($review->comment)
                     <p class="text-gray-700 mb-0 whitespace-pre-line">{{ $review->comment }}</p>
                 @endif

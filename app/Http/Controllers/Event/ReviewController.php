@@ -15,25 +15,26 @@ class ReviewController extends Controller
     {
         app(EventSetupService::class)->ensureAll();
         EventReview::ensureTable();
+        remember_path_auth_prefix('events');
     }
 
     public function store(Request $request, string $slug)
     {
         $event = Event::query()->where('slug', $slug)->where('status', 'published')->firstOrFail();
-        if (! EventReview::userCanReview((int) $event->id, (int) Auth::id())) {
-            return back()->withErrors(['review' => 'Only approved paid/free attendees can leave a review.']);
+        if (! Auth::check() || ! EventReview::userCanReview((int) $event->id, (int) Auth::id())) {
+            return back()->withErrors(['review' => 'Please sign in to leave a star rating and review.']);
         }
 
         $data = $request->validate([
             'stars' => 'required|integer|min:1|max:5',
-            'comment' => 'nullable|string|max:2000',
+            'comment' => 'required|string|max:2000',
         ]);
 
         EventReview::query()->updateOrCreate(
             ['event_id' => $event->id, 'user_id' => Auth::id()],
             [
                 'stars' => (int) $data['stars'],
-                'comment' => trim((string) ($data['comment'] ?? '')) ?: null,
+                'comment' => trim((string) $data['comment']),
                 'is_published' => false,
             ]
         );

@@ -116,7 +116,7 @@
             <div class="ibox">
                 <div class="ibox-title"><h5>Reviews</h5></div>
                 <div class="ibox-content">
-                    <p class="text-muted">Moderate attendee star ratings and comments before they appear publicly.</p>
+                    <p class="text-muted">Approve star ratings and comments before they appear publicly.</p>
                     <p>
                         <a class="btn btn-primary btn-sm" href="{{ route('admin.events.reviews.index', ['published' => 0]) }}">Pending reviews</a>
                         <a class="btn btn-white btn-sm" href="{{ route('admin.events.reviews.index') }}">All reviews</a>

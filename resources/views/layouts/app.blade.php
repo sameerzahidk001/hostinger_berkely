@@ -185,6 +185,14 @@
             padding: 0 10px;
             line-height: 1;
         }
+        #navbar > ul.site-header-menu > li.site-header-menu-item {
+            flex-shrink: 0;
+        }
+        #navbar > ul.site-header-menu > li.site-header-actions {
+            margin-left: 18px;
+            padding-left: 4px;
+            flex-shrink: 0;
+        }
         #navbar > a img,
         #navbar .header-brand-logo {
             /* Keep crest + wordmark fully inside the shorter bar */
@@ -511,7 +519,7 @@
                     </li>
                 @endforeach
 
-                <li class="list-none relative flex items-center justify-center gap-3">
+                <li class="site-header-actions list-none relative flex items-center justify-center gap-3">
                     @if($showHeaderEnquire)
                         <a href="{{ $settings->header_button_url }}"
                             class="border px-4 py-1 w-full border-[{{ $settings->header_button_bg }}] bg-[{{ $settings->header_button_bg }}] transition-all delay-300 duration-300 content-center rounded uppercase"
