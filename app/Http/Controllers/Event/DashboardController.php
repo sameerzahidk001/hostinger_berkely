@@ -46,11 +46,16 @@ class DashboardController extends Controller
             ->get();
 
         $myApplications = EventApplication::query()
-            ->with('event')
+            ->with(['event', 'package'])
             ->where('user_id', $user->id)
-            ->orderByDesc('id')
-            ->limit(20)
-            ->get();
+            ->get()
+            ->sortByDesc(function ($app) {
+                $eventTime = optional(optional($app->event)->starts_at)->timestamp ?? 0;
+                $registered = optional($app->created_at)->timestamp ?? 0;
+
+                return sprintf('%010d-%010d', $eventTime, $registered);
+            })
+            ->values();
 
         $stats = [
             'attend' => 0,
