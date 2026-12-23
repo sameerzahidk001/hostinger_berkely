@@ -124,23 +124,13 @@
         font-size: 13px;
         line-height: 1.35;
         color: #6b7280;
-        margin: 0 0 10px;
+        margin: 0 0 2px;
     }
-    .event-people-tags {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        margin-top: auto;
-    }
-    .event-people-tags span {
-        display: inline-flex;
-        align-items: center;
-        border: 1px solid #e5e7eb;
-        border-radius: 999px;
-        padding: 4px 10px;
-        font-size: 12px;
+    .event-people-company {
+        font-size: 13px;
+        line-height: 1.35;
         color: #6b7280;
-        background: #fff;
+        margin: 0 0 10px;
     }
 </style>
 <div class="event-people-shell">
@@ -154,30 +144,8 @@
         @forelse($cards as $person)
             @php
                 $initial = mb_strtoupper(mb_substr((string) $person['name'], 0, 1));
-                $role = trim((string) ($person['role'] ?? ''));
                 $jobTitle = trim((string) ($person['job_title'] ?? ''));
                 $organisation = trim((string) ($person['organisation'] ?? ''));
-                $credentials = trim((string) ($person['credentials'] ?? ''));
-                $bio = trim(strip_tags((string) ($person['bio'] ?? '')));
-                $summary = $jobTitle !== '' ? $jobTitle : ($bio !== '' ? $bio : $organisation);
-                if ($jobTitle !== '' && $organisation !== '') {
-                    $summary = $jobTitle . ' · ' . $organisation;
-                }
-                $tags = [];
-                if ($role !== '') {
-                    $tags[] = $role;
-                }
-                if ($organisation !== '' && ! in_array($organisation, $tags, true)) {
-                    $tags[] = $organisation;
-                }
-                if ($credentials !== '') {
-                    foreach (preg_split('/[,;|]/', $credentials) ?: [] as $tag) {
-                        $tag = trim((string) $tag);
-                        if ($tag !== '' && ! in_array($tag, $tags, true) && count($tags) < 3) {
-                            $tags[] = $tag;
-                        }
-                    }
-                }
                 $hasLinks = !empty($person['linkedin']) || !empty($person['instagram']) || !empty($person['profile_url']);
             @endphp
             <article class="event-people-card">
@@ -222,15 +190,11 @@
                             {{ $person['name'] }}
                         @endif
                     </h3>
-                    @if($summary !== '')
-                        <p class="event-people-summary">{{ \Illuminate\Support\Str::limit($summary, 90) }}</p>
+                    @if($jobTitle !== '')
+                        <p class="event-people-summary">{{ $jobTitle }}</p>
                     @endif
-                    @if($tags !== [])
-                        <div class="event-people-tags">
-                            @foreach($tags as $tag)
-                                <span>{{ $tag }}</span>
-                            @endforeach
-                        </div>
+                    @if($organisation !== '')
+                        <p class="event-people-company">{{ $organisation }}</p>
                     @endif
                 </div>
             </article>
