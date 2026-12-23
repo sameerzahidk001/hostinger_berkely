@@ -11,16 +11,6 @@
     $cardBackground = $cardUser && method_exists($cardUser, 'eventMembershipCardBackgroundUrl') ? $cardUser->eventMembershipCardBackgroundUrl() : null;
     $cardBackgroundLight = $cardUser && method_exists($cardUser, 'eventMembershipCardBackgroundIsLight') ? $cardUser->eventMembershipCardBackgroundIsLight() : false;
     $cardLogo = asset('images/events/berkeley-events-logo-wht.png');
-    try {
-        $eventsBrand = function_exists('resolve_site_path_branding') ? resolve_site_path_branding('events') : null;
-        if ($eventsBrand && method_exists($eventsBrand, 'footerLogoUrl')) {
-            $brandLogo = $eventsBrand->footerLogoUrl() ?: (method_exists($eventsBrand, 'logoUrl') ? $eventsBrand->logoUrl() : null);
-            if ($brandLogo) {
-                $cardLogo = $brandLogo;
-            }
-        }
-    } catch (\Throwable $e) {
-    }
 @endphp
 <style>
     .events-membership-card {
