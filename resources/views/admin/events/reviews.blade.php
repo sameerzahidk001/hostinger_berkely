@@ -25,16 +25,17 @@
             <div class="table-responsive">
                 <table class="table table-bordered">
                     <thead>
-                    <tr><th>Event</th><th>User</th><th>Stars</th><th>Comment</th><th>Date &amp; time</th><th>Status</th><th></th></tr>
+                    <tr><th>ID</th><th>Date &amp; time</th><th>Event</th><th>User</th><th>Stars</th><th>Comment</th><th>Status</th><th></th></tr>
                     </thead>
                     <tbody>
                     @forelse($rows as $row)
                         <tr>
+                            <td>{{ $row->id }}</td>
+                            <td>{{ optional($row->updated_at ?: $row->created_at)->format('d M Y, H:i') ?: '—' }}</td>
                             <td>{{ optional($row->event)->title }}</td>
                             <td>{{ optional($row->user)->name }}<br><small>{{ optional($row->user)->email }}</small></td>
                             <td>{{ $row->stars }}/5</td>
                             <td style="max-width:360px;white-space:pre-line;">{{ $row->comment }}</td>
-                            <td>{{ optional($row->updated_at ?: $row->created_at)->format('d M Y, H:i') ?: '—' }}</td>
                             <td>{{ $row->is_published ? 'Approved' : 'Pending' }}</td>
                             <td>
                                 <form method="POST" action="{{ route('admin.events.reviews.update', $row->id) }}" style="display:inline;">
@@ -49,7 +50,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="7" class="text-center text-muted">No reviews.</td></tr>
+                        <tr><td colspan="8" class="text-center text-muted">No reviews.</td></tr>
                     @endforelse
                     </tbody>
                 </table>

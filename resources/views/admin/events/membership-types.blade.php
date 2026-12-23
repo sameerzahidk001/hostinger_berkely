@@ -24,6 +24,7 @@
                 <table class="table table-bordered table-striped">
                     <thead>
                     <tr>
+                        <th>ID</th>
                         <th>Name</th>
                         <th>Features</th>
                         <th>Paid</th>
@@ -36,6 +37,7 @@
                     <tbody>
                     @forelse($rows as $row)
                         <tr>
+                            <td>{{ $row->id }}</td>
                             <td>{{ $row->name }}</td>
                             <td>{{ $row->features ? \Illuminate\Support\Str::limit(trim(strip_tags($row->features)), 120) : '—' }}</td>
                             <td>{{ $row->is_paid ? 'Yes' : 'No' }}</td>
@@ -53,7 +55,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="7" class="text-center text-muted">No membership types.</td></tr>
+                        <tr><td colspan="8" class="text-center text-muted">No membership types.</td></tr>
                     @endforelse
                     </tbody>
                 </table>
@@ -72,6 +74,7 @@
                 <table class="table table-bordered">
                     <thead>
                     <tr>
+                        <th>ID</th>
                         <th>Member</th>
                         <th>Membership number</th>
                         <th>Membership type</th>
@@ -80,6 +83,7 @@
                     <tbody>
                     @forelse($members as $member)
                         <tr>
+                            <td>{{ $member->id }}</td>
                             <td>{{ $member->name }}<br><small>{{ $member->email }}</small></td>
                             <td>{{ $member->eventMembershipNumber() }}</td>
                             <td>
@@ -94,7 +98,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="3" class="text-center text-muted">No event members.</td></tr>
+                        <tr><td colspan="4" class="text-center text-muted">No event members.</td></tr>
                     @endforelse
                     </tbody>
                 </table>

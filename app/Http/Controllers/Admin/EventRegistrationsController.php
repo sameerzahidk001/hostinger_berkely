@@ -82,11 +82,11 @@ class EventRegistrationsController extends Controller
 
         return response()->streamDownload(function () use ($rows) {
             $out = fopen('php://output', 'w');
-            fputcsv($out, ['Registration date time', 'ID', 'Event', 'Member Name', 'Email', 'Phone', 'Member type', 'Registration type', 'Fee', 'Package', 'Payment', 'Status', 'Ticket']);
+            fputcsv($out, ['ID', 'Registration date time', 'Event', 'Member Name', 'Email', 'Phone', 'Member type', 'Registration type', 'Fee', 'Package', 'Payment', 'Status', 'Ticket']);
             foreach ($rows as $row) {
                 fputcsv($out, [
-                    $row->registeredAtLabel(),
                     $row->id,
+                    $row->registeredAtLabel(),
                     optional($row->event)->title,
                     optional($row->user)->name,
                     optional($row->user)->email,

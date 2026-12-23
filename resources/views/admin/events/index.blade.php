@@ -27,10 +27,11 @@
         <table class="table table-bordered">
             <thead>
                 <tr>
+                    <th>ID</th>
+                    <th>Dates</th>
                     <th>Title</th>
                     <th>Type</th>
                     <th>Topics</th>
-                    <th>Dates</th>
                     <th>Location</th>
                     <th>Apply options</th>
                     <th>Status</th>
@@ -40,10 +41,11 @@
             <tbody>
             @forelse($rows as $row)
                 <tr>
+                    <td>{{ $row->id }}</td>
+                    <td>{{ $row->dateRangeLabel() }}</td>
                     <td>{{ $row->title }}</td>
                     <td>{{ $row->eventTypeLabel() }}</td>
                     <td class="text-muted" style="font-size:12px;">{{ $row->topics->pluck('name')->implode(', ') ?: '—' }}</td>
-                    <td>{{ $row->dateRangeLabel() }}</td>
                     <td>{{ $row->locationLabel() }}</td>
                     <td class="text-muted" style="font-size:12px;">
                         {{ collect($row->enabledApplyOptions())->keys()->map(fn ($k) => \App\Models\EventApplication::typeLabel($k))->implode(', ') ?: '—' }}
@@ -57,7 +59,7 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="8" class="text-center text-muted">No events yet. Click + Add event.</td></tr>
+                <tr><td colspan="9" class="text-center text-muted">No events yet. Click + Add event.</td></tr>
             @endforelse
             </tbody>
         </table>
