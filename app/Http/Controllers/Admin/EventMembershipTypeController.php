@@ -1,0 +1,138 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\EventMembershipType;
+use App\Models\User;
+use App\Services\EventSetupService;
+use Illuminate\Http\Request;
+
+class EventMembershipTypeController extends Controller
+{
+    public function __construct()
+    {
+        app(EventSetupService::class)->ensureAll();
+        EventMembershipType::ensureTable();
+        if (EventMembershipType::query()->count() === 0) {
+            EventMembershipType::seedDefaults();
+        }
+    }
+
+    public function index(Request $request)
+    {
+        $rows = EventMembershipType::query()->orderBy('sort_order')->orderBy('name')->get();
+        $search = trim((string) $request->query('q', ''));
+        $members = User::query()
+            ->whereHas('roles', function ($q) {
+                $q->whereIn('name', function_exists('event_role_names') ? event_role_names() : ['event_member']);
+            })
+            ->when($search !== '', function ($q) use ($search) {
+                $q->where(function ($inner) use ($search) {
+                    $inner->where('name', 'like', '%' . $search . '%')
+                        ->orWhere('email', 'like', '%' . $search . '%')
+                        ->orWhere('mobile_number', 'like', '%' . $search . '%');
+                });
+            })
+            ->orderBy('name')
+            ->paginate(30)
+            ->withQueryString();
+
+        return view('admin.events.membership-types', compact('rows', 'members', 'search'));
+    }
+
+    public function create()
+    {
+        return view('admin.events.membership-type-form', [
+            'row' => new EventMembershipType(['is_active' => true, 'sort_order' => 0, 'is_paid' => false, 'is_default' => false]),
+        ]);
+    }
+
+    public function edit(string $id)
+    {
+        $row = EventMembershipType::query()->findOrFail($id);
+
+        return view('admin.events.membership-type-form', compact('row'));
+    }
+
+    public function store(Request $request)
+    {
+        $data = $this->validated($request);
+        $row = EventMembershipType::query()->create([
+            'name' => $data['name'],
+            'slug' => EventMembershipType::makeSlug($data['name']),
+            'is_paid' => $request->boolean('is_paid'),
+            'is_default' => $request->boolean('is_default'),
+            'is_active' => $request->boolean('is_active', true),
+            'sort_order' => (int) ($data['sort_order'] ?? 0),
+        ]);
+        $this->syncDefault($row);
+
+        return redirect()->route('admin.events.membership-types.index')->with('success', 'Membership type added.');
+    }
+
+    public function update(Request $request, string $id)
+    {
+        $row = EventMembershipType::query()->findOrFail($id);
+        $data = $this->validated($request);
+        $row->name = $data['name'];
+        $row->is_paid = $request->boolean('is_paid');
+        $row->is_default = $request->boolean('is_default');
+        $row->is_active = $request->boolean('is_active');
+        $row->sort_order = (int) ($data['sort_order'] ?? 0);
+        if ($row->isDirty('name') || ! filled($row->slug)) {
+            $row->slug = EventMembershipType::makeSlug($data['name'], (int) $row->id);
+        }
+        $row->save();
+        $this->syncDefault($row);
+
+        return redirect()->route('admin.events.membership-types.index')->with('success', 'Membership type updated.');
+    }
+
+    public function destroy(string $id)
+    {
+        $row = EventMembershipType::query()->findOrFail($id);
+        if ($row->is_default || $row->slug === 'standard-member') {
+            return back()->with('fail', 'The default Standard Member type cannot be deleted.');
+        }
+        $row->delete();
+
+        return redirect()->route('admin.events.membership-types.index')->with('success', 'Membership type removed.');
+    }
+
+    public function assign(Request $request, string $userId)
+    {
+        $user = User::query()->findOrFail($userId);
+        $data = $request->validate([
+            'membership_type' => 'required|string|max:200',
+        ]);
+        $type = EventMembershipType::query()->where('slug', $data['membership_type'])->where('is_active', true)->firstOrFail();
+        $user->setEventMembershipType($type->slug);
+        $user->save();
+
+        return back()->with('success', 'Membership type updated for ' . $user->name . '.');
+    }
+
+    private function validated(Request $request): array
+    {
+        return $request->validate([
+            'name' => 'required|string|max:180',
+            'sort_order' => 'nullable|integer|min:0',
+        ]);
+    }
+
+    private function syncDefault(EventMembershipType $row): void
+    {
+        if (! $row->is_default) {
+            if (! EventMembershipType::query()->where('is_default', true)->exists()) {
+                $fallback = EventMembershipType::query()->where('slug', 'standard-member')->first() ?: $row;
+                $fallback->is_default = true;
+                $fallback->save();
+            }
+
+            return;
+        }
+
+        EventMembershipType::query()->where('id', '!=', $row->id)->update(['is_default' => false]);
+    }
+}

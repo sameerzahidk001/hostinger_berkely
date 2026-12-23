@@ -48,8 +48,7 @@ class TicketController extends Controller
 
         $valid = $application
             && $application->status === 'approved'
-            && $application->isPaidOrFree()
-            && $application->apply_as === 'attend';
+            && $application->isPaidOrFree();
 
         return view('events.public.ticket-verify', [
             'valid' => (bool) $valid,

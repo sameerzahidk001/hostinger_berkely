@@ -8,6 +8,7 @@ use App\Models\EventApplication;
 use App\Services\EventRegistrationMailer;
 use App\Services\EventSetupService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class EventRegistrationsController extends Controller
 {
@@ -18,11 +19,12 @@ class EventRegistrationsController extends Controller
 
     public function index(Request $request)
     {
+        $tab = $request->query('tab') === 'events' ? 'events' : 'registrations';
         $eventId = $request->query('event_id');
         $type = $request->query('type');
         $payment = $request->query('payment');
         $search = trim((string) $request->query('q', ''));
-        $sort = (string) $request->query('sort', 'id');
+        $sort = (string) $request->query('sort', 'registered');
         $dir = strtolower((string) $request->query('dir', 'desc')) === 'asc' ? 'asc' : 'desc';
 
         $events = Event::query()->orderByDesc('starts_at')->get(['id', 'title', 'starts_at', 'status']);
@@ -54,7 +56,6 @@ class EventRegistrationsController extends Controller
                 'applications as free_count' => fn ($q) => $q->where('payment_status', 'free'),
             ])
             ->orderByDesc('starts_at')
-            ->limit(50)
             ->get();
 
         $list = $this->filteredListQuery($eventId, $type, $payment, $search, $sort, $dir)
@@ -62,7 +63,7 @@ class EventRegistrationsController extends Controller
             ->withQueryString();
 
         return view('admin.events.registrations', compact(
-            'events', 'eventId', 'type', 'payment', 'search', 'sort', 'dir', 'byType', 'byPayment', 'perEvent', 'list'
+            'tab', 'events', 'eventId', 'type', 'payment', 'search', 'sort', 'dir', 'byType', 'byPayment', 'perEvent', 'list'
         ));
     }
 
@@ -73,7 +74,7 @@ class EventRegistrationsController extends Controller
             $request->query('type'),
             $request->query('payment'),
             trim((string) $request->query('q', '')),
-            (string) $request->query('sort', 'id'),
+            (string) $request->query('sort', 'registered'),
             strtolower((string) $request->query('dir', 'desc')) === 'asc' ? 'asc' : 'desc'
         )->get();
 
@@ -81,9 +82,10 @@ class EventRegistrationsController extends Controller
 
         return response()->streamDownload(function () use ($rows) {
             $out = fopen('php://output', 'w');
-            fputcsv($out, ['ID', 'Event', 'Member Name', 'Email', 'Phone', 'Member type', 'Registration type', 'Fee', 'Payment', 'Status', 'Registration date time', 'Ticket']);
+            fputcsv($out, ['Registration date time', 'ID', 'Event', 'Member Name', 'Email', 'Phone', 'Member type', 'Registration type', 'Fee', 'Package', 'Payment', 'Status', 'Ticket']);
             foreach ($rows as $row) {
                 fputcsv($out, [
+                    $row->registeredAtLabel(),
                     $row->id,
                     optional($row->event)->title,
                     optional($row->user)->name,
@@ -92,9 +94,9 @@ class EventRegistrationsController extends Controller
                     $row->memberTypeLabel(),
                     EventApplication::typeLabel((string) $row->apply_as),
                     $row->feeLabel(),
+                    optional($row->package)->name,
                     ucfirst((string) ($row->payment_status ?: 'pending')),
                     ucfirst((string) $row->status),
-                    $row->registeredAtLabel(),
                     $row->hasTicket() ? $row->ticket_code : '',
                 ]);
             }
@@ -106,7 +108,7 @@ class EventRegistrationsController extends Controller
     {
         $allowedSort = ['id', 'event', 'member', 'phone', 'type', 'fee', 'payment', 'status', 'registered'];
         if (! in_array($sort, $allowedSort, true)) {
-            $sort = 'id';
+            $sort = 'registered';
         }
 
         $query = EventApplication::query()
@@ -141,8 +143,8 @@ class EventRegistrationsController extends Controller
             'fee' => $query->orderBy('event_applications.amount', $dir),
             'payment' => $query->orderBy('event_applications.payment_status', $dir),
             'status' => $query->orderBy('event_applications.status', $dir),
-            'registered' => $query->orderBy('event_applications.created_at', $dir),
-            default => $query->orderBy('event_applications.id', $dir),
+            'id' => $query->orderBy('event_applications.id', $dir),
+            default => $query->orderBy('event_applications.created_at', $dir),
         };
     }
 
@@ -164,11 +166,37 @@ class EventRegistrationsController extends Controller
         return back()->with('success', 'Payment status updated.');
     }
 
+    public function approve(string $id)
+    {
+        $row = EventApplication::query()->with(['event', 'user'])->findOrFail($id);
+        if (in_array((string) $row->status, ['withdrawn', 'rejected'], true)) {
+            return back()->with('fail', 'This registration cannot be approved.');
+        }
+
+        $row->status = 'approved';
+        $row->reviewed_by = Auth::guard('admin')->id() ?: Auth::id();
+        $row->reviewed_at = now();
+        $row->save();
+        $row->assignParticipationRoleIfEligible();
+
+        if ($row->event) {
+            app(EventApplicationController::class)->onApproved($row->event, $row);
+        }
+
+        $row->loadMissing(['user', 'event']);
+        if ($row->canIssueTicket()) {
+            $row->ensureTicket();
+            EventRegistrationMailer::sendConfirmation($row, true);
+        }
+
+        return back()->with('success', 'Registration approved.');
+    }
+
     public function issueTicket(string $id)
     {
         $row = EventApplication::query()->with(['event', 'user'])->findOrFail($id);
         if (! $row->canIssueTicket()) {
-            return back()->with('fail', 'Ticket can only be issued for approved, paid or free attend registrations.');
+            return back()->with('fail', 'Ticket can only be issued for approved, paid or free registrations.');
         }
         $row->ensureTicket(true);
         EventRegistrationMailer::sendTicketOnly($row);

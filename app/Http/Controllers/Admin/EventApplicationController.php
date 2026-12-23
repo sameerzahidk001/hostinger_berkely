@@ -55,7 +55,7 @@ class EventApplicationController extends Controller
         return back()->with('success', 'Application updated (' . $row->status . ').');
     }
 
-    private function onApproved(Event $event, EventApplication $row): void
+    public function onApproved(Event $event, EventApplication $row): void
     {
         $row->assignParticipationRoleIfEligible();
         $user = $row->user;

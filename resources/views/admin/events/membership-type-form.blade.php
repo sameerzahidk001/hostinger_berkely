@@ -1,0 +1,46 @@
+@extends('admin.layout.app')
+@section('title', $row->exists ? 'Edit membership type' : 'Add membership type')
+@section('content')
+<div class="row wrapper border-bottom white-bg page-heading">
+    <div class="col-lg-10">
+        <h2>{{ $row->exists ? 'Edit membership type' : 'Add membership type' }}</h2>
+        <ol class="breadcrumb">
+            <li><a href="{{ route('admin.events.membership-types.index') }}">Membership types</a></li>
+            <li class="active"><strong>{{ $row->exists ? $row->name : 'Add' }}</strong></li>
+        </ol>
+    </div>
+</div>
+<div class="wrapper wrapper-content">
+    @if($errors->any())
+        <div class="alert alert-danger"><ul>@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>
+    @endif
+    <div class="ibox">
+        <div class="ibox-content">
+            <form method="POST" action="{{ $row->exists ? route('admin.events.membership-types.update', $row->id) : route('admin.events.membership-types.store') }}">
+                @csrf
+                @if($row->exists)
+                    @method('PUT')
+                @endif
+                <div class="row">
+                    <div class="col-md-6 form-group">
+                        <label>Name *</label>
+                        <input name="name" class="form-control" required value="{{ old('name', $row->name) }}">
+                    </div>
+                    <div class="col-md-2 form-group">
+                        <label>Sort</label>
+                        <input type="number" name="sort_order" class="form-control" value="{{ old('sort_order', $row->sort_order ?? 0) }}" min="0">
+                    </div>
+                    <div class="col-md-4 form-group">
+                        <label>&nbsp;</label>
+                        <div><label><input type="checkbox" name="is_paid" value="1" @checked(old('is_paid', $row->is_paid ?? false))> Paid membership</label></div>
+                        <div><label><input type="checkbox" name="is_default" value="1" @checked(old('is_default', $row->is_default ?? false))> Default for new members</label></div>
+                        <div><label><input type="checkbox" name="is_active" value="1" @checked(old('is_active', $row->is_active ?? true))> Active</label></div>
+                    </div>
+                </div>
+                <button class="btn btn-primary">{{ $row->exists ? 'Save membership type' : 'Add membership type' }}</button>
+                <a href="{{ route('admin.events.membership-types.index') }}" class="btn btn-white">Back</a>
+            </form>
+        </div>
+    </div>
+</div>
+@endsection

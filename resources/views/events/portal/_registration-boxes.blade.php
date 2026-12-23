@@ -21,6 +21,16 @@
         flex: 1 1 280px;
         min-width: 0;
     }
+    .my-events-fields {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 4px 24px;
+    }
+    @media (min-width: 640px) {
+        .my-events-fields {
+            grid-template-columns: 1fr 1fr;
+        }
+    }
     .my-events-actions {
         display: flex;
         flex-direction: column;
@@ -29,13 +39,22 @@
         gap: 8px;
         flex: 0 0 auto;
     }
-    .my-events-view {
+    .my-events-view,
+    .my-events-ticket,
+    .my-events-venue {
         display: inline-block;
         background: #000435;
         color: #fff;
         text-decoration: none;
         padding: 8px 16px;
         white-space: nowrap;
+        text-align: center;
+    }
+    .my-events-ticket,
+    .my-events-venue {
+        background: #fff;
+        color: #000435;
+        border: 1px solid #000435;
     }
 </style>
 <div class="my-events-list">
@@ -44,24 +63,26 @@
         <article class="my-events-box">
             <div class="my-events-details">
                 <h2 class="text-xl font-semibold text-[#000435] mb-2">{{ optional($event)->title ?: 'Event' }}</h2>
-                @if($event)
-                    <p class="text-sm text-gray-800 mb-1"><strong>Type:</strong> {{ $event->eventTypeLabel() }}</p>
-                    @if($event->cpdCreditsLabel())
-                        <p class="text-sm text-gray-800 mb-1"><strong>CPD:</strong> {{ $event->cpdCreditsLabel() }}</p>
+                <div class="my-events-fields">
+                    @if($event)
+                        <p class="text-sm text-gray-800 mb-1"><strong>Type:</strong> {{ $event->eventTypeLabel() }}</p>
+                        @if($event->cpdCreditsLabel())
+                            <p class="text-sm text-gray-800 mb-1"><strong>CPD:</strong> {{ $event->cpdCreditsLabel() }}</p>
+                        @endif
+                        <p class="text-sm text-gray-800 mb-1"><strong>Date:</strong> {{ $event->listingDateLabel() }}</p>
+                        <p class="text-sm text-gray-800 mb-1"><strong>Time:</strong> {{ $event->listingTimeLabel() }}</p>
+                        <p class="text-sm text-gray-800 mb-1"><strong>Venue:</strong> {{ $event->isPhysical() && $event->venueDisplayLabel() !== '' ? $event->venueDisplayLabel() : $event->locationLabel() }}</p>
+                        <p class="text-sm text-gray-800 mb-1"><strong>Joining fee:</strong> {{ $event->attendFeeLabel() }}</p>
                     @endif
-                    <p class="text-sm text-gray-800 mb-1"><strong>Date:</strong> {{ $event->listingDateLabel() }}</p>
-                    <p class="text-sm text-gray-800 mb-1"><strong>Time:</strong> {{ $event->listingTimeLabel() }}</p>
-                    <p class="text-sm text-gray-800 mb-1"><strong>Venue:</strong> {{ $event->isPhysical() && $event->venueDisplayLabel() !== '' ? $event->venueDisplayLabel() : $event->locationLabel() }}</p>
-                    <p class="text-sm text-gray-800 mb-1"><strong>Joining fee:</strong> {{ $event->attendFeeLabel() }}</p>
-                @endif
-                <p class="text-sm text-gray-800 mb-1"><strong>Participation:</strong> {{ \App\Models\EventApplication::typeLabel($app->apply_as) }}</p>
-                @if(optional($app->package)->name)
-                    <p class="text-sm text-gray-800 mb-1"><strong>Package:</strong> {{ $app->package->name }}</p>
-                @endif
-                <p class="text-sm text-gray-800 mb-1"><strong>Status:</strong> {{ $app->status === 'withdrawn' ? 'Withdrawn' : ucfirst($app->status) }}</p>
-                <p class="text-sm text-gray-800 mb-1"><strong>Registration fee:</strong> {{ $app->feeLabel() }}</p>
-                <p class="text-sm text-gray-800 mb-1"><strong>Payment:</strong> {{ ucfirst($app->payment_status ?: 'pending') }}</p>
-                <p class="text-sm text-gray-800 mb-0"><strong>Registered:</strong> {{ $app->registeredAtLabel() }}</p>
+                    <p class="text-sm text-gray-800 mb-1"><strong>Participation:</strong> {{ \App\Models\EventApplication::typeLabel($app->apply_as) }}</p>
+                    @if(optional($app->package)->name)
+                        <p class="text-sm text-gray-800 mb-1"><strong>Package:</strong> {{ $app->package->name }}</p>
+                    @endif
+                    <p class="text-sm text-gray-800 mb-1"><strong>Status:</strong> {{ $app->status === 'withdrawn' ? 'Withdrawn' : ucfirst($app->status) }}</p>
+                    <p class="text-sm text-gray-800 mb-1"><strong>Registration fee:</strong> {{ $app->feeLabel() }}</p>
+                    <p class="text-sm text-gray-800 mb-1"><strong>Payment:</strong> {{ ucfirst($app->payment_status ?: 'pending') }}</p>
+                    <p class="text-sm text-gray-800 mb-0"><strong>Registered:</strong> {{ $app->registeredAtLabel() }}</p>
+                </div>
                 @if($app->status !== 'withdrawn' && ($app->payment_status ?? '') === 'unpaid' && (float) $app->amount > 0)
                     <p class="mt-2 mb-0"><a href="{{ route('events.checkout.show', $app->id) }}" class="text-sm text-[#1c5fb8] underline">Pay now</a></p>
                 @endif
@@ -70,8 +91,11 @@
                 @if(optional($event)->slug)
                     <a href="{{ route('events.show', $event->slug) }}" class="my-events-view">View Event</a>
                 @endif
-                @if($app->hasTicket() || $app->canIssueTicket())
-                    <a href="{{ route('events.tickets.show', $app->id) }}" class="text-crimson underline text-sm">Ticket</a>
+                @if(! in_array((string) $app->status, ['withdrawn', 'rejected'], true))
+                    <a href="{{ route('events.tickets.show', $app->id) }}" class="my-events-ticket">Ticket</a>
+                @endif
+                @if($event && $event->isPhysical() && $event->venueMapLink())
+                    <a href="{{ $event->venueMapLink() }}" class="my-events-venue" target="_blank" rel="noopener">Venue location</a>
                 @endif
                 @if($showWithdraw && $app->status === 'pending')
                     <form method="POST" action="{{ route('events.applications.withdraw', $app->id) }}" onsubmit="return confirm('Withdraw this registration?');">

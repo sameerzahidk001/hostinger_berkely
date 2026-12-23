@@ -144,12 +144,37 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function eventMembershipTypeLabel(): string
     {
+        if (class_exists(\App\Models\EventMembershipType::class)) {
+            return \App\Models\EventMembershipType::labelForUser($this);
+        }
+
         $plan = strtolower(trim((string) $this->eventProfile('membership_type', '')));
-        if (in_array($plan, ['paid', 'paid_member', 'premium'], true)) {
+        if (in_array($plan, ['paid', 'paid_member', 'paid-member', 'premium'], true)) {
             return 'Paid Member';
         }
 
         return 'Standard Member';
+    }
+
+    public function eventMembershipTypeSlug(): string
+    {
+        $plan = strtolower(trim((string) $this->eventProfile('membership_type', '')));
+        if ($plan === '' || in_array($plan, ['standard', 'standard_member', 'standard-member'], true)) {
+            return 'standard-member';
+        }
+        if (in_array($plan, ['paid', 'paid_member', 'premium'], true)) {
+            return 'paid-member';
+        }
+
+        return $plan;
+    }
+
+    public function setEventMembershipType(string $slug): void
+    {
+        self::ensureEventProfileColumn();
+        $profile = is_array($this->event_profile) ? $this->event_profile : [];
+        $profile['membership_type'] = strtolower(trim($slug)) ?: 'standard-member';
+        $this->event_profile = $profile;
     }
 
     /** pending | approved | hidden — missing/unknown treated as pending (not public). */
