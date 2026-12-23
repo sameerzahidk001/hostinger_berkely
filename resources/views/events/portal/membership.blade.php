@@ -91,40 +91,17 @@
     <div class="events-membership-top">
         @include('events.portal._membership-card', ['user' => $user])
         <div class="events-membership-features">
-            <h2>{{ optional($current)->name ?: 'Standard Member' }} features</h2>
+            <h2>{{ optional($current)->name ?: 'Standard Member' }} Benefits</h2>
             @if(optional($current)->features)
                 <div>{!! $current->features !!}</div>
             @else
-                <p class="text-gray-500 mb-0">Features for this membership will appear here.</p>
+                <p class="text-gray-500 mb-0">Benefits for this membership will appear here.</p>
             @endif
         </div>
     </div>
 
-    <h2 id="upgrade" class="text-xl font-semibold text-[#000435] mb-2">Would you like to upgrade your membership and enjoy all events?</h2>
-    <div class="events-membership-upgrade-grid">
-        @forelse($others as $type)
-            <div class="events-membership-upgrade-card">
-                <h3>{{ $type->name }}</h3>
-                <div class="fee">{{ \App\Services\EventMembershipService::feeLabel($type) }} / year</div>
-                <div class="features">
-                    @if($type->features)
-                        {!! $type->features !!}
-                    @else
-                        <p class="text-gray-500 mb-0">Features will appear here.</p>
-                    @endif
-                </div>
-                <form method="POST" action="{{ route('events.membership.upgrade', $type->id) }}">
-                    @csrf
-                    <button type="submit">Upgrade</button>
-                </form>
-            </div>
-        @empty
-            <p class="text-gray-500">No other membership types are available yet.</p>
-        @endforelse
-    </div>
-
-    <h2 class="text-xl font-semibold text-[#000435] mb-3">Current membership</h2>
-    <div class="table-responsive">
+    <h2 class="text-xl font-semibold text-[#000435] mb-3">Membership History</h2>
+    <div class="table-responsive" style="margin-bottom:28px;">
         <table class="events-membership-table">
             <thead>
                 <tr>
@@ -154,6 +131,29 @@
                 </tr>
             </tbody>
         </table>
+    </div>
+
+    <h2 id="upgrade" class="text-xl font-semibold text-[#000435] mb-2">Would you like to upgrade your membership and enjoy all events?</h2>
+    <div class="events-membership-upgrade-grid">
+        @forelse($others as $type)
+            <div class="events-membership-upgrade-card">
+                <h3>{{ $type->name }}</h3>
+                <div class="fee">{{ \App\Services\EventMembershipService::feeLabel($type) }} / year</div>
+                <div class="features">
+                    @if($type->features)
+                        {!! $type->features !!}
+                    @else
+                        <p class="text-gray-500 mb-0">Benefits will appear here.</p>
+                    @endif
+                </div>
+                <form method="POST" action="{{ route('events.membership.upgrade', $type->id) }}">
+                    @csrf
+                    <button type="submit">Upgrade</button>
+                </form>
+            </div>
+        @empty
+            <p class="text-gray-500">No other membership types are available yet.</p>
+        @endforelse
     </div>
 </div>
 @endsection
