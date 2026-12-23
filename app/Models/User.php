@@ -137,6 +137,21 @@ class User extends Authenticatable implements MustVerifyEmail
         return $profile[$key] ?? $default;
     }
 
+    public function eventMembershipNumber(): string
+    {
+        return 'BEM-' . str_pad((string) $this->id, 6, '0', STR_PAD_LEFT);
+    }
+
+    public function eventMembershipTypeLabel(): string
+    {
+        $plan = strtolower(trim((string) $this->eventProfile('membership_type', '')));
+        if (in_array($plan, ['paid', 'paid_member', 'premium'], true)) {
+            return 'Paid Member';
+        }
+
+        return 'Standard Member';
+    }
+
     /** pending | approved | hidden — missing/unknown treated as pending (not public). */
     public function eventPublicProfileStatus(): string
     {

@@ -1,5 +1,7 @@
 @php
-    $eventRoleLabels = \App\Services\EventRoleService::visibleLabelsForUser(auth()->user());
+    $eventUser = auth()->user();
+    $eventMembershipNumber = $eventUser && method_exists($eventUser, 'eventMembershipNumber') ? $eventUser->eventMembershipNumber() : '';
+    $eventMembershipType = $eventUser && method_exists($eventUser, 'eventMembershipTypeLabel') ? $eventUser->eventMembershipTypeLabel() : 'Standard Member';
     $navLink = 'events-portal-nav-link';
 @endphp
 <style>
@@ -50,8 +52,8 @@
         <a href="{{ route('events.profile.edit') }}" class="{{ $navLink }} {{ request()->routeIs('events.profile.*') ? 'is-active' : '' }}">My profile</a>
         <a href="{{ route('events.speakers.show', auth()->id()) }}" class="{{ $navLink }}" target="_blank">Public profile</a>
         <a href="{{ route('events.index') }}" class="{{ $navLink }}">Browse events</a>
-        @if(!empty($eventRoleLabels))
-            <span class="events-portal-nav-role">{{ implode(', ', $eventRoleLabels) }}</span>
+        @if($eventMembershipNumber !== '')
+            <span class="events-portal-nav-role">{{ $eventMembershipNumber }} · {{ $eventMembershipType }}</span>
         @endif
     </nav>
 </div>

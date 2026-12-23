@@ -132,7 +132,7 @@
                     <th><a href="{{ $sortUrl('member') }}">Member Name</a></th>
                     <th><a href="{{ $sortUrl('phone') }}">Phone</a></th>
                     <th>Member type</th>
-                    <th><a href="{{ $sortUrl('type') }}">Type</a></th>
+                    <th><a href="{{ $sortUrl('type') }}">Registration type</a></th>
                     <th><a href="{{ $sortUrl('fee') }}">Fee</a></th>
                     <th><a href="{{ $sortUrl('payment') }}">Payment</a></th>
                     <th><a href="{{ $sortUrl('status') }}">Status</a></th>
@@ -149,9 +149,7 @@
                         <td>{{ optional($row->user)->name }}<br><small>{{ optional($row->user)->email }}</small></td>
                         <td>{{ optional($row->user)->mobile_number ?: '—' }}</td>
                         <td>{{ $row->memberTypeLabel() }}</td>
-                        <td>{{ \App\Models\EventApplication::typeLabel($row->apply_as) }}
-                            @if(optional($row->package)->name)<br><small>{{ $row->package->name }}</small>@endif
-                        </td>
+                        <td>{{ \App\Models\EventApplication::typeLabel($row->apply_as) }}</td>
                         <td>{{ $row->feeLabel() }}</td>
                         <td>
                             <form method="POST" action="{{ route('admin.events.registrations.payment', $row->id) }}" class="form-inline">

@@ -2569,7 +2569,7 @@ if (!function_exists('role_display_name')) {
             'journal_finance' => 'Journal finance',
             'journal_it' => 'Journal IT',
             'journal_quality' => 'Journal quality',
-            'event_member' => 'Events member',
+            'event_member' => 'Standard Member',
             'event_attendee' => 'Attendee',
             'event_speaker' => 'Speaker',
             'event_sponsor' => 'Sponsor',

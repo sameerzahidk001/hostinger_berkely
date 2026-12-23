@@ -23,9 +23,6 @@
     <h1 class="text-3xl font-bold text-[#000435] mb-2">Events workspace</h1>
     <p class="text-gray-600 mb-8">
         {{ $user->name }}
-        @if(!empty($roleLabels))
-            <span class="text-sm text-gray-500">· {{ implode(', ', $roleLabels) }}</span>
-        @endif
     </p>
 
     @if(session('status') || session('success'))

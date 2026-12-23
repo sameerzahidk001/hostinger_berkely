@@ -98,11 +98,11 @@ class EventApplication extends Model
     public static function typeLabel(string $type): string
     {
         return match ($type) {
-            'attend' => 'Attend',
-            'speak' => 'Speak',
+            'attend' => 'Attendee',
+            'speak' => 'Speaker',
             'sponsor' => 'Sponsor',
-            'exhibit' => 'Exhibit',
-            'award' => 'Award nomination',
+            'exhibit' => 'Exhibitor',
+            'award' => 'Award nominee',
             default => ucfirst($type),
         };
     }
@@ -164,9 +164,11 @@ class EventApplication extends Model
     public function memberTypeLabel(): string
     {
         $user = $this->relationLoaded('user') ? $this->user : $this->user()->first();
-        $labels = \App\Services\EventRoleService::visibleLabelsForUser($user);
+        if ($user && method_exists($user, 'eventMembershipTypeLabel')) {
+            return $user->eventMembershipTypeLabel();
+        }
 
-        return $labels !== [] ? implode(', ', $labels) : 'Events member';
+        return 'Standard Member';
     }
 
     public function registeredAtLabel(): string
