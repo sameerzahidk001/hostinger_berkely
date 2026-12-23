@@ -54,22 +54,61 @@
     .events-membership-upgrade-card {
         border: 1px solid #c9a227;
         background: #fff;
-        padding: 18px;
+        padding: 22px 20px 20px;
         display: flex;
         flex-direction: column;
         min-height: 100%;
+        border-radius: 18px;
+        box-shadow: 0 10px 24px rgba(0, 4, 53, 0.08);
+        overflow: hidden;
     }
     .events-membership-upgrade-card h3 {
-        margin: 0 0 8px;
+        margin: 0 0 10px;
         color: #000435;
-        font-size: 18px;
+        font-size: 26px;
+        line-height: 1.2;
+        font-weight: 700;
     }
     .events-membership-upgrade-card .fee {
         color: #000435;
         font-weight: 700;
-        margin-bottom: 10px;
+        margin-bottom: 12px;
+        font-size: 16px;
     }
-    .events-membership-upgrade-card .features { flex: 1; margin-bottom: 14px; }
+    .events-membership-upgrade-card .features { flex: 1; margin-bottom: 16px; }
+    .events-membership-upgrade-card.is-silver {
+        border-color: #8e99a6;
+        background: linear-gradient(165deg, #f7f8fa 0%, #d5dbe3 58%, #c3cad3 100%);
+        color: #24303a;
+    }
+    .events-membership-upgrade-card.is-silver h3,
+    .events-membership-upgrade-card.is-silver .fee {
+        color: #24303a;
+    }
+    .events-membership-upgrade-card.is-gold {
+        border-color: #c9a227;
+        background: linear-gradient(165deg, #fff8e4 0%, #f3d27a 55%, #e0b84a 100%);
+        color: #3d2a08;
+    }
+    .events-membership-upgrade-card.is-gold h3,
+    .events-membership-upgrade-card.is-gold .fee {
+        color: #3d2a08;
+    }
+    .events-membership-upgrade-card.is-platinum {
+        border-color: #d7dee8;
+        background: linear-gradient(165deg, #4b5565 0%, #2a3140 52%, #171c26 100%);
+        color: #f4f7fb;
+        box-shadow: 0 12px 28px rgba(15, 20, 30, 0.28);
+    }
+    .events-membership-upgrade-card.is-platinum h3,
+    .events-membership-upgrade-card.is-platinum .fee,
+    .events-membership-upgrade-card.is-platinum .features,
+    .events-membership-upgrade-card.is-platinum .features li {
+        color: #f4f7fb;
+    }
+    .events-membership-upgrade-card.is-platinum .text-gray-500 {
+        color: #d5dbe4 !important;
+    }
     .events-membership-upgrade-card button,
     .events-membership-table button,
     .events-membership-table a.events-membership-renew {
@@ -80,6 +119,15 @@
         cursor: pointer;
         display: inline-block;
         text-decoration: none;
+        border-radius: 8px;
+    }
+    .events-membership-upgrade-card.is-gold button {
+        background: #000435;
+    }
+    .events-membership-upgrade-card.is-platinum button {
+        background: #d4b15a;
+        color: #171c26;
+        font-weight: 700;
     }
     .events-membership-table {
         width: 100%;
@@ -152,7 +200,18 @@
     <h2 id="upgrade" class="text-xl font-semibold text-[#000435] mb-2">Would you like to upgrade your membership and more CPD credits and enjoy all our events?</h2>
     <div class="events-membership-upgrade-grid">
         @forelse($others as $type)
-            <div class="events-membership-upgrade-card">
+            @php
+                $typeToneKey = strtolower(trim(($type->slug ?? '') . ' ' . ($type->name ?? '')));
+                $typeTone = 'default';
+                if (str_contains($typeToneKey, 'platinum')) {
+                    $typeTone = 'platinum';
+                } elseif (str_contains($typeToneKey, 'gold')) {
+                    $typeTone = 'gold';
+                } elseif (str_contains($typeToneKey, 'silver')) {
+                    $typeTone = 'silver';
+                }
+            @endphp
+            <div class="events-membership-upgrade-card{{ $typeTone !== 'default' ? ' is-' . $typeTone : '' }}">
                 <h3>{{ $type->name }}</h3>
                 <div class="fee">{{ \App\Services\EventMembershipService::feeLabel($type) }} / year</div>
                 <div class="features">
