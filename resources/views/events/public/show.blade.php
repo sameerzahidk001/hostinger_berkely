@@ -39,7 +39,7 @@
         height: 64px;
     }
     #event-sticky-hero {
-        background: rgba(0, 0, 0, 0.78);
+        background: rgba(0, 0, 0, 0.94);
         -webkit-backdrop-filter: blur(8px);
         backdrop-filter: blur(8px);
         top: 64px;
