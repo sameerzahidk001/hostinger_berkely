@@ -245,13 +245,19 @@
                                         <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
                                             data-section="cards">Cards</button>
                                         <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
+                                            data-section="gridCards">Grid Cards</button>
+                                        <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
+                                            data-section="eventCards">Event Cards</button>
+                                        <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
+                                            data-section="eventSpeakers">Speakers / Members</button>
+                                        <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
+                                            data-section="faq">FAQ</button>
+                                        <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
                                             data-section="titleSection">Title Section</button>
                                         <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
                                             data-section="mediaSection">Image + Text 2 Column Card</button>
                                         <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
                                             data-section="clients">Clients</button>
-                                        <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
-                                            data-section="gridCards">Grid Cards</button>
                                         <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
                                             data-section="list">List Section</button>
                                         <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
@@ -265,8 +271,6 @@
                                         <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
                                             data-section="filterCourses">Filter Courses</button>
                                         <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
-                                            data-section="eventCards">Event Cards</button>
-                                        <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
                                             data-section="course-agendas">Agenda</button>
                                         <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
                                             data-section="content">Content</button>
@@ -278,10 +282,6 @@
                                             data-section="search-bar">Search Bar</button>
                                         <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
                                             data-section="instructors">Instructors</button>
-                                        <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
-                                            data-section="eventSpeakers">Speakers / Members</button>
-                                        <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
-                                            data-section="faq">FAQ</button>
                                     </div>
                                 </div>
                             </div>
