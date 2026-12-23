@@ -160,6 +160,12 @@
         line-height: 1.1 !important;
         padding: 4px 7px !important;
     }
+    .event-tab-label-short {
+        display: none;
+    }
+    .event-tab-label-full {
+        display: inline;
+    }
     @media (max-width: 767px) {
         #event-section-tabs {
             display: grid;
@@ -176,6 +182,12 @@
             font-size: 10px !important;
             line-height: 1.2 !important;
             padding: 7px 4px !important;
+        }
+        .event-tab-label-full {
+            display: none;
+        }
+        .event-tab-label-short {
+            display: inline;
         }
         #event-hero-pin {
             display: block;
@@ -431,7 +443,7 @@
 
             <nav id="event-section-tabs" class="flex flex-nowrap gap-1.5 pt-1">
                 <a href="#overview" data-event-tab class="{{ $tabActive }}">Overview</a>
-                @if($row->show_agenda || $row->show_speakers)<a href="#agenda" data-event-tab class="{{ $tabIdle }}">Agenda &amp; speakers</a>@endif
+                @if($row->show_agenda || $row->show_speakers)<a href="#agenda" data-event-tab class="{{ $tabIdle }}"><span class="event-tab-label-full">Agenda &amp; speakers</span><span class="event-tab-label-short">Agenda</span></a>@endif
                 @if($row->isPhysical())<a href="#venue" data-event-tab class="{{ $tabIdle }}">Venue</a>@endif
                 @if($showRegisterTab)<a href="#register" data-event-tab class="{{ $tabIdle }}">Register</a>@endif
                 @if($showSponsorsTab)<a href="#sponsors" data-event-tab class="{{ $tabIdle }}">Sponsors</a>@endif
