@@ -291,6 +291,8 @@
                                             data-section="eventSpeakers">Speakers / Members</button>
                                         <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
                                             data-section="faq">FAQ</button>
+                                        <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
+                                            data-section="journalSearch">Journal Search</button>
                                     </div>
                                 </div>
                             </div>
@@ -3054,6 +3056,30 @@
                                         </div>
                                     </div>
                                 </div>
+                            @elseif ($section['section_type'] === "journal-search")
+                                <div class="wrapper wrapper-content animated fadeInRight ibox-container" style="padding-bottom:0px;">
+                                    <div class="ibox float-e-margins" style="margin-bottom: 0;">
+                                        <div class="ibox-title">
+                                            <h5>Journal Search</h5>
+                                            <div class="ibox-tools">
+                                                <a class="collapse-link"><i class="fa fa-chevron-up"></i></a>
+                                                <a class="close-link"><i class="fa fa-times"></i></a>
+                                            </div>
+                                        </div>
+                                        <div class="ibox-content">
+                                            <input type="hidden" name="sections[{{ $i }}][section_id]"
+                                                value="{{ $page->sections[$i]->id }}">
+                                            <input type="hidden" name="sections[{{ $i }}][section_type]" value="journal-search">
+                                            <div class="row">
+                                                <div class="col-md-6">
+                                                    <label class="form-label">Title:</label>
+                                                    <input type="text" name="sections[{{ $i }}][title]" value="{{ $section['title'] ?? 'Search published articles' }}" class="form-control">
+                                                </div>
+                                            </div>
+                                            <p class="text-muted" style="margin:8px 0 0;">Shows the search card, then lists only public journals and published articles.</p>
+                                        </div>
+                                    </div>
+                                </div>
                             @elseif ($section['section_type'] === "faq")
                                 @php
                                     $faqItems = array_values((array) ($section['faqs'] ?? []));
@@ -4019,6 +4045,10 @@
             if (section === "faq" || section === "faqs") {
                 sectionName = "FAQ";
                 section = "faq";
+            }
+            if (section === "journalSearch" || section === "journal-search") {
+                sectionName = "Journal Search";
+                section = "journalSearch";
             }
             const existingSections = document.querySelectorAll(`.ibox-container`);
             const count = existingSections.length;
@@ -5760,6 +5790,29 @@
                                                                         </div>
                                                                     </div>
                                                                     <button type="button" class="btn btn-light" style="margin-top:12px;" onclick="addFaqItem(${count})">Add FAQ</button>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    `;
+            } else if (section === "journalSearch") {
+                sectionHTML = `
+                                                        <div class="wrapper wrapper-content animated fadeInRight ibox-container" style="padding-bottom:0px;">
+                                                            <div class="ibox float-e-margins" style="margin-bottom: 0;">
+                                                                <div class="ibox-title">
+                                                                    <h5>${sectionName}</h5>
+                                                                    <div class="ibox-tools">
+                                                                        <a class="collapse-link"><i class="fa fa-chevron-up"></i></a>
+                                                                        <a class="close-link"><i class="fa fa-times"></i></a>
+                                                                    </div>
+                                                                </div>
+                                                                <div class="ibox-content">
+                                                                    <input type="hidden" name="sections[${count}][section_type]" value="journal-search">
+                                                                    <div class="row">
+                                                                        <div class="col-md-6">
+                                                                            <label class="form-label">Title:</label>
+                                                                            <input type="text" name="sections[${count}][title]" class="form-control" value="Search published articles">
+                                                                        </div>
+                                                                    </div>
                                                                 </div>
                                                             </div>
                                                         </div>

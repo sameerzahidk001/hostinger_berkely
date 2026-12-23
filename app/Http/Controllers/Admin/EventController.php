@@ -57,6 +57,7 @@ class EventController extends Controller
             'topics' => $this->topicOptions(),
             'selectedTopicIds' => old('topic_ids', []),
             'memberChoices' => $this->memberChoices(),
+            'contactSpeakerChoices' => $this->speakerChoices(),
         ]);
     }
 
@@ -97,6 +98,7 @@ class EventController extends Controller
             'selectedTopicIds' => old('topic_ids', $row->topics->pluck('id')->all()),
             'speakerChoices' => \App\Models\EventSpeaker::choicesForEvent((int) $row->id),
             'memberChoices' => $this->memberChoices(),
+            'contactSpeakerChoices' => $this->speakerChoices(),
         ]);
     }
 
@@ -182,6 +184,8 @@ class EventController extends Controller
             'contact_notes' => 'nullable|string|max:2000',
             'contact_member_ids' => 'nullable|array',
             'contact_member_ids.*' => 'integer',
+            'contact_speaker_ids' => 'nullable|array',
+            'contact_speaker_ids.*' => 'integer',
         ]);
 
         unset($data['featured_image'], $data['remove_featured_image']);
@@ -214,6 +218,14 @@ class EventController extends Controller
             $data['contact_member_ids'] = array_values(array_intersect($ids, $allowed));
         }
 
+        if (! Schema::hasColumn('events', 'contact_speaker_ids')) {
+            unset($data['contact_speaker_ids']);
+        } else {
+            $ids = array_values(array_unique(array_map('intval', $data['contact_speaker_ids'] ?? [])));
+            $allowed = $this->speakerChoices()->pluck('id')->map(fn ($id) => (int) $id)->all();
+            $data['contact_speaker_ids'] = array_values(array_intersect($ids, $allowed));
+        }
+
         return $data;
     }
 
@@ -225,6 +237,21 @@ class EventController extends Controller
             ->whereHas('roles', fn ($q) => $q->whereIn('name', $roles))
             ->orderBy('name')
             ->get(['id', 'name', 'email', 'mobile_number']);
+    }
+
+    private function speakerChoices()
+    {
+        try {
+            \App\Models\EventSpeaker::ensureTable();
+
+            return \App\Models\EventSpeaker::query()
+                ->with('user')
+                ->orderBy('name')
+                ->orderBy('id')
+                ->get();
+        } catch (\Throwable $e) {
+            return collect();
+        }
     }
 
     private function resolveBannerImage(Request $request, ?string $current, ?string $pathInput): ?string

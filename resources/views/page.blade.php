@@ -246,6 +246,13 @@
             @include('events.public._people-cards', ['cardConfig' => $section->data ?? []])
         @elseif($section->section_type === 'faq')
             <x-faq-section :title="$section->data['title'] ?? ''" :faqs="$section->data['faqs'] ?? []" />
+        @elseif($section->section_type === 'journal-search')
+            <div class="container mx-auto px-4 max-w-4xl">
+                @include('journal.public._search-card', [
+                    'cardConfig' => $section->data ?? [],
+                    'searchAction' => url()->current(),
+                ])
+            </div>
         @endif
     @endforeach
 

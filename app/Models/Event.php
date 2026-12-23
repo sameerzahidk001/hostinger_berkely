@@ -34,7 +34,7 @@ class Event extends Model
         'show_speakers', 'show_agenda', 'show_gallery',
         'allow_apply_attend', 'allow_apply_speak', 'allow_apply_sponsor', 'allow_apply_exhibit', 'allow_apply_award',
         'attend_currency', 'attend_amount', 'award_currency', 'award_amount',
-        'contact_name', 'contact_email', 'contact_phone', 'contact_whatsapp', 'contact_notes', 'contact_member_ids',
+        'contact_name', 'contact_email', 'contact_phone', 'contact_whatsapp', 'contact_notes', 'contact_member_ids', 'contact_speaker_ids',
     ];
 
     protected $casts = [
@@ -54,6 +54,7 @@ class Event extends Model
         'award_amount' => 'decimal:2',
         'capacity' => 'integer',
         'contact_member_ids' => 'array',
+        'contact_speaker_ids' => 'array',
     ];
 
     public static function ensureTable(): bool
@@ -135,6 +136,7 @@ class Event extends Model
             'contact_whatsapp' => fn (Blueprint $table) => $table->string('contact_whatsapp', 80)->nullable()->after('contact_phone'),
             'contact_notes' => fn (Blueprint $table) => $table->text('contact_notes')->nullable()->after('contact_whatsapp'),
             'contact_member_ids' => fn (Blueprint $table) => $table->text('contact_member_ids')->nullable()->after('contact_notes'),
+            'contact_speaker_ids' => fn (Blueprint $table) => $table->text('contact_speaker_ids')->nullable()->after('contact_member_ids'),
         ];
 
         foreach ($columns as $name => $adder) {
@@ -719,17 +721,116 @@ class Event extends Model
             return collect();
         }
 
+        $columns = ['id', 'name', 'email', 'mobile_number'];
+        if (Schema::hasColumn('users', 'image')) {
+            $columns[] = 'image';
+        }
+        if (Schema::hasColumn('users', 'event_profile')) {
+            $columns[] = 'event_profile';
+        }
+        if (Schema::hasColumn('users', 'approved')) {
+            $columns[] = 'approved';
+        }
+
         $users = \App\Models\User::query()
             ->whereIn('id', $ids)
-            ->get(['id', 'name', 'email', 'mobile_number'])
+            ->get($columns)
             ->keyBy('id');
 
         return collect($ids)->map(fn ($id) => $users->get($id))->filter()->values();
     }
 
+    /** @return list<int> */
+    public function contactSpeakerIds(): array
+    {
+        if (! Schema::hasColumn('events', 'contact_speaker_ids')) {
+            return [];
+        }
+
+        $raw = $this->contact_speaker_ids;
+        if (is_string($raw)) {
+            $decoded = json_decode($raw, true);
+            $raw = is_array($decoded) ? $decoded : [];
+        }
+        if (! is_array($raw)) {
+            return [];
+        }
+
+        return array_values(array_unique(array_filter(array_map('intval', $raw))));
+    }
+
+    public function contactSpeakers()
+    {
+        $ids = $this->contactSpeakerIds();
+        if ($ids === []) {
+            return collect();
+        }
+
+        try {
+            \App\Models\EventSpeaker::ensureTable();
+            $speakers = \App\Models\EventSpeaker::query()
+                ->with('user')
+                ->whereIn('id', $ids)
+                ->get()
+                ->keyBy('id');
+        } catch (\Throwable $e) {
+            return collect();
+        }
+
+        return collect($ids)->map(fn ($id) => $speakers->get($id))->filter()->values();
+    }
+
+    /**
+     * Public contact cards: selected members, then selected speakers.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function contactPeople(): array
+    {
+        $people = [];
+        $seenUsers = [];
+
+        foreach ($this->contactMembers() as $member) {
+            $seenUsers[(int) $member->id] = true;
+            $profile = method_exists($member, 'eventProfile') ? $member->eventProfile() : [];
+            $profileUrl = null;
+            if ((int) ($member->approved ?? 0) === 1 && method_exists($member, 'eventPublicProfileIsVisible') && $member->eventPublicProfileIsVisible()) {
+                $profileUrl = route('events.speakers.show', $member->id);
+            }
+            $people[] = [
+                'name' => (string) $member->name,
+                'photo' => \App\Models\EventSpeaker::resolvePhotoUrl($member->image ?? null),
+                'job_title' => trim((string) ($profile['job_title'] ?? '')),
+                'organisation' => trim((string) ($profile['organisation'] ?? '')),
+                'email' => trim((string) ($member->email ?? '')),
+                'phone' => trim((string) ($member->mobile_number ?? '')),
+                'profile_url' => $profileUrl,
+            ];
+        }
+
+        foreach ($this->contactSpeakers() as $speaker) {
+            $userId = (int) ($speaker->user_id ?? 0);
+            if ($userId > 0 && isset($seenUsers[$userId])) {
+                continue;
+            }
+            $user = $speaker->user;
+            $people[] = [
+                'name' => (string) $speaker->name,
+                'photo' => $speaker->photoUrl(),
+                'job_title' => trim((string) ($speaker->job_title ?? '')),
+                'organisation' => trim((string) ($speaker->organisation ?? '')),
+                'email' => trim((string) ($user->email ?? '')),
+                'phone' => trim((string) ($user->mobile_number ?? '')),
+                'profile_url' => $speaker->publicProfileUrl(),
+            ];
+        }
+
+        return $people;
+    }
+
     public function hasContactSection(): bool
     {
-        return $this->contactMembers()->isNotEmpty()
+        return $this->contactPeople() !== []
             || $this->contactName() !== ''
             || $this->contactEmail() !== ''
             || $this->contactPhone() !== ''

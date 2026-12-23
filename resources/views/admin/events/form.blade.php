@@ -218,12 +218,14 @@
                 </div>
                 <hr>
                 <h4>Contact (public Contact tab)</h4>
-                <p class="text-muted">Choose event members. The public Contact tab shows each selected member with their email and phone.</p>
+                <p class="text-muted">Choose members or speakers. The public Contact tab shows each selected person as a card with photo, email, and phone.</p>
                 @php
                     $selectedMemberIds = array_map('intval', old('contact_member_ids', $row->contactMemberIds()));
+                    $selectedSpeakerIds = array_map('intval', old('contact_speaker_ids', $row->contactSpeakerIds()));
                 @endphp
+                <input type="text" id="event-contact-member-filter" class="form-control" placeholder="Filter members or speakers by name, email, or phone" style="margin-bottom:8px;max-width:420px;">
+                <p style="margin:8px 0 4px;"><strong>Members</strong></p>
                 @if(($memberChoices ?? collect())->isNotEmpty())
-                    <input type="text" id="event-contact-member-filter" class="form-control" placeholder="Filter members by name, email, or phone" style="margin-bottom:8px;max-width:360px;">
                     <div id="event-contact-member-list" style="max-height:220px;overflow:auto;border:1px solid #e7eaec;padding:8px;margin-bottom:12px;">
                         @foreach($memberChoices as $member)
                             @php
@@ -244,6 +246,30 @@
                     </div>
                 @else
                     <p class="text-muted">No event members yet. Members appear here after they register on the Events site.</p>
+                @endif
+                <p style="margin:8px 0 4px;"><strong>Speakers</strong></p>
+                @if(($contactSpeakerChoices ?? collect())->isNotEmpty())
+                    <div id="event-contact-speaker-list" style="max-height:220px;overflow:auto;border:1px solid #e7eaec;padding:8px;margin-bottom:12px;">
+                        @foreach($contactSpeakerChoices as $speaker)
+                            @php
+                                $speakerEmail = trim((string) (optional($speaker->user)->email ?? ''));
+                                $speakerPhone = trim((string) (optional($speaker->user)->mobile_number ?? ''));
+                                $speakerHaystack = strtolower(trim($speaker->name . ' ' . $speaker->job_title . ' ' . $speaker->organisation . ' ' . $speakerEmail . ' ' . $speakerPhone));
+                            @endphp
+                            <label class="event-contact-member-option" data-search="{{ $speakerHaystack }}" style="display:block;margin:0 0 6px;font-weight:normal;">
+                                <input type="checkbox" name="contact_speaker_ids[]" value="{{ $speaker->id }}"
+                                    {{ in_array((int) $speaker->id, $selectedSpeakerIds, true) ? 'checked' : '' }}>
+                                {{ $speaker->name }}
+                                <span class="text-muted">
+                                    @if(trim((string) $speaker->job_title) !== '') — {{ $speaker->job_title }}@endif
+                                    @if($speakerEmail !== '') · {{ $speakerEmail }}@endif
+                                    @if($speakerPhone !== '') · {{ $speakerPhone }}@endif
+                                </span>
+                            </label>
+                        @endforeach
+                    </div>
+                @else
+                    <p class="text-muted">No speakers yet. Add speakers in the speaker library first.</p>
                 @endif
                 <div class="form-group">
                     <label>Contact notes</label>

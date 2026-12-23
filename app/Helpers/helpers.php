@@ -181,6 +181,9 @@ if (!function_exists('section_type_aliases')) {
             'faq' => 'faq',
             'faqs' => 'faq',
             'faq-section' => 'faq',
+            'journal-search' => 'journal-search',
+            'journal-search-card' => 'journal-search',
+            'search-articles' => 'journal-search',
         ];
     }
 }
