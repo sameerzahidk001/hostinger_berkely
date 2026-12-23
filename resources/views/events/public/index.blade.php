@@ -108,16 +108,7 @@
 </div>
 @endif
 
-@if(($topics ?? collect())->isNotEmpty())
-    <div class="events-listing-shell" style="padding-top:0;padding-bottom:2.5rem;">
-        <section class="mb-2">
-            <h2 class="text-xl font-semibold text-[#000435] mb-4">Topics</h2>
-            <div class="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-                @foreach($topics as $topic)
-                    @include('events.public._topic-card', ['topic' => $topic])
-                @endforeach
-            </div>
-        </section>
-    </div>
+@if(empty($hasTopicCards))
+    @include('events.public._topic-cards', ['topics' => $topics ?? collect()])
 @endif
 @endsection

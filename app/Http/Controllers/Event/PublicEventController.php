@@ -65,10 +65,13 @@ class PublicEventController extends Controller
         $hasEventCards = $cmsSections->contains(function ($section) {
             return ($section->section_type ?? '') === 'event-cards';
         });
+        $hasTopicCards = $cmsSections->contains(function ($section) {
+            return ($section->section_type ?? '') === 'topic-cards';
+        });
 
         return view('events.public.index', compact(
             'rows', 'tab', 'topics', 'typeFilter', 'topicSlug', 'yearMode', 'from', 'to', 'location', 'year',
-            'cmsSections', 'listingRoute', 'hasCmsBanner', 'hasEventCards'
+            'cmsSections', 'listingRoute', 'hasCmsBanner', 'hasEventCards', 'hasTopicCards'
         ));
     }
 
@@ -263,8 +266,9 @@ class PublicEventController extends Controller
         $bannerSection = $sections->first(function ($section) {
             return in_array($section->section_type ?? '', ['banner', 'hero-banner'], true);
         });
+        $topics = app(EventListingService::class)->topics();
 
-        return view('events.public.topic', compact('topic', 'rows', 'tab', 'bannerSection'));
+        return view('events.public.topic', compact('topic', 'rows', 'tab', 'bannerSection', 'topics'));
     }
 
     public function show(string $slug)

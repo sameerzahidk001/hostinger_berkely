@@ -205,6 +205,47 @@
                     }
                 @endphp
 
+                <h4>Footer widgets</h4>
+                <p class="text-muted">These widgets belong to this path only. The main eduberkeley.com widgets stay under Settings → Widgets.</p>
+                @php
+                    $pathWidgets = old('widget_title') !== null
+                        ? collect(old('widget_title', []))->map(fn ($title, $i) => [
+                            'title' => $title,
+                            'description' => old('widget_description.' . $i),
+                            'menu' => old('widget_menu.' . $i),
+                        ])
+                        : collect(method_exists($row, 'footerWidgets') ? $row->footerWidgets() : []);
+                    while ($pathWidgets->count() < 4) {
+                        $pathWidgets->push(['title' => '', 'description' => '', 'menu' => '']);
+                    }
+                @endphp
+                @foreach($pathWidgets->take(4) as $i => $widget)
+                    <div class="ibox" style="margin-bottom:12px;">
+                        <div class="ibox-title"><h5>Widget {{ $i + 1 }}</h5></div>
+                        <div class="ibox-content">
+                            <div class="row">
+                                <div class="col-md-6 form-group">
+                                    <label>Title</label>
+                                    <input type="text" name="widget_title[]" class="form-control" value="{{ $widget['title'] ?? '' }}">
+                                </div>
+                                <div class="col-md-6 form-group">
+                                    <label>Menu group</label>
+                                    <select name="widget_menu[]" class="form-control">
+                                        <option value="">— No menu —</option>
+                                        @foreach($menuGroups as $group)
+                                            <option value="{{ $group }}" {{ ($widget['menu'] ?? '') === $group ? 'selected' : '' }}>{{ $group }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="col-md-12 form-group">
+                                    <label>Description</label>
+                                    <textarea name="widget_description[]" class="form-control" rows="3">{{ $widget['description'] ?? '' }}</textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                @endforeach
+
                 <h4>Social media URLs</h4>
                 <div class="row">
                     @foreach(['facebook','twitter','instagram','linkedin','youtube','tiktok'] as $platform)

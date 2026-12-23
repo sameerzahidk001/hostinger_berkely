@@ -406,6 +406,11 @@
     $isJournalPathLayout = $pathRootForLayout === 'journal' || $pathRootForLayout === 'academic-journal';
     $isEventsPathLayout = $pathRootForLayout === 'events';
 @endphp
+@php
+    if (function_exists('public_menus_without_disabled_pages')) {
+        $menus = public_menus_without_disabled_pages($menus ?? []);
+    }
+@endphp
 <body class="min-h-screen flex flex-col{{ $isJournalPathLayout ? ' journal-path-layout' : '' }}{{ $isEventsPathLayout ? ' events-path-layout' : '' }}">
     @if($isJournalPathLayout)
     <link rel="stylesheet" href="{{ asset('css/journal-path-layout.css') }}?v=5">
@@ -873,7 +878,42 @@
                 footer { margin-bottom: {{ $showBottomBar ? '108px' : '0' }} !important; }
             }
         </style>
-        @if($usePathFooter && filled($pathFooterMenuGroup))
+        @php
+            $pathFooterWidgets = ($usePathFooter && method_exists($pathBrand, 'footerWidgets'))
+                ? collect($pathBrand->footerWidgets())
+                : collect();
+        @endphp
+        @if($usePathFooter && $pathFooterWidgets->isNotEmpty())
+            <div class="grid w-full gap-4 md:grid-cols-2 lg:grid-cols-4 place-items-start">
+                @foreach ($pathFooterWidgets as $widget)
+                    <div class="flex flex-1 w-full flex-col justify-start items-start gap-2 text-left">
+                        @if(($widget['title'] ?? '') !== '')
+                            <span class="font-bold text-[18px] leading-[27px]" style="color: {{ $footerTitle }}">{{ $widget['title'] }}</span>
+                        @endif
+                        @if(($widget['description'] ?? '') !== '')
+                            <div class="mt-2 w-full text-left" style="color: {{ $footerText }}">{!! rewrite_public_hrefs((string) $widget['description']) !!}</div>
+                        @endif
+                        @if(($widget['menu'] ?? '') !== '')
+                            @php
+                                $filteredMenus = collect($menus)->where('menu_group', $widget['menu'])->values();
+                            @endphp
+                            <ul class="list-none m-0 p-0 w-full flex flex-col gap-1.5 items-start text-left">
+                                @foreach ($filteredMenus as $menu)
+                                    <li class="w-full">
+                                        <a href="{{ public_menu_href($menu->link) }}"
+                                            class="inline-flex items-start gap-2 font-bold text-[16px] leading-[24px] hover:underline transition-all ease-in duration-200 delay-100 underline-offset-4 text-left"
+                                            style="color: {{ $footerText }}">
+                                            <span aria-hidden="true" class="shrink-0 leading-[24px]">•</span>
+                                            <span>{{ $menu->name }}</span>
+                                        </a>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+        @elseif($usePathFooter && filled($pathFooterMenuGroup))
             @php
                 $pathFooterMenus = collect($menus)
                     ->where('menu_group', $pathFooterMenuGroup)

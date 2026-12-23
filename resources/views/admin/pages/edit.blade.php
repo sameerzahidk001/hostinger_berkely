@@ -286,6 +286,8 @@
                                         <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
                                             data-section="eventCards">Event Cards</button>
                                         <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
+                                            data-section="topicCards">Topic Cards</button>
+                                        <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
                                             data-section="eventSpeakers">Speakers / Members</button>
                                         <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
                                             data-section="faq">FAQ</button>
@@ -2960,6 +2962,33 @@
                                         </div>
                                     </div>
                                 </div>
+                            @elseif ($section['section_type'] === "topic-cards")
+                                <div class="wrapper wrapper-content animated fadeInRight ibox-container" style="padding-bottom:0px;">
+                                    <div class="ibox float-e-margins" style="margin-bottom: 0;">
+                                        <div class="ibox-title">
+                                            <h5>Topic Cards</h5>
+                                            <div class="ibox-tools">
+                                                <a class="collapse-link"><i class="fa fa-chevron-up"></i></a>
+                                                <a class="close-link"><i class="fa fa-times"></i></a>
+                                            </div>
+                                        </div>
+                                        <div class="ibox-content">
+                                            <input type="hidden" name="sections[{{ $i }}][section_id]"
+                                                value="{{ $page->sections[$i]->id }}">
+                                            <input type="hidden" name="sections[{{ $i }}][section_type]" value="topic-cards">
+                                            <div class="row">
+                                                <div class="col-md-6">
+                                                    <label class="form-label">Title:</label>
+                                                    <input type="text" name="sections[{{ $i }}][title]" value="{{ $section['title'] ?? 'Topics' }}" class="form-control" placeholder="Topics">
+                                                </div>
+                                                <div class="col-md-12">
+                                                    <label class="form-label">Text above the cards:</label>
+                                                    <textarea class="form-control editor" name="sections[{{ $i }}][description]">{{ $section['description'] ?? '' }}</textarea>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
                             @elseif ($section['section_type'] === "event-speakers")
                                 @php
                                     $speakerChoices = app(\App\Services\EventPeopleCardService::class)->speakerChoices();
@@ -3977,6 +4006,10 @@
             if (section === "eventCards" || section === "event-cards") {
                 sectionName = "Event Cards";
                 section = "eventCards";
+            }
+            if (section === "topicCards" || section === "topic-cards") {
+                sectionName = "Topic Cards";
+                section = "topicCards";
             }
             if (section === "eventSpeakers" || section === "event-speakers") {
                 sectionName = "Speakers / Members";
@@ -5625,6 +5658,33 @@
                                                                         <div class="col-md-12">
                                                                             <label for="sections_${count}_description" class="form-label">Text above the cards:</label>
                                                                             <textarea class="form-control editor" id="sections_${count}_description" name="sections[${count}][description]" placeholder="Write something here..."></textarea>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    `;
+            } else if (section === "topicCards") {
+                sectionHTML = `
+                                                        <div class="wrapper wrapper-content animated fadeInRight ibox-container" style="padding-bottom:0px;">
+                                                            <div class="ibox float-e-margins" style="margin-bottom: 0;">
+                                                                <div class="ibox-title">
+                                                                    <h5>${sectionName}</h5>
+                                                                    <div class="ibox-tools">
+                                                                        <a class="collapse-link"><i class="fa fa-chevron-up"></i></a>
+                                                                        <a class="close-link"><i class="fa fa-times"></i></a>
+                                                                    </div>
+                                                                </div>
+                                                                <div class="ibox-content">
+                                                                    <input type="hidden" name="sections[${count}][section_type]" value="topic-cards">
+                                                                    <div class="row">
+                                                                        <div class="col-md-6">
+                                                                            <label class="form-label">Title:</label>
+                                                                            <input type="text" name="sections[${count}][title]" class="form-control" placeholder="Topics" value="Topics">
+                                                                        </div>
+                                                                        <div class="col-md-12">
+                                                                            <label class="form-label">Text above the cards:</label>
+                                                                            <textarea class="form-control editor" name="sections[${count}][description]"></textarea>
                                                                         </div>
                                                                     </div>
                                                                 </div>

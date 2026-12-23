@@ -179,6 +179,12 @@ class SitePathBrandingController extends Controller
             'wa_label.*' => 'nullable|string|max:80',
             'wa_url' => 'nullable|array',
             'wa_url.*' => 'nullable|string|max:500',
+            'widget_title' => 'nullable|array',
+            'widget_title.*' => 'nullable|string|max:100',
+            'widget_description' => 'nullable|array',
+            'widget_description.*' => 'nullable|string|max:2000',
+            'widget_menu' => 'nullable|array',
+            'widget_menu.*' => 'nullable|string|max:120',
         ]);
 
         $data = $validator->validate();
@@ -218,7 +224,27 @@ class SitePathBrandingController extends Controller
         }
         $data['footer_whatsapp'] = $wa !== [] ? $wa : null;
 
-        unset($data['wa_label'], $data['wa_url'], $data['login_hero_file'], $data['remove_login_hero'], $data['footer_logo_file'], $data['remove_footer_logo']);
+        $widgets = [];
+        $widgetTitles = (array) $request->input('widget_title', []);
+        $widgetDescriptions = (array) $request->input('widget_description', []);
+        $widgetMenus = (array) $request->input('widget_menu', []);
+        $widgetMax = max(count($widgetTitles), count($widgetDescriptions), count($widgetMenus), 4);
+        for ($i = 0; $i < $widgetMax; $i++) {
+            $title = trim((string) ($widgetTitles[$i] ?? ''));
+            $description = trim((string) ($widgetDescriptions[$i] ?? ''));
+            $menu = trim((string) ($widgetMenus[$i] ?? ''));
+            if ($title === '' && $description === '' && $menu === '') {
+                continue;
+            }
+            $widgets[] = [
+                'title' => $title,
+                'description' => $description,
+                'menu' => $menu,
+            ];
+        }
+        $data['footer_widgets'] = $widgets !== [] ? $widgets : null;
+
+        unset($data['wa_label'], $data['wa_url'], $data['widget_title'], $data['widget_description'], $data['widget_menu'], $data['login_hero_file'], $data['remove_login_hero'], $data['footer_logo_file'], $data['remove_footer_logo']);
 
         return $data;
     }

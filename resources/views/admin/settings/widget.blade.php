@@ -28,6 +28,12 @@
         </ol>
     </div>
 </div>
+<div class="wrapper wrapper-content" style="padding-bottom:0;">
+    <div class="alert alert-info" style="margin-bottom:0;">
+        These widgets are for the main eduberkeley.com site. Journal, Events, and Consulting widgets are edited inside
+        <a href="{{ route('admin.path-branding.index') }}">Path Branding</a>.
+    </div>
+</div>
 @foreach ($widgets as $widget)
     <div class="wrapper wrapper-content animated fadeInRight" style="padding-bottom:0px;">
         <div class="row">
