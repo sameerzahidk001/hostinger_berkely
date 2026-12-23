@@ -117,13 +117,15 @@ public function update(Request $request, Menu $menu)
     ]);
 
     if ($request->filled('custom_name')) {
-        $menu->name = $request->input('custom_name');
-        if ($request->filled('custom_url')) {
-            $menu->link = $request->input('custom_url');
-        }
+        $menu->name = trim((string) $request->input('custom_name'));
+    }
+    if ($request->filled('custom_url')) {
+        $menu->link = trim((string) $request->input('custom_url'));
     } elseif ($request->filled('page_id')) {
         $page = Page::find($request->input('page_id'));
-        $menu->name = $request->input('page_name') ?: optional($page)->page_name ?: $menu->name;
+        if (! $request->filled('custom_name')) {
+            $menu->name = $request->input('page_name') ?: optional($page)->page_name ?: $menu->name;
+        }
         $pageLink = $request->input('page_link') ?: optional($page)->url;
         if ($pageLink) {
             $menu->link = url('/' . ltrim($pageLink, '/'));

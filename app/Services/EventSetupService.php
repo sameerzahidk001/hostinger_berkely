@@ -18,6 +18,12 @@ class EventSetupService
 {
     public function ensureAll(): void
     {
+        static $done = false;
+        if ($done) {
+            return;
+        }
+        $done = true;
+
         Event::ensureTable();
         EventSpeaker::ensureTable();
         EventAgendaSession::ensureTable();

@@ -21,7 +21,7 @@ class SitePathBrandingController extends Controller
 
     public function ensureDefaults(PathSectionSetupService $setup)
     {
-        $setup->ensureDefaults();
+        $setup->ensureDefaults(true);
 
         return redirect()->route('admin.path-branding.index')
             ->with('success', 'Journal + Events hubs ready (blank pages, menus, logos, path branding). Edit anytime under Pages / Menu / Path Branding.');
