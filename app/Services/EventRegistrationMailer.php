@@ -26,6 +26,7 @@ class EventRegistrationMailer
                 'subject' => 'Your event ticket — {event_title}',
                 'body' => '<p>Dear {name},</p>'
                     . '<p>Your ticket for <strong>{event_title}</strong> is ready.</p>'
+                    . '<p><strong>Ticket type:</strong> {ticket_type}</p>'
                     . '<p><strong>Ticket code:</strong> {ticket_code}</p>'
                     . '<p><a href="{ticket_url}">Open your ticket pass</a></p>'
                     . '<p>{qr_img}</p>'
@@ -45,6 +46,34 @@ class EventRegistrationMailer
                 ]);
             }
         }
+
+        self::ensureTicketTypePlaceholder();
+    }
+
+    private static function ensureTicketTypePlaceholder(): void
+    {
+        $template = Email::query()->where('name', 'event-ticket-qr')->first();
+        if (! $template || str_contains((string) $template->body, '{ticket_type}')) {
+            return;
+        }
+
+        $body = (string) $template->body;
+        $line = '<p><strong>Ticket type:</strong> {ticket_type}</p>';
+        if (str_contains($body, '{ticket_code}')) {
+            $updated = preg_replace(
+                '/(<p>\s*<strong>\s*Ticket code:\s*<\/strong>\s*\{ticket_code\}\s*<\/p>)/i',
+                $line . '$1',
+                $body,
+                1,
+                $count
+            );
+            $body = ($count && is_string($updated)) ? $updated : ($body . $line);
+        } else {
+            $body .= $line;
+        }
+
+        $template->body = $body;
+        $template->save();
     }
 
     public static function sendConfirmation(EventApplication $application, bool $includeTicketIfEligible = true): void
@@ -118,6 +147,14 @@ class EventRegistrationMailer
             $qrImg = '<img src="' . e($application->qrImageUrl()) . '" alt="Ticket QR" width="200" height="200" style="display:block;max-width:200px;">';
         }
 
+        $ticketTypeName = '—';
+        if ($user && class_exists(\App\Models\EventTicketType::class)) {
+            $ticketType = \App\Models\EventTicketType::forUser($user);
+            if ($ticketType && filled($ticketType->name)) {
+                $ticketTypeName = (string) $ticketType->name;
+            }
+        }
+
         return [
             '{name}' => (string) ($user->name ?? ''),
             '{email}' => (string) ($user->email ?? ''),
@@ -127,6 +164,7 @@ class EventRegistrationMailer
             '{status}' => ucfirst((string) $application->status),
             '{payment_status}' => ucfirst((string) ($application->payment_status ?: 'pending')),
             '{event_url}' => $event && $event->slug ? url('/events/' . $event->slug) : url('/events'),
+            '{ticket_type}' => $ticketTypeName,
             '{ticket_code}' => (string) ($application->ticket_code ?: '—'),
             '{ticket_url}' => $application->ticketPortalUrl() ?: url('/events/dashboard'),
             '{qr_img}' => $qrImg,
