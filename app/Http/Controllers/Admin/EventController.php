@@ -59,6 +59,7 @@ class EventController extends Controller
             'memberChoices' => $this->memberChoices(),
             'contactSpeakerChoices' => $this->speakerChoices(),
             'membershipTypes' => $this->membershipTypeChoices(),
+            'ticketTypes' => $this->ticketTypeChoices(),
         ]);
     }
 
@@ -101,6 +102,7 @@ class EventController extends Controller
             'memberChoices' => $this->memberChoices(),
             'contactSpeakerChoices' => $this->speakerChoices(),
             'membershipTypes' => $this->membershipTypeChoices(),
+            'ticketTypes' => $this->ticketTypeChoices(),
         ]);
     }
 
@@ -180,6 +182,8 @@ class EventController extends Controller
             'award_currency' => Event::currencyRule(),
             'award_amount' => 'nullable|numeric|min:0',
             'apply_rules' => 'nullable|array',
+            'special_tickets_enabled' => 'nullable|boolean',
+            'special_tickets' => 'nullable|array',
             'contact_name' => 'nullable|string|max:180',
             'contact_email' => 'nullable|email|max:180',
             'contact_phone' => 'nullable|string|max:80',
@@ -246,7 +250,49 @@ class EventController extends Controller
             $data['membership_apply_rules'] = $rules;
         }
 
+        unset($data['special_tickets_enabled'], $data['special_tickets']);
+        if (! Schema::hasColumn('events', 'special_tickets')) {
+            unset($data['special_tickets']);
+        } else {
+            $data['special_tickets'] = $this->specialTicketsFromRequest($request);
+        }
+
         return $data;
+    }
+
+    private function specialTicketsFromRequest(Request $request): array
+    {
+        if (! $request->boolean('special_tickets_enabled')) {
+            return ['enabled' => false, 'items' => []];
+        }
+
+        $input = $request->input('special_tickets', []);
+        if (! is_array($input)) {
+            $input = [];
+        }
+
+        $allowedIds = $this->ticketTypeChoices()->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $items = [];
+        foreach ($input as $ticketTypeId => $row) {
+            $ticketTypeId = (int) $ticketTypeId;
+            if ($ticketTypeId <= 0 || ! in_array($ticketTypeId, $allowedIds, true) || ! is_array($row) || empty($row['selected'])) {
+                continue;
+            }
+            $currency = strtoupper((string) ($row['currency'] ?? 'AED')) ?: 'AED';
+            if (! in_array($currency, Event::CURRENCIES, true)) {
+                $currency = 'AED';
+            }
+            $items[] = [
+                'ticket_type_id' => $ticketTypeId,
+                'currency' => $currency,
+                'amount' => max(0, (float) ($row['amount'] ?? 0)),
+            ];
+        }
+
+        return [
+            'enabled' => $items !== [],
+            'items' => $items,
+        ];
     }
 
     private function membershipApplyRulesFromRequest(Request $request, array $data): array
@@ -297,6 +343,19 @@ class EventController extends Controller
         }
 
         return $rules;
+    }
+
+    private function ticketTypeChoices()
+    {
+        try {
+            \App\Models\EventTicketType::ensureTable();
+
+            return \App\Models\EventTicketType::query()
+                ->orderBy('name')
+                ->get();
+        } catch (\Throwable $e) {
+            return collect();
+        }
     }
 
     private function membershipTypeChoices()

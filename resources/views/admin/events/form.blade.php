@@ -159,6 +159,7 @@
                         </label>
                     @endforeach
                 </div>
+                @include('admin.events._special-tickets')
                 @include('admin.events._apply-membership-rules')
                 <div class="row">
                     <div class="col-md-6 form-group">

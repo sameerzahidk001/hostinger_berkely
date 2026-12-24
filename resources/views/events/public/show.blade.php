@@ -26,7 +26,25 @@
     })->values();
     $sponsorPackages = $row->uniqueActivePackages('sponsor');
     $exhibitorPackages = $row->uniqueActivePackages('exhibitor');
-    $showRegisterTab = $applyOptions !== [] && ! $eventStarted;
+    $specialTickets = method_exists($row, 'specialTicketRows') ? $row->specialTicketRows() : [];
+    $mySpecialTicketIds = [];
+    if (auth()->check()) {
+        $mySpecialTicketIds = $row->applications
+            ->where('user_id', auth()->id())
+            ->filter(fn ($app) => in_array((string) $app->status, ['pending', 'approved'], true))
+            ->map(function ($app) {
+                if (method_exists($app, 'specialTicketTypeId')) {
+                    return $app->specialTicketTypeId();
+                }
+
+                return 0;
+            })
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+    }
+    $showRegisterTab = ($applyOptions !== [] || $specialTickets !== []) && ! $eventStarted;
     $showSponsorPackages = ! $eventStarted && $sponsorPackages->isNotEmpty();
     $showExhibitorPackages = ! $eventStarted && $exhibitorPackages->isNotEmpty();
     $showSponsorsTab = $sponsorCompanies->isNotEmpty() || $paidSponsorNames->isNotEmpty() || $showSponsorPackages;
@@ -450,7 +468,7 @@
                     </span>
                 @endif
                 <span style="{{ $goldStyle }}" aria-hidden="true">|</span>
-                <span><strong class="font-semibold">Attendance fee:</strong> {{ $row->attendFeeLabel() }}</span>
+                <span><strong class="font-semibold">Joining fee:</strong> {{ $row->attendFeeLabel() }}</span>
             </div>
 
             <nav id="event-section-tabs" class="flex flex-nowrap gap-1.5 pt-1">
@@ -796,12 +814,27 @@
             @endif
             <h2 class="{{ $sectionHeading }} mb-2">Register</h2>
             @include('events.public._attend-fee', ['feeEvent' => $row, 'feeEachLine' => true])
-            @if(!empty($applyOptions['speak']) || !empty($applyOptions['award']))
-            <p class="text-gray-600 mb-2">
-                @if(!empty($applyOptions['speak']))Speaker: <strong>{{ $row->speakFeeLabel() }}</strong>@endif
-                @if(!empty($applyOptions['speak']) && !empty($applyOptions['award'])) · @endif
-                @if(!empty($applyOptions['award']))Award nomination: <strong>{{ $row->awardFeeLabel() }}</strong>@endif
-            </p>
+            @if($specialTickets !== [])
+                <div class="event-special-tickets" style="margin:0 0 10px;color:#1f2937;font-size:14px;line-height:1.3;">
+                    <strong>Special tickets:</strong>
+                    <div style="margin-top:4px;">
+                        @foreach($specialTickets as $specialTicket)
+                            <div style="display:flex;align-items:center;gap:6px;margin:0 0 3px;flex-wrap:wrap;">
+                                @if(!empty($specialTicket['badge']))
+                                    <img src="{{ $specialTicket['badge'] }}" alt="{{ $specialTicket['name'] }}" style="width:22px;height:22px;object-fit:contain;flex:0 0 22px;">
+                                @endif
+                                <span>{{ $specialTicket['name'] }}: <strong>{{ $specialTicket['fee'] }}</strong></span>
+                                @if(in_array((int) $specialTicket['id'], $mySpecialTicketIds, true))
+                                    <span class="border border-gray-300 text-gray-400" style="cursor:not-allowed;background:#f3f4f6;padding:2px 8px;">Already registered</span>
+                                @elseif($open)
+                                    <a href="{{ route('events.apply', [$row->slug, 'special']) }}?ticket={{ $specialTicket['id'] }}"
+                                       target="_blank" rel="noopener"
+                                       class="bg-[#000435] text-white no-underline" style="padding:2px 8px;">Apply</a>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
             @endif
             <p class="text-gray-600 mb-4">
                 @if($open)
@@ -826,6 +859,7 @@
                             <button type="button" data-upgrade-register="{{ $key }}" class="bg-[#000435] text-white" style="border:0;cursor:pointer;">{{ $label }}</button>
                         @else
                             <a href="{{ route('events.apply', [$row->slug, $key]) }}"
+                               target="_blank" rel="noopener"
                                class="bg-[#000435] text-white no-underline">{{ $label }}</a>
                         @endif
                     @else
@@ -862,7 +896,7 @@
                             @if(in_array('sponsor', $myRegisteredApplyTypes, true))
                                 <span class="inline-block border border-gray-300 text-gray-400 px-4 py-2 text-sm" style="cursor:not-allowed;background:#f3f4f6;">Already registered</span>
                             @elseif($open && !empty($applyOptions['sponsor']))
-                                <a href="{{ route('events.apply', [$row->slug, 'sponsor']) }}" class="inline-block bg-[#000435] text-white px-4 py-2 no-underline text-sm">Apply as sponsor</a>
+                                <a href="{{ route('events.apply', [$row->slug, 'sponsor']) }}" target="_blank" rel="noopener" class="inline-block bg-[#000435] text-white px-4 py-2 no-underline text-sm">Apply as sponsor</a>
                             @endif
                         </article>
                     @endforeach
@@ -897,7 +931,7 @@
                             @if(in_array('exhibit', $myRegisteredApplyTypes, true))
                                 <span class="inline-block border border-gray-300 text-gray-400 px-4 py-2 text-sm" style="cursor:not-allowed;background:#f3f4f6;">Already registered</span>
                             @elseif($open && !empty($applyOptions['exhibit']))
-                                <a href="{{ route('events.apply', [$row->slug, 'exhibit']) }}" class="inline-block bg-[#000435] text-white px-4 py-2 no-underline text-sm">Apply as exhibitor</a>
+                                <a href="{{ route('events.apply', [$row->slug, 'exhibit']) }}" target="_blank" rel="noopener" class="inline-block bg-[#000435] text-white px-4 py-2 no-underline text-sm">Apply as exhibitor</a>
                             @endif
                         </article>
                     @endforeach

@@ -12,7 +12,7 @@ class EventApplication extends Model
 {
     protected $table = 'event_applications';
 
-    public const TYPES = ['attend', 'speak', 'sponsor', 'exhibit', 'award'];
+    public const TYPES = ['attend', 'speak', 'sponsor', 'exhibit', 'award', 'special'];
 
     public const STATUSES = ['pending', 'approved', 'rejected', 'withdrawn'];
 
@@ -22,7 +22,7 @@ class EventApplication extends Model
         'event_id', 'user_id', 'apply_as', 'status', 'message',
         'organisation', 'job_title', 'reviewed_by', 'reviewed_at', 'admin_note',
         'event_package_id', 'currency', 'amount', 'payment_status', 'payment_id',
-        'ticket_code', 'ticket_issued_at',
+        'ticket_code', 'ticket_issued_at', 'ticket_type_id',
     ];
 
     protected $casts = [
@@ -83,6 +83,7 @@ class EventApplication extends Model
             'payment_id' => fn (Blueprint $t) => $t->unsignedBigInteger('payment_id')->nullable()->after('payment_status'),
             'ticket_code' => fn (Blueprint $t) => $t->string('ticket_code', 40)->nullable()->unique()->after('payment_id'),
             'ticket_issued_at' => fn (Blueprint $t) => $t->timestamp('ticket_issued_at')->nullable()->after('ticket_code'),
+            'ticket_type_id' => fn (Blueprint $t) => $t->unsignedBigInteger('ticket_type_id')->nullable()->index()->after('ticket_issued_at'),
         ];
         foreach ($columns as $name => $adder) {
             try {
@@ -97,6 +98,10 @@ class EventApplication extends Model
 
     public static function typeLabel(string $type): string
     {
+        if (str_starts_with($type, 'special')) {
+            return 'Special ticket';
+        }
+
         return match ($type) {
             'attend' => 'Attendee',
             'speak' => 'Speaker',
@@ -109,6 +114,10 @@ class EventApplication extends Model
 
     public static function roleForType(string $type): ?string
     {
+        if (str_starts_with($type, 'special')) {
+            return 'event_attendee';
+        }
+
         return match ($type) {
             'attend' => 'event_attendee',
             'speak' => 'event_speaker',
@@ -202,8 +211,46 @@ class EventApplication extends Model
         return 'Standard Member';
     }
 
+    public function specialTicketTypeId(): int
+    {
+        if (Schema::hasColumn('event_applications', 'ticket_type_id') && (int) ($this->ticket_type_id ?? 0) > 0) {
+            return (int) $this->ticket_type_id;
+        }
+        $applyAs = (string) $this->apply_as;
+        if (str_starts_with($applyAs, 'special:')) {
+            return (int) substr($applyAs, 8);
+        }
+
+        return 0;
+    }
+
+    public function resolvedTicketType(): ?\App\Models\EventTicketType
+    {
+        $specialId = $this->specialTicketTypeId();
+        if ($specialId > 0 && class_exists(\App\Models\EventTicketType::class) && \App\Models\EventTicketType::ensureTable()) {
+            $specialType = \App\Models\EventTicketType::query()->find($specialId);
+            if ($specialType) {
+                return $specialType;
+            }
+        }
+
+        $user = $this->relationLoaded('user') ? $this->user : $this->user()->first();
+
+        return $user && class_exists(\App\Models\EventTicketType::class)
+            ? \App\Models\EventTicketType::forUser($user)
+            : null;
+    }
+
     public function ticketTypeLabel(): string
     {
+        $specialId = $this->specialTicketTypeId();
+        if ($specialId > 0 && class_exists(\App\Models\EventTicketType::class) && \App\Models\EventTicketType::ensureTable()) {
+            $specialType = \App\Models\EventTicketType::query()->find($specialId);
+            if ($specialType && filled($specialType->name)) {
+                return (string) $specialType->name;
+            }
+        }
+
         $user = $this->relationLoaded('user') ? $this->user : $this->user()->first();
         if ($user && class_exists(\App\Models\EventTicketType::class)) {
             $ticketType = \App\Models\EventTicketType::forUser($user);

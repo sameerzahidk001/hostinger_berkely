@@ -38,7 +38,7 @@ class Event extends Model
         'registration_open_at', 'registration_close_at', 'capacity',
         'show_speakers', 'show_agenda', 'show_gallery',
         'allow_apply_attend', 'allow_apply_speak', 'allow_apply_sponsor', 'allow_apply_exhibit', 'allow_apply_award',
-        'attend_currency', 'attend_amount', 'award_currency', 'award_amount', 'membership_apply_rules',
+        'attend_currency', 'attend_amount', 'award_currency', 'award_amount', 'membership_apply_rules', 'special_tickets',
         'contact_name', 'contact_email', 'contact_phone', 'contact_whatsapp', 'contact_notes', 'contact_member_ids', 'contact_speaker_ids',
     ];
 
@@ -61,6 +61,7 @@ class Event extends Model
         'contact_member_ids' => 'array',
         'contact_speaker_ids' => 'array',
         'membership_apply_rules' => 'array',
+        'special_tickets' => 'array',
     ];
 
     public static function ensureTable(): bool
@@ -144,6 +145,7 @@ class Event extends Model
             'contact_member_ids' => fn (Blueprint $table) => $table->text('contact_member_ids')->nullable()->after('contact_notes'),
             'contact_speaker_ids' => fn (Blueprint $table) => $table->text('contact_speaker_ids')->nullable()->after('contact_member_ids'),
             'membership_apply_rules' => fn (Blueprint $table) => $table->text('membership_apply_rules')->nullable()->after('contact_speaker_ids'),
+            'special_tickets' => fn (Blueprint $table) => $table->text('special_tickets')->nullable()->after('membership_apply_rules'),
         ];
 
         foreach ($columns as $name => $adder) {
@@ -397,6 +399,10 @@ class Event extends Model
 
     public function allowsApply(string $type): bool
     {
+        if ($type === 'special') {
+            return $this->specialTicketRows() !== [];
+        }
+
         return array_key_exists($type, $this->enabledApplyOptions());
     }
 
@@ -461,7 +467,7 @@ class Event extends Model
             }
         }
 
-        return $this->enabledApplyOptions() !== [];
+        return $this->enabledApplyOptions() !== [] || $this->specialTicketRows() !== [];
     }
 
     public function feeForApplyType(string $type, $user = null): array
@@ -489,7 +495,7 @@ class Event extends Model
 
     public function membershipMayApply(string $type, $user): bool
     {
-        if (! in_array($type, ['attend', 'speak', 'award'], true)) {
+        if ($type === 'special' || ! in_array($type, ['attend', 'speak', 'award'], true)) {
             return true;
         }
         if (! $user) {
@@ -528,6 +534,97 @@ class Event extends Model
         }
 
         return is_array($raw) ? $raw : [];
+    }
+
+    public function specialTicketsData(): array
+    {
+        self::ensureFeatureColumns();
+        if (! Schema::hasColumn('events', 'special_tickets')) {
+            return [];
+        }
+
+        $raw = $this->special_tickets;
+        if (is_string($raw)) {
+            $decoded = json_decode($raw, true);
+            $raw = is_array($decoded) ? $decoded : [];
+        }
+        if (! is_array($raw)) {
+            return [];
+        }
+
+        $items = is_array($raw['items'] ?? null) ? $raw['items'] : $raw;
+        $clean = [];
+        foreach ($items as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+            $ticketTypeId = (int) ($item['ticket_type_id'] ?? 0);
+            if ($ticketTypeId <= 0) {
+                continue;
+            }
+            $currency = strtoupper((string) ($item['currency'] ?? 'AED')) ?: 'AED';
+            if (! in_array($currency, self::CURRENCIES, true)) {
+                $currency = 'AED';
+            }
+            $clean[$ticketTypeId] = [
+                'ticket_type_id' => $ticketTypeId,
+                'currency' => $currency,
+                'amount' => max(0, (float) ($item['amount'] ?? 0)),
+            ];
+        }
+
+        return array_values($clean);
+    }
+
+    /**
+     * @return list<array{id: int, name: string, badge: ?string, fee: string, currency: string, amount: float}>
+     */
+    public function specialTicketRows(): array
+    {
+        $items = $this->specialTicketsData();
+        if ($items === [] || ! class_exists(EventTicketType::class) || ! EventTicketType::ensureTable()) {
+            return [];
+        }
+
+        $types = EventTicketType::query()
+            ->whereIn('id', array_column($items, 'ticket_type_id'))
+            ->get()
+            ->keyBy('id');
+
+        $rows = [];
+        foreach ($items as $item) {
+            $type = $types->get($item['ticket_type_id']);
+            if (! $type) {
+                continue;
+            }
+            $amount = (float) $item['amount'];
+            $currency = $item['currency'];
+            $rows[] = [
+                'id' => (int) $type->id,
+                'name' => (string) $type->name,
+                'badge' => method_exists($type, 'badgeUrl') ? $type->badgeUrl() : null,
+                'fee' => $amount <= 0 ? 'Free' : $currency . ' ' . number_format($amount, 2),
+                'currency' => $currency,
+                'amount' => $amount,
+            ];
+        }
+
+        return $rows;
+    }
+
+    public function specialTicketFee(int $ticketTypeId): ?array
+    {
+        foreach ($this->specialTicketRows() as $row) {
+            if ((int) $row['id'] === $ticketTypeId) {
+                return [
+                    'currency' => $row['currency'],
+                    'amount' => (float) $row['amount'],
+                    'name' => $row['name'],
+                ];
+            }
+        }
+
+        return null;
     }
 
     private function legacyFeeForApplyType(string $type): array

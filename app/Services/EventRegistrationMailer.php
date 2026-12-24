@@ -147,13 +147,9 @@ class EventRegistrationMailer
             $qrImg = '<img src="' . e($application->qrImageUrl()) . '" alt="Ticket QR" width="200" height="200" style="display:block;max-width:200px;">';
         }
 
-        $ticketTypeName = '—';
-        if ($user && class_exists(\App\Models\EventTicketType::class)) {
-            $ticketType = \App\Models\EventTicketType::forUser($user);
-            if ($ticketType && filled($ticketType->name)) {
-                $ticketTypeName = (string) $ticketType->name;
-            }
-        }
+        $ticketTypeName = method_exists($application, 'ticketTypeLabel')
+            ? $application->ticketTypeLabel()
+            : '—';
 
         return [
             '{name}' => (string) ($user->name ?? ''),
