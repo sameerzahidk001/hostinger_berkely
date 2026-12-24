@@ -2289,6 +2289,10 @@ if (!function_exists('path_auth_prefix')) {
             if ($fromPath !== '') {
                 return $fromPath;
             }
+
+            // School pages are not a portal. A previous Events visit must not
+            // send My Account on the school site to Events sign-in.
+            return '';
         } catch (\Throwable $e) {
             // Fall through to the remembered portal.
         }
