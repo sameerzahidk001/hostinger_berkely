@@ -1,31 +1,41 @@
 @php
     $portalLinkStyle = $portalLinkStyle ?? 'inline';
     $portalShow = $portalShow ?? ['school', 'events', 'journal'];
+    $portalNewTab = ! empty($portalNewTab);
+    $portalSwitchLabel = ! empty($portalSwitchLabel);
+    $portalTarget = $portalNewTab ? '_blank' : null;
+    $portalRel = $portalNewTab ? 'noopener' : null;
+    $portalLabels = [
+        'school' => $portalSwitchLabel ? 'Switch to School Dashboard' : 'School Dashboard',
+        'events' => $portalSwitchLabel ? 'Switch to Events Dashboard' : 'Events Dashboard',
+        'journal' => $portalSwitchLabel ? 'Switch to Journal Dashboard' : 'Journal Dashboard',
+    ];
+    $portalHrefs = [
+        'school' => route('user.home'),
+        'events' => route('events.dashboard'),
+        'journal' => route('journal.dashboard'),
+    ];
 @endphp
 @if($portalLinkStyle === 'sidebar')
-    @if(in_array('school', $portalShow, true))
-        <li class="{{ request()->routeIs('user.home') ? 'active' : '' }}">
-            <a href="{{ route('user.home') }}"><i class="fa fa-graduation-cap"></i> <span class="nav-label">School Dashboard</span></a>
-        </li>
+    @if($portalSwitchLabel)
+        <li class="nav-header" style="padding:12px 20px 4px;color:#a7b1c2;font-size:11px;text-transform:uppercase;letter-spacing:.04em;">Switch to these dashboards</li>
     @endif
-    @if(in_array('events', $portalShow, true))
-        <li class="{{ request()->routeIs('events.dashboard') ? 'active' : '' }}">
-            <a href="{{ route('events.dashboard') }}"><i class="fa fa-calendar"></i> <span class="nav-label">Events Dashboard</span></a>
-        </li>
-    @endif
-    @if(in_array('journal', $portalShow, true))
-        <li class="{{ request()->routeIs('journal.dashboard') ? 'active' : '' }}">
-            <a href="{{ route('journal.dashboard') }}"><i class="fa fa-book"></i> <span class="nav-label">Journal Dashboard</span></a>
-        </li>
-    @endif
+    @foreach($portalShow as $portalKey)
+        @if(isset($portalHrefs[$portalKey]))
+            <li>
+                <a href="{{ $portalHrefs[$portalKey] }}" @if($portalTarget) target="{{ $portalTarget }}" rel="{{ $portalRel }}" @endif>
+                    <i class="fa fa-exchange"></i> <span class="nav-label">{{ $portalSwitchLabel ? str_replace('Switch to ', '', $portalLabels[$portalKey]) : $portalLabels[$portalKey] }}</span>
+                </a>
+            </li>
+        @endif
+    @endforeach
 @else
-    @if(in_array('school', $portalShow, true))
-        <a href="{{ route('user.home') }}" class="{{ $portalLinkClass ?? '' }}" style="{{ $portalLinkInline ?? '' }}">School Dashboard</a>
+    @if($portalSwitchLabel)
+        <span class="portal-switch-label" style="{{ $portalSwitchLabelStyle ?? 'font-size:12px;opacity:.9;white-space:nowrap;' }}">Switch to these dashboards</span>
     @endif
-    @if(in_array('events', $portalShow, true))
-        <a href="{{ route('events.dashboard') }}" class="{{ $portalLinkClass ?? '' }}" style="{{ $portalLinkInline ?? '' }}">Events Dashboard</a>
-    @endif
-    @if(in_array('journal', $portalShow, true))
-        <a href="{{ route('journal.dashboard') }}" class="{{ $portalLinkClass ?? '' }}" style="{{ $portalLinkInline ?? '' }}">Journal Dashboard</a>
-    @endif
+    @foreach($portalShow as $portalKey)
+        @if(isset($portalHrefs[$portalKey]))
+            <a href="{{ $portalHrefs[$portalKey] }}" class="{{ $portalLinkClass ?? '' }}" style="{{ $portalLinkInline ?? '' }}" @if($portalTarget) target="{{ $portalTarget }}" rel="{{ $portalRel }}" @endif>{{ $portalSwitchLabel ? str_replace('Switch to ', '', $portalLabels[$portalKey]) : $portalLabels[$portalKey] }}</a>
+        @endif
+    @endforeach
 @endif

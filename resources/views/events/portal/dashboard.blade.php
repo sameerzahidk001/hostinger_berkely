@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'Events dashboard')
+@section('title', 'Events Dashboard')
 @section('content')
 @include('events.portal._nav')
 <style>

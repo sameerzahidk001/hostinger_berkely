@@ -474,6 +474,7 @@
                         <li class="{{ request()->routeIs('admin.events.certificates.index') ? 'active' : '' }}"><a href="{{ route('admin.events.certificates.index') }}">Certificates</a></li>
                         <li class="{{ request()->routeIs('admin.events.certificates.templates') || request()->routeIs('admin.events.certificates.create-template') || request()->routeIs('admin.events.certificates.edit-template') || request()->routeIs('admin.events.certificates.update-template') || request()->routeIs('admin.events.certificates.store-template') ? 'active' : '' }}"><a href="{{ route('admin.events.certificates.templates') }}">Templates</a></li>
                         <li class="{{ request()->routeIs('admin.events.certificates.verify-logs') ? 'active' : '' }}"><a href="{{ route('admin.events.certificates.verify-logs') }}">Verify log</a></li>
+                        <li class="{{ request()->routeIs('admin.events.history') ? 'active' : '' }}"><a href="{{ route('admin.events.history') }}">History</a></li>
                         <li><a href="{{ route('events.index') }}" target="_blank">Public /events</a></li>
                      </ul>
                   </li>

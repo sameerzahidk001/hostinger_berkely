@@ -50,6 +50,15 @@
         color: #f8961f;
         border-bottom-color: #f8961f;
     }
+    .events-portal-nav-switch {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 14px;
+        margin-left: 8px;
+        padding-left: 14px;
+        border-left: 1px solid rgba(255,255,255,0.35);
+    }
     .events-portal-nav-role {
         margin-left: auto;
         color: #fff;
@@ -81,15 +90,18 @@
 </style>
 <div class="events-portal-nav-wrap">
     <nav class="events-portal-nav">
-        <a href="{{ route('events.dashboard') }}" class="{{ $navLink }} {{ request()->routeIs('events.dashboard') ? 'is-active' : '' }}">Dashboard</a>
-        @include('layouts.partials.portal-dashboard-links', ['portalLinkClass' => $navLink, 'portalShow' => ['school', 'journal']])
+        <a href="{{ route('events.dashboard') }}" class="{{ $navLink }} {{ request()->routeIs('events.dashboard') ? 'is-active' : '' }}">Events Dashboard</a>
         <a href="{{ route('events.profile.edit') }}" class="{{ $navLink }} {{ request()->routeIs('events.profile.*') ? 'is-active' : '' }}">My profile</a>
         <a href="{{ route('events.membership') }}" class="{{ $navLink }} {{ request()->routeIs('events.membership*') ? 'is-active' : '' }}">Membership</a>
         <a href="{{ route('events.my-events') }}" class="{{ $navLink }} {{ request()->routeIs('events.my-events') ? 'is-active' : '' }}">My Events</a>
         <a href="{{ route('events.certificates') }}" class="{{ $navLink }} {{ request()->routeIs('events.certificates*') ? 'is-active' : '' }}">Certificates</a>
         <a href="{{ route('events.testimonials.mine') }}" class="{{ $navLink }} {{ request()->routeIs('events.testimonials.mine') ? 'is-active' : '' }}">Testimonials</a>
+        <a href="{{ route('events.history') }}" class="{{ $navLink }} {{ request()->routeIs('events.history') ? 'is-active' : '' }}">History</a>
         <a href="{{ route('events.index') }}" class="{{ $navLink }}">Browse events</a>
         <a href="{{ route('events.logout') }}" class="{{ $navLink }}">Log Out</a>
+        <span class="events-portal-nav-switch">
+            @include('layouts.partials.portal-dashboard-links', ['portalLinkClass' => $navLink, 'portalShow' => ['school', 'journal'], 'portalNewTab' => true, 'portalSwitchLabel' => true, 'portalSwitchLabelStyle' => 'font-size:12px;color:#f0c36a;white-space:nowrap;'])
+        </span>
         @if($eventMembershipNumber !== '')
             <span class="events-portal-nav-role">
                 @if($eventMembershipBadge)

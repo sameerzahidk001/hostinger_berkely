@@ -255,7 +255,6 @@
                   </li>
                   @endif
                @endif
-               @include('layouts.partials.portal-dashboard-links', ['portalLinkStyle' => 'sidebar', 'portalShow' => ['events', 'journal']])
                {{-- @if(auth()->user()->hasPermission('installment-list'))
                <li class="{{ request()->routeIs('user.installments.index') ? 'active' : '' }}">
                   <a href="{{ route('user.installments.index') }}"><i class="fa fa-th-large"></i> <span
@@ -446,6 +445,7 @@
                   <a href="{{ route('user.history') }}"><i class="fa fa-history"></i> <span
                         class="nav-label">History</span></a>
                </li>
+               @include('layouts.partials.portal-dashboard-links', ['portalLinkStyle' => 'sidebar', 'portalShow' => ['events', 'journal'], 'portalNewTab' => true, 'portalSwitchLabel' => true])
                <li>
                   <a href="{{ route('user.logout') }}"><i class="fa fa-sign-out"></i> <span
                         class="nav-label">Log out</span></a>

@@ -139,6 +139,17 @@
         </div>
         <div class="col-md-4">
             <div class="ibox">
+                <div class="ibox-title"><h5>History</h5></div>
+                <div class="ibox-content">
+                    <p class="text-muted">Activity history for all Events users and admin actions.</p>
+                    <p>
+                        <a class="btn btn-primary btn-sm" href="{{ route('admin.events.history') }}">Open History</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="ibox">
                 <div class="ibox-title"><h5>Public site</h5></div>
                 <div class="ibox-content">
                     <p class="text-muted">Public listings, apply forms, and checkout.</p>
