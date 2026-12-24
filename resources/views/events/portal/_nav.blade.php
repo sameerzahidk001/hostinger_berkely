@@ -82,6 +82,7 @@
 <div class="events-portal-nav-wrap">
     <nav class="events-portal-nav">
         <a href="{{ route('events.dashboard') }}" class="{{ $navLink }} {{ request()->routeIs('events.dashboard') ? 'is-active' : '' }}">Dashboard</a>
+        @include('layouts.partials.portal-dashboard-links', ['portalLinkClass' => $navLink, 'portalShow' => ['school', 'journal']])
         <a href="{{ route('events.profile.edit') }}" class="{{ $navLink }} {{ request()->routeIs('events.profile.*') ? 'is-active' : '' }}">My profile</a>
         <a href="{{ route('events.membership') }}" class="{{ $navLink }} {{ request()->routeIs('events.membership*') ? 'is-active' : '' }}">Membership</a>
         <a href="{{ route('events.my-events') }}" class="{{ $navLink }} {{ request()->routeIs('events.my-events') ? 'is-active' : '' }}">My Events</a>

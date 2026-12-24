@@ -42,7 +42,11 @@ class LoginController extends Controller
 
                 return redirect()->route('consulting.dashboard');
             }
-            if ($pathPrefix === 'journal' && is_journal_user(Auth::user())) {
+            if ($pathPrefix === 'journal') {
+                if (function_exists('ensure_journal_portal_access')) {
+                    ensure_journal_portal_access(Auth::user());
+                }
+
                 return redirect()->route('journal.dashboard');
             }
 
@@ -245,7 +249,12 @@ class LoginController extends Controller
                 return redirect()->route('cart.index');
             }
 
-            if ($pathPrefix === 'journal' && is_journal_user(Auth::user())) {
+            if ($pathPrefix === 'journal') {
+                if (function_exists('ensure_journal_portal_access')) {
+                    ensure_journal_portal_access(Auth::user());
+                }
+                remember_path_auth_prefix('journal');
+
                 return redirect()->route('journal.dashboard');
             }
 
@@ -269,15 +278,10 @@ class LoginController extends Controller
                 return redirect()->to(path_auth_home_url($pathPrefix));
             }
 
-            if (is_journal_user(Auth::user())) {
-                return redirect()->route('journal.dashboard');
-            }
+            session()->forget('auth_path_prefix');
 
-            if (is_event_user(Auth::user())) {
-                return redirect()->route('events.dashboard');
-            }
-
-            // Redirect based on role
+            // School login stays on the school dashboard. Events and Journal
+            // dashboards remain available from the portal links.
             return redirect()->intended($this->redirectTo());
         }
 
