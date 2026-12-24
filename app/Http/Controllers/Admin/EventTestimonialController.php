@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Country;
 use App\Models\Event;
 use App\Models\EventReview;
 use App\Models\EventTestimonial;
@@ -32,9 +33,49 @@ class EventTestimonialController extends Controller
         return view('admin.events.testimonials', compact('rows', 'status'));
     }
 
+    public function create()
+    {
+        return view('admin.events.testimonial-form', $this->formData(new EventTestimonial([
+            'status' => 'show',
+            'is_locked' => true,
+            'rating' => 5,
+            'date' => now()->toDateString(),
+        ]), 'create'));
+    }
+
+    public function store(Request $request)
+    {
+        $data = $this->validatedForm($request);
+        $data['image'] = $this->storeImage($request, null);
+        $data['is_locked'] = true;
+        $data['user_id'] = null;
+        EventTestimonial::query()->create($data);
+
+        return redirect()->route('admin.events.testimonials.index')
+            ->with('success', 'Testimonial added.');
+    }
+
+    public function edit(string $id)
+    {
+        $row = EventTestimonial::query()->findOrFail($id);
+
+        return view('admin.events.testimonial-form', $this->formData($row, 'edit'));
+    }
+
     public function update(Request $request, string $id)
     {
         $row = EventTestimonial::query()->findOrFail($id);
+
+        if ($request->filled('name') || $request->filled('text') || $request->filled('event_id')) {
+            $data = $this->validatedForm($request);
+            $data['image'] = $this->storeImage($request, $row->image);
+            $data['is_locked'] = true;
+            $row->fill($data)->save();
+
+            return redirect()->route('admin.events.testimonials.index')
+                ->with('success', 'Testimonial updated.');
+        }
+
         $data = $request->validate([
             'status' => 'nullable|in:show,hide',
             'is_locked' => 'nullable|in:0,1',
@@ -88,5 +129,58 @@ class EventTestimonialController extends Controller
         ]);
 
         return back()->with('success', 'Review pushed to Testimonials.');
+    }
+
+    private function formData(EventTestimonial $row, string $mode): array
+    {
+        return [
+            'row' => $row,
+            'mode' => $mode,
+            'events' => Event::query()->orderByDesc('starts_at')->get(['id', 'title']),
+            'countries' => Country::query()->orderBy('name')->get(['id', 'name']),
+        ];
+    }
+
+    private function validatedForm(Request $request): array
+    {
+        $data = $request->validate([
+            'name' => 'required|string|max:180',
+            'event_id' => 'required|integer|exists:events,id',
+            'city' => 'required|string|max:120',
+            'country' => 'required|string|max:120',
+            'date' => 'required|date',
+            'rating' => 'required|integer|min:1|max:5',
+            'text' => 'required|string|max:2000',
+            'status' => 'required|in:show,hide',
+            'priority' => 'nullable|integer|min:0|max:9999',
+            'image_file' => 'nullable|file|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
+        ]);
+        unset($data['image_file']);
+
+        return $data;
+    }
+
+    private function storeImage(Request $request, ?string $current): ?string
+    {
+        if ($request->boolean('remove_image') && ! $request->hasFile('image_file')) {
+            return null;
+        }
+        if (! $request->hasFile('image_file')) {
+            return $current ?: null;
+        }
+
+        $file = $request->file('image_file');
+        $name = 'event-testimonial-' . time() . '-' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
+        $dir = public_path('images/events/testimonials');
+        if (! is_dir($dir)) {
+            @mkdir($dir, 0775, true);
+        }
+        if (function_exists('public_upload_move')) {
+            public_upload_move($file, $dir, $name);
+        } else {
+            $file->move($dir, $name);
+        }
+
+        return 'images/events/testimonials/' . $name;
     }
 }
