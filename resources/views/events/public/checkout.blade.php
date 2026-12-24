@@ -108,6 +108,17 @@
         font-weight: 700;
         cursor: pointer;
         text-align: center;
+        line-height: 1.35;
+    }
+    .events-checkout-pay-line {
+        display: inline-flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: baseline;
+        gap: 0 6px;
+    }
+    .events-checkout-pay-amount {
+        white-space: nowrap;
     }
     .events-checkout-pay.is-alt {
         background: #fff;
@@ -187,7 +198,10 @@
                                 @php $quote = $quotes[$code] ?? ['available' => false, 'label' => $code]; @endphp
                                 <button type="submit" name="pay_currency" value="{{ $code }}" class="events-checkout-pay" @disabled(empty($quote['available']))>
                                     @if(!empty($quote['available']))
-                                        I would like to pay in {{ $code }} · {{ $quote['label'] }}
+                                        <span class="events-checkout-pay-line">
+                                            <span>I would like to pay in</span>
+                                            <span class="events-checkout-pay-amount">{{ $quote['label'] }}</span>
+                                        </span>
                                     @else
                                         I would like to pay in {{ $code }} — not available yet
                                     @endif
