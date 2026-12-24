@@ -200,7 +200,7 @@
                             @if($event->isPhysical())
                                 <p class="text-sm text-gray-800 mb-1"><strong>Venue:</strong> {{ $event->venueDisplayLabel() !== '' ? $event->venueDisplayLabel() : $event->locationLabel() }}</p>
                             @endif
-                            <p class="text-sm text-gray-800 mb-1"><strong>Attendee Joining Fee:</strong> {{ $event->attendFeeLabel() }}</p>
+                            @include('events.public._attend-fee', ['feeEvent' => $event])
                         @endif
                         <p class="text-sm text-gray-800 mb-1"><strong>Participation:</strong> {{ \App\Models\EventApplication::typeLabel($app->apply_as) }}</p>
                         @if(optional($app->package)->name)

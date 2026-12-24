@@ -21,7 +21,7 @@
                 <a href="{{ route('events.show', $event->slug) }}#venue" class="text-[#1c5fb8] underline ml-1">(Map)</a>
             </p>
         @endif
-        <p class="text-sm text-gray-800 mb-3" style="margin:0 0 10px;color:#1f2937;font-size:14px;line-height:1.2;"><strong>Joining fee:</strong> {{ $event->attendFeeLabel() }}</p>
+        @include('events.public._attend-fee', ['feeEvent' => $event])
         <a href="{{ route('events.show', $event->slug) }}"
            class="mt-auto inline-block text-center bg-[#000435] text-white text-sm px-4 py-2 no-underline"
            style="margin-top:auto;display:block;width:100%;box-sizing:border-box;text-align:center;background:#000435;color:#fff;font-size:14px;font-weight:700;letter-spacing:0.02em;padding:10px 16px;text-decoration:none;border-radius:8px;box-shadow:0 4px 10px rgba(0,4,53,0.18);">Read more</a>
