@@ -41,7 +41,8 @@ class NoonWebhookController extends Controller
         }
 
         try {
-            $installment = $checkout->completeOrder($request, $orderId, false);
+            $portal = $checkout->completePortalOrder($request, $orderId, false);
+            $installment = $portal ? null : $checkout->completeOrder($request, $orderId, false);
         } catch (\Throwable $e) {
             Log::error('Noon webhook processing failed: ' . $e->getMessage(), [
                 'order_id' => $orderId,
@@ -52,7 +53,7 @@ class NoonWebhookController extends Controller
 
         return response()->json([
             'ok' => true,
-            'paid' => (bool) $installment,
+            'paid' => (bool) ($portal || $installment),
         ]);
     }
 }

@@ -52,13 +52,30 @@ class StripeCheckoutService
 
     public function anyEventCurrencyEnabled(): bool
     {
+        if (app(NoonCheckoutService::class)->isConfigured()) {
+            return true;
+        }
+
         foreach (\App\Models\Event::CURRENCIES as $code) {
+            if (strtoupper((string) $code) === 'AED') {
+                continue;
+            }
             if ($this->isEnabledForCurrency($code)) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    public function isEventCurrencyEnabled(string $currency): bool
+    {
+        $code = strtoupper(trim($currency));
+        if ($code === 'AED') {
+            return app(NoonCheckoutService::class)->isConfigured();
+        }
+
+        return $this->isEnabledForCurrency($code);
     }
 
     /**
@@ -68,7 +85,7 @@ class StripeCheckoutService
     public function applyEventCheckoutAvailability(array $quotes): array
     {
         foreach ($quotes as $code => $quote) {
-            $quotes[$code]['available'] = ! empty($quote['available']) && $this->isEnabledForCurrency((string) $code);
+            $quotes[$code]['available'] = ! empty($quote['available']) && $this->isEventCurrencyEnabled((string) $code);
         }
 
         return $quotes;

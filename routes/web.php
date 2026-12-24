@@ -980,6 +980,8 @@ Route::prefix('events')->group(function () {
         Route::get('/checkout/{id}/return', [\App\Http\Controllers\Event\CheckoutController::class, 'returnFromGateway'])
             ->where('id', '[0-9]+')
             ->name('events.checkout.return');
+        Route::get('/noon/return', [\App\Http\Controllers\Event\CheckoutController::class, 'returnFromNoon'])
+            ->name('events.noon.return');
     });
 
     Route::get('/{slug}', [\App\Http\Controllers\Event\PublicEventController::class, 'show'])
