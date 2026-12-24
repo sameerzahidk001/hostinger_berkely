@@ -69,7 +69,7 @@ class ForgotPasswordController extends Controller
             Mail::to($user->email)
                 ->cc($ccEmails)
                 ->bcc($bccEmails)
-                ->send(new UserMail($user, $emailTemplate->subject, $emailBody));
+                ->send(portal_user_mailable($user, $emailTemplate->subject, $emailBody));
         }
 
         return back()->with('status', 'Password reset link has been sent to your email.');

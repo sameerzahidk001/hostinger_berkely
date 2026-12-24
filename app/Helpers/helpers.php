@@ -2799,6 +2799,22 @@ if (!function_exists('is_event_user')) {
     }
 }
 
+if (!function_exists('portal_user_mailable')) {
+    function portal_user_mailable($user, $subject, $body)
+    {
+        $useEvents = function_exists('is_event_user') && is_event_user($user);
+        if (! $useEvents && function_exists('path_auth_prefix')) {
+            $useEvents = path_auth_prefix() === 'events';
+        }
+
+        if ($useEvents && class_exists(\App\Mail\EventMail::class)) {
+            return new \App\Mail\EventMail($user, $subject, $body);
+        }
+
+        return new \App\Mail\UserMail($user, $subject, $body);
+    }
+}
+
 if (!function_exists('ensure_event_roles')) {
     function ensure_event_roles(): void
     {

@@ -290,25 +290,45 @@ class EventMembershipService
      */
     public static function checkoutQuotes(EventMembershipType $type): array
     {
-        $listedAmount = round((float) ($type->price ?? 0), 2);
         $listedCurrency = strtoupper(trim((string) ($type->currency ?: 'AED'))) ?: 'AED';
-        $aedAmount = function_exists('convert_to_aed')
-            ? convert_to_aed($listedAmount, $listedCurrency)
-            : $listedAmount;
+        $listedDecimals = $listedCurrency === 'OMR' ? 3 : 2;
+        $listedAmount = round((float) ($type->price ?? 0), $listedDecimals);
         $rates = function_exists('currency_rates_to_aed') ? currency_rates_to_aed() : ['AED' => 1.0];
+        $fallbackRates = [
+            'USD' => 3.6725,
+            'GBP' => 4.6500,
+            'SAR' => 0.9793,
+            'OMR' => 9.5475,
+            'QAR' => 1.0084,
+        ];
+        $rateFor = static function (string $code) use ($rates, $fallbackRates): float {
+            if ($code === 'AED') {
+                return 1.0;
+            }
+            $rate = (float) ($rates[$code] ?? 0);
+            if ($rate <= 0) {
+                $rate = (float) ($fallbackRates[$code] ?? 0);
+            }
+
+            return $rate;
+        };
+        $listedRate = $rateFor($listedCurrency);
+        $aedAmount = $listedCurrency === 'AED' || $listedRate <= 0
+            ? $listedAmount
+            : round($listedAmount * $listedRate, 2);
         $quotes = [];
 
         foreach (\App\Models\Event::CURRENCIES as $code) {
-            $available = $code === 'AED' || ! empty($rates[$code]);
+            $decimals = $code === 'OMR' ? 3 : 2;
+            $rate = $rateFor($code);
+            $available = $rate > 0;
             if ($code === $listedCurrency) {
                 $amount = $listedAmount;
-            } elseif ($available && function_exists('convert_from_aed')) {
-                $amount = convert_from_aed($aedAmount, $code);
+            } elseif ($available) {
+                $amount = $aedAmount / $rate;
             } else {
                 $amount = 0.0;
-                $available = false;
             }
-            $decimals = $code === 'OMR' ? 3 : 2;
             $quotes[$code] = [
                 'amount' => round((float) $amount, $decimals),
                 'label' => $code . ' ' . number_format((float) $amount, $decimals),

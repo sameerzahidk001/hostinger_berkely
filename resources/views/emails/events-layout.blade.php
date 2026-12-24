@@ -29,7 +29,7 @@
             font-weight: bold;
         }
         .logo {
-            max-width: 220px;
+            max-width: 240px;
             height: auto;
         }
         .content {
@@ -53,7 +53,6 @@
                 $emailLogo = null;
                 foreach ([
                     public_path('images/events/berkeley-events-logo-wht.png'),
-                    public_path('images/events/events-logo-fallback.png'),
                 ] as $logoPath) {
                     if (is_string($logoPath) && is_file($logoPath) && filesize($logoPath) > 32) {
                         $emailLogo = $logoPath;

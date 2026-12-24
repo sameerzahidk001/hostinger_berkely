@@ -109,7 +109,7 @@ class VerificationController extends Controller
             Mail::to($user->email)
                 ->cc($ccEmails)
                 ->bcc($bccEmails)
-                ->send(new UserMail($user, $emailTemplate->subject, $emailBody));
+                ->send(portal_user_mailable($user, $emailTemplate->subject, $emailBody));
         }
 
         return back()->with('message', 'A new verification link has been sent. Please check your inbox.');
