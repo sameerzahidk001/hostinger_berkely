@@ -8,6 +8,14 @@
     $isPackageApply = in_array($type, ['sponsor', 'exhibit'], true);
     $feeAmount = (float) ($fee['amount'] ?? 0);
     $isFree = ! $isPackageApply && $feeAmount <= 0;
+    $selectedPackageId = (string) old('event_package_id', '');
+    $selectedPackage = $isPackageApply
+        ? collect($packages ?? [])->first(function ($pkg) use ($selectedPackageId) {
+            return (string) $pkg->id === $selectedPackageId;
+        })
+        : null;
+    $selectedPackageLabel = $selectedPackage ? $selectedPackage->feeLabel() : 'Select a package';
+    $selectedPackageName = $selectedPackage ? $selectedPackage->name : 'Choose a package to see the amount';
 @endphp
 <style>
     .events-apply-wrap {
@@ -86,6 +94,16 @@
         font-size: 14px;
         line-height: 1.45;
     }
+    .events-apply-packages {
+        margin-top: 18px;
+        padding-top: 16px;
+        border-top: 1px solid #e5e7eb;
+    }
+    .events-apply-packages h2 {
+        margin: 0 0 10px;
+        color: #000435;
+        font-size: 16px;
+    }
     .events-apply-package {
         display: flex;
         gap: 12px;
@@ -94,6 +112,10 @@
         padding: 12px;
         margin: 0 0 10px;
         cursor: pointer;
+    }
+    .events-apply-package.is-selected {
+        border-color: #000435;
+        background: #f7f8fc;
     }
     .events-apply-package strong { color: #000435; }
     .events-apply-pay {
@@ -128,6 +150,13 @@
         </div>
     @endif
 
+    @php
+        $canApply = ! ($existing && in_array($existing->status, ['pending', 'approved'], true) && $existing->isPaidOrFree()) && $applicationsOpen;
+    @endphp
+    @if($canApply)
+        <form method="POST" action="{{ route('events.apply.store', [$event->slug, $type]) }}" id="events-apply-form">
+            @csrf
+    @endif
     <div class="events-apply-grid">
         <section class="events-apply-left">
             <p class="events-apply-kicker">{{ $typeLabel }}</p>
@@ -137,6 +166,28 @@
             <p class="events-apply-meta"><strong>Time:</strong> {{ $event->listingTimeLabel() }}</p>
             @if($event->isPhysical())
                 <p class="events-apply-meta"><strong>Venue:</strong> {{ $event->venueDisplayLabel() !== '' ? $event->venueDisplayLabel() : $event->locationLabel() }}</p>
+            @endif
+
+            @if($canApply && $isPackageApply)
+                <div class="events-apply-packages">
+                    <h2>Choose package *</h2>
+                    @forelse($packages as $pkg)
+                        <label class="events-apply-package {{ (string) $selectedPackageId === (string) $pkg->id ? 'is-selected' : '' }}">
+                            <input type="radio" name="event_package_id" value="{{ $pkg->id }}" required
+                                data-package-name="{{ $pkg->name }}"
+                                data-package-amount="{{ $pkg->feeLabel() }}"
+                                @checked((string) $selectedPackageId === (string) $pkg->id)>
+                            <span>
+                                <strong>{{ $pkg->name }}</strong> — {{ $pkg->feeLabel() }}
+                                @if($pkg->features)
+                                    @include('events.public._package-features', ['features' => $pkg->features])
+                                @endif
+                            </span>
+                        </label>
+                    @empty
+                        <p class="text-red-600 text-sm">No packages have been published for this option yet. Contact the event team.</p>
+                    @endforelse
+                </div>
             @endif
         </section>
 
@@ -154,44 +205,57 @@
                     <p class="events-apply-note" style="color:#92400e;">Applications are closed for this event.</p>
                     <a href="{{ route('events.show', $event->slug) }}" class="events-apply-cancel" style="margin-left:0;">Back to event</a>
                 @else
-                    @if(! $isPackageApply)
+                    @if($isPackageApply)
+                        <p class="events-apply-amount" id="events-apply-package-amount">{{ $selectedPackageLabel }}</p>
+                        <p class="events-apply-note" id="events-apply-package-name">{{ $selectedPackageName }}</p>
+                        <p class="events-apply-note">Payment is completed after you register.</p>
+                        <button class="events-apply-pay" @disabled(($packages ?? collect())->isEmpty())>Register</button>
+                    @else
                         <p class="events-apply-amount">{{ $feeLabel ?? 'Free' }}</p>
                         @if($isFree)
                             <p class="events-apply-note">Free registration. Confirmation email will show {{ strtoupper($fee['currency'] ?? 'AED') }} 0.00.</p>
                         @else
                             <p class="events-apply-note">Payment is completed after you register.</p>
                         @endif
-                    @else
-                        <p class="events-apply-note">Choose a package. Payment is completed after you register.</p>
+                        <button class="events-apply-pay">Register</button>
                     @endif
-
-                    <form method="POST" action="{{ route('events.apply.store', [$event->slug, $type]) }}">
-                        @csrf
-                        @if($isPackageApply)
-                            <div class="mb-4">
-                                @forelse($packages as $pkg)
-                                    <label class="events-apply-package">
-                                        <input type="radio" name="event_package_id" value="{{ $pkg->id }}" required @checked((string) old('event_package_id') === (string) $pkg->id)>
-                                        <span>
-                                            <strong>{{ $pkg->name }}</strong> — {{ $pkg->feeLabel() }}
-                                            @if($pkg->features)
-                                                @include('events.public._package-features', ['features' => $pkg->features])
-                                            @endif
-                                        </span>
-                                    </label>
-                                @empty
-                                    <p class="text-red-600 text-sm">No packages have been published for this option yet. Contact the event team.</p>
-                                @endforelse
-                            </div>
-                            <button class="events-apply-pay" @disabled(($packages ?? collect())->isEmpty())>Register</button>
-                        @else
-                            <button class="events-apply-pay">Register</button>
-                        @endif
-                        <a href="{{ route('events.show', $event->slug) }}" class="events-apply-cancel">Cancel</a>
-                    </form>
+                    <a href="{{ route('events.show', $event->slug) }}" class="events-apply-cancel">Cancel</a>
                 @endif
             </div>
         </section>
     </div>
+    @if($canApply)
+        </form>
+    @endif
 </div>
+@if($canApply && $isPackageApply)
+<script>
+(function () {
+    var form = document.getElementById('events-apply-form');
+    var amountEl = document.getElementById('events-apply-package-amount');
+    var nameEl = document.getElementById('events-apply-package-name');
+    if (!form || !amountEl || !nameEl) return;
+
+    function syncPackageAmount() {
+        var selected = form.querySelector('input[name="event_package_id"]:checked');
+        form.querySelectorAll('.events-apply-package').forEach(function (label) {
+            var input = label.querySelector('input[name="event_package_id"]');
+            label.classList.toggle('is-selected', !!(input && input.checked));
+        });
+        if (!selected) {
+            amountEl.textContent = 'Select a package';
+            nameEl.textContent = 'Choose a package to see the amount';
+            return;
+        }
+        amountEl.textContent = selected.getAttribute('data-package-amount') || '';
+        nameEl.textContent = selected.getAttribute('data-package-name') || '';
+    }
+
+    form.querySelectorAll('input[name="event_package_id"]').forEach(function (input) {
+        input.addEventListener('change', syncPackageAmount);
+    });
+    syncPackageAmount();
+})();
+</script>
+@endif
 @endsection
