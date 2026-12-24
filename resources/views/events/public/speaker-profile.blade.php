@@ -13,13 +13,10 @@
     .event-speaker-profile { width: 100%; min-height: 100vh; color: #fff; display: flex; flex-direction: column; align-items: center; overflow-x: hidden; margin-bottom: 40px; padding-top: 28px; }
     .event-speaker-hero {
         width: 100%;
-        background: linear-gradient(135deg, #00435a, #bc1701, #e6a60b);
-        background-size: 200% 200%;
-        animation: eventGradientShift 8s ease infinite;
+        background: linear-gradient(135deg, #000435 0%, #001a4d 42%, #000000 100%);
         color: #fff; padding: 80px 40px; display: flex; align-items: center; justify-content: center; flex-wrap: wrap;
         box-shadow: 0 10px 40px rgba(0,0,0,.2); margin-top: 12px;
     }
-    @keyframes eventGradientShift { 0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%} }
     .event-hero-container { display: flex; align-items: center; justify-content: center; gap: 50px; flex-wrap: wrap; max-width: 1200px; width: 100%; }
     .event-profile-img { width: 200px; height: 200px; border-radius: 50%; overflow: hidden; border: 5px solid #fff; margin: 0 auto; display: flex; justify-content: center; align-items: center; box-shadow: 0 8px 20px rgba(0,0,0,.25); flex-shrink: 0; }
     .event-profile-img img { width: 100%; height: 100%; object-fit: cover; }
@@ -64,10 +61,25 @@
     $jobTitle = (string) ($eventProfile['job_title'] ?? '');
     $organisation = (string) ($eventProfile['organisation'] ?? '');
     $websiteUrl = (string) ($eventProfile['website_url'] ?? '');
-    $hasBio = \App\Models\User::hasRichTextContent($speaker->short_description ?? null);
-    $hasAbout = \App\Models\User::hasRichTextContent($speaker->long_description ?? null);
-    $hasExperience = \App\Models\User::hasRichTextContent($speaker->experience ?? null);
-    $photo = displayable_media_url($speaker->image) ?? asset('/images/profiles/user.png');
+    $plainProfileText = static function (?string $html): string {
+        $plain = trim(html_entity_decode(strip_tags((string) $html), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        $plain = preg_replace('/[\s\x{00A0}•·\.\-\*_]+/u', '', $plain) ?? $plain;
+
+        return $plain;
+    };
+    $hasBio = $plainProfileText($speaker->short_description ?? null) !== '';
+    $hasAbout = $plainProfileText($speaker->long_description ?? null) !== '';
+    $hasExperience = $plainProfileText($speaker->experience ?? null) !== ''
+        || $plainProfileText($speaker->executive_experience ?? null) !== '';
+    $photo = class_exists(\App\Models\EventSpeaker::class)
+        ? \App\Models\EventSpeaker::resolvePhotoUrl($speaker->image ?? null)
+        : displayable_media_url($speaker->image);
+    if (! $photo && class_exists(\App\Models\EventSpeaker::class)) {
+        $linkedSpeaker = \App\Models\EventSpeaker::query()->where('user_id', $speaker->id)->orderByDesc('id')->first();
+        $photo = $linkedSpeaker ? $linkedSpeaker->photoUrl() : null;
+    }
+    $photo = $photo ?: asset('/images/profiles/user.png');
+    $profileName = function_exists('display_person_name') ? display_person_name((string) $speaker->name) : (string) $speaker->name;
     $countryName = method_exists($speaker, 'displayCountryName') ? $speaker->displayCountryName() : (optional($speaker->countryarray)->name ?? '');
     if ($countryName === '—') { $countryName = ''; }
 @endphp
@@ -95,7 +107,7 @@
                     @endif
                 </p>
                 <h3>
-                    {{ $speaker->name }}
+                    {{ $profileName }}
                     @if($speaker->linkedin)
                         <a href="{{ $speaker->linkedin }}" target="_blank" rel="noopener" class="event-linkedin" title="LinkedIn">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><path d="M512 96L127.9 96C110.3 96 96 110.5 96 128.3L96 511.7C96 529.5 110.3 544 127.9 544L512 544C529.6 544 544 529.5 544 511.7L544 128.3C544 110.5 529.6 96 512 96zM231.4 480L165 480L165 266.2L231.5 266.2L231.5 480L231.4 480zM198.2 160C219.5 160 236.7 177.2 236.7 198.5C236.7 219.8 219.5 237 198.2 237C176.9 237 159.7 219.8 159.7 198.5C159.7 177.2 176.9 160 198.2 160zM480.3 480L413.9 480L413.9 376C413.9 351.2 413.4 319.3 379.4 319.3C344.8 319.3 339.5 346.3 339.5 374.2L339.5 480L273.1 480L273.1 266.2L336.8 266.2L336.8 295.4L337.7 295.4C346.6 278.6 368.3 260.9 400.6 260.9C467.8 260.9 480.3 305.2 480.3 362.8L480.3 480z"/></svg>
@@ -141,10 +153,17 @@
             </div>
         @endif
 
-        @if($hasExperience)
+        @if($plainProfileText($speaker->experience ?? null) !== '')
             <div class="event-profile-section">
                 <h3>Experience</h3>
                 <div class="section-body">{!! $speaker->experience !!}</div>
+            </div>
+        @endif
+
+        @if($plainProfileText($speaker->executive_experience ?? null) !== '')
+            <div class="event-profile-section">
+                <h3>Industry highlights</h3>
+                <div class="section-body">{!! $speaker->executive_experience !!}</div>
             </div>
         @endif
 

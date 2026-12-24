@@ -53,13 +53,7 @@ class PublicSpeakerController extends Controller
             ->orderByDesc('id')
             ->get();
 
-        $roleLabels = $user->roles()
-            ->pluck('name')
-            ->map(fn ($n) => normalize_role_key($n))
-            ->filter(fn ($n) => is_event_role_name($n))
-            ->map(fn ($n) => EventRoleService::label($n))
-            ->values()
-            ->all();
+        $roleLabels = EventRoleService::visibleLabelsForUser($user);
 
         return view('events.public.speaker-profile', [
             'speaker' => $user,

@@ -177,8 +177,7 @@
             display: flex;
             align-items: center;
         }
-        #navbar > ul.site-header-menu > li.site-header-menu-item + li.site-header-menu-item::before,
-        #navbar > ul.site-header-menu > li.site-header-menu-item:first-child::before {
+        #navbar > ul.site-header-menu > li.site-header-menu-item + li.site-header-menu-item::before {
             content: "|";
             color: #c9a227;
             font-weight: 600;
