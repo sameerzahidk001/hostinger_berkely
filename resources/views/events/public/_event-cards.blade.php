@@ -103,9 +103,9 @@
                 <label class="block text-xs text-gray-500 mb-1">When</label>
                 <select name="year" class="w-full border p-2">
                     <option value="all" @selected(($filters['year'] ?? 'all')==='all')>All years</option>
-                    <option value="last" @selected(($filters['year'] ?? '')==='last')>Last year ({{ ((int) $year) - 1 }})</option>
                     <option value="this" @selected(($filters['year'] ?? '')==='this')>This year ({{ $year }})</option>
                     <option value="next" @selected(($filters['year'] ?? '')==='next')>Next year</option>
+                    <option value="last" @selected(($filters['year'] ?? '')==='last')>Last year ({{ ((int) $year) - 1 }})</option>
                     <option value="custom" @selected(($filters['year'] ?? '')==='custom')>Custom range</option>
                 </select>
             </div>

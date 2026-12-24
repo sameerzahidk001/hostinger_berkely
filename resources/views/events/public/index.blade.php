@@ -57,9 +57,9 @@
             <label class="block text-xs text-gray-500 mb-1">When</label>
             <select name="year" class="w-full border p-2">
                 <option value="all" @selected(($yearMode ?? 'all')==='all')>All years</option>
-                <option value="last" @selected(($yearMode ?? '')==='last')>Last year ({{ ((int) ($year ?? date('Y'))) - 1 }})</option>
                 <option value="this" @selected(($yearMode ?? '')==='this')>This year ({{ $year ?? date('Y') }})</option>
                 <option value="next" @selected(($yearMode ?? '')==='next')>Next year</option>
+                <option value="last" @selected(($yearMode ?? '')==='last')>Last year ({{ ((int) ($year ?? date('Y'))) - 1 }})</option>
                 <option value="custom" @selected(($yearMode ?? '')==='custom')>Custom range</option>
             </select>
         </div>
