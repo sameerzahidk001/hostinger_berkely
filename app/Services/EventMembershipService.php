@@ -146,7 +146,7 @@ class EventMembershipService
             return $date->format('d M Y');
         }
 
-        return $foreverIfEmpty ? 'Valid forever' : '—';
+        return $foreverIfEmpty ? 'No Expiry' : '—';
     }
 
     private static function seedHistory(array &$profile, User $user): void
@@ -235,7 +235,7 @@ class EventMembershipService
         if ($user) {
             $type = EventMembershipType::typeForUser($user);
             if (! self::isPaidType($type)) {
-                return 'Valid forever';
+                return 'No Expiry';
             }
         }
 

@@ -15,7 +15,7 @@
         @if($event->cpdCreditsLabel())
             <p class="text-sm text-gray-800 mb-1" style="margin:0 0 4px;color:#1f2937;font-size:14px;line-height:1.2;display:flex;align-items:center;gap:7px;">
                 <img src="{{ asset('images/events/icon-cpd.svg') }}" alt="CPD" width="18" height="18" style="width:18px;height:18px;object-fit:contain;flex:0 0 18px;">
-                <span>{{ $event->cpdCreditsLabel() }}</span>
+                <span><strong>CPD:</strong> {{ $event->cpdCreditsLabel() }}</span>
             </p>
         @endif
         <p class="text-sm text-gray-800 mb-1" style="margin:0 0 4px;color:#1f2937;font-size:14px;line-height:1.2;display:flex;align-items:center;gap:7px;">
