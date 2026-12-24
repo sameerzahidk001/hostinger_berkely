@@ -119,6 +119,7 @@
                         <a class="btn btn-primary btn-sm" href="{{ route('admin.events.certificates.create') }}">Issue certificate</a>
                         <a class="btn btn-white btn-sm" href="{{ route('admin.events.certificates.templates') }}">Templates</a>
                         <a class="btn btn-link btn-sm" href="{{ route('admin.events.certificates.index') }}">Issued</a>
+                        <a class="btn btn-link btn-sm" href="{{ route('admin.events.certificates.verify-logs') }}">Verify log</a>
                     </p>
                 </div>
             </div>
@@ -127,10 +128,11 @@
             <div class="ibox">
                 <div class="ibox-title"><h5>Reviews</h5></div>
                 <div class="ibox-content">
-                    <p class="text-muted">Approve star ratings and comments before they appear publicly.</p>
+                    <p class="text-muted">Approve star ratings and comments before they appear publicly. Push a review to Testimonials when it should appear on the testimonial page.</p>
                     <p>
                         <a class="btn btn-primary btn-sm" href="{{ route('admin.events.reviews.index', ['published' => 0]) }}">Pending reviews</a>
                         <a class="btn btn-white btn-sm" href="{{ route('admin.events.reviews.index', ['published' => '']) }}">All reviews</a>
+                        <a class="btn btn-link btn-sm" href="{{ route('admin.events.testimonials.index') }}">Testimonials</a>
                     </p>
                 </div>
             </div>

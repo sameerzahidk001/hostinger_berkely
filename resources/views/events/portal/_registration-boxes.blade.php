@@ -228,7 +228,26 @@
                 @endif
                 @if($hasTicket)
                     <a href="{{ route('events.tickets.show', optional($ticketApp)->id ?: $app->id) }}" class="my-events-ticket" target="_blank" rel="noopener">Ticket</a>
-                @elseif($isWaiting)
+                @endif
+                @php
+                    $eventCert = null;
+                    if ($eventKey > 0 && class_exists(\App\Models\EventCertificate::class)) {
+                        try {
+                            \App\Models\EventCertificate::ensureTable();
+                            $eventCert = \App\Models\EventCertificate::query()
+                                ->where('user_id', auth()->id())
+                                ->where('event_id', $eventKey)
+                                ->orderByDesc('id')
+                                ->first();
+                        } catch (\Throwable $e) {
+                            $eventCert = null;
+                        }
+                    }
+                @endphp
+                @if($eventCert)
+                    <a href="{{ route('events.certificates.download', $eventCert->id) }}" class="my-events-ticket">Certificate</a>
+                @endif
+                @if(! $hasTicket && $isWaiting)
                     <span class="my-events-waiting">Waiting for approval</span>
                 @endif
                 @if($event && $event->isPhysical() && $event->venueMapLink())

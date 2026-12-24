@@ -12,19 +12,28 @@
 </div>
 <div class="wrapper wrapper-content">
     <div class="ibox"><div class="ibox-content">
+        <form method="GET" action="{{ route('admin.events.certificates.create') }}" class="form-inline" style="margin-bottom:16px;">
+            <label style="margin-right:8px;">Event</label>
+            <select name="event_id" class="form-control" onchange="this.form.submit()">
+                <option value="">All events</option>
+                @foreach(($events ?? []) as $event)
+                    <option value="{{ $event->id }}" @selected((int) ($eventId ?? 0) === (int) $event->id)>{{ $event->title }}</option>
+                @endforeach
+            </select>
+        </form>
         @if($templates->isEmpty())
             <p class="text-muted">Create an <a href="{{ route('admin.events.certificates.create-template') }}">event certificate template</a> first.</p>
         @elseif($applications->isEmpty())
-            <p class="text-muted">No eligible approved registrations found.</p>
+            <p class="text-muted">No eligible approved registrations found for this event.</p>
         @else
             <form method="POST" action="{{ route('admin.events.certificates.store') }}">
                 @csrf
                 <div class="form-group">
-                    <label>Registration *</label>
+                    <label>Member *</label>
                     <select name="event_application_id" class="form-control" required>
                         @foreach($applications as $app)
                             <option value="{{ $app->id }}">
-                                #{{ $app->id }} · {{ optional($app->user)->name }} · {{ \App\Models\EventApplication::typeLabel($app->apply_as) }} · {{ optional($app->event)->title }}
+                                {{ optional($app->user)->name }} · {{ \App\Models\EventApplication::typeLabel($app->apply_as) }} · {{ optional($app->event)->title }}
                             </option>
                         @endforeach
                     </select>

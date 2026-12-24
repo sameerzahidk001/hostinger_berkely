@@ -14,6 +14,7 @@ use App\Models\EventReview;
 use App\Models\EventSpeaker;
 use App\Models\EventMembershipType;
 use App\Models\EventTicketType;
+use App\Models\EventTestimonial;
 use App\Models\EventTopic;
 
 class EventSetupService
@@ -37,6 +38,7 @@ class EventSetupService
         EventLivestream::ensureTable();
         EventCertificate::ensureTable();
         EventReview::ensureTable();
+        EventTestimonial::ensureTable();
         EventTicketType::ensureTable();
         EventMembershipType::ensureTable();
         EventRoleService::ensureRoles();
