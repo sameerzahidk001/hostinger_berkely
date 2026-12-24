@@ -55,7 +55,29 @@ class MembershipController extends Controller
             return collect();
         }
 
-        $page = resolve_public_page_by_path('events/memberships');
+        $fallback = collect();
+        foreach (['events/memberships', 'events/membership'] as $path) {
+            $sections = $this->decodedMembershipPageSections($path);
+            if ($sections->isEmpty()) {
+                continue;
+            }
+            $hasBanner = $sections->contains(function ($section) {
+                return in_array($section->section_type ?? '', ['banner', 'hero-banner'], true);
+            });
+            if ($hasBanner) {
+                return $sections;
+            }
+            if ($fallback->isEmpty()) {
+                $fallback = $sections;
+            }
+        }
+
+        return $fallback;
+    }
+
+    private function decodedMembershipPageSections(string $path)
+    {
+        $page = resolve_public_page_by_path($path);
         if (! $page) {
             return collect();
         }
