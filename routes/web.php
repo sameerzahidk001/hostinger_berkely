@@ -932,7 +932,7 @@ Route::prefix('events')->group(function () {
 
     Route::get('/{slug}/apply/{type}', [\App\Http\Controllers\Event\ApplicationController::class, 'create'])
         ->where('slug', '^(?!login$|register$|about$|upcoming$|past$|contact$|dashboard$|my-events$|membership$|memberships$|members$|profile$|speakers$|topics$|checkout$|tickets$|ticket$|logout$)[A-Za-z0-9\-]+$')
-        ->where('type', 'attend|speak|sponsor|exhibit|award')
+        ->where('type', 'attend|speak|sponsor|exhibit|award|special')
         ->name('events.apply');
 
     Route::middleware(['auth'])->group(function () {
@@ -966,7 +966,7 @@ Route::prefix('events')->group(function () {
             ->name('events.tickets.resend');
         Route::post('/{slug}/apply/{type}', [\App\Http\Controllers\Event\ApplicationController::class, 'store'])
             ->where('slug', '^(?!login$|register$|about$|upcoming$|past$|contact$|dashboard$|my-events$|membership$|memberships$|members$|profile$|speakers$|topics$|checkout$|tickets$|ticket$|logout$)[A-Za-z0-9\-]+$')
-            ->where('type', 'attend|speak|sponsor|exhibit|award')
+            ->where('type', 'attend|speak|sponsor|exhibit|award|special')
             ->name('events.apply.store');
         Route::post('/applications/{id}/withdraw', [\App\Http\Controllers\Event\ApplicationController::class, 'withdraw'])
             ->where('id', '[0-9]+')

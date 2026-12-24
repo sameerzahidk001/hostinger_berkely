@@ -157,6 +157,9 @@
     @if($canApply)
         <form method="POST" action="{{ route('events.apply.store', [$event->slug, $type]) }}" id="events-apply-form">
             @csrf
+            @if($type === 'special' && !empty($specialTicketId))
+                <input type="hidden" name="ticket_type_id" value="{{ $specialTicketId }}">
+            @endif
     @endif
     <div class="events-apply-grid">
         <section class="events-apply-left">

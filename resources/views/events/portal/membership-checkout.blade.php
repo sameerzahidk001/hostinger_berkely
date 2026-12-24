@@ -220,16 +220,14 @@
                         @csrf
                         @foreach(\App\Models\Event::CURRENCIES as $code)
                             @php $quote = $quotes[$code] ?? ['available' => false, 'label' => $code]; @endphp
-                            <button type="submit" name="pay_currency" value="{{ $code }}" class="events-checkout-pay" @disabled(empty($quote['available']))>
-                                @if(!empty($quote['available']))
-                                    <span class="events-checkout-pay-line">
-                                        <span>I would like to pay in</span>
-                                        <span class="events-checkout-pay-amount">{{ $quote['label'] }}</span>
-                                    </span>
-                                @else
-                                    I would like to pay in {{ $code }} — not available yet
-                                @endif
+                            @if(!empty($quote['available']))
+                            <button type="submit" name="pay_currency" value="{{ $code }}" class="events-checkout-pay">
+                                <span class="events-checkout-pay-line">
+                                    <span>I would like to pay in</span>
+                                    <span class="events-checkout-pay-amount">{{ $quote['label'] }}</span>
+                                </span>
                             </button>
+                            @endif
                         @endforeach
                     </form>
                 @else

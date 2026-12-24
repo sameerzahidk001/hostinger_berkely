@@ -7,7 +7,7 @@
     $showFeeLines = ! empty($feeBreakdown['rows']) && ($feeEachLine || (($feeBreakdown['mode'] ?? 'fixed') === 'membership'));
 @endphp
 <div class="event-attend-fee" style="margin:0 0 10px;color:#1f2937;font-size:14px;line-height:1.3;">
-    <strong>Attendance fee:</strong>
+    <strong>Joining fee:</strong>
     @if($showFeeLines)
         <div style="margin-top:4px;">
             @foreach($feeBreakdown['rows'] as $feeRow)

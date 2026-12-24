@@ -138,7 +138,17 @@ class EventRegistrationsController extends Controller
             ->with(['event', 'user.roles', 'package'])
             ->select('event_applications.*')
             ->when($eventId, fn ($q) => $q->where('event_applications.event_id', $eventId))
-            ->when($type && in_array($type, EventApplication::TYPES, true), fn ($q) => $q->where('event_applications.apply_as', $type))
+            ->when($type && in_array($type, EventApplication::TYPES, true), function ($q) use ($type) {
+                if ($type === 'special') {
+                    $q->where(function ($inner) {
+                        $inner->where('event_applications.apply_as', 'special')
+                            ->orWhere('event_applications.apply_as', 'like', 'special:%');
+                    });
+
+                    return;
+                }
+                $q->where('event_applications.apply_as', $type);
+            })
             ->when($payment && in_array($payment, EventApplication::PAYMENT_STATUSES, true), fn ($q) => $q->where('event_applications.payment_status', $payment));
 
         if ($search !== '') {

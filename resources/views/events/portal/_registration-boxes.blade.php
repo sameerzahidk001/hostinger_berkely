@@ -170,7 +170,7 @@
                                     <p class="text-sm text-gray-800 mb-1"><strong>Venue:</strong> {{ $event->venueDisplayLabel() !== '' ? $event->venueDisplayLabel() : $event->locationLabel() }}</p>
                                 @endif
                             @endif
-                            <p class="text-sm text-gray-800 mb-1"><strong>Participation:</strong> {{ \App\Models\EventApplication::typeLabel($app->apply_as) }}</p>
+                            <p class="text-sm text-gray-800 mb-1"><strong>Participation:</strong> {{ \App\Models\EventApplication::typeLabel($app->apply_as) }}@if(method_exists($app, 'specialTicketTypeId') && $app->specialTicketTypeId() > 0 && $app->ticketTypeLabel() !== '—') — {{ $app->ticketTypeLabel() }}@endif</p>
                             @if(optional($app->package)->name)
                                 <p class="text-sm text-gray-800 mb-1"><strong>Package:</strong> {{ $app->package->name }}</p>
                             @endif
@@ -202,7 +202,7 @@
                             @endif
                             @include('events.public._attend-fee', ['feeEvent' => $event])
                         @endif
-                        <p class="text-sm text-gray-800 mb-1"><strong>Participation:</strong> {{ \App\Models\EventApplication::typeLabel($app->apply_as) }}</p>
+                        <p class="text-sm text-gray-800 mb-1"><strong>Participation:</strong> {{ \App\Models\EventApplication::typeLabel($app->apply_as) }}@if(method_exists($app, 'specialTicketTypeId') && $app->specialTicketTypeId() > 0 && $app->ticketTypeLabel() !== '—') — {{ $app->ticketTypeLabel() }}@endif</p>
                         @if(optional($app->package)->name)
                             <p class="text-sm text-gray-800 mb-1"><strong>Package:</strong> {{ $app->package->name }}</p>
                         @endif

@@ -50,21 +50,39 @@ class ApplicationController extends Controller
             $packages = $event->uniqueActivePackages($kind);
         }
 
-        $fee = $event->feeForApplyType($type, Auth::user());
+        $specialTicketId = 0;
+        $specialTicketName = '';
+        if ($type === 'special') {
+            $specialTicketId = (int) request('ticket', 0);
+            $specialFee = $event->specialTicketFee($specialTicketId);
+            if (! $specialFee) {
+                abort(404);
+            }
+            $fee = [
+                'currency' => $specialFee['currency'],
+                'amount' => $specialFee['amount'],
+            ];
+            $specialTicketName = (string) $specialFee['name'];
+            $applyAs = 'special:' . $specialTicketId;
+        } else {
+            $fee = $event->feeForApplyType($type, Auth::user());
+            $applyAs = $type;
+        }
         $existing = EventApplication::query()
             ->where('event_id', $event->id)
             ->where('user_id', Auth::id())
-            ->where('apply_as', $type)
+            ->where('apply_as', $applyAs)
             ->first();
 
         return view('events.public.apply', [
             'event' => $event,
             'type' => $type,
-            'typeLabel' => EventApplication::typeLabel($type),
+            'typeLabel' => $specialTicketName !== '' ? $specialTicketName : EventApplication::typeLabel($type),
             'existing' => $existing,
             'applicationsOpen' => $event->applicationsOpen(),
             'packages' => $packages,
             'fee' => $fee,
+            'specialTicketId' => $specialTicketId,
             'feeLabel' => $fee['amount'] <= 0
                 ? strtoupper($fee['currency']) . ' 0.00 (Free)'
                 : strtoupper($fee['currency']) . ' ' . number_format($fee['amount'], 2),
@@ -100,11 +118,16 @@ class ApplicationController extends Controller
         if (in_array($type, ['sponsor', 'exhibit'], true)) {
             $rules['event_package_id'] = 'required|integer|exists:event_packages,id';
         }
+        if ($type === 'special') {
+            $rules['ticket_type_id'] = 'required|integer';
+        }
         $data = $request->validate($rules);
 
         $package = null;
         $currency = 'AED';
         $amount = 0.0;
+        $ticketTypeId = null;
+        $applyAs = $type;
         if (in_array($type, ['sponsor', 'exhibit'], true)) {
             $kind = $type === 'sponsor' ? 'sponsor' : 'exhibitor';
             $package = EventPackage::query()
@@ -118,6 +141,15 @@ class ApplicationController extends Controller
             $fee = $event->feeForApplyType($type, Auth::user());
             $currency = $fee['currency'];
             $amount = $fee['amount'];
+        } elseif ($type === 'special') {
+            $ticketTypeId = (int) $data['ticket_type_id'];
+            $specialFee = $event->specialTicketFee($ticketTypeId);
+            if (! $specialFee) {
+                return back()->withErrors(['apply' => 'This special ticket is not available.']);
+            }
+            $currency = $specialFee['currency'];
+            $amount = (float) $specialFee['amount'];
+            $applyAs = 'special:' . $ticketTypeId;
         }
 
         $paymentStatus = $amount <= 0 ? 'free' : 'unpaid';
@@ -125,13 +157,16 @@ class ApplicationController extends Controller
         $existing = EventApplication::query()
             ->where('event_id', $event->id)
             ->where('user_id', Auth::id())
-            ->where('apply_as', $type)
+            ->where('apply_as', $applyAs)
             ->first();
 
         if ($existing && in_array($existing->status, ['pending', 'approved'], true)) {
-            return redirect()
-                ->route('events.apply', [$event->slug, $type])
-                ->with('status', 'Already registered.');
+            $redirect = redirect()->route('events.apply', [$event->slug, $type]);
+            if ($type === 'special' && $ticketTypeId) {
+                $redirect = redirect()->to(route('events.apply', [$event->slug, $type]) . '?ticket=' . $ticketTypeId);
+            }
+
+            return $redirect->with('status', 'Already registered.');
         }
 
         $payload = [
@@ -147,6 +182,9 @@ class ApplicationController extends Controller
             'reviewed_at' => null,
             'admin_note' => null,
         ];
+        if (Schema::hasColumn('event_applications', 'ticket_type_id')) {
+            $payload['ticket_type_id'] = $ticketTypeId;
+        }
 
         if ($existing) {
             $existing->fill($payload)->save();
@@ -155,7 +193,7 @@ class ApplicationController extends Controller
             $application = EventApplication::query()->create(array_merge($payload, [
                 'event_id' => $event->id,
                 'user_id' => Auth::id(),
-                'apply_as' => $type,
+                'apply_as' => $applyAs,
             ]));
         }
 
@@ -197,7 +235,10 @@ class ApplicationController extends Controller
     private function validType(string $type, Event $event): string
     {
         $type = strtolower(trim($type));
-        if (! in_array($type, EventApplication::TYPES, true) || ! $event->allowsApply($type)) {
+        if ($type !== 'special' && ! in_array($type, EventApplication::TYPES, true)) {
+            abort(404);
+        }
+        if (! $event->allowsApply($type)) {
             abort(404);
         }
 
