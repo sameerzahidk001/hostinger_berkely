@@ -27,6 +27,14 @@
             </select>
         </label>
         <label style="display:block;margin-bottom:10px;">
+            <span style="display:block;font-weight:700;margin-bottom:4px;">City</span>
+            <input type="text" name="city" value="{{ old('city', auth()->user()->city ?? '') }}" maxlength="120" style="width:100%;border:1px solid #d1d5db;border-radius:8px;padding:9px 12px;">
+        </label>
+        <label style="display:block;margin-bottom:10px;">
+            <span style="display:block;font-weight:700;margin-bottom:4px;">Country</span>
+            <input type="text" name="country" value="{{ old('country', method_exists(auth()->user(), 'displayCountryName') && auth()->user()->displayCountryName() !== '—' ? auth()->user()->displayCountryName() : (auth()->user()->country ?? '')) }}" maxlength="120" style="width:100%;border:1px solid #d1d5db;border-radius:8px;padding:9px 12px;">
+        </label>
+        <label style="display:block;margin-bottom:10px;">
             <span style="display:block;font-weight:700;margin-bottom:4px;">Rating</span>
             <select name="rating" required style="width:100%;border:1px solid #d1d5db;border-radius:8px;padding:9px 12px;">
                 @for($i = 5; $i >= 1; $i--)
