@@ -13,19 +13,22 @@
         <div class="text-xs uppercase tracking-wide text-gray-500 mb-1" style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#6b7280;margin:0 0 3px;">{{ $event->eventTypeLabel() }}</div>
         <h2 class="text-base font-semibold text-[#000435] mb-2 leading-snug" style="margin:0 0 4px;color:#000435;font-family:Georgia,'Times New Roman',serif;font-size:18px;font-weight:700;line-height:1.2;">{{ $event->title }}</h2>
         @if($event->cpdCreditsLabel())
-            <p class="text-sm text-gray-800 mb-1" style="margin:0;color:#1f2937;font-size:14px;line-height:1.2;"><strong>CPD:</strong> {{ $event->cpdCreditsLabel() }}</p>
+            <p class="text-sm text-gray-800 mb-1" style="margin:0 0 4px;color:#1f2937;font-size:14px;line-height:1.2;display:flex;align-items:center;gap:7px;">
+                <img src="{{ asset('images/events/icon-cpd.svg') }}" alt="CPD" width="18" height="18" style="width:18px;height:18px;object-fit:contain;flex:0 0 18px;">
+                <span>{{ $event->cpdCreditsLabel() }}</span>
+            </p>
         @endif
-        <p class="text-sm text-gray-800 mb-1" style="margin:0 0 4px;color:#1f2937;font-size:14px;line-height:1.2;display:flex;align-items:center;gap:6px;">
-            <img src="{{ asset('images/events/icon-calendar.png') }}" alt="Date" width="16" height="16" style="width:16px;height:16px;object-fit:contain;flex:0 0 16px;">
+        <p class="text-sm text-gray-800 mb-1" style="margin:0 0 4px;color:#1f2937;font-size:14px;line-height:1.2;display:flex;align-items:center;gap:7px;">
+            <img src="{{ asset('images/events/icon-calendar.svg') }}" alt="Date" width="18" height="18" style="width:18px;height:18px;object-fit:contain;flex:0 0 18px;">
             <span>{{ $event->listingDateLabel() }}</span>
         </p>
-        <p class="text-sm text-gray-800 mb-1" style="margin:0 0 4px;color:#1f2937;font-size:14px;line-height:1.2;display:flex;align-items:center;gap:6px;">
-            <img src="{{ asset('images/events/icon-time.png') }}" alt="Time" width="16" height="16" style="width:16px;height:16px;object-fit:contain;flex:0 0 16px;">
+        <p class="text-sm text-gray-800 mb-1" style="margin:0 0 4px;color:#1f2937;font-size:14px;line-height:1.2;display:flex;align-items:center;gap:7px;">
+            <img src="{{ asset('images/events/icon-time.svg') }}" alt="Time" width="18" height="18" style="width:18px;height:18px;object-fit:contain;flex:0 0 18px;">
             <span>{{ $event->listingTimeLabel() }}</span>
         </p>
         @if($event->isPhysical() && $event->venueDisplayLabel() !== '')
-            <p class="text-sm text-gray-900 mb-1" style="margin:0 0 4px;color:#111827;font-size:14px;line-height:1.2;display:flex;align-items:flex-start;gap:6px;">
-                <img src="{{ asset('images/events/icon-location.png') }}" alt="Venue" width="16" height="16" style="width:16px;height:16px;object-fit:contain;flex:0 0 16px;margin-top:1px;">
+            <p class="text-sm text-gray-900 mb-1" style="margin:0 0 4px;color:#111827;font-size:14px;line-height:1.2;display:flex;align-items:flex-start;gap:7px;">
+                <img src="{{ asset('images/events/icon-location.svg') }}" alt="Venue" width="18" height="18" style="width:18px;height:18px;object-fit:contain;flex:0 0 18px;margin-top:1px;">
                 <span>{{ $event->venueDisplayLabel() }}
                 <a href="{{ route('events.show', $event->slug) }}#venue" class="text-[#1c5fb8] underline ml-1">(Map)</a></span>
             </p>
