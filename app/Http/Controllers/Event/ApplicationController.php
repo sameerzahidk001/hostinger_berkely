@@ -39,6 +39,10 @@ class ApplicationController extends Controller
                 ->with('status', 'Sign in to Berkeley Events to apply.');
         }
 
+        if (! $event->membershipMayApply($type, Auth::user())) {
+            return redirect()->to(route('events.show', $event->slug) . '?upgrade=' . urlencode($type) . '#register');
+        }
+
         $packages = collect();
         if (in_array($type, ['sponsor', 'exhibit'], true)) {
             $kind = $type === 'sponsor' ? 'sponsor' : 'exhibitor';
@@ -46,7 +50,7 @@ class ApplicationController extends Controller
             $packages = $event->uniqueActivePackages($kind);
         }
 
-        $fee = $event->feeForApplyType($type);
+        $fee = $event->feeForApplyType($type, Auth::user());
         $existing = EventApplication::query()
             ->where('event_id', $event->id)
             ->where('user_id', Auth::id())
@@ -84,6 +88,10 @@ class ApplicationController extends Controller
             return back()->withErrors(['apply' => 'Applications are not open for this option.']);
         }
 
+        if (! $event->membershipMayApply($type, Auth::user())) {
+            return redirect()->to(route('events.show', $event->slug) . '?upgrade=' . urlencode($type) . '#register');
+        }
+
         $rules = [
             'message' => 'nullable|string|max:5000',
             'organisation' => 'nullable|string|max:180',
@@ -106,8 +114,8 @@ class ApplicationController extends Controller
                 ->findOrFail((int) $data['event_package_id']);
             $currency = strtoupper((string) $package->currency);
             $amount = (float) $package->amount;
-        } elseif (in_array($type, ['attend', 'award'], true)) {
-            $fee = $event->feeForApplyType($type);
+        } elseif (in_array($type, ['attend', 'award', 'speak'], true)) {
+            $fee = $event->feeForApplyType($type, Auth::user());
             $currency = $fee['currency'];
             $amount = $fee['amount'];
         }

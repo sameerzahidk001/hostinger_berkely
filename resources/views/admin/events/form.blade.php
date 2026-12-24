@@ -159,32 +159,7 @@
                         </label>
                     @endforeach
                 </div>
-                <div class="row" style="margin-top:10px;">
-                    <div class="col-md-3 form-group">
-                        <label>Attendee fee currency</label>
-                        <select name="attend_currency" class="form-control">
-                            @foreach(\App\Models\Event::CURRENCIES as $cur)
-                                <option value="{{ $cur }}" @selected(old('attend_currency', $row->attend_currency ?: 'AED') === $cur)>{{ $cur }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="col-md-3 form-group">
-                        <label>Attendee fee amount (0 = Free)</label>
-                        <input type="number" step="0.01" min="0" name="attend_amount" class="form-control" value="{{ old('attend_amount', $row->attend_amount ?? 0) }}">
-                    </div>
-                    <div class="col-md-3 form-group">
-                        <label>Award fee currency</label>
-                        <select name="award_currency" class="form-control">
-                            @foreach(\App\Models\Event::CURRENCIES as $cur)
-                                <option value="{{ $cur }}" @selected(old('award_currency', $row->award_currency ?: 'AED') === $cur)>{{ $cur }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="col-md-3 form-group">
-                        <label>Award fee amount (0 = Free)</label>
-                        <input type="number" step="0.01" min="0" name="award_amount" class="form-control" value="{{ old('award_amount', $row->award_amount ?? 0) }}">
-                    </div>
-                </div>
+                @include('admin.events._apply-membership-rules')
                 <div class="row">
                     <div class="col-md-6 form-group">
                         <label>Featured image (listing cards)</label>

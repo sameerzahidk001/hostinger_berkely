@@ -58,6 +58,7 @@ class EventController extends Controller
             'selectedTopicIds' => old('topic_ids', []),
             'memberChoices' => $this->memberChoices(),
             'contactSpeakerChoices' => $this->speakerChoices(),
+            'membershipTypes' => $this->membershipTypeChoices(),
         ]);
     }
 
@@ -99,6 +100,7 @@ class EventController extends Controller
             'speakerChoices' => \App\Models\EventSpeaker::choicesForEvent((int) $row->id),
             'memberChoices' => $this->memberChoices(),
             'contactSpeakerChoices' => $this->speakerChoices(),
+            'membershipTypes' => $this->membershipTypeChoices(),
         ]);
     }
 
@@ -177,6 +179,7 @@ class EventController extends Controller
             'attend_amount' => 'nullable|numeric|min:0',
             'award_currency' => 'nullable|in:USD,AED,SAR',
             'award_amount' => 'nullable|numeric|min:0',
+            'apply_rules' => 'nullable|array',
             'contact_name' => 'nullable|string|max:180',
             'contact_email' => 'nullable|email|max:180',
             'contact_phone' => 'nullable|string|max:80',
@@ -226,7 +229,91 @@ class EventController extends Controller
             $data['contact_speaker_ids'] = array_values(array_intersect($ids, $allowed));
         }
 
+        $rules = $this->membershipApplyRulesFromRequest($request, $data);
+        if (isset($rules['attend']['fee_mode']) && $rules['attend']['fee_mode'] === 'fixed') {
+            $data['attend_currency'] = $rules['attend']['fixed_currency'];
+            $data['attend_amount'] = $rules['attend']['fixed_amount'];
+        }
+        if (isset($rules['award']['fee_mode']) && $rules['award']['fee_mode'] === 'fixed') {
+            $data['award_currency'] = $rules['award']['fixed_currency'];
+            $data['award_amount'] = $rules['award']['fixed_amount'];
+        }
+
+        unset($data['apply_rules']);
+        if (! Schema::hasColumn('events', 'membership_apply_rules')) {
+            unset($data['membership_apply_rules']);
+        } else {
+            $data['membership_apply_rules'] = $rules;
+        }
+
         return $data;
+    }
+
+    private function membershipApplyRulesFromRequest(Request $request, array $data): array
+    {
+        $input = $request->input('apply_rules', []);
+        if (! is_array($input)) {
+            $input = [];
+        }
+
+        $typeIds = $this->membershipTypeChoices()->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $rules = [];
+        foreach (['attend', 'speak', 'award'] as $applyType) {
+            $row = is_array($input[$applyType] ?? null) ? $input[$applyType] : [];
+            $feeMode = (($row['fee_mode'] ?? 'fixed') === 'membership') ? 'membership' : 'fixed';
+            $allowMode = (($row['allow_mode'] ?? 'all') === 'selected') ? 'selected' : 'all';
+            $legacyCurrency = $applyType === 'award'
+                ? ($data['award_currency'] ?? 'AED')
+                : ($data['attend_currency'] ?? 'AED');
+            $legacyAmount = $applyType === 'award'
+                ? (float) ($data['award_amount'] ?? 0)
+                : ($applyType === 'attend' ? (float) ($data['attend_amount'] ?? 0) : 0.0);
+            $fixedCurrency = strtoupper((string) ($row['fixed_currency'] ?? $legacyCurrency));
+            if (! in_array($fixedCurrency, Event::CURRENCIES, true)) {
+                $fixedCurrency = 'AED';
+            }
+            $fixedAmount = max(0, (float) ($row['fixed_amount'] ?? $legacyAmount));
+            $types = [];
+            foreach ($typeIds as $typeId) {
+                $typeRow = is_array($row['types'][$typeId] ?? null) ? $row['types'][$typeId] : [];
+                $currency = strtoupper((string) ($typeRow['currency'] ?? $fixedCurrency));
+                if (! in_array($currency, Event::CURRENCIES, true)) {
+                    $currency = $fixedCurrency;
+                }
+                $allowed = $allowMode === 'all' ? true : ! empty($typeRow['allowed']);
+                $types[(string) $typeId] = [
+                    'allowed' => $allowed,
+                    'currency' => $currency,
+                    'amount' => max(0, (float) ($typeRow['amount'] ?? 0)),
+                ];
+            }
+            $rules[$applyType] = [
+                'fee_mode' => $feeMode,
+                'allow_mode' => $allowMode,
+                'fixed_currency' => $fixedCurrency,
+                'fixed_amount' => $fixedAmount,
+                'types' => $types,
+            ];
+        }
+
+        return $rules;
+    }
+
+    private function membershipTypeChoices()
+    {
+        try {
+            \App\Models\EventMembershipType::ensureTable();
+            if (\App\Models\EventMembershipType::query()->count() === 0) {
+                \App\Models\EventMembershipType::seedDefaults();
+            }
+
+            return \App\Models\EventMembershipType::query()
+                ->orderBy('sort_order')
+                ->orderBy('name')
+                ->get();
+        } catch (\Throwable $e) {
+            return collect();
+        }
     }
 
     private function memberChoices()

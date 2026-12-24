@@ -88,9 +88,11 @@ class MembershipController extends Controller
         $isDowngrade = $current && EventMembershipService::compareTypes($type, $current) < 0;
         $isSame = $current && (int) $current->id === (int) $type->id;
 
+        $this->rememberUpgradeReturn($request);
+
         if ($isSame) {
             if ($amount <= 0) {
-                return redirect()->route('events.membership');
+                return $this->upgradeReturnRedirect('');
             }
         } elseif ($isDowngrade || $amount <= 0) {
             EventMembershipService::activate($user, $type);
@@ -99,7 +101,7 @@ class MembershipController extends Controller
                 ? 'Your membership is now ' . $type->name . '.'
                 : $type->name . ' is now active' . (EventMembershipService::isPaidType($type) ? ' for 1 year.' : '.');
 
-            return redirect()->route('events.membership')->with('success', $message);
+            return $this->upgradeReturnRedirect($message);
         }
 
         $profile = is_array($user->event_profile) ? $user->event_profile : [];
@@ -146,7 +148,7 @@ class MembershipController extends Controller
         if ($amount <= 0) {
             EventMembershipService::activate($user, $type);
 
-            return redirect()->route('events.membership')->with('success', $type->name . ' is now active for 1 year.');
+            return $this->upgradeReturnRedirect($type->name . ' is now active for 1 year.');
         }
 
         if (! $stripe->isEnabled()) {
@@ -214,6 +216,40 @@ class MembershipController extends Controller
             'reference' => $sessionId,
         ]);
 
-        return redirect()->route('events.membership')->with('success', 'Payment received. ' . $type->name . ' is active for 1 year.');
+        return $this->upgradeReturnRedirect('Payment received. ' . $type->name . ' is active for 1 year.');
+    }
+
+    private function rememberUpgradeReturn(Request $request): void
+    {
+        $returnTo = $this->safeEventsReturnUrl($request->input('return_to'));
+        if ($returnTo) {
+            session(['membership_upgrade_return' => $returnTo]);
+        }
+    }
+
+    private function upgradeReturnRedirect(string $message)
+    {
+        $returnTo = $this->safeEventsReturnUrl(session('membership_upgrade_return'));
+        session()->forget('membership_upgrade_return');
+        $redirect = $returnTo
+            ? redirect()->to($returnTo)
+            : redirect()->route('events.membership');
+
+        return $message !== '' ? $redirect->with('success', $message) : $redirect;
+    }
+
+    private function safeEventsReturnUrl($value): ?string
+    {
+        $url = trim((string) $value);
+        if ($url === '') {
+            return null;
+        }
+
+        $eventsBase = rtrim(url('/events'), '/');
+        if (str_starts_with($url, $eventsBase) || str_starts_with($url, '/events')) {
+            return $url;
+        }
+
+        return null;
     }
 }
