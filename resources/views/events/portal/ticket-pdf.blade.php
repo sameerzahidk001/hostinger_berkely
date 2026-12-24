@@ -14,6 +14,7 @@
         body { font-family: DejaVu Sans, sans-serif; color: #000435; margin: 0; }
         .pass { border: 2px solid #c9a227; padding: 10px 10px 8px; text-align: center; height: 400px; }
         .badge { margin: 0 0 4px; }
+        .badge img { height: 42px; width: auto; }
         .type { margin: 0 0 4px; font-size: 10px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #000435; }
         .kicker { margin: 0 0 4px; color: #b91c1c; font-size: 9px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
         h1 { margin: 0 0 4px; font-size: 13px; line-height: 1.2; }
@@ -27,7 +28,7 @@
     <div class="pass">
         @if(!empty($badgeSrc))
             <div class="badge">
-                <img src="{{ $badgeSrc }}" alt="Ticket badge" width="42" height="42">
+                <img src="{{ $badgeSrc }}" alt="Ticket badge" height="42">
             </div>
         @endif
         <p class="type">Ticket type: {{ $ticketTypeName ?: '—' }}</p>

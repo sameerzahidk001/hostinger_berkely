@@ -38,7 +38,7 @@
                             <td>
                                 @php $badgeUrl = method_exists($row, 'badgeUrl') ? $row->badgeUrl() : null; @endphp
                                 @if($badgeUrl)
-                                    <img src="{{ $badgeUrl }}" alt="" style="max-height:48px;max-width:48px;object-fit:contain;">
+                                    <img src="{{ $badgeUrl }}" alt="Ticket badge" style="height:48px;width:auto;max-width:96px;object-fit:contain;">
                                 @else
                                     —
                                 @endif

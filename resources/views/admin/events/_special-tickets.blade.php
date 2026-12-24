@@ -11,11 +11,11 @@
     $defaultCurrency = strtoupper((string) old('attend_currency', $row->attend_currency ?: 'AED')) ?: 'AED';
 @endphp
 <div class="event-special-tickets-admin" style="border:1px solid #e7eaec;padding:14px 14px 8px;margin:14px 0 12px;background:#fff;">
-    <h4 style="margin:0 0 8px;font-size:15px;">Special Tickets</h4>
+    <h4 style="margin:0 0 8px;font-size:15px;">Special Seats</h4>
     <p class="text-muted" style="margin-top:0;">Optional for this event. Select one or more ticket types and set the amount.</p>
     <label class="checkbox-inline" style="margin-bottom:10px;">
         <input type="checkbox" name="special_tickets_enabled" value="1" data-special-tickets-enabled {{ $specialEnabled ? 'checked' : '' }}>
-        Enable special tickets
+        Enable special seats
     </label>
     <div data-special-tickets-body @if(! $specialEnabled) style="display:none;" @endif>
         <div class="table-responsive">
