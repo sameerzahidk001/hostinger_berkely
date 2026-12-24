@@ -285,6 +285,53 @@ class EventMembershipService
         return $currency . ' ' . number_format($amount, 2);
     }
 
+    /**
+     * @return array<string, array{amount: float, label: string, available: bool}>
+     */
+    public static function checkoutQuotes(EventMembershipType $type): array
+    {
+        $listedAmount = round((float) ($type->price ?? 0), 2);
+        $listedCurrency = strtoupper(trim((string) ($type->currency ?: 'AED'))) ?: 'AED';
+        $aedAmount = function_exists('convert_to_aed')
+            ? convert_to_aed($listedAmount, $listedCurrency)
+            : $listedAmount;
+        $rates = function_exists('currency_rates_to_aed') ? currency_rates_to_aed() : ['AED' => 1.0];
+        $quotes = [];
+
+        foreach (\App\Models\Event::CURRENCIES as $code) {
+            $available = $code === 'AED' || ! empty($rates[$code]);
+            if ($code === $listedCurrency) {
+                $amount = $listedAmount;
+            } elseif ($available && function_exists('convert_from_aed')) {
+                $amount = convert_from_aed($aedAmount, $code);
+            } else {
+                $amount = 0.0;
+                $available = false;
+            }
+            $decimals = $code === 'OMR' ? 3 : 2;
+            $quotes[$code] = [
+                'amount' => round((float) $amount, $decimals),
+                'label' => $code . ' ' . number_format((float) $amount, $decimals),
+                'available' => $available && $amount > 0,
+            ];
+        }
+
+        return $quotes;
+    }
+
+    /**
+     * @return array<string, array{amount: float, label: string, available: bool}>
+     */
+    public static function quotesForAmount(float $listedAmount, string $listedCurrency): array
+    {
+        $type = new EventMembershipType([
+            'price' => $listedAmount,
+            'currency' => $listedCurrency,
+        ]);
+
+        return self::checkoutQuotes($type);
+    }
+
     public static function paymentLabel(?User $user, ?EventMembershipType $type = null): string
     {
         $type = $type ?: ($user ? EventMembershipType::typeForUser($user) : null);

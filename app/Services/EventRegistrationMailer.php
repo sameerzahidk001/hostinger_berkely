@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Mail\UserMail;
+use App\Mail\EventMail;
 use App\Models\Email;
 use App\Models\EventApplication;
 use Illuminate\Support\Facades\Mail;
@@ -134,7 +134,7 @@ class EventRegistrationMailer
             $cc = ! empty($template->cc) ? array_filter(array_map('trim', explode(',', (string) $template->cc))) : [];
             $bcc = ! empty($template->bcc) ? array_filter(array_map('trim', explode(',', (string) $template->bcc))) : [];
             $user = \App\Models\User::query()->where('email', $to)->first() ?: (object) ['email' => $to, 'name' => $placeholders['{name}']];
-            Mail::to($to)->cc($cc)->bcc($bcc)->send(new UserMail($user, $subject, $body));
+            Mail::to($to)->cc($cc)->bcc($bcc)->send(new EventMail($user, $subject, $body));
         } catch (\Throwable $e) {
             // never block registration on mail failure
         }
@@ -151,7 +151,7 @@ class EventRegistrationMailer
             . '<p>Berkeley Events</p>';
         try {
             $user = $application->user;
-            Mail::to($user->email)->send(new UserMail($user, $subject, $body));
+            Mail::to($user->email)->send(new EventMail($user, $subject, $body));
         } catch (\Throwable $e) {
         }
     }

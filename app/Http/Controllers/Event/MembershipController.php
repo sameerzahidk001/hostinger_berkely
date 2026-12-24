@@ -126,11 +126,36 @@ class MembershipController extends Controller
             return redirect()->route('events.membership');
         }
 
+        $stripe = app(StripeCheckoutService::class);
+        $quotes = EventMembershipService::checkoutQuotes($type);
+        $payCurrency = strtoupper(trim((string) request()->query('currency', '')));
+        $clientSecret = null;
+        $publishableKey = $stripe->publishableKey();
+        $checkoutError = null;
+
+        if (in_array($payCurrency, \App\Models\Event::CURRENCIES, true)) {
+            try {
+                $session = $this->createEmbeddedMembershipSession($user, $type, $payCurrency, $stripe);
+                $clientSecret = $session['client_secret'] ?? null;
+                if (! $clientSecret || ! $publishableKey) {
+                    $checkoutError = 'Stripe checkout could not be opened inside the login window.';
+                }
+            } catch (\Throwable $e) {
+                Log::warning('Membership Stripe checkout failed: ' . $e->getMessage());
+                $checkoutError = 'Card checkout unavailable right now. Please contact the events team.';
+            }
+        }
+
         return view('events.portal.membership-checkout', [
             'user' => $user,
             'type' => $type,
             'feeLabel' => EventMembershipService::feeLabel($type),
-            'stripeReady' => app(StripeCheckoutService::class)->isEnabled(),
+            'quotes' => $quotes,
+            'payCurrency' => $payCurrency,
+            'stripeReady' => $stripe->isEnabled(),
+            'publishableKey' => $publishableKey,
+            'clientSecret' => $clientSecret,
+            'checkoutError' => $checkoutError,
         ]);
     }
 
@@ -155,35 +180,24 @@ class MembershipController extends Controller
             return back()->withErrors(['pay' => 'Card checkout is unavailable right now. Please contact the events team.']);
         }
 
-        try {
-            $client = new StripeClient($stripe->secretKey());
-            $currency = strtolower((string) ($type->currency ?: 'aed'));
-            $session = $client->checkout->sessions->create([
-                'mode' => 'payment',
-                'success_url' => route('events.membership.checkout.return', $type->id) . '?session_id={CHECKOUT_SESSION_ID}',
-                'cancel_url' => route('events.membership.checkout', $type->id),
-                'line_items' => [[
-                    'quantity' => 1,
-                    'price_data' => [
-                        'currency' => $currency,
-                        'unit_amount' => (int) round($amount * 100),
-                        'product_data' => [
-                            'name' => $type->name . ' membership (1 year)',
-                        ],
-                    ],
-                ]],
-                'metadata' => [
-                    'membership_type_id' => (string) $type->id,
-                    'user_id' => (string) $user->id,
-                ],
-            ]);
-
-            return redirect()->away($session->url);
-        } catch (\Throwable $e) {
-            Log::warning('Membership Stripe checkout failed: ' . $e->getMessage());
-
-            return back()->withErrors(['pay' => 'Card checkout unavailable right now. Please contact the events team.']);
+        $payCurrency = strtoupper(trim((string) $request->input('pay_currency', '')));
+        if (! in_array($payCurrency, \App\Models\Event::CURRENCIES, true)) {
+            return back()->withErrors(['pay' => 'Choose to pay in USD, AED, SAR, GBP, OMR, or QAR.']);
         }
+
+        $quotes = EventMembershipService::checkoutQuotes($type);
+        if (empty($quotes[$payCurrency]['available'])) {
+            return back()->withErrors(['pay' => $payCurrency . ' payment is not available right now.']);
+        }
+
+        $profile = is_array($user->event_profile) ? $user->event_profile : [];
+        $profile['membership_pending_type_id'] = (int) $type->id;
+        $profile['membership_pending_amount'] = (float) $quotes[$payCurrency]['amount'];
+        $profile['membership_pending_currency'] = $payCurrency;
+        $user->event_profile = $profile;
+        $user->save();
+
+        return redirect()->route('events.membership.checkout', ['id' => $type->id, 'currency' => $payCurrency]);
     }
 
     public function returnFromGateway(Request $request, string $id, StripeCheckoutService $stripe)
@@ -210,13 +224,69 @@ class MembershipController extends Controller
                 ->withErrors(['pay' => 'Payment was not confirmed. Please try again.']);
         }
 
+        $profile = is_array($user->event_profile) ? $user->event_profile : [];
+        $paidAmount = (float) ($profile['membership_pending_amount'] ?? ($type->price ?? 0));
+        $paidCurrency = strtoupper((string) ($profile['membership_pending_currency'] ?? ($type->currency ?: 'AED')));
+
         EventMembershipService::activate($user, $type, [
-            'amount' => (float) ($type->price ?? 0),
-            'currency' => (string) ($type->currency ?: 'AED'),
+            'amount' => $paidAmount,
+            'currency' => $paidCurrency !== '' ? $paidCurrency : 'AED',
             'reference' => $sessionId,
         ]);
 
         return $this->upgradeReturnRedirect('Payment received. ' . $type->name . ' is active for 1 year.');
+    }
+
+    /**
+     * @return array{client_secret: ?string, session_id: string}
+     */
+    private function createEmbeddedMembershipSession($user, EventMembershipType $type, string $payCurrency, StripeCheckoutService $stripe): array
+    {
+        if (! $stripe->isEnabled()) {
+            throw new \RuntimeException('Stripe is not configured.');
+        }
+
+        $quotes = EventMembershipService::checkoutQuotes($type);
+        $quote = $quotes[$payCurrency] ?? null;
+        if (! is_array($quote) || empty($quote['available'])) {
+            throw new \RuntimeException($payCurrency . ' payment is not available right now.');
+        }
+
+        $amount = (float) $quote['amount'];
+        $cents = $stripe->stripeUnitAmount($amount, $payCurrency);
+        $minCents = $stripe->stripeUnitAmount($stripe->stripeMinAmount($payCurrency), $payCurrency);
+        if ($cents < $minCents) {
+            throw new \RuntimeException($payCurrency . ' amount is too small to charge on Stripe.');
+        }
+
+        $client = new StripeClient($stripe->secretKey());
+        $session = $client->checkout->sessions->create([
+            'mode' => 'payment',
+            'ui_mode' => 'embedded',
+            'return_url' => route('events.membership.checkout.return', $type->id) . '?session_id={CHECKOUT_SESSION_ID}',
+            'redirect_on_completion' => 'always',
+            'line_items' => [[
+                'quantity' => 1,
+                'price_data' => [
+                    'currency' => strtolower($payCurrency),
+                    'unit_amount' => $cents,
+                    'product_data' => [
+                        'name' => $type->name . ' membership (1 year)',
+                    ],
+                ],
+            ]],
+            'metadata' => [
+                'membership_type_id' => (string) $type->id,
+                'user_id' => (string) $user->id,
+                'charge_currency' => $payCurrency,
+                'charge_amount' => (string) $amount,
+            ],
+        ]);
+
+        return [
+            'client_secret' => $session->client_secret ?? null,
+            'session_id' => (string) $session->id,
+        ];
     }
 
     private function rememberUpgradeReturn(Request $request): void

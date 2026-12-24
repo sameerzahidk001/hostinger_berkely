@@ -160,7 +160,7 @@ class EventPackageController extends Controller
             'name' => 'required|string|max:180',
             'description' => 'nullable|string',
             'features' => 'nullable|string',
-            'currency' => 'required|in:USD,AED,SAR',
+            'currency' => Event::currencyRule(true),
             'amount' => 'nullable|numeric|min:0',
             'sort_order' => 'nullable|integer|min:0',
         ]);

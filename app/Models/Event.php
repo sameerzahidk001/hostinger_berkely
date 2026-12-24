@@ -16,7 +16,12 @@ class Event extends Model
         'online_conference' => 'Online conference',
     ];
 
-    public const CURRENCIES = ['USD', 'AED', 'SAR'];
+    public const CURRENCIES = ['USD', 'AED', 'SAR', 'GBP', 'OMR', 'QAR'];
+
+    public static function currencyRule(bool $required = false): string
+    {
+        return ($required ? 'required' : 'nullable') . '|in:' . implode(',', self::CURRENCIES);
+    }
 
     public const APPLY_OPTIONS = [
         'attend' => 'Apply to attend',
