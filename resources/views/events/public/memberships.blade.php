@@ -7,6 +7,9 @@
         box-sizing: border-box;
         padding: 88px 1.5rem 4rem;
     }
+    .events-public-memberships.has-banner {
+        padding-top: 28px;
+    }
     @media (min-width: 1200px) {
         .events-public-memberships {
             padding-left: 72px;
@@ -126,7 +129,9 @@
         color: #171c26;
     }
 </style>
-<div class="events-public-memberships">
+@include('events.public._cms-sections', ['cmsSections' => $cmsSections ?? collect(), 'hasCmsBanner' => $hasCmsBanner ?? false])
+@if(empty($hasCmsMembershipCards))
+<div class="events-public-memberships{{ !empty($hasCmsBanner) ? ' has-banner' : '' }}">
     <h1>Event membership cards</h1>
     <p class="intro">Choose a membership and create your account to buy it.</p>
     <div class="events-membership-upgrade-grid">
@@ -165,4 +170,5 @@
         @endforelse
     </div>
 </div>
+@endif
 @endsection
