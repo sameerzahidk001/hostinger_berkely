@@ -18,6 +18,10 @@ class EnsureJournalUser
             return redirect()->guest(path_login_url('journal'));
         }
 
+        if (! is_journal_user(Auth::user()) && function_exists('ensure_journal_portal_access')) {
+            ensure_journal_portal_access(Auth::user());
+        }
+
         if (! is_journal_user(Auth::user())) {
             abort(403, 'Journal access only.');
         }

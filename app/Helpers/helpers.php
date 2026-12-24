@@ -2696,6 +2696,39 @@ if (!function_exists('ensure_journal_roles')) {
     }
 }
 
+if (!function_exists('ensure_journal_portal_access')) {
+    /**
+     * Attach Journal Author without removing school/events roles.
+     * Same email can open LMS, Events, and Journal dashboards.
+     */
+    function ensure_journal_portal_access($user = null): bool
+    {
+        $user = $user ?: auth()->user();
+        if (! $user) {
+            return false;
+        }
+
+        if (is_journal_user($user)) {
+            return true;
+        }
+
+        try {
+            ensure_journal_roles();
+            $roleId = class_exists(\App\Services\JournalRoleService::class)
+                ? \App\Services\JournalRoleService::authorRoleId()
+                : null;
+            if (! $roleId) {
+                return false;
+            }
+            $user->roles()->syncWithoutDetaching([(int) $roleId]);
+
+            return true;
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+}
+
 if (!function_exists('event_registered_event_ids')) {
     /**
      * @return list<int>
