@@ -4,7 +4,10 @@ namespace App\Services;
 
 use App\Mail\UserMail;
 use App\Models\Email;
+use App\Models\EventApplication;
+use App\Models\EventMembershipType;
 use App\Models\Installment;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -152,6 +155,125 @@ class NoonCheckoutService
             'checkout_url' => $checkoutUrl,
             'currency' => $currency,
         ];
+    }
+
+    public function makeEventReference(int $applicationId): string
+    {
+        return 'EVT-' . $applicationId . '-' . Str::lower(Str::random(8));
+    }
+
+    public function makeMembershipReference(int $typeId): string
+    {
+        return 'MEM-' . $typeId . '-' . Str::lower(Str::random(8));
+    }
+
+    /**
+     * @param  array<string, mixed>  $pending
+     * @return array{order_id: string, reference: string, checkout_url: string, currency: string}
+     */
+    public function initiatePortalCheckout(float $amount, string $orderName, string $reference, string $returnUrl, Request $request, array $pending): array
+    {
+        $currency = strtoupper((string) config('services.noon.currency', 'AED'));
+        $user = Auth::user();
+        $orderName = trim(preg_replace('/\s+/', ' ', $orderName) ?? $orderName);
+        $orderName = Str::limit($orderName !== '' ? $orderName : 'Berkeley Events', 50, '');
+
+        $payload = [
+            'apiOperation' => 'INITIATE',
+            'order' => [
+                'amount' => (float) number_format($amount, 2, '.', ''),
+                'currency' => $currency,
+                'channel' => (string) config('services.noon.channel', 'web'),
+                'category' => (string) config('services.noon.category', 'pay'),
+                'name' => $orderName,
+                'reference' => $reference,
+                'ipAddress' => $this->clientIp($request),
+            ],
+            'configuration' => [
+                'locale' => 'en',
+                'returnUrl' => $returnUrl,
+                'paymentAction' => (string) config('services.noon.payment_action', 'SALE'),
+                'allowedRetries' => 2,
+                'webhookUrl' => url('/noon/webhook'),
+            ],
+        ];
+
+        if ($user) {
+            [$firstName, $lastName] = $this->splitName((string) $user->name);
+
+            $payload['billing'] = [
+                'address' => [
+                    'country' => 'AE',
+                ],
+                'contact' => array_filter([
+                    'firstName' => $firstName,
+                    'lastName' => $lastName,
+                    'email' => $this->billingEmail($user->email),
+                ]),
+            ];
+        }
+
+        $response = $this->http()->post($this->apiUrl('order'), $payload);
+        $data = $response->json() ?? [];
+
+        $resultCode = data_get($data, 'resultCode', data_get($data, 'result.code'));
+        $checkoutUrl = (string) data_get($data, 'result.checkoutData.postUrl', data_get($data, 'checkoutData.postUrl', ''));
+        $orderId = (string) data_get($data, 'result.order.id', data_get($data, 'order.id', ''));
+        $apiFailed = $resultCode !== null && $resultCode !== '' && (int) $resultCode !== 0;
+
+        if (! $response->successful() || $apiFailed || $checkoutUrl === '' || $orderId === '') {
+            Log::warning('Noon portal INITIATE failed', [
+                'status' => $response->status(),
+                'reference' => $reference,
+                'response' => $data,
+            ]);
+
+            $apiMessage = (string) (
+                data_get($data, 'message')
+                ?: data_get($data, 'result.description')
+                ?: data_get($data, 'resultCodeMessage')
+                ?: 'Payment session could not be started.'
+            );
+
+            throw new \RuntimeException($apiMessage);
+        }
+
+        $pending['order_id'] = $orderId;
+        $pending['amount'] = number_format($amount, 2, '.', '');
+        $pending['reference'] = $reference;
+        $pending['user_id'] = $pending['user_id'] ?? Auth::id();
+        $this->storePendingPortalCheckout($pending);
+
+        return [
+            'order_id' => $orderId,
+            'reference' => $reference,
+            'checkout_url' => $checkoutUrl,
+            'currency' => $currency,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    public function storePendingPortalCheckout(array $payload): void
+    {
+        $orderId = (string) ($payload['order_id'] ?? '');
+        $reference = (string) ($payload['reference'] ?? '');
+
+        session([self::SESSION_KEY => $payload]);
+        if ($orderId !== '') {
+            Cache::put($this->cacheKey('order', $orderId), $payload, now()->addHours(12));
+        }
+        if ($reference !== '') {
+            Cache::put($this->cacheKey('reference', $reference), $payload, now()->addHours(12));
+        }
+    }
+
+    public function isPortalPending(?array $pending): bool
+    {
+        $kind = (string) ($pending['kind'] ?? '');
+
+        return in_array($kind, ['event_application', 'membership'], true);
     }
 
     public function fetchOrder(string $orderId): ?array
@@ -308,6 +430,10 @@ class NoonCheckoutService
             $pending = $this->pendingFromReference($reference);
         }
 
+        if ($this->isPortalPending($pending)) {
+            return null;
+        }
+
         $installmentId = (int) ($pending['installment_id'] ?? $this->installmentIdFromReference(
             (string) data_get($orderData, 'result.order.reference', data_get($orderData, 'order.reference', ''))
         ));
@@ -337,6 +463,134 @@ class NoonCheckoutService
     public function completePendingCheckout(Request $request, ?string $orderId = null): ?Installment
     {
         return $this->completeOrder($request, $orderId, true);
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function completePortalOrder(Request $request, ?string $orderId = null, bool $requireAuthenticatedUser = true): ?array
+    {
+        $orderId = $this->normalizeOrderId($orderId ?: (string) $request->query('orderId', $request->input('orderId', '')));
+        $pending = $this->pendingFromOrderId($orderId);
+
+        if ($orderId === '') {
+            $orderId = (string) ($pending['order_id'] ?? '');
+        }
+
+        if ($orderId === '') {
+            return null;
+        }
+
+        $orderData = $this->fetchOrder($orderId);
+        if (! $this->isOrderPaid($orderData)) {
+            return null;
+        }
+
+        $reference = (string) data_get(
+            $orderData,
+            'result.order.reference',
+            data_get($orderData, 'order.reference', '')
+        );
+
+        if (! $pending) {
+            $pending = $this->pendingFromReference($reference);
+        }
+
+        if (! $this->isPortalPending($pending)) {
+            $pending = $this->portalPendingFromReference($reference, $orderId);
+        }
+
+        if (! $this->isPortalPending($pending)) {
+            return null;
+        }
+
+        $userId = (int) ($pending['user_id'] ?? 0);
+        if ($requireAuthenticatedUser && $userId > 0 && $userId !== (int) Auth::id()) {
+            return null;
+        }
+
+        $kind = (string) ($pending['kind'] ?? '');
+        if ($kind === 'event_application') {
+            $applicationId = (int) ($pending['event_application_id'] ?? 0);
+            $application = EventApplication::query()->with(['event', 'user'])->find($applicationId);
+            if (! $application) {
+                return null;
+            }
+            if ($requireAuthenticatedUser && (int) $application->user_id !== (int) Auth::id()) {
+                return null;
+            }
+            if ($application->payment_status !== 'paid' && (float) $application->amount > 0) {
+                $application->payment_status = 'paid';
+                $application->save();
+                $application->approveAndIssueIfPaid();
+                EventRegistrationMailer::sendConfirmation($application, true);
+            } elseif ($application->payment_status === 'paid') {
+                $application->approveAndIssueIfPaid();
+            }
+        } elseif ($kind === 'membership') {
+            $typeId = (int) ($pending['membership_type_id'] ?? 0);
+            $memberId = $userId > 0 ? $userId : (int) Auth::id();
+            $user = User::query()->find($memberId);
+            $type = EventMembershipType::query()->where('is_active', true)->find($typeId);
+            if (! $user || ! $type) {
+                return null;
+            }
+            if ($requireAuthenticatedUser && (int) $user->id !== (int) Auth::id()) {
+                return null;
+            }
+            $profile = is_array($user->event_profile) ? $user->event_profile : [];
+            $current = EventMembershipType::typeForUser($user);
+            $alreadyPaid = $current
+                && (int) $current->id === (int) $type->id
+                && (string) ($profile['membership_payment_reference'] ?? '') === (string) $orderId;
+            if (! $alreadyPaid) {
+                EventMembershipService::activate($user, $type, [
+                    'amount' => (float) ($pending['amount'] ?? ($type->price ?? 0)),
+                    'currency' => 'AED',
+                    'reference' => $orderId,
+                ]);
+            }
+        } else {
+            return null;
+        }
+
+        $this->clearPendingCheckout($orderId, $pending['reference'] ?? $reference);
+
+        return $pending;
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function portalPendingFromReference(string $reference, string $orderId = ''): ?array
+    {
+        if (preg_match('/^EVT-(\d+)-/i', $reference, $matches)) {
+            $application = EventApplication::query()->find((int) $matches[1]);
+            if (! $application) {
+                return null;
+            }
+
+            return [
+                'kind' => 'event_application',
+                'event_application_id' => (int) $application->id,
+                'user_id' => (int) $application->user_id,
+                'order_id' => $orderId,
+                'reference' => $reference,
+                'amount' => (string) $application->amount,
+            ];
+        }
+
+        if (preg_match('/^MEM-(\d+)-/i', $reference, $matches)) {
+            return [
+                'kind' => 'membership',
+                'membership_type_id' => (int) $matches[1],
+                'user_id' => (int) Auth::id(),
+                'order_id' => $orderId,
+                'reference' => $reference,
+            ];
+        }
+
+        return null;
     }
 
     public function pendingFromOrderId(string $orderId): ?array

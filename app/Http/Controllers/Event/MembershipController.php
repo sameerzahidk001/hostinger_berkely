@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\EventMembershipType;
 use App\Services\EventMembershipService;
 use App\Services\EventSetupService;
+use App\Services\NoonCheckoutService;
 use App\Services\StripeCheckoutService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -129,8 +130,12 @@ class MembershipController extends Controller
         $quotes = $stripe->applyEventCheckoutAvailability(EventMembershipService::checkoutQuotes($type));
         $payCurrency = strtoupper(trim((string) request()->query('currency', '')));
         $clientSecret = null;
-        $publishableKey = $payCurrency !== '' ? $stripe->publishableKeyForCurrency($payCurrency) : $stripe->publishableKey();
+        $publishableKey = $payCurrency !== '' && $payCurrency !== 'AED' ? $stripe->publishableKeyForCurrency($payCurrency) : $stripe->publishableKey();
         $checkoutError = null;
+
+        if ($payCurrency === 'AED') {
+            return $this->startNoonCheckout(request(), $user, $type);
+        }
 
         if (in_array($payCurrency, \App\Models\Event::CURRENCIES, true)) {
             try {
@@ -176,8 +181,10 @@ class MembershipController extends Controller
         }
 
         $payCurrency = strtoupper(trim((string) $request->input('pay_currency', '')));
-        if (! $stripe->isEnabledForCurrency($payCurrency)) {
-            return back()->withErrors(['pay' => 'Card checkout is unavailable right now. Please contact the events team.']);
+        if (! $stripe->isEventCurrencyEnabled($payCurrency)) {
+            return back()->withErrors(['pay' => $payCurrency === 'AED'
+                ? 'AED payment is unavailable right now. Please contact the events team.'
+                : 'Card checkout is unavailable right now. Please contact the events team.']);
         }
 
         if (! in_array($payCurrency, \App\Models\Event::CURRENCIES, true)) {
@@ -195,6 +202,10 @@ class MembershipController extends Controller
         $profile['membership_pending_currency'] = $payCurrency;
         $user->event_profile = $profile;
         $user->save();
+
+        if ($payCurrency === 'AED') {
+            return $this->startNoonCheckout($request, $user, $type);
+        }
 
         return redirect()->route('events.membership.checkout', ['id' => $type->id, 'currency' => $payCurrency]);
     }
@@ -236,12 +247,53 @@ class MembershipController extends Controller
         return $this->upgradeReturnRedirect('Payment received. ' . $type->name . ' is active for 1 year.');
     }
 
+    private function startNoonCheckout(Request $request, $user, EventMembershipType $type)
+    {
+        $noon = app(NoonCheckoutService::class);
+        if (! $noon->isConfigured()) {
+            return redirect()->route('events.membership.checkout', $type->id)
+                ->withErrors(['pay' => 'AED payment is unavailable right now. Please contact the events team.']);
+        }
+
+        $stripe = app(StripeCheckoutService::class);
+        $quotes = $stripe->applyEventCheckoutAvailability(EventMembershipService::checkoutQuotes($type));
+        if (empty($quotes['AED']['available'])) {
+            return redirect()->route('events.membership.checkout', $type->id)
+                ->withErrors(['pay' => 'AED payment is not available right now.']);
+        }
+
+        $amount = (float) ($quotes['AED']['amount'] ?? ($type->price ?? 0));
+        $returnUrl = rtrim($request->getSchemeAndHttpHost(), '/') . '/events/noon/return';
+
+        try {
+            $session = $noon->initiatePortalCheckout(
+                $amount,
+                $type->name . ' membership',
+                $noon->makeMembershipReference((int) $type->id),
+                $returnUrl,
+                $request,
+                [
+                    'kind' => 'membership',
+                    'membership_type_id' => (int) $type->id,
+                    'user_id' => (int) $user->id,
+                ]
+            );
+        } catch (\Throwable $e) {
+            Log::warning('Membership Noon checkout failed: ' . $e->getMessage());
+
+            return redirect()->route('events.membership.checkout', $type->id)
+                ->withErrors(['pay' => $e->getMessage() ?: 'AED payment could not be started. Please try again.']);
+        }
+
+        return redirect()->away($session['checkout_url']);
+    }
+
     /**
      * @return array{client_secret: ?string, session_id: string}
      */
     private function createEmbeddedMembershipSession($user, EventMembershipType $type, string $payCurrency, StripeCheckoutService $stripe): array
     {
-        if (! $stripe->isEnabledForCurrency($payCurrency)) {
+        if ($payCurrency === 'AED' || ! $stripe->isEnabledForCurrency($payCurrency)) {
             throw new \RuntimeException('Stripe is not configured.');
         }
 
