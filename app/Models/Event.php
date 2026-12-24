@@ -553,6 +553,70 @@ class Event extends Model
         return $this->publicApplyFeeLabel('attend');
     }
 
+    /**
+     * @return array{mode: string, amount: string, rows: list<array{name: string, badge: ?string, fee: string}>}
+     */
+    public function attendFeeBreakdown(): array
+    {
+        $rule = $this->applyRuleFor('attend');
+        $mode = (($rule['fee_mode'] ?? 'fixed') === 'membership') ? 'membership' : 'fixed';
+        $allowSelected = (($rule['allow_mode'] ?? 'all') === 'selected');
+        $fixed = $this->feeForApplyType('attend');
+        $fixedLabel = $fixed['amount'] <= 0
+            ? 'Free'
+            : $fixed['currency'] . ' ' . number_format($fixed['amount'], 2);
+
+        $types = collect();
+        try {
+            if (class_exists(EventMembershipType::class) && EventMembershipType::ensureTable()) {
+                static $activeMembershipTypes = null;
+                if ($activeMembershipTypes === null) {
+                    $activeMembershipTypes = EventMembershipType::query()
+                        ->where('is_active', true)
+                        ->orderBy('sort_order')
+                        ->orderBy('name')
+                        ->get();
+                }
+                $types = $activeMembershipTypes;
+            }
+        } catch (\Throwable $e) {
+            $types = collect();
+        }
+
+        $rows = [];
+        foreach ($types as $type) {
+            $typeRule = [];
+            if (is_array($rule['types'][(string) $type->id] ?? null)) {
+                $typeRule = $rule['types'][(string) $type->id];
+            } elseif (is_array($rule['types'][$type->id] ?? null)) {
+                $typeRule = $rule['types'][$type->id];
+            }
+            if ($allowSelected && empty($typeRule['allowed'])) {
+                continue;
+            }
+
+            if ($mode === 'membership') {
+                $currency = strtoupper((string) ($typeRule['currency'] ?? $fixed['currency'])) ?: $fixed['currency'];
+                $amount = (float) ($typeRule['amount'] ?? 0);
+                $fee = $amount <= 0 ? 'Free' : $currency . ' ' . number_format($amount, 2);
+            } else {
+                $fee = $fixedLabel;
+            }
+
+            $rows[] = [
+                'name' => (string) $type->name,
+                'badge' => method_exists($type, 'badgeUrl') ? $type->badgeUrl() : null,
+                'fee' => $fee,
+            ];
+        }
+
+        return [
+            'mode' => $mode,
+            'amount' => $fixedLabel,
+            'rows' => $rows,
+        ];
+    }
+
     public function listingAttendFeeAmount(): float
     {
         $rule = $this->applyRuleFor('attend');

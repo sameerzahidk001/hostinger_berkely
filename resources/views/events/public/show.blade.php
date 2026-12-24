@@ -450,7 +450,7 @@
                     </span>
                 @endif
                 <span style="{{ $goldStyle }}" aria-hidden="true">|</span>
-                <span><strong class="font-semibold">Joining fee:</strong> {{ $row->attendFeeLabel() }}</span>
+                <span><strong class="font-semibold">Attendance fee:</strong> {{ $row->attendFeeLabel() }}</span>
             </div>
 
             <nav id="event-section-tabs" class="flex flex-nowrap gap-1.5 pt-1">
@@ -795,10 +795,14 @@
                 <div class="mb-4 p-3 bg-green-50 border border-green-200 text-green-800">{{ session('success') }}</div>
             @endif
             <h2 class="{{ $sectionHeading }} mb-2">Register</h2>
-            <p class="text-gray-600 mb-2">Attendee fee: <strong>{{ $row->attendFeeLabel() }}</strong>
-                @if(!empty($applyOptions['speak'])) · Speaker: <strong>{{ $row->speakFeeLabel() }}</strong>@endif
-                @if(!empty($applyOptions['award'])) · Award nomination: <strong>{{ $row->awardFeeLabel() }}</strong>@endif
+            @include('events.public._attend-fee', ['feeEvent' => $row])
+            @if(!empty($applyOptions['speak']) || !empty($applyOptions['award']))
+            <p class="text-gray-600 mb-2">
+                @if(!empty($applyOptions['speak']))Speaker: <strong>{{ $row->speakFeeLabel() }}</strong>@endif
+                @if(!empty($applyOptions['speak']) && !empty($applyOptions['award'])) · @endif
+                @if(!empty($applyOptions['award']))Award nomination: <strong>{{ $row->awardFeeLabel() }}</strong>@endif
             </p>
+            @endif
             <p class="text-gray-600 mb-4">
                 @if($open)
                     Choose how you’d like to take part.
