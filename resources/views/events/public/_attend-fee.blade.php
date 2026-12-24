@@ -8,7 +8,7 @@
     if ($feeLabel === '') {
         $feeLabel = 'Joining fee';
     }
-    $showFeeLines = ! empty($feeBreakdown['rows']) && ($feeEachLine || (($feeBreakdown['mode'] ?? 'fixed') === 'membership'));
+    $showFeeLines = ! empty($feeBreakdown['rows']);
 @endphp
 <div class="event-attend-fee" style="margin:0 0 10px;color:#1f2937;font-size:14px;line-height:1.3;">
     <strong>{{ $feeLabel }}:</strong>
