@@ -30,14 +30,32 @@ class ReviewController extends Controller
             'comment' => 'required|string|max:2000',
         ]);
 
-        EventReview::query()->updateOrCreate(
-            ['event_id' => $event->id, 'user_id' => Auth::id()],
-            [
-                'stars' => (int) $data['stars'],
-                'comment' => trim((string) $data['comment']),
+        $stars = (int) $data['stars'];
+        $comment = trim((string) $data['comment']);
+        $existing = EventReview::query()
+            ->where('event_id', $event->id)
+            ->where('user_id', Auth::id())
+            ->first();
+
+        if ($existing && $existing->is_published && EventReview::hasPendingColumns()) {
+            $existing->pending_stars = $stars;
+            $existing->pending_comment = $comment;
+            $existing->save();
+        } else {
+            $payload = [
+                'stars' => $stars,
+                'comment' => $comment,
                 'is_published' => false,
-            ]
-        );
+            ];
+            if (EventReview::hasPendingColumns()) {
+                $payload['pending_stars'] = null;
+                $payload['pending_comment'] = null;
+            }
+            EventReview::query()->updateOrCreate(
+                ['event_id' => $event->id, 'user_id' => Auth::id()],
+                $payload
+            );
+        }
 
         return redirect()
             ->to(route('events.show', $event->slug) . '#reviews')

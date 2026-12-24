@@ -1260,12 +1260,20 @@
         @endphp
 
         @if(($canReview ?? false) && $myReview && ! $editingReview)
+            @php
+                $myReviewDisplay = $myReview;
+                if ($myReview->hasPendingEdit()) {
+                    $myReviewDisplay = clone $myReview;
+                    $myReviewDisplay->stars = $myReview->submittedStars();
+                    $myReviewDisplay->comment = $myReview->submittedComment();
+                }
+            @endphp
             <div class="border border-gray-200 bg-white p-5 mb-6">
                 <p class="text-sm text-gray-700 mb-3">Your review has been submitted.</p>
-                @if(! $myReview->is_published)
+                @if($myReview->isAwaitingApproval())
                     <p class="text-sm text-amber-800 bg-amber-50 border border-amber-200 p-2 mb-3">Your review is waiting for admin approval.</p>
                 @endif
-                @include('events.public._review-card', ['review' => $myReview, 'eventRow' => $row, 'reviewWhen' => $reviewWhen])
+                @include('events.public._review-card', ['review' => $myReviewDisplay, 'eventRow' => $row, 'reviewWhen' => $reviewWhen])
                 <a href="{{ route('events.show', $row->slug) }}?edit_review=1#reviews" class="inline-block bg-crimson text-white px-4 py-2 no-underline">Edit review</a>
             </div>
         @elseif(($canReview ?? false))
@@ -1276,13 +1284,13 @@
                     <legend class="block text-sm mb-1">Star rating *</legend>
                     <div class="event-star-rating" role="radiogroup" aria-label="Star rating">
                         @for($i = 5; $i >= 1; $i--)
-                            <input type="radio" id="event-star-{{ $i }}" name="stars" value="{{ $i }}" required @checked((int) old('stars', $editingReview ? optional($myReview)->stars : 0) === $i)>
+                            <input type="radio" id="event-star-{{ $i }}" name="stars" value="{{ $i }}" required @checked((int) old('stars', $editingReview ? optional($myReview)->submittedStars() : 0) === $i)>
                             <label for="event-star-{{ $i }}" title="{{ $i }} star{{ $i === 1 ? '' : 's' }}">★</label>
                         @endfor
                     </div>
                 </fieldset>
                 <label class="block text-sm mb-1" for="event-review-comment">Review comment *</label>
-                <textarea id="event-review-comment" name="comment" rows="3" class="w-full border p-2 mb-3" maxlength="2000" required placeholder="Share your experience…">{{ old('comment', $editingReview ? optional($myReview)->comment : '') }}</textarea>
+                <textarea id="event-review-comment" name="comment" rows="3" class="w-full border p-2 mb-3" maxlength="2000" required placeholder="Share your experience…">{{ old('comment', $editingReview ? optional($myReview)->submittedComment() : '') }}</textarea>
                 <p class="text-xs text-gray-500 mb-3">Star rating and comment are required. Reviews appear publicly after admin approval.</p>
                 <button class="bg-crimson text-white px-4 py-2 border-0 cursor-pointer">{{ $myReview ? 'Resubmit for approval' : 'Submit review' }}</button>
             </form>
