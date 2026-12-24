@@ -4,6 +4,20 @@
 @php
     $tz = $row->timezone ?: config('app.timezone');
     $applyOptions = $row->enabledApplyOptions();
+    if (defined(\App\Models\Event::class . '::PUBLIC_APPLY_ORDER')) {
+        $orderedApplyOptions = [];
+        foreach (\App\Models\Event::PUBLIC_APPLY_ORDER as $applyKey) {
+            if (array_key_exists($applyKey, $applyOptions)) {
+                $orderedApplyOptions[$applyKey] = $applyOptions[$applyKey];
+            }
+        }
+        foreach ($applyOptions as $applyKey => $applyLabel) {
+            if (! array_key_exists($applyKey, $orderedApplyOptions)) {
+                $orderedApplyOptions[$applyKey] = $applyLabel;
+            }
+        }
+        $applyOptions = $orderedApplyOptions;
+    }
     $open = $row->applicationsOpen();
     $myRegisteredApplyTypes = [];
     if (auth()->check()) {

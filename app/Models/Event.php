@@ -34,10 +34,12 @@ class Event extends Model
     public const PUBLIC_APPLY_LABELS = [
         'attend' => 'Attendee',
         'speak' => 'Speaker',
+        'award' => 'Award Nominee',
         'sponsor' => 'Sponsor',
         'exhibit' => 'Exhibitor',
-        'award' => 'Award Nominee',
     ];
+
+    public const PUBLIC_APPLY_ORDER = ['attend', 'speak', 'award', 'sponsor', 'exhibit'];
 
     protected $fillable = [
         'title', 'slug', 'subtitle', 'summary', 'body',
