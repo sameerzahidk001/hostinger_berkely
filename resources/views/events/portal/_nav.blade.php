@@ -85,6 +85,8 @@
         <a href="{{ route('events.profile.edit') }}" class="{{ $navLink }} {{ request()->routeIs('events.profile.*') ? 'is-active' : '' }}">My profile</a>
         <a href="{{ route('events.membership') }}" class="{{ $navLink }} {{ request()->routeIs('events.membership*') ? 'is-active' : '' }}">Membership</a>
         <a href="{{ route('events.my-events') }}" class="{{ $navLink }} {{ request()->routeIs('events.my-events') ? 'is-active' : '' }}">My Events</a>
+        <a href="{{ route('events.certificates') }}" class="{{ $navLink }} {{ request()->routeIs('events.certificates*') ? 'is-active' : '' }}">Certificates</a>
+        <a href="{{ route('events.testimonials.mine') }}" class="{{ $navLink }} {{ request()->routeIs('events.testimonials.mine') ? 'is-active' : '' }}">Testimonials</a>
         <a href="{{ route('events.index') }}" class="{{ $navLink }}">Browse events</a>
         <a href="{{ route('events.logout') }}" class="{{ $navLink }}">Log Out</a>
         @if($eventMembershipNumber !== '')

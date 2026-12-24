@@ -43,6 +43,10 @@
                                     <input type="hidden" name="is_published" value="{{ $row->is_published ? 0 : 1 }}">
                                     <button class="btn btn-xs btn-primary">{{ $row->is_published ? 'Hide from public' : 'Approve' }}</button>
                                 </form>
+                                <form method="POST" action="{{ route('admin.events.reviews.testimonial', $row->id) }}" style="display:inline;">
+                                    @csrf
+                                    <button class="btn btn-xs btn-white">Push to Testimonial</button>
+                                </form>
                                 <form method="POST" action="{{ route('admin.events.reviews.destroy', $row->id) }}" style="display:inline;" onsubmit="return confirm('Delete review?');">
                                     @csrf @method('DELETE')
                                     <button class="btn btn-xs btn-danger">Delete</button>

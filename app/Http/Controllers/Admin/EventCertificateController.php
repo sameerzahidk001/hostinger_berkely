@@ -77,29 +77,58 @@ class EventCertificateController extends Controller
             ->with('success', 'Template updated.');
     }
 
-    public function index()
+    public function index(Request $request)
     {
+        $eventId = (int) $request->query('event_id', 0);
         $rows = EventCertificate::query()
             ->with(['event', 'user', 'template'])
+            ->when($eventId > 0, fn ($q) => $q->where('event_id', $eventId))
             ->orderByDesc('id')
-            ->paginate(40);
+            ->paginate(40)
+            ->withQueryString();
+        $events = Event::query()->orderByDesc('starts_at')->get(['id', 'title']);
 
-        return view('admin.events.certificates.index', compact('rows'));
+        return view('admin.events.certificates.index', compact('rows', 'events', 'eventId'));
     }
 
-    public function create()
+    public function create(Request $request)
     {
+        $eventId = (int) $request->query('event_id', 0);
         $templates = CertificateTemplate::query()->forEvents()->where('is_active', true)->orderBy('name')->get();
+        $events = Event::query()->orderByDesc('starts_at')->get(['id', 'title']);
         $applications = EventApplication::query()
             ->with(['event', 'user'])
             ->where('status', 'approved')
+            ->when($eventId > 0, fn ($q) => $q->where('event_id', $eventId))
             ->orderByDesc('id')
-            ->limit(300)
+            ->limit(500)
             ->get()
             ->filter(fn (EventApplication $a) => app(EventCertificateIssuerService::class)->isEligible($a))
             ->values();
 
-        return view('admin.events.certificates.issue', compact('templates', 'applications'));
+        return view('admin.events.certificates.issue', compact('templates', 'applications', 'events', 'eventId'));
+    }
+
+    public function verifyLogs(Request $request)
+    {
+        \App\Models\CertificateVerifyLog::ensureTable();
+        $q = \App\Models\CertificateVerifyLog::query()->where('certificate_code', 'like', EventCertificate::CODE_PREFIX . '%');
+        if ($request->filled('search')) {
+            $s = trim((string) $request->input('search'));
+            $q->where('certificate_code', 'like', '%' . $s . '%');
+        }
+        if ($request->filled('result')) {
+            $q->where('result', $request->input('result'));
+        }
+        $rows = $q->orderByDesc('id')->paginate(40)->withQueryString();
+
+        return view('admin.events.certificates.verify-logs', [
+            'rows' => $rows,
+            'filters' => [
+                'search' => (string) $request->input('search', ''),
+                'result' => (string) $request->input('result', ''),
+            ],
+        ]);
     }
 
     public function store(Request $request, EventCertificateIssuerService $issuer)

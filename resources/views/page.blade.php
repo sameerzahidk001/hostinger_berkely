@@ -244,6 +244,26 @@
             @include('events.public._event-cards', ['cardConfig' => $section->data ?? []])
         @elseif($section->section_type === 'event-speakers')
             @include('events.public._people-cards', ['cardConfig' => $section->data ?? []])
+        @elseif($section->section_type === 'event-packages')
+            @include('events.public._package-cards', [
+                'packageHeading' => $section->data['title'] ?? 'Sponsorship & exhibitor packages',
+                'packageIntro' => $section->data['description'] ?? '',
+            ])
+        @elseif($section->section_type === 'event-memberships')
+            @include('events.public._membership-cards', [
+                'membershipHeading' => $section->data['title'] ?? 'Memberships',
+                'membershipIntro' => $section->data['description'] ?? '',
+            ])
+        @elseif($section->section_type === 'event-ticket-types')
+            @include('events.public._ticket-type-cards', [
+                'ticketHeading' => $section->data['title'] ?? 'Ticket Types',
+                'ticketIntro' => $section->data['description'] ?? '',
+            ])
+        @elseif($section->section_type === 'event-testimonials')
+            @include('events.public._testimonial-cards', [
+                'testimonialHeading' => $section->data['title'] ?? 'Testimonials',
+                'testimonialIntro' => $section->data['description'] ?? '',
+            ])
         @elseif($section->section_type === 'faq')
             <x-faq-section :title="$section->data['title'] ?? ''" :faqs="$section->data['faqs'] ?? []" />
         @elseif($section->section_type === 'journal-cards')

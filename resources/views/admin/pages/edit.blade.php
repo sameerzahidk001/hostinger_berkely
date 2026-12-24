@@ -290,6 +290,14 @@
                                         <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
                                             data-section="eventSpeakers">Speakers / Members</button>
                                         <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
+                                            data-section="eventPackages">Sponsorship exhibitor packages</button>
+                                        <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
+                                            data-section="eventMemberships">Memberships</button>
+                                        <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
+                                            data-section="eventTicketTypes">Ticket Types</button>
+                                        <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
+                                            data-section="eventTestimonials">Testimonials</button>
+                                        <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
                                             data-section="faq">FAQ</button>
                                     </div>
                                 </div>
@@ -3065,6 +3073,45 @@
                                         </div>
                                     </div>
                                 </div>
+                            @elseif (in_array($section['section_type'], ['event-packages', 'event-memberships', 'event-ticket-types', 'event-testimonials'], true))
+                                @php
+                                    $eventCardTitles = [
+                                        'event-packages' => ['Sponsorship exhibitor packages', 'Sponsorship & exhibitor packages'],
+                                        'event-memberships' => ['Memberships', 'Memberships'],
+                                        'event-ticket-types' => ['Ticket Types', 'Ticket Types'],
+                                        'event-testimonials' => ['Testimonials', 'Testimonials'],
+                                    ];
+                                    $eventCardMeta = $eventCardTitles[$section['section_type']] ?? ['Events cards', ''];
+                                @endphp
+                                <div class="wrapper wrapper-content animated fadeInRight ibox-container" style="padding-bottom:0px;">
+                                    <div class="ibox float-e-margins" style="margin-bottom: 0;">
+                                        <div class="ibox-title">
+                                            <h5>{{ $eventCardMeta[0] }}</h5>
+                                            <div class="ibox-tools">
+                                                <a class="collapse-link"><i class="fa fa-chevron-up"></i></a>
+                                                <a class="close-link"><i class="fa fa-times"></i></a>
+                                            </div>
+                                        </div>
+                                        <div class="ibox-content">
+                                            <input type="hidden" name="sections[{{ $i }}][section_id]"
+                                                value="{{ $page->sections[$i]->id }}">
+                                            <input type="hidden" name="sections[{{ $i }}][section_type]" value="{{ $section['section_type'] }}">
+                                            <div class="row">
+                                                <div class="col-md-6">
+                                                    <label class="form-label">Title:</label>
+                                                    <input type="text" name="sections[{{ $i }}][title]" value="{{ $section['title'] ?? $eventCardMeta[1] }}" class="form-control" placeholder="{{ $eventCardMeta[1] }}">
+                                                </div>
+                                                <div class="col-md-12">
+                                                    <label class="form-label">Text above the cards:</label>
+                                                    <textarea class="form-control editor" name="sections[{{ $i }}][description]">{{ $section['description'] ?? '' }}</textarea>
+                                                </div>
+                                            </div>
+                                            @if($section['section_type'] === 'event-memberships')
+                                                <p class="text-muted" style="margin:8px 0 0;">Memberships already appear on the member Dashboard. This card loads the same membership types on the page.</p>
+                                            @endif
+                                        </div>
+                                    </div>
+                                </div>
                             @elseif ($section['section_type'] === "journal-cards")
                                 <div class="wrapper wrapper-content animated fadeInRight ibox-container" style="padding-bottom:0px;">
                                     <div class="ibox float-e-margins" style="margin-bottom: 0;">
@@ -4074,6 +4121,22 @@
             if (section === "eventSpeakers" || section === "event-speakers") {
                 sectionName = "Speakers / Members";
                 section = "eventSpeakers";
+            }
+            if (section === "eventPackages" || section === "event-packages") {
+                sectionName = "Sponsorship exhibitor packages";
+                section = "eventPackages";
+            }
+            if (section === "eventMemberships" || section === "event-memberships") {
+                sectionName = "Memberships";
+                section = "eventMemberships";
+            }
+            if (section === "eventTicketTypes" || section === "event-ticket-types") {
+                sectionName = "Ticket Types";
+                section = "eventTicketTypes";
+            }
+            if (section === "eventTestimonials" || section === "event-testimonials") {
+                sectionName = "Testimonials";
+                section = "eventTestimonials";
             }
             if (section === "faq" || section === "faqs") {
                 sectionName = "FAQ";
@@ -5793,6 +5856,45 @@
                                                                             <div style="max-height:220px;overflow:auto;border:1px solid #e7eaec;padding:8px;">
                                                                                 ${window.eventPeopleChoiceHtml(count, 'member_ids', window.eventMemberChoices, 'Approved public member profiles will appear here.')}
                                                                             </div>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    `;
+            } else if (section === "eventPackages" || section === "eventMemberships" || section === "eventTicketTypes" || section === "eventTestimonials") {
+                var eventCardType = "event-packages";
+                var eventCardPlaceholder = "Sponsorship & exhibitor packages";
+                if (section === "eventMemberships") {
+                    eventCardType = "event-memberships";
+                    eventCardPlaceholder = "Memberships";
+                } else if (section === "eventTicketTypes") {
+                    eventCardType = "event-ticket-types";
+                    eventCardPlaceholder = "Ticket Types";
+                } else if (section === "eventTestimonials") {
+                    eventCardType = "event-testimonials";
+                    eventCardPlaceholder = "Testimonials";
+                }
+                sectionHTML = `
+                                                        <div class="wrapper wrapper-content animated fadeInRight ibox-container" style="padding-bottom:0px;">
+                                                            <div class="ibox float-e-margins" style="margin-bottom: 0;">
+                                                                <div class="ibox-title">
+                                                                    <h5>${sectionName}</h5>
+                                                                    <div class="ibox-tools">
+                                                                        <a class="collapse-link"><i class="fa fa-chevron-up"></i></a>
+                                                                        <a class="close-link"><i class="fa fa-times"></i></a>
+                                                                    </div>
+                                                                </div>
+                                                                <div class="ibox-content">
+                                                                    <input type="hidden" name="sections[${count}][section_type]" value="${eventCardType}">
+                                                                    <div class="row">
+                                                                        <div class="col-md-6">
+                                                                            <label class="form-label">Title:</label>
+                                                                            <input type="text" name="sections[${count}][title]" class="form-control" placeholder="${eventCardPlaceholder}" value="${eventCardPlaceholder}">
+                                                                        </div>
+                                                                        <div class="col-md-12">
+                                                                            <label class="form-label">Text above the cards:</label>
+                                                                            <textarea class="form-control editor" name="sections[${count}][description]"></textarea>
                                                                         </div>
                                                                     </div>
                                                                 </div>

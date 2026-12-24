@@ -130,11 +130,11 @@
 <div class="event-ticket-wrap">
     <div class="event-ticket-actions print:hidden">
         <a href="{{ route('events.tickets.download', $application->id) }}" class="bg-crimson text-white px-4 py-2 no-underline">Print</a>
-        <a href="{{ route('events.dashboard') }}" class="border border-crimson text-crimson px-4 py-2 no-underline">Back to dashboard</a>
         <form method="POST" action="{{ route('events.tickets.resend', $application->id) }}">
             @csrf
-            <button class="bg-transparent border-0 text-[#1c5fb8] underline p-0 cursor-pointer">Email ticket again</button>
+            <button class="bg-[#000435] text-white px-4 py-2 border-0 cursor-pointer">Email ticket again</button>
         </form>
+        <a href="{{ route('events.dashboard') }}" class="border border-crimson text-crimson px-4 py-2 no-underline">Back to dashboard</a>
     </div>
     <div class="event-ticket-pass" id="ticket-pass">
         @if(!empty($ticketBadgeUrl))
