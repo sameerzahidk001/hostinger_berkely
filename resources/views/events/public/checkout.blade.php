@@ -168,7 +168,6 @@
                     @endif
                 </p>
                 <p class="events-checkout-validity">Complete payment to confirm this registration.</p>
-                <p class="events-checkout-note">The payment window stays inside your login window. Choose USD, AED, SAR, GBP, OMR, or QAR, then complete the card payment here.</p>
 
                 @if($showEmbed)
                     <div id="stripe-embedded-checkout"></div>

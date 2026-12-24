@@ -200,7 +200,6 @@
                     @endif
                 </p>
                 <p class="events-checkout-validity">Validity: 1 year</p>
-                <p class="events-checkout-note">The payment window stays inside your login window. Choose USD, AED, SAR, GBP, OMR, or QAR, then complete the card payment here.</p>
 
                 @if($showEmbed)
                     <div id="stripe-embedded-checkout"></div>
