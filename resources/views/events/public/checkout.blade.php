@@ -142,9 +142,16 @@
 
     <div class="events-checkout-grid">
         <section class="events-checkout-left">
-            <p class="events-checkout-kicker">Registration</p>
+            <p class="events-checkout-kicker">{{ $itemDetail }}</p>
             <h1>{{ $itemTitle }}</h1>
-            <p class="text-gray-600 mb-3">{{ $itemDetail }}</p>
+            @if($event)
+                <p class="text-gray-700 mb-1"><strong>Type:</strong> {{ $event->eventTypeLabel() }}</p>
+                <p class="text-gray-700 mb-1"><strong>Date:</strong> {{ $event->listingDateLabel() }}</p>
+                <p class="text-gray-700 {{ $event->isPhysical() ? 'mb-1' : 'mb-3' }}"><strong>Time:</strong> {{ $event->listingTimeLabel() }}</p>
+                @if($event->isPhysical())
+                    <p class="text-gray-700 mb-3"><strong>Venue:</strong> {{ $event->venueDisplayLabel() !== '' ? $event->venueDisplayLabel() : $event->locationLabel() }}</p>
+                @endif
+            @endif
             <p class="events-checkout-listed">{{ $application->feeLabel() }}</p>
             <p class="text-sm text-gray-500 mb-0">Status: {{ ucfirst($application->payment_status) }}</p>
             @if($package && $package->features)
