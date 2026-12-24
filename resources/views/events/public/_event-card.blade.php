@@ -15,15 +15,22 @@
         @if($event->cpdCreditsLabel())
             <p class="text-sm text-gray-800 mb-1" style="margin:0;color:#1f2937;font-size:14px;line-height:1.2;"><strong>CPD:</strong> {{ $event->cpdCreditsLabel() }}</p>
         @endif
-        <p class="text-sm text-gray-800 mb-1" style="margin:0;color:#1f2937;font-size:14px;line-height:1.2;"><strong>Date:</strong> {{ $event->listingDateLabel() }}</p>
-        <p class="text-sm text-gray-800 mb-1" style="margin:0;color:#1f2937;font-size:14px;line-height:1.2;"><strong>Time:</strong> {{ $event->listingTimeLabel() }}</p>
+        <p class="text-sm text-gray-800 mb-1" style="margin:0 0 4px;color:#1f2937;font-size:14px;line-height:1.2;display:flex;align-items:center;gap:6px;">
+            <img src="{{ asset('images/events/icon-calendar.png') }}" alt="Date" width="16" height="16" style="width:16px;height:16px;object-fit:contain;flex:0 0 16px;">
+            <span>{{ $event->listingDateLabel() }}</span>
+        </p>
+        <p class="text-sm text-gray-800 mb-1" style="margin:0 0 4px;color:#1f2937;font-size:14px;line-height:1.2;display:flex;align-items:center;gap:6px;">
+            <img src="{{ asset('images/events/icon-time.png') }}" alt="Time" width="16" height="16" style="width:16px;height:16px;object-fit:contain;flex:0 0 16px;">
+            <span>{{ $event->listingTimeLabel() }}</span>
+        </p>
         @if($event->isPhysical() && $event->venueDisplayLabel() !== '')
-            <p class="text-sm text-gray-900 mb-1" style="margin:0;color:#111827;font-size:14px;line-height:1.2;">
-                <strong>Venue:</strong> {{ $event->venueDisplayLabel() }}
-                <a href="{{ route('events.show', $event->slug) }}#venue" class="text-[#1c5fb8] underline ml-1">(Map)</a>
+            <p class="text-sm text-gray-900 mb-1" style="margin:0 0 4px;color:#111827;font-size:14px;line-height:1.2;display:flex;align-items:flex-start;gap:6px;">
+                <img src="{{ asset('images/events/icon-location.png') }}" alt="Venue" width="16" height="16" style="width:16px;height:16px;object-fit:contain;flex:0 0 16px;margin-top:1px;">
+                <span>{{ $event->venueDisplayLabel() }}
+                <a href="{{ route('events.show', $event->slug) }}#venue" class="text-[#1c5fb8] underline ml-1">(Map)</a></span>
             </p>
         @endif
-        @include('events.public._attend-fee', ['feeEvent' => $event])
+        @include('events.public._attend-fee', ['feeEvent' => $event, 'feeLabel' => 'Member Joining Fee'])
         <a href="{{ route('events.show', $event->slug) }}"
            class="mt-auto inline-block text-center bg-[#000435] text-white text-sm px-4 py-2 no-underline"
            style="margin-top:auto;display:block;width:100%;box-sizing:border-box;text-align:center;background:#000435;color:#fff;font-size:14px;font-weight:700;letter-spacing:0.02em;padding:10px 16px;text-decoration:none;border-radius:8px;box-shadow:0 4px 10px rgba(0,4,53,0.18);">Read more</a>

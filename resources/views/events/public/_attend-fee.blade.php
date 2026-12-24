@@ -4,9 +4,9 @@
         ? $feeEvent->attendFeeBreakdown()
         : ['mode' => 'fixed', 'amount' => $feeEvent ? $feeEvent->attendFeeLabel() : '—', 'rows' => []];
     $feeEachLine = ! empty($feeEachLine);
-    $feeLabel = trim((string) ($feeLabel ?? 'Joining fee'));
+    $feeLabel = trim((string) ($feeLabel ?? 'Member Joining Fee'));
     if ($feeLabel === '') {
-        $feeLabel = 'Joining fee';
+        $feeLabel = 'Member Joining Fee';
     }
     $showFeeLines = ! empty($feeBreakdown['rows']);
 @endphp

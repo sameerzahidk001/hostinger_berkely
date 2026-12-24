@@ -617,7 +617,7 @@
                     </span>
                 @endif
                 <span style="{{ $goldStyle }}" aria-hidden="true">|</span>
-                <span><strong class="font-semibold">Joining fee:</strong> {{ $row->attendFeeLabel() }}</span>
+                <span><strong class="font-semibold">Member Joining Fee:</strong> {{ $row->attendFeeLabel() }}</span>
             </div>
 
             <nav id="event-section-tabs" class="flex flex-nowrap gap-1.5 pt-1">
@@ -965,7 +965,7 @@
             <div class="event-register-grid">
                 <div class="event-register-panel">
                     <p class="event-register-kicker">Join this event</p>
-                    @include('events.public._attend-fee', ['feeEvent' => $row, 'feeEachLine' => true, 'feeLabel' => 'Joining fee for Members'])
+                    @include('events.public._attend-fee', ['feeEvent' => $row, 'feeEachLine' => true, 'feeLabel' => 'Member Joining Fee'])
                     <h3>Registrations are open for:</h3>
                     @unless($open)
                         <p class="text-gray-600 mb-4">Registration is closed for this event.</p>
