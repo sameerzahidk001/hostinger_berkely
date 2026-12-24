@@ -835,7 +835,7 @@ class Event extends Model
             $profile = method_exists($member, 'eventProfile') ? $member->eventProfile() : [];
             $profileUrl = null;
             if ((int) ($member->approved ?? 0) === 1 && method_exists($member, 'eventPublicProfileIsVisible') && $member->eventPublicProfileIsVisible()) {
-                $profileUrl = route('events.speakers.show', $member->id);
+                $profileUrl = route('events.members.show', $member->id);
             }
             $memberPhoto = \App\Models\EventSpeaker::resolvePhotoUrl($member->image ?? null);
             if (! $memberPhoto) {

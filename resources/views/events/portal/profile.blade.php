@@ -33,7 +33,7 @@
     <h1 class="text-3xl font-bold text-[#000435] mb-2">My Events profile</h1>
     @php
         $publicStatus = $user->eventPublicProfileStatus();
-        $publicProfileUrl = route('events.speakers.show', $user->id);
+        $publicProfileUrl = route('events.members.show', $user->id);
     @endphp
     @if($publicStatus === 'approved')
         <div class="mb-6 p-3 bg-green-50 border border-green-200 text-sm text-green-900">
@@ -185,7 +185,7 @@
 
         <div class="pt-2">
             <button type="submit" class="bg-[#000435] text-white px-5 py-2">Save profile</button>
-            <a href="{{ route('events.speakers.show', $user->id) }}" target="_blank" class="ml-3 text-[#1c5fb8] underline text-sm">
+            <a href="{{ route('events.members.show', $user->id) }}" target="_blank" class="ml-3 text-[#1c5fb8] underline text-sm">
                 {{ $publicStatus === 'approved' ? 'View public profile' : 'Preview my profile' }}
             </a>
         </div>

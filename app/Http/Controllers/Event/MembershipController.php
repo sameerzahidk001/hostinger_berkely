@@ -73,6 +73,7 @@ class MembershipController extends Controller
             'expiryLabel' => EventMembershipService::expiryLabel($user),
             'needsRenewal' => EventMembershipService::needsRenewalReminder($user),
             'payment' => EventMembershipService::paymentDetails($user, $current),
+            'historyRows' => EventMembershipService::historyRows($user),
         ]);
     }
 

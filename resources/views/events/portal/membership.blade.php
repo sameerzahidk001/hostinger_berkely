@@ -253,41 +253,49 @@
                 </tr>
             </thead>
             <tbody>
-                <tr>
-                    <td>{{ optional($current)->name ?: 'Standard Member' }}</td>
-                    <td>
-                        {{ $payment['label'] ?? 'Free' }}
-                        @if(!empty($payment['is_paid']))
-                            @if(!empty($payment['paid_at']))
-                                <span class="events-membership-pay-note">Paid on {{ $payment['paid_at'] }}</span>
+                @forelse(($historyRows ?? []) as $historyIndex => $historyRow)
+                    <tr>
+                        <td>{{ $historyRow['type_name'] ?? 'Standard Member' }}</td>
+                        <td>
+                            {{ \App\Services\EventMembershipService::historyPaymentLabel($historyRow) }}
+                            @if(!empty($historyRow['paid_at']) && (($historyRow['payment_status'] ?? '') === 'paid'))
+                                <span class="events-membership-pay-note">Paid on {{ \App\Services\EventMembershipService::historyDateLabel($historyRow['paid_at']) }}</span>
                             @endif
-                            @if(!empty($payment['reference']))
-                                <span class="events-membership-pay-note">Payment ref: {{ $payment['reference'] }}</span>
+                            @if(!empty($historyRow['reference']))
+                                <span class="events-membership-pay-note">Payment ref: {{ $historyRow['reference'] }}</span>
                             @endif
-                        @endif
-                    </td>
-                    <td>{{ $startedLabel }}</td>
-                    <td>{{ $expiryLabel }}</td>
-                    <td>
-                        <div class="events-membership-actions">
-                            @if($current && ($needsRenewal || $current->is_paid))
-                                <form method="POST" action="{{ route('events.membership.upgrade', $current->id) }}">
-                                    @csrf
-                                    <button type="submit">Renew</button>
-                                </form>
-                            @endif
-                            @if(($upgradeTypes ?? collect())->isNotEmpty())
-                                <a href="#upgrade" class="events-membership-renew">Upgrade</a>
-                            @endif
-                            @if(($downgradeTypes ?? collect())->isNotEmpty())
-                                <a href="#upgrade" class="events-membership-renew">Downgrade</a>
-                            @endif
-                            @if(($upgradeTypes ?? collect())->isEmpty() && ($downgradeTypes ?? collect())->isEmpty() && !($current && ($needsRenewal || $current->is_paid)))
+                        </td>
+                        <td>{{ \App\Services\EventMembershipService::historyDateLabel($historyRow['started_at'] ?? null) }}</td>
+                        <td>{{ \App\Services\EventMembershipService::historyDateLabel($historyRow['expires_at'] ?? null, true) }}</td>
+                        <td>
+                            @if($historyIndex === 0)
+                                <div class="events-membership-actions">
+                                    @if($current && ($needsRenewal || $current->is_paid))
+                                        <form method="POST" action="{{ route('events.membership.upgrade', $current->id) }}">
+                                            @csrf
+                                            <button type="submit">Renew</button>
+                                        </form>
+                                    @endif
+                                    @if(($upgradeTypes ?? collect())->isNotEmpty())
+                                        <a href="#upgrade" class="events-membership-renew">Upgrade</a>
+                                    @endif
+                                    @if(($downgradeTypes ?? collect())->isNotEmpty())
+                                        <a href="#upgrade" class="events-membership-renew">Downgrade</a>
+                                    @endif
+                                    @if(($upgradeTypes ?? collect())->isEmpty() && ($downgradeTypes ?? collect())->isEmpty() && !($current && ($needsRenewal || $current->is_paid)))
+                                        —
+                                    @endif
+                                </div>
+                            @else
                                 —
                             @endif
-                        </div>
-                    </td>
-                </tr>
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="5">No membership history yet.</td>
+                    </tr>
+                @endforelse
             </tbody>
         </table>
     </div>

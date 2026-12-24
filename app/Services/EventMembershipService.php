@@ -43,9 +43,20 @@ class EventMembershipService
             }
             if ($isPaid && $expires && now()->startOfDay()->gt($expires->copy()->startOfDay())) {
                 $default = EventMembershipType::defaultType();
+                self::seedHistory($profile, $user);
+                self::closeOpenHistory($profile);
                 $profile['membership_type'] = $default?->slug ?: 'standard-member';
                 $profile['membership_started_at'] = now()->toDateString();
                 unset($profile['membership_expires_at'], $profile['membership_pending_type_id'], $profile['membership_pending_amount'], $profile['membership_pending_currency']);
+                $profile['membership_paid_amount'] = 0;
+                $profile['membership_paid_currency'] = strtoupper((string) (optional($default)->currency ?: 'AED')) ?: 'AED';
+                $profile['membership_payment_status'] = 'free';
+                $profile['membership_paid_at'] = now()->toDateTimeString();
+                unset($profile['membership_payment_reference']);
+                self::appendHistory($profile, $default, [
+                    'amount' => 0,
+                    'currency' => $profile['membership_paid_currency'],
+                ]);
                 $changed = true;
             }
 
@@ -61,6 +72,8 @@ class EventMembershipService
     {
         User::ensureEventProfileColumn();
         $profile = is_array($user->event_profile) ? $user->event_profile : [];
+        self::seedHistory($profile, $user);
+        self::closeOpenHistory($profile);
         $profile['membership_type'] = $type->slug;
         $profile['membership_started_at'] = now()->toDateString();
         if (self::isPaidType($type)) {
@@ -82,8 +95,122 @@ class EventMembershipService
         }
 
         unset($profile['membership_pending_type_id'], $profile['membership_pending_amount'], $profile['membership_pending_currency']);
+        self::appendHistory($profile, $type, [
+            'amount' => $amount,
+            'currency' => $currency,
+            'reference' => $profile['membership_payment_reference'] ?? null,
+        ]);
         $user->event_profile = $profile;
         $user->save();
+    }
+
+    /** @return list<array<string, mixed>> */
+    public static function historyRows(?User $user): array
+    {
+        if (! $user) {
+            return [];
+        }
+
+        $profile = is_array($user->event_profile) ? $user->event_profile : [];
+        $rows = is_array($profile['membership_history'] ?? null) ? $profile['membership_history'] : [];
+        if ($rows === []) {
+            $type = EventMembershipType::typeForUser($user);
+            $rows = [self::historyEntry($type, [
+                'amount' => $profile['membership_paid_amount'] ?? (optional($type)->price ?? 0),
+                'currency' => $profile['membership_paid_currency'] ?? (optional($type)->currency ?: 'AED'),
+                'started_at' => $profile['membership_started_at'] ?? now()->toDateString(),
+                'expires_at' => $profile['membership_expires_at'] ?? null,
+                'reference' => $profile['membership_payment_reference'] ?? null,
+                'paid_at' => $profile['membership_paid_at'] ?? null,
+            ])];
+        }
+
+        return array_reverse(array_values($rows));
+    }
+
+    public static function historyPaymentLabel(array $row): string
+    {
+        $amount = (float) ($row['amount'] ?? 0);
+        $currency = strtoupper(trim((string) ($row['currency'] ?? 'AED'))) ?: 'AED';
+        if ($amount <= 0 || strtolower((string) ($row['payment_status'] ?? '')) === 'free') {
+            return 'Free';
+        }
+
+        return 'Paid · ' . $currency . ' ' . number_format($amount, 2);
+    }
+
+    public static function historyDateLabel(?string $value, bool $foreverIfEmpty = false): string
+    {
+        $date = self::parseDate($value);
+        if ($date) {
+            return $date->format('d M Y');
+        }
+
+        return $foreverIfEmpty ? 'Valid forever' : '—';
+    }
+
+    private static function seedHistory(array &$profile, User $user): void
+    {
+        if (is_array($profile['membership_history'] ?? null) && $profile['membership_history'] !== []) {
+            return;
+        }
+
+        $type = EventMembershipType::typeForUser($user);
+        $profile['membership_history'] = [self::historyEntry($type, [
+            'amount' => $profile['membership_paid_amount'] ?? (optional($type)->price ?? 0),
+            'currency' => $profile['membership_paid_currency'] ?? (optional($type)->currency ?: 'AED'),
+            'started_at' => $profile['membership_started_at'] ?? now()->toDateString(),
+            'expires_at' => $profile['membership_expires_at'] ?? null,
+            'reference' => $profile['membership_payment_reference'] ?? null,
+            'paid_at' => $profile['membership_paid_at'] ?? null,
+        ])];
+    }
+
+    private static function closeOpenHistory(array &$profile): void
+    {
+        if (! is_array($profile['membership_history'] ?? null) || $profile['membership_history'] === []) {
+            return;
+        }
+
+        $last = count($profile['membership_history']) - 1;
+        $currentExpiry = trim((string) ($profile['membership_history'][$last]['expires_at'] ?? ''));
+        if ($currentExpiry === '' || $currentExpiry >= now()->toDateString()) {
+            $profile['membership_history'][$last]['expires_at'] = now()->toDateString();
+        }
+    }
+
+    private static function appendHistory(array &$profile, ?EventMembershipType $type, array $payment = []): void
+    {
+        if (! is_array($profile['membership_history'] ?? null)) {
+            $profile['membership_history'] = [];
+        }
+
+        $profile['membership_history'][] = self::historyEntry($type, [
+            'amount' => $payment['amount'] ?? (optional($type)->price ?? 0),
+            'currency' => $payment['currency'] ?? (optional($type)->currency ?: 'AED'),
+            'started_at' => $profile['membership_started_at'] ?? now()->toDateString(),
+            'expires_at' => $profile['membership_expires_at'] ?? null,
+            'reference' => $payment['reference'] ?? null,
+            'paid_at' => $profile['membership_paid_at'] ?? now()->toDateTimeString(),
+        ]);
+    }
+
+    private static function historyEntry(?EventMembershipType $type, array $data = []): array
+    {
+        $amount = (float) ($data['amount'] ?? 0);
+        $currency = strtoupper(trim((string) ($data['currency'] ?? (optional($type)->currency ?: 'AED')))) ?: 'AED';
+
+        return [
+            'type_name' => (string) (optional($type)->name ?: 'Standard Member'),
+            'type_slug' => (string) (optional($type)->slug ?: 'standard-member'),
+            'amount' => $amount,
+            'currency' => $currency,
+            'payment_status' => $amount > 0 ? 'paid' : 'free',
+            'started_at' => (string) ($data['started_at'] ?? now()->toDateString()),
+            'expires_at' => self::isPaidType($type) ? ($data['expires_at'] ?? null) : null,
+            'reference' => trim((string) ($data['reference'] ?? '')),
+            'paid_at' => (string) ($data['paid_at'] ?? ''),
+        ];
     }
 
     public static function startedAt(?User $user): ?Carbon
