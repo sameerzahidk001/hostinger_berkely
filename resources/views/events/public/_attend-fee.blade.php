@@ -20,13 +20,13 @@
             @endforeach
         </div>
     @else
-        <span style="display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px;vertical-align:middle;">
+        <div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-top:4px;">
             @foreach(($feeBreakdown['rows'] ?? []) as $feeRow)
                 @if(!empty($feeRow['badge']))
                     <img src="{{ $feeRow['badge'] }}" alt="{{ $feeRow['name'] }}" title="{{ $feeRow['name'] }}" style="width:22px;height:22px;object-fit:contain;">
                 @endif
             @endforeach
             <strong>{{ $feeBreakdown['amount'] ?? '—' }}</strong>
-        </span>
+        </div>
     @endif
 </div>
