@@ -17,14 +17,16 @@
             'dir' => $nextDir,
         ], fn ($value) => $value !== null && $value !== ''));
     };
-    $exportUrl = route('admin.events.registrations.export', array_filter([
+    $exportQuery = array_filter([
         'event_id' => $eventId,
         'type' => $type,
         'payment' => $payment,
         'q' => $search,
         'sort' => $sort,
         'dir' => $dir,
-    ], fn ($value) => $value !== null && $value !== ''));
+    ], fn ($value) => $value !== null && $value !== '');
+    $exportExcelUrl = route('admin.events.registrations.export', $exportQuery + ['format' => 'excel']);
+    $exportPdfUrl = route('admin.events.registrations.export', $exportQuery + ['format' => 'pdf']);
 @endphp
 <div class="row wrapper border-bottom white-bg page-heading">
     <div class="col-lg-8">
@@ -93,7 +95,7 @@
             <div class="ibox-title"><h5>Filters</h5></div>
             <div class="ibox-content">
                 <form method="GET" class="form-inline">
-                    <input type="search" name="q" class="form-control" placeholder="Search member, phone, event, ticket type" value="{{ $search }}" style="min-width:260px;">
+                    <input type="search" name="q" class="form-control" placeholder="Search name, phone, email, member type, payment, ticket type, ticket ID" value="{{ $search }}" style="min-width:320px;">
                     <select name="event_id" class="form-control" style="margin-left:8px;">
                         <option value="">All events</option>
                         @foreach($events as $ev)
@@ -115,7 +117,8 @@
                     <input type="hidden" name="sort" value="{{ $sort }}">
                     <input type="hidden" name="dir" value="{{ $dir }}">
                     <button class="btn btn-primary btn-sm" style="margin-left:8px;">Search</button>
-                    <a href="{{ $exportUrl }}" class="btn btn-white btn-sm" style="margin-left:8px;">Export</a>
+                    <a href="{{ $exportExcelUrl }}" class="btn btn-primary btn-sm" style="margin-left:8px;">Export Excel</a>
+                    <a href="{{ $exportPdfUrl }}" class="btn btn-primary btn-sm" style="margin-left:8px;">Export PDF</a>
                 </form>
             </div>
         </div>
@@ -146,7 +149,7 @@
             <div class="ibox-content">
                 <p class="text-muted">Ticket process: a member registers, payment is free or paid, admin approves the registration, then a ticket code and QR pass can be issued. The member opens the ticket from My Events or My Registrations.</p>
                 <form method="GET" class="form-inline" style="margin-bottom:12px;">
-                    <input type="search" name="q" class="form-control" placeholder="Search registrations" value="{{ $search }}" style="min-width:260px;">
+                    <input type="search" name="q" class="form-control" placeholder="Search name, phone, email, member type, payment, ticket type, ticket ID" value="{{ $search }}" style="min-width:320px;">
                     @if($eventId)<input type="hidden" name="event_id" value="{{ $eventId }}">@endif
                     @if($type)<input type="hidden" name="type" value="{{ $type }}">@endif
                     @if($payment)<input type="hidden" name="payment" value="{{ $payment }}">@endif
@@ -156,6 +159,8 @@
                     @if($search !== '')
                         <a href="{{ route('admin.events.registrations', array_filter(['event_id' => $eventId, 'type' => $type, 'payment' => $payment], fn ($value) => $value !== null && $value !== '')) }}" class="btn btn-white btn-sm" style="margin-left:8px;">Clear</a>
                     @endif
+                    <a href="{{ $exportExcelUrl }}" class="btn btn-primary btn-sm" style="margin-left:8px;">Export Excel</a>
+                    <a href="{{ $exportPdfUrl }}" class="btn btn-primary btn-sm" style="margin-left:8px;">Export PDF</a>
                 </form>
                 <div class="table-responsive">
                 <table class="table table-bordered">
@@ -214,7 +219,7 @@
                                     </div>
                                     <form method="POST" action="{{ route('admin.events.registrations.ticket-resend', $row->id) }}" style="margin-top:6px;">
                                         @csrf
-                                        <button class="btn btn-xs btn-white">Resend ticket email</button>
+                                        <button class="btn btn-xs btn-primary">Resend ticket email</button>
                                     </form>
                                 @elseif($row->canIssueTicket())
                                     <form method="POST" action="{{ route('admin.events.registrations.ticket', $row->id) }}">

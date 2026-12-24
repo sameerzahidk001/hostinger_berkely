@@ -7,6 +7,7 @@ use App\Models\Event;
 use App\Models\EventApplication;
 use App\Services\EventRegistrationMailer;
 use App\Services\EventSetupService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -83,31 +84,47 @@ class EventRegistrationsController extends Controller
             strtolower((string) $request->query('dir', 'desc')) === 'asc' ? 'asc' : 'desc'
         )->get();
 
-        $filename = 'event-registrations-' . now()->format('Ymd-His') . '.csv';
+        $format = strtolower(trim((string) $request->query('format', 'excel')));
+        $stamp = now()->format('Ymd-His');
+        $exportRows = $rows->map(fn ($row) => $this->exportRow($row))->all();
 
-        return response()->streamDownload(function () use ($rows) {
-            $out = fopen('php://output', 'w');
-            fputcsv($out, ['ID', 'Registration date time', 'Event', 'Member Name', 'Email', 'Phone', 'Member type', 'Ticket type', 'Registration type', 'Fee', 'Package', 'Payment', 'Status', 'Ticket']);
-            foreach ($rows as $row) {
-                fputcsv($out, [
-                    $row->id,
-                    $row->registeredAtLabel(),
-                    optional($row->event)->title,
-                    optional($row->user)->name,
-                    optional($row->user)->email,
-                    optional($row->user)->mobile_number,
-                    $row->memberTypeLabel(),
-                    $row->ticketTypeLabel(),
-                    EventApplication::typeLabel((string) $row->apply_as),
-                    $row->feeLabel(),
-                    optional($row->package)->name,
-                    ucfirst((string) ($row->payment_status ?: 'pending')),
-                    ucfirst((string) $row->status),
-                    optional($row->eventTicketApplication())->ticket_code ?: '',
-                ]);
-            }
-            fclose($out);
-        }, $filename, ['Content-Type' => 'text/csv']);
+        if ($format === 'pdf') {
+            return Pdf::loadView('admin.events.registrations-export-pdf', [
+                'rows' => $exportRows,
+                'generatedAt' => now()->format('d M Y, H:i'),
+            ])->setPaper('a4', 'landscape')->download('event-registrations-' . $stamp . '.pdf');
+        }
+
+        $html = view('admin.events.registrations-export-excel', [
+            'rows' => $exportRows,
+            'generatedAt' => now()->format('d M Y, H:i'),
+        ])->render();
+
+        return response($html, 200, [
+            'Content-Type' => 'application/vnd.ms-excel; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="event-registrations-' . $stamp . '.xls"',
+        ]);
+    }
+
+    /** @return array<string, string> */
+    private function exportRow(EventApplication $row): array
+    {
+        return [
+            'id' => (string) $row->id,
+            'registered' => $row->registeredAtLabel(),
+            'event' => (string) (optional($row->event)->title ?: ''),
+            'member' => (string) (optional($row->user)->name ?: ''),
+            'email' => (string) (optional($row->user)->email ?: ''),
+            'phone' => (string) (optional($row->user)->mobile_number ?: ''),
+            'member_type' => $row->memberTypeLabel(),
+            'ticket_type' => $row->ticketTypeLabel(),
+            'registration_type' => EventApplication::typeLabel((string) $row->apply_as),
+            'fee' => $row->feeLabel(),
+            'package' => (string) (optional($row->package)->name ?: ''),
+            'payment' => ucfirst((string) ($row->payment_status ?: 'pending')),
+            'status' => $row->status === 'withdrawn' ? 'Withdrawn' : ucfirst((string) $row->status),
+            'ticket' => (string) (optional($row->eventTicketApplication())->ticket_code ?: ''),
+        ];
     }
 
     private function filteredListQuery($eventId, $type, $payment, string $search, string $sort, string $dir)
@@ -125,34 +142,29 @@ class EventRegistrationsController extends Controller
             ->when($payment && in_array($payment, EventApplication::PAYMENT_STATUSES, true), fn ($q) => $q->where('event_applications.payment_status', $payment));
 
         if ($search !== '') {
+            $memberTypeSlugs = $this->membershipSlugsForMemberTypeSearch($search);
             $ticketTypeSlugs = $this->membershipSlugsForTicketTypeSearch($search);
-            $query->where(function ($q) use ($search, $ticketTypeSlugs) {
+            $paymentMatch = $this->paymentStatusForSearch($search);
+            $phoneDigits = preg_replace('/\D+/', '', $search) ?: '';
+            $query->where(function ($q) use ($search, $memberTypeSlugs, $ticketTypeSlugs, $paymentMatch, $phoneDigits) {
                 $q->where('event_applications.id', $search)
                     ->when(\Illuminate\Support\Facades\Schema::hasColumn('event_applications', 'ticket_code'), function ($inner) use ($search) {
                         $inner->orWhere('event_applications.ticket_code', 'like', '%' . $search . '%');
                     })
+                    ->orWhere('event_applications.payment_status', 'like', '%' . $search . '%')
                     ->orWhereHas('event', fn ($event) => $event->where('title', 'like', '%' . $search . '%'))
-                    ->orWhereHas('user', function ($user) use ($search) {
+                    ->orWhereHas('user', function ($user) use ($search, $phoneDigits) {
                         $user->where('name', 'like', '%' . $search . '%')
                             ->orWhere('email', 'like', '%' . $search . '%')
                             ->orWhere('mobile_number', 'like', '%' . $search . '%');
+                        if ($phoneDigits !== '' && $phoneDigits !== $search) {
+                            $user->orWhere('mobile_number', 'like', '%' . $phoneDigits . '%');
+                        }
                     });
-                if ($ticketTypeSlugs !== []) {
-                    $q->orWhereHas('user', function ($user) use ($ticketTypeSlugs) {
-                        $user->where(function ($inner) use ($ticketTypeSlugs) {
-                            foreach ($ticketTypeSlugs as $slug) {
-                                $inner->orWhere('event_profile', 'like', '%"membership_type":"' . $slug . '"%')
-                                    ->orWhere('event_profile', 'like', '%"membership_type": "' . $slug . '"%');
-                            }
-                            if (in_array('standard-member', $ticketTypeSlugs, true)) {
-                                $inner->orWhereNull('event_profile')
-                                    ->orWhere('event_profile', '')
-                                    ->orWhere('event_profile', 'like', '%"membership_type":""%')
-                                    ->orWhere('event_profile', 'not like', '%membership_type%');
-                            }
-                        });
-                    });
+                if ($paymentMatch !== '') {
+                    $q->orWhere('event_applications.payment_status', $paymentMatch);
                 }
+                $this->orWhereUserMembershipSlugs($q, array_values(array_unique(array_merge($memberTypeSlugs, $ticketTypeSlugs))));
             });
         }
 
@@ -264,6 +276,57 @@ class EventRegistrationsController extends Controller
         }
 
         return app(\App\Http\Controllers\Event\TicketController::class)->downloadPdf($ticketApp);
+    }
+
+    private function paymentStatusForSearch(string $search): string
+    {
+        $value = strtolower(trim($search));
+        if (in_array($value, EventApplication::PAYMENT_STATUSES, true)) {
+            return $value;
+        }
+
+        return '';
+    }
+
+    /** @param  list<string>  $slugs */
+    private function orWhereUserMembershipSlugs($query, array $slugs): void
+    {
+        if ($slugs === []) {
+            return;
+        }
+
+        $query->orWhereHas('user', function ($user) use ($slugs) {
+            $user->where(function ($inner) use ($slugs) {
+                foreach ($slugs as $slug) {
+                    $inner->orWhere('event_profile', 'like', '%"membership_type":"' . $slug . '"%')
+                        ->orWhere('event_profile', 'like', '%"membership_type": "' . $slug . '"%');
+                }
+                if (in_array('standard-member', $slugs, true)) {
+                    $inner->orWhereNull('event_profile')
+                        ->orWhere('event_profile', '')
+                        ->orWhere('event_profile', 'like', '%"membership_type":""%')
+                        ->orWhere('event_profile', 'not like', '%membership_type%');
+                }
+            });
+        });
+    }
+
+    /** @return list<string> */
+    private function membershipSlugsForMemberTypeSearch(string $search): array
+    {
+        if (! class_exists(\App\Models\EventMembershipType::class) || ! \App\Models\EventMembershipType::ensureTable()) {
+            return [];
+        }
+
+        return \App\Models\EventMembershipType::query()
+            ->where(function ($q) use ($search) {
+                $q->where('name', 'like', '%' . $search . '%')
+                    ->orWhere('slug', 'like', '%' . $search . '%');
+            })
+            ->pluck('slug')
+            ->filter()
+            ->values()
+            ->all();
     }
 
     /** @return list<string> */
