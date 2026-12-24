@@ -52,7 +52,7 @@
     }
     .events-portal-nav-role {
         margin-left: auto;
-        color: #c9a227;
+        color: #fff;
         font-size: 13px;
         display: inline-flex;
         align-items: center;
