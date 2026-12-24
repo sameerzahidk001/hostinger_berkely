@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\EventTopic;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator as Paginator;
 use Illuminate\Support\Collection;
 
 class EventListingService
@@ -61,6 +62,12 @@ class EventListingService
         $to = $showFilters
             ? ($request->query('to', $lockedTo) ?: $lockedTo)
             : $lockedTo;
+        $feeFilter = $showFilters
+            ? strtolower(trim((string) $request->query('fee', $defaults['default_fee'] ?? '')))
+            : strtolower(trim((string) ($defaults['default_fee'] ?? '')));
+        if (! in_array($feeFilter, ['paid', 'free'], true)) {
+            $feeFilter = '';
+        }
 
         if (! in_array($yearMode, ['all', 'last', 'this', 'next', 'custom'], true)) {
             $yearMode = 'all';
@@ -88,6 +95,7 @@ class EventListingService
             'year' => $yearMode,
             'from' => $from,
             'to' => $to,
+            'fee' => $feeFilter,
             'per_page' => $perPage,
             'title' => trim((string) ($defaults['title'] ?? '')),
             'description' => (string) ($defaults['description'] ?? ''),
@@ -163,7 +171,27 @@ class EventListingService
             }
         }
 
-        return $query->paginate((int) ($filters['per_page'] ?? 20))->withQueryString();
+        $feeFilter = (string) ($filters['fee'] ?? '');
+        $perPage = (int) ($filters['per_page'] ?? 20);
+        if (in_array($feeFilter, ['paid', 'free'], true)) {
+            $matched = $query->get()->filter(function (Event $event) use ($feeFilter) {
+                return $feeFilter === 'free' ? $event->isAttendFree() : ! $event->isAttendFree();
+            })->values();
+            $page = max(1, (int) request()->query('page', 1));
+
+            return new Paginator(
+                $matched->forPage($page, $perPage)->values(),
+                $matched->count(),
+                $perPage,
+                $page,
+                [
+                    'path' => request()->url(),
+                    'query' => request()->query(),
+                ]
+            );
+        }
+
+        return $query->paginate($perPage)->withQueryString();
     }
 
     public function topics(): Collection

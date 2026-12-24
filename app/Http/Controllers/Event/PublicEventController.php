@@ -52,6 +52,7 @@ class PublicEventController extends Controller
         $from = $filters['from'];
         $to = $filters['to'];
         $location = $filters['location'];
+        $feeFilter = $filters['fee'] ?? '';
         $year = (int) now()->format('Y');
 
         $rows = $listing->paginate($filters);
@@ -70,7 +71,7 @@ class PublicEventController extends Controller
         });
 
         return view('events.public.index', compact(
-            'rows', 'tab', 'topics', 'typeFilter', 'topicSlug', 'yearMode', 'from', 'to', 'location', 'year',
+            'rows', 'tab', 'topics', 'typeFilter', 'topicSlug', 'yearMode', 'from', 'to', 'location', 'feeFilter', 'year',
             'cmsSections', 'listingRoute', 'hasCmsBanner', 'hasEventCards', 'hasTopicCards'
         ));
     }
