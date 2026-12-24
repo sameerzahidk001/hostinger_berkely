@@ -108,6 +108,9 @@ class DashboardController extends Controller
         $search = trim((string) request()->query('q', ''));
         $year = trim((string) request()->query('year', ''));
         $payment = strtolower(trim((string) request()->query('payment', '')));
+        $from = $this->normalizeMyEventsDate(request()->query('from', ''));
+        $to = $this->normalizeMyEventsDate(request()->query('to', ''));
+        $currentYear = (int) now()->format('Y');
         $registrations = EventApplication::query()
             ->with(['event', 'package'])
             ->where('user_id', $user->id)
@@ -121,33 +124,35 @@ class DashboardController extends Controller
             ->values();
         $registrations->each->issueApprovedTicket();
 
-        $years = $registrations
-            ->map(function ($app) {
-                $start = optional($app->event)->starts_at;
-
-                return $start ? $start->timezone(optional($app->event)->timezone ?: config('app.timezone'))->format('Y') : null;
-            })
-            ->filter()
-            ->unique()
-            ->sortDesc()
-            ->values();
-
-        $filtered = $registrations->filter(function ($app) use ($search, $year, $payment) {
+        $filtered = $registrations->filter(function ($app) use ($search, $year, $payment, $from, $to, $currentYear) {
             $event = $app->event;
+            $start = optional($event)->starts_at;
+            $tz = optional($event)->timezone ?: config('app.timezone');
+            $eventYear = $start ? (int) $start->timezone($tz)->format('Y') : 0;
+            $eventDate = $start ? $start->timezone($tz)->format('Y-m-d') : '';
             if ($search !== '') {
-                $start = optional($event)->starts_at;
-                $eventYear = $start ? $start->timezone(optional($event)->timezone ?: config('app.timezone'))->format('Y') : '';
                 $haystack = strtolower(trim((string) optional($event)->title . ' ' . (string) optional($event)->subtitle . ' ' . $eventYear));
                 if (! str_contains($haystack, strtolower($search))) {
                     return false;
                 }
             }
-            if ($year !== '' && preg_match('/^\d{4}$/', $year)) {
-                $start = optional($event)->starts_at;
-                $eventYear = $start ? $start->timezone(optional($event)->timezone ?: config('app.timezone'))->format('Y') : '';
-                if ($eventYear !== $year) {
-                    return false;
-                }
+            if ($year === 'this' && $eventYear !== $currentYear) {
+                return false;
+            }
+            if ($year === 'next' && $eventYear !== ($currentYear + 1)) {
+                return false;
+            }
+            if ($year === 'last' && $eventYear !== ($currentYear - 1)) {
+                return false;
+            }
+            if ($year !== '' && preg_match('/^\d{4}$/', $year) && $eventYear !== (int) $year) {
+                return false;
+            }
+            if ($from !== '' && ($eventDate === '' || $eventDate < $from)) {
+                return false;
+            }
+            if ($to !== '' && ($eventDate === '' || $eventDate > $to)) {
+                return false;
             }
             if (in_array($payment, ['paid', 'unpaid', 'free', 'pending'], true)) {
                 $status = strtolower((string) ($app->payment_status ?: 'pending'));
@@ -169,8 +174,26 @@ class DashboardController extends Controller
             'search' => $search,
             'year' => $year,
             'payment' => $payment,
-            'years' => $years,
+            'from' => $from,
+            'to' => $to,
+            'currentYear' => $currentYear,
             'hasRegistrations' => $registrations->isNotEmpty(),
         ]);
+    }
+
+    private function normalizeMyEventsDate($value): string
+    {
+        $value = trim((string) $value);
+        if ($value === '') {
+            return '';
+        }
+        foreach (['Y-m-d', 'd/m/Y', 'd-m-Y', 'm/d/Y'] as $format) {
+            $date = \DateTime::createFromFormat($format, $value);
+            if ($date && $date->format($format) === $value) {
+                return $date->format('Y-m-d');
+            }
+        }
+
+        return '';
     }
 }

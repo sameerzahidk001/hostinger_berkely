@@ -121,7 +121,7 @@
         <p class="event-ticket-meta" style="margin:0;font-size:12px;color:#6b7280;">{{ optional($event)->isPhysical() ? 'Show this QR at the entrance.' : 'Show this ticket pass for event joining.' }}</p>
     </div>
     <div class="event-ticket-actions print:hidden">
-        <button type="button" onclick="window.print()" class="bg-crimson text-white px-4 py-2 border-0 cursor-pointer">Print</button>
+        <a href="{{ route('events.tickets.download', $application->id) }}" class="bg-crimson text-white px-4 py-2 no-underline">Print</a>
         <a href="{{ route('events.dashboard') }}" class="border border-crimson text-crimson px-4 py-2 no-underline">Back to dashboard</a>
         <form method="POST" action="{{ route('events.tickets.resend', $application->id) }}">
             @csrf

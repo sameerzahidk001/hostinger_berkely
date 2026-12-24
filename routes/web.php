@@ -950,6 +950,9 @@ Route::prefix('events')->group(function () {
         Route::get('/tickets/{id}', [\App\Http\Controllers\Event\TicketController::class, 'show'])
             ->where('id', '[0-9]+')
             ->name('events.tickets.show');
+        Route::get('/tickets/{id}/download', [\App\Http\Controllers\Event\TicketController::class, 'download'])
+            ->where('id', '[0-9]+')
+            ->name('events.tickets.download');
         Route::post('/tickets/{id}/resend', [\App\Http\Controllers\Event\TicketController::class, 'resend'])
             ->where('id', '[0-9]+')
             ->name('events.tickets.resend');

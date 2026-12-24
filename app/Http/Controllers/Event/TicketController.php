@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\EventApplication;
 use App\Services\EventRegistrationMailer;
 use App\Services\EventSetupService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Auth;
 
 class TicketController extends Controller
@@ -43,6 +44,44 @@ class TicketController extends Controller
         $application = $ticketApp;
 
         return view('events.portal.ticket', compact('application', 'qrUrl'));
+    }
+
+    public function download(string $id)
+    {
+        $application = EventApplication::query()
+            ->with(['event', 'user'])
+            ->where('user_id', Auth::id())
+            ->findOrFail($id);
+
+        $application->issueApprovedTicket();
+
+        if ($application->status !== 'approved') {
+            return redirect()->route('events.dashboard')
+                ->with('status', 'Waiting for approval.');
+        }
+
+        $ticketApp = $application->eventTicketApplication() ?: $application;
+        $ticketApp->loadMissing(['event', 'user']);
+
+        if (! $ticketApp->hasTicket()) {
+            return redirect()->route('events.dashboard')
+                ->with('status', 'No ticket is available for this registration yet.');
+        }
+
+        $qrRel = $ticketApp->ensureQrImageFile();
+        $qrSrc = null;
+        if ($qrRel && is_file(public_path($qrRel))) {
+            $qrSrc = 'data:image/png;base64,' . base64_encode((string) file_get_contents(public_path($qrRel)));
+        } elseif ($ticketApp->qrImageUrl()) {
+            $qrSrc = $ticketApp->qrImageUrl();
+        }
+
+        $filename = 'ticket-' . preg_replace('/[^A-Za-z0-9\-]/', '', (string) $ticketApp->ticket_code) . '.pdf';
+
+        return Pdf::loadView('events.portal.ticket-pdf', [
+            'application' => $ticketApp,
+            'qrSrc' => $qrSrc,
+        ])->setPaper('a4', 'portrait')->download($filename);
     }
 
     public function verify(string $code)
