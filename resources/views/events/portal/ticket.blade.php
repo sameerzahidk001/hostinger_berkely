@@ -10,13 +10,14 @@
 @include('events.portal._nav')
 <style>
     .event-ticket-wrap {
-        max-width: 4in;
+        max-width: 36rem;
         margin: 0 auto;
         padding: 10px 12px 88px;
     }
     .event-ticket-pass {
         width: 4in;
         height: 6in;
+        margin: 0 auto;
         box-sizing: border-box;
         border: 2px solid #c9a227;
         background: #fff;
@@ -94,22 +95,35 @@
         justify-content: center;
         align-items: center;
         gap: 8px;
-        margin: 0 0 10px;
+        margin: 0 auto 12px;
+        width: max-content;
+        max-width: 100%;
     }
     .event-ticket-actions a,
     .event-ticket-actions button,
     .event-ticket-actions form {
         white-space: nowrap;
     }
-    @media (max-width: 420px) {
-        .event-ticket-wrap,
+    @media (max-width: 520px) {
+        .event-ticket-wrap {
+            max-width: 100%;
+        }
         .event-ticket-pass {
             width: 100%;
             max-width: 4in;
-        }
-        .event-ticket-pass {
             height: auto;
             min-height: 6in;
+        }
+        .event-ticket-actions {
+            gap: 6px;
+        }
+        .event-ticket-actions a,
+        .event-ticket-actions button {
+            padding: 8px 10px;
+            font-size: 12px;
+        }
+        .event-ticket-actions button {
+            font-size: 12px;
         }
     }
 </style>
