@@ -113,9 +113,7 @@
                 <img src="{{ $ticketBadgeUrl }}" alt="{{ $ticketTypeName ?: 'Ticket badge' }}">
             </div>
         @endif
-        @if(!empty($ticketTypeName))
-            <p class="event-ticket-type">{{ $ticketTypeName }}</p>
-        @endif
+        <p class="event-ticket-type">Ticket type: {{ $ticketTypeName ?: '—' }}</p>
         <p class="event-ticket-kicker">Berkeley Events · Ticket pass</p>
         <h1 class="event-ticket-title">{{ $event->title ?? 'Event' }}</h1>
         @if($event)

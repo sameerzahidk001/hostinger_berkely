@@ -30,9 +30,7 @@
                 <img src="{{ $badgeSrc }}" alt="Ticket badge" width="42" height="42">
             </div>
         @endif
-        @if(!empty($ticketTypeName))
-            <p class="type">{{ $ticketTypeName }}</p>
-        @endif
+        <p class="type">Ticket type: {{ $ticketTypeName ?: '—' }}</p>
         <p class="kicker">Berkeley Events · Ticket pass</p>
         <h1>{{ optional($event)->title ?: 'Event' }}</h1>
         @if($event)

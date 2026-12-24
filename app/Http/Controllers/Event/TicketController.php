@@ -44,7 +44,7 @@ class TicketController extends Controller
         $qrUrl = $qrRel ? asset($qrRel) : $ticketApp->qrImageUrl();
         $application = $ticketApp;
         $ticketType = EventTicketType::forUser($ticketApp->user);
-        $ticketTypeName = $ticketType ? (string) $ticketType->name : '';
+        $ticketTypeName = $ticketApp->ticketTypeLabel();
         $ticketBadgeUrl = $ticketType ? $ticketType->badgeUrl() : optional($ticketApp->user)->eventMembershipBadgeUrl();
 
         return view('events.portal.ticket', compact('application', 'qrUrl', 'ticketTypeName', 'ticketBadgeUrl'));
@@ -72,6 +72,12 @@ class TicketController extends Controller
                 ->with('status', 'No ticket is available for this registration yet.');
         }
 
+        return $this->downloadPdf($ticketApp);
+    }
+
+    public function downloadPdf(EventApplication $ticketApp)
+    {
+        $ticketApp->loadMissing(['event', 'user']);
         $qrRel = $ticketApp->ensureQrImageFile();
         $qrSrc = null;
         if ($qrRel && is_file(public_path($qrRel))) {
@@ -82,7 +88,7 @@ class TicketController extends Controller
 
         $filename = 'ticket-' . preg_replace('/[^A-Za-z0-9\-]/', '', (string) $ticketApp->ticket_code) . '.pdf';
         $ticketType = EventTicketType::forUser($ticketApp->user);
-        $ticketTypeName = $ticketType ? (string) $ticketType->name : '';
+        $ticketTypeName = $ticketApp->ticketTypeLabel();
         $badgeSrc = $this->ticketBadgeDataUri($ticketType, $ticketApp->user);
 
         return Pdf::loadView('events.portal.ticket-pdf', [
