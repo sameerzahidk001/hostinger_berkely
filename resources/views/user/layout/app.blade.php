@@ -441,11 +441,11 @@
                            class="nav-label">Cart @if(cart_item_count() > 0)({{ cart_item_count() }})@endif</span></a>
                   </li>
                @endif
+               @include('layouts.partials.portal-dashboard-links', ['portalLinkStyle' => 'sidebar', 'portalShow' => ['events', 'journal'], 'portalNewTab' => true, 'portalSwitchLabel' => true, 'portalSwitchHeading' => 'SWITCH TO:', 'portalHeadingColor' => '#d4af37', 'portalItemLabels' => ['events' => 'Events', 'journal' => 'Journals']])
                <li class="{{ request()->routeIs('user.history') ? 'active' : '' }}">
                   <a href="{{ route('user.history') }}"><i class="fa fa-history"></i> <span
                         class="nav-label">History</span></a>
                </li>
-               @include('layouts.partials.portal-dashboard-links', ['portalLinkStyle' => 'sidebar', 'portalShow' => ['events', 'journal'], 'portalNewTab' => true, 'portalSwitchLabel' => true])
                <li>
                   <a href="{{ route('user.logout') }}"><i class="fa fa-sign-out"></i> <span
                         class="nav-label">Log out</span></a>

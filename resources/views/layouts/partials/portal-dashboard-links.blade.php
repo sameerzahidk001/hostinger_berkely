@@ -10,6 +10,11 @@
         'events' => $portalSwitchLabel ? 'Switch to Events Dashboard' : 'Events Dashboard',
         'journal' => $portalSwitchLabel ? 'Switch to Journal Dashboard' : 'Journal Dashboard',
     ];
+    if (! empty($portalItemLabels) && is_array($portalItemLabels)) {
+        $portalLabels = array_merge($portalLabels, $portalItemLabels);
+    }
+    $portalSwitchHeading = $portalSwitchHeading ?? ($portalSwitchLabel ? 'Switch to these dashboards' : '');
+    $portalHeadingColor = $portalHeadingColor ?? '#a7b1c2';
     $portalHrefs = [
         'school' => route('user.home'),
         'events' => route('events.dashboard'),
@@ -17,25 +22,25 @@
     ];
 @endphp
 @if($portalLinkStyle === 'sidebar')
-    @if($portalSwitchLabel)
-        <li class="nav-header" style="padding:12px 20px 4px;color:#a7b1c2;font-size:11px;text-transform:uppercase;letter-spacing:.04em;">Switch to these dashboards</li>
+    @if($portalSwitchHeading !== '')
+        <li class="portal-switch-heading" style="padding:14px 20px 6px;color:{{ $portalHeadingColor }};font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;">{{ $portalSwitchHeading }}</li>
     @endif
     @foreach($portalShow as $portalKey)
         @if(isset($portalHrefs[$portalKey]))
             <li>
                 <a href="{{ $portalHrefs[$portalKey] }}" @if($portalTarget) target="{{ $portalTarget }}" rel="{{ $portalRel }}" @endif>
-                    <i class="fa fa-exchange"></i> <span class="nav-label">{{ $portalSwitchLabel ? str_replace('Switch to ', '', $portalLabels[$portalKey]) : $portalLabels[$portalKey] }}</span>
+                    <i class="fa fa-exchange"></i> <span class="nav-label">{{ $portalLabels[$portalKey] }}</span>
                 </a>
             </li>
         @endif
     @endforeach
 @else
-    @if($portalSwitchLabel)
-        <span class="portal-switch-label" style="{{ $portalSwitchLabelStyle ?? 'font-size:12px;opacity:.9;white-space:nowrap;' }}">Switch to these dashboards</span>
+    @if($portalSwitchHeading !== '')
+        <span class="portal-switch-label" style="{{ $portalSwitchLabelStyle ?? 'font-size:12px;opacity:.9;white-space:nowrap;' }}">{{ $portalSwitchHeading }}</span>
     @endif
     @foreach($portalShow as $portalKey)
         @if(isset($portalHrefs[$portalKey]))
-            <a href="{{ $portalHrefs[$portalKey] }}" class="{{ $portalLinkClass ?? '' }}" style="{{ $portalLinkInline ?? '' }}" @if($portalTarget) target="{{ $portalTarget }}" rel="{{ $portalRel }}" @endif>{{ $portalSwitchLabel ? str_replace('Switch to ', '', $portalLabels[$portalKey]) : $portalLabels[$portalKey] }}</a>
+            <a href="{{ $portalHrefs[$portalKey] }}" class="{{ $portalLinkClass ?? '' }}" style="{{ $portalLinkInline ?? '' }}" @if($portalTarget) target="{{ $portalTarget }}" rel="{{ $portalRel }}" @endif>{{ $portalSwitchLabel && empty($portalItemLabels) ? str_replace('Switch to ', '', $portalLabels[$portalKey]) : $portalLabels[$portalKey] }}</a>
         @endif
     @endforeach
 @endif
