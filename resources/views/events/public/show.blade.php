@@ -419,6 +419,13 @@
     #register .event-special-tickets-panel .event-register-kicker {
         color: #f0c36a;
     }
+    #register .event-special-seats-note {
+        margin: 0 0 12px;
+        color: #e5e7eb;
+        font-size: 13px;
+        line-height: 1.45;
+        font-weight: 400;
+    }
     #register .event-register-panel h3,
     #register .event-special-tickets-panel h3 {
         margin: 0 0 12px;
@@ -994,6 +1001,7 @@
                 @if($specialTickets !== [])
                     <aside class="event-special-tickets-panel">
                         <p class="event-register-kicker">Special seats</p>
+                        <p class="event-special-seats-note">If your membership does not include the privilege, you can still enjoy a premium experience by purchasing a seat.</p>
                         <h3>Buy a ticket</h3>
                         @foreach($specialTickets as $specialTicket)
                             <div class="event-special-ticket-card">
