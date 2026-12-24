@@ -29,19 +29,24 @@
                     </thead>
                     <tbody>
                     @forelse($rows as $row)
+                        @php
+                            $awaiting = $row->isAwaitingApproval();
+                            $listStars = $awaiting ? $row->submittedStars() : $row->stars;
+                            $listComment = $awaiting ? $row->submittedComment() : $row->comment;
+                        @endphp
                         <tr>
                             <td>{{ $row->id }}</td>
                             <td>{{ optional($row->updated_at ?: $row->created_at)->format('d M Y, H:i') ?: '—' }}</td>
                             <td>{{ optional($row->event)->title }}</td>
                             <td>{{ optional($row->user)->name }}<br><small>{{ optional($row->user)->email }}</small></td>
-                            <td>{{ $row->stars }}/5</td>
-                            <td style="max-width:360px;white-space:pre-line;">{{ $row->comment }}</td>
-                            <td>{{ $row->is_published ? 'Approved' : 'Pending' }}</td>
+                            <td>{{ $listStars }}/5</td>
+                            <td style="max-width:360px;white-space:pre-line;">{{ $listComment }}</td>
+                            <td>{{ $awaiting ? 'Pending' : 'Approved' }}</td>
                             <td>
                                 <form method="POST" action="{{ route('admin.events.reviews.update', $row->id) }}" style="display:inline;">
                                     @csrf @method('PUT')
-                                    <input type="hidden" name="is_published" value="{{ $row->is_published ? 0 : 1 }}">
-                                    <button class="btn btn-xs btn-primary">{{ $row->is_published ? 'Hide from public' : 'Approve' }}</button>
+                                    <input type="hidden" name="is_published" value="{{ $awaiting ? 1 : 0 }}">
+                                    <button class="btn btn-xs btn-primary">{{ $awaiting ? 'Approve' : 'Hide from public' }}</button>
                                 </form>
                                 <form method="POST" action="{{ route('admin.events.reviews.testimonial', $row->id) }}" style="display:inline;">
                                     @csrf

@@ -18,10 +18,27 @@ class EventReviewController extends Controller
     public function index(Request $request)
     {
         $published = $request->query('published', '0');
+        $hasPending = EventReview::hasPendingColumns();
         $rows = EventReview::query()
             ->with(['event', 'user'])
-            ->when($published === '1', fn ($q) => $q->where('is_published', true))
-            ->when($published === '0', fn ($q) => $q->where('is_published', false))
+            ->when($published === '1', function ($q) use ($hasPending) {
+                $q->where('is_published', true);
+                if ($hasPending) {
+                    $q->where(function ($inner) {
+                        $inner->whereNull('pending_comment')->orWhere('pending_comment', '');
+                    });
+                }
+            })
+            ->when($published === '0', function ($q) use ($hasPending) {
+                $q->where(function ($inner) use ($hasPending) {
+                    $inner->where('is_published', false);
+                    if ($hasPending) {
+                        $inner->orWhere(function ($pending) {
+                            $pending->whereNotNull('pending_comment')->where('pending_comment', '!=', '');
+                        });
+                    }
+                });
+            })
             ->orderByDesc('id')
             ->paginate(40)
             ->withQueryString();
@@ -35,10 +52,25 @@ class EventReviewController extends Controller
         $request->validate([
             'is_published' => 'required|in:0,1',
         ]);
-        $row->is_published = $request->boolean('is_published');
+        if ($request->boolean('is_published')) {
+            $row->applyPendingEdit();
+            $row->is_published = true;
+            $row->save();
+
+            return back()->with('success', 'Review approved for public view.');
+        }
+
+        if ($row->is_published && $row->hasPendingEdit()) {
+            $row->clearPendingEdit();
+            $row->save();
+
+            return back()->with('success', 'Pending review edit discarded. The approved review is unchanged.');
+        }
+
+        $row->is_published = false;
         $row->save();
 
-        return back()->with('success', $row->is_published ? 'Review approved for public view.' : 'Review hidden from public view.');
+        return back()->with('success', 'Review hidden from public view.');
     }
 
     public function destroy(string $id)
