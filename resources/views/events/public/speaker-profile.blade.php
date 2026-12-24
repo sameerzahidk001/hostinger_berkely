@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', ($speaker->name ?? 'Profile') . ' — Events')
+@section('title', ($speaker->name ?? 'Member') . ' — Member profile')
 
 @section('content')
 @if(!empty($profilePending))
@@ -14,10 +14,11 @@
     .event-speaker-hero {
         width: 100%;
         background: linear-gradient(135deg, #000435 0%, #001a4d 42%, #000000 100%);
-        color: #fff; padding: 80px 40px; display: flex; align-items: center; justify-content: center; flex-wrap: wrap;
+        color: #fff; padding: 56px 24px 88px; display: flex; align-items: center; justify-content: center; flex-wrap: wrap;
         box-shadow: 0 10px 40px rgba(0,0,0,.2); margin-top: 12px;
     }
-    .event-hero-container { display: flex; align-items: center; justify-content: center; gap: 50px; flex-wrap: wrap; max-width: 1200px; width: 100%; }
+    .event-hero-container { display: flex; align-items: center; justify-content: center; max-width: 560px; width: 100%; }
+    .event-hero-container .events-membership-card { width: 100%; }
     .event-profile-img { width: 200px; height: 200px; border-radius: 50%; overflow: hidden; border: 5px solid #fff; margin: 0 auto; display: flex; justify-content: center; align-items: center; box-shadow: 0 8px 20px rgba(0,0,0,.25); flex-shrink: 0; }
     .event-profile-img img { width: 100%; height: 100%; object-fit: cover; }
     .event-hero-info { flex: 1; min-width: 300px; }
@@ -87,51 +88,31 @@
 <section class="event-speaker-profile">
     <div class="event-speaker-hero">
         <div class="event-hero-container">
-            <div class="event-profile-block">
-                <div class="event-profile-img">
-                    <img src="{{ $photo }}" alt="{{ $speaker->name }}">
-                </div>
-                @if(!empty($speaker->city) || $countryName !== '')
-                    <p class="event-profile-location">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" class="event-profile-location-icon"><path d="M128 252.6C128 148.4 214 64 320 64C426 64 512 148.4 512 252.6C512 371.9 391.8 514.9 341.6 569.4C329.8 582.2 310.1 582.2 298.3 569.4C248.1 514.9 127.9 371.9 127.9 252.6zM320 320C355.3 320 384 291.3 384 256C384 220.7 355.3 192 320 192C284.7 192 256 220.7 256 256C256 291.3 284.7 320 320 320z"/></svg>
-                        <span>{{ $speaker->city ?? '' }}{{ !empty($speaker->city) && $countryName !== '' ? ', ' : '' }}{{ $countryName }}</span>
-                    </p>
-                @endif
-            </div>
-            <div class="event-hero-info">
-                <p class="event-hero-kicker">
-                    @if(!empty($roleLabels))
-                        {{ implode(' · ', $roleLabels) }}
-                    @else
-                        Events profile
-                    @endif
-                </p>
-                <h3>
-                    {{ $profileName }}
-                    @if($speaker->linkedin)
-                        <a href="{{ $speaker->linkedin }}" target="_blank" rel="noopener" class="event-linkedin" title="LinkedIn">
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><path d="M512 96L127.9 96C110.3 96 96 110.5 96 128.3L96 511.7C96 529.5 110.3 544 127.9 544L512 544C529.6 544 544 529.5 544 511.7L544 128.3C544 110.5 529.6 96 512 96zM231.4 480L165 480L165 266.2L231.5 266.2L231.5 480L231.4 480zM198.2 160C219.5 160 236.7 177.2 236.7 198.5C236.7 219.8 219.5 237 198.2 237C176.9 237 159.7 219.8 159.7 198.5C159.7 177.2 176.9 160 198.2 160zM480.3 480L413.9 480L413.9 376C413.9 351.2 413.4 319.3 379.4 319.3C344.8 319.3 339.5 346.3 339.5 374.2L339.5 480L273.1 480L273.1 266.2L336.8 266.2L336.8 295.4L337.7 295.4C346.6 278.6 368.3 260.9 400.6 260.9C467.8 260.9 480.3 305.2 480.3 362.8L480.3 480z"/></svg>
-                        </a>
-                    @endif
-                </h3>
-                @if($jobTitle !== '' || $organisation !== '')
-                    <p class="event-hero-meta">
-                        @if($jobTitle !== '')<strong>{{ $jobTitle }}</strong>@endif
-                        @if($jobTitle !== '' && $organisation !== '') · @endif
-                        @if($organisation !== ''){{ $organisation }}@endif
-                    </p>
-                @endif
-                @if($websiteUrl !== '')
-                    <p class="event-hero-meta"><a href="{{ $websiteUrl }}" class="text-white underline" target="_blank" rel="noopener">{{ $websiteUrl }}</a></p>
-                @endif
-                @if($hasBio)
-                    <div class="event-hero-professional">{!! $speaker->short_description !!}</div>
-                @endif
-            </div>
+            @include('events.portal._membership-card', ['user' => $speaker])
         </div>
     </div>
 
     <div class="event-speaker-about">
+        @if($jobTitle !== '' || $organisation !== '' || $websiteUrl !== '' || $hasBio)
+            <div class="event-profile-section">
+                <h3>Professional Career</h3>
+                <div class="section-body">
+                    @if($jobTitle !== '')
+                        <p><strong>Designation:</strong> {{ $jobTitle }}</p>
+                    @endif
+                    @if($organisation !== '')
+                        <p><strong>Company Name:</strong> {{ $organisation }}</p>
+                    @endif
+                    @if($websiteUrl !== '')
+                        <p><a href="{{ $websiteUrl }}" target="_blank" rel="noopener">{{ $websiteUrl }}</a></p>
+                    @endif
+                    @if($hasBio)
+                        <div>{!! $speaker->short_description !!}</div>
+                    @endif
+                </div>
+            </div>
+        @endif
+
         @if($hasAbout)
             <div class="event-profile-section">
                 <h3>About</h3>
@@ -174,7 +155,7 @@
             </div>
         @endif
 
-        @if(!$hasAbout && !$hasExperience && $educationList === [] && $proQualList === [] && $expertiseList === [] && !$hasBio)
+        @if(!$hasAbout && !$hasExperience && $educationList === [] && $proQualList === [] && $expertiseList === [] && !$hasBio && $jobTitle === '' && $organisation === '')
             <p class="text-gray-500 mb-0">Profile details coming soon.</p>
         @endif
     </div>

@@ -908,9 +908,12 @@ Route::prefix('events')->group(function () {
     Route::get('/', [\App\Http\Controllers\Event\PublicEventController::class, 'index'])->name('events.index');
     Route::get('/upcoming', [\App\Http\Controllers\Event\PublicEventController::class, 'upcoming'])->name('events.upcoming');
     Route::get('/past', [\App\Http\Controllers\Event\PublicEventController::class, 'past'])->name('events.past');
-    Route::get('/speakers/{id}', [\App\Http\Controllers\Event\PublicSpeakerController::class, 'show'])
+    Route::get('/members/{id}', [\App\Http\Controllers\Event\PublicSpeakerController::class, 'show'])
         ->where('id', '[0-9]+')
-        ->name('events.speakers.show');
+        ->name('events.members.show');
+    Route::get('/speakers/{id}', function (string $id) {
+        return redirect()->route('events.members.show', $id);
+    })->where('id', '[0-9]+')->name('events.speakers.show');
     Route::get('/topics/{slug}', [\App\Http\Controllers\Event\PublicEventController::class, 'topic'])
         ->where('slug', '[A-Za-z0-9\-]+')
         ->name('events.topics.show');
@@ -920,13 +923,13 @@ Route::prefix('events')->group(function () {
         ->name('events.tickets.verify');
 
     Route::get('/{slug}/apply/{type}', [\App\Http\Controllers\Event\ApplicationController::class, 'create'])
-        ->where('slug', '^(?!login$|register$|about$|upcoming$|past$|contact$|dashboard$|my-events$|membership$|memberships$|profile$|speakers$|topics$|checkout$|tickets$|ticket$)[A-Za-z0-9\-]+$')
+        ->where('slug', '^(?!login$|register$|about$|upcoming$|past$|contact$|dashboard$|my-events$|membership$|memberships$|members$|profile$|speakers$|topics$|checkout$|tickets$|ticket$)[A-Za-z0-9\-]+$')
         ->where('type', 'attend|speak|sponsor|exhibit|award')
         ->name('events.apply');
 
     Route::middleware(['auth'])->group(function () {
         Route::post('/{slug}/reviews', [\App\Http\Controllers\Event\ReviewController::class, 'store'])
-            ->where('slug', '^(?!login$|register$|about$|upcoming$|past$|contact$|dashboard$|my-events$|membership$|memberships$|profile$|speakers$|topics$|checkout$|tickets$|ticket$)[A-Za-z0-9\-]+$')
+            ->where('slug', '^(?!login$|register$|about$|upcoming$|past$|contact$|dashboard$|my-events$|membership$|memberships$|members$|profile$|speakers$|topics$|checkout$|tickets$|ticket$)[A-Za-z0-9\-]+$')
             ->name('events.reviews.store');
     });
 
@@ -947,7 +950,7 @@ Route::prefix('events')->group(function () {
             ->where('id', '[0-9]+')
             ->name('events.tickets.resend');
         Route::post('/{slug}/apply/{type}', [\App\Http\Controllers\Event\ApplicationController::class, 'store'])
-            ->where('slug', '^(?!login$|register$|about$|upcoming$|past$|contact$|dashboard$|my-events$|membership$|memberships$|profile$|speakers$|topics$|checkout$|tickets$|ticket$)[A-Za-z0-9\-]+$')
+            ->where('slug', '^(?!login$|register$|about$|upcoming$|past$|contact$|dashboard$|my-events$|membership$|memberships$|members$|profile$|speakers$|topics$|checkout$|tickets$|ticket$)[A-Za-z0-9\-]+$')
             ->where('type', 'attend|speak|sponsor|exhibit|award')
             ->name('events.apply.store');
         Route::post('/applications/{id}/withdraw', [\App\Http\Controllers\Event\ApplicationController::class, 'withdraw'])
@@ -965,7 +968,7 @@ Route::prefix('events')->group(function () {
     });
 
     Route::get('/{slug}', [\App\Http\Controllers\Event\PublicEventController::class, 'show'])
-        ->where('slug', '^(?!login$|register$|about$|upcoming$|past$|contact$|dashboard$|my-events$|membership$|memberships$|profile$|speakers$|topics$|checkout$|tickets$|ticket$)[A-Za-z0-9\-]+$')
+        ->where('slug', '^(?!login$|register$|about$|upcoming$|past$|contact$|dashboard$|my-events$|membership$|memberships$|members$|profile$|speakers$|topics$|checkout$|tickets$|ticket$)[A-Za-z0-9\-]+$')
         ->name('events.show');
 });
 

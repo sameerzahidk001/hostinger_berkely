@@ -97,7 +97,7 @@ class DashboardController extends Controller
             'upcoming' => $upcoming,
             'mySpeakerSlots' => $mySpeakerSlots,
             'myApplications' => $myApplications,
-            'publicProfileUrl' => route('events.speakers.show', $user->id),
+            'publicProfileUrl' => route('events.members.show', $user->id),
             'stats' => $stats,
         ]);
     }

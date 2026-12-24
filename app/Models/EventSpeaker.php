@@ -159,7 +159,7 @@ class EventSpeaker extends Model
             return null;
         }
 
-        return route('events.speakers.show', $user->id);
+        return route('events.members.show', $user->id);
     }
 
     public function agendaRoleLabel(): string

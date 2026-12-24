@@ -136,7 +136,7 @@ class EventPeopleCardService
         }
         $profileUrl = null;
         if ((int) ($user->approved ?? 0) === 1 && $user->eventPublicProfileIsVisible()) {
-            $profileUrl = route('events.speakers.show', $user->id);
+            $profileUrl = route('events.members.show', $user->id);
         }
         $website = trim((string) ($profile['website_url'] ?? ''));
         $linkedin = trim((string) ($user->linkedin ?? ''));

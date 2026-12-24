@@ -10,6 +10,10 @@
     $cardPhoto = null;
     if ($cardUser && class_exists(\App\Models\EventSpeaker::class)) {
         $cardPhoto = \App\Models\EventSpeaker::resolvePhotoUrl($cardUser->image ?? null);
+        if (! $cardPhoto) {
+            $linkedSpeaker = \App\Models\EventSpeaker::query()->where('user_id', $cardUser->id)->orderByDesc('id')->first();
+            $cardPhoto = $linkedSpeaker ? $linkedSpeaker->photoUrl() : null;
+        }
     }
     $cardBackground = $cardUser && method_exists($cardUser, 'eventMembershipCardBackgroundUrl') ? $cardUser->eventMembershipCardBackgroundUrl() : null;
     $cardBackgroundLight = $cardUser && method_exists($cardUser, 'eventMembershipCardBackgroundIsLight') ? $cardUser->eventMembershipCardBackgroundIsLight() : false;
