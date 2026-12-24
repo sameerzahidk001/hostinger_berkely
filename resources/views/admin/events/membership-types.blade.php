@@ -27,6 +27,7 @@
                         <th>ID</th>
                         <th>Name</th>
                         <th>Badge</th>
+                        <th>Ticket type</th>
                         <th>Card background</th>
                         <th>Features</th>
                         <th>Yearly fee</th>
@@ -50,6 +51,7 @@
                                     —
                                 @endif
                             </td>
+                            <td>{{ \Illuminate\Support\Facades\Schema::hasColumn('event_membership_types', 'ticket_type_id') ? (optional($row->ticketType)->name ?: '—') : '—' }}</td>
                             <td>
                                 @php $cardBgUrl = method_exists($row, 'cardBackgroundUrl') ? $row->cardBackgroundUrl() : null; @endphp
                                 @if($cardBgUrl)
@@ -75,7 +77,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="11" class="text-center text-muted">No membership types.</td></tr>
+                        <tr><td colspan="12" class="text-center text-muted">No membership types.</td></tr>
                     @endforelse
                     </tbody>
                 </table>

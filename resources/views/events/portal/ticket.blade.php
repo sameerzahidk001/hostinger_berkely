@@ -10,20 +10,42 @@
 @include('events.portal._nav')
 <style>
     .event-ticket-wrap {
-        max-width: 520px;
+        max-width: 4in;
         margin: 0 auto;
         padding: 10px 12px 88px;
     }
     .event-ticket-pass {
+        width: 4in;
+        height: 6in;
+        box-sizing: border-box;
         border: 2px solid #c9a227;
         background: #fff;
-        padding: 12px 14px 10px;
+        padding: 10px 12px 8px;
         text-align: center;
+        overflow: hidden;
+    }
+    .event-ticket-badge {
+        display: flex;
+        justify-content: center;
+        margin: 0 0 4px;
+    }
+    .event-ticket-badge img {
+        width: 46px;
+        height: 46px;
+        object-fit: contain;
+    }
+    .event-ticket-type {
+        margin: 0 0 4px;
+        color: #000435;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
     }
     .event-ticket-kicker {
         margin: 0 0 4px;
         color: #b91c1c;
-        font-size: 11px;
+        font-size: 10px;
         font-weight: 700;
         letter-spacing: 0.06em;
         text-transform: uppercase;
@@ -31,7 +53,7 @@
     .event-ticket-title {
         margin: 0 0 4px;
         color: #000435;
-        font-size: 16px;
+        font-size: 14px;
         line-height: 1.2;
         font-weight: 700;
     }
@@ -39,13 +61,13 @@
     .event-ticket-line {
         margin: 0 0 2px;
         color: #374151;
-        font-size: 13px;
-        line-height: 1.3;
+        font-size: 11px;
+        line-height: 1.25;
     }
     .event-ticket-name {
-        margin: 8px 0 2px;
+        margin: 6px 0 2px;
         color: #000435;
-        font-size: 16px;
+        font-size: 15px;
         font-weight: 700;
         line-height: 1.2;
     }
@@ -53,17 +75,17 @@
     .event-ticket-company {
         margin: 0 0 2px;
         color: #4b5563;
-        font-size: 13px;
-        line-height: 1.3;
+        font-size: 11px;
+        line-height: 1.25;
     }
     .event-ticket-qr {
         display: flex;
         justify-content: center;
-        margin: 8px 0 6px;
+        margin: 6px 0 4px;
     }
     .event-ticket-qr img {
-        width: 148px;
-        height: 148px;
+        width: 118px;
+        height: 118px;
     }
     .event-ticket-actions {
         display: flex;
@@ -72,22 +94,28 @@
         gap: 8px;
         margin-top: 8px;
     }
-    @media (min-width: 768px) {
-        .event-ticket-wrap {
-            padding-top: 14px;
-            padding-bottom: 72px;
+    @media (max-width: 420px) {
+        .event-ticket-wrap,
+        .event-ticket-pass {
+            width: 100%;
+            max-width: 4in;
         }
-        .event-ticket-title {
-            font-size: 18px;
-        }
-        .event-ticket-qr img {
-            width: 168px;
-            height: 168px;
+        .event-ticket-pass {
+            height: auto;
+            min-height: 6in;
         }
     }
 </style>
 <div class="event-ticket-wrap">
     <div class="event-ticket-pass" id="ticket-pass">
+        @if(!empty($ticketBadgeUrl))
+            <div class="event-ticket-badge">
+                <img src="{{ $ticketBadgeUrl }}" alt="{{ $ticketTypeName ?: 'Ticket badge' }}">
+            </div>
+        @endif
+        @if(!empty($ticketTypeName))
+            <p class="event-ticket-type">{{ $ticketTypeName }}</p>
+        @endif
         <p class="event-ticket-kicker">Berkeley Events · Ticket pass</p>
         <h1 class="event-ticket-title">{{ $event->title ?? 'Event' }}</h1>
         @if($event)
@@ -115,10 +143,10 @@
         <p class="event-ticket-line"><strong>Ticket code:</strong> {{ $application->ticket_code }}</p>
         @if($qrUrl)
             <div class="event-ticket-qr">
-                <img src="{{ $qrUrl }}" alt="Ticket QR" width="168" height="168" style="border:1px solid #e5e7eb;">
+                <img src="{{ $qrUrl }}" alt="Ticket QR" width="118" height="118" style="border:1px solid #e5e7eb;">
             </div>
         @endif
-        <p class="event-ticket-meta" style="margin:0;font-size:12px;color:#6b7280;">{{ optional($event)->isPhysical() ? 'Show this QR at the entrance.' : 'Show this ticket pass for event joining.' }}</p>
+        <p class="event-ticket-meta" style="margin:0;font-size:11px;color:#6b7280;">{{ optional($event)->isPhysical() ? 'Show this QR at the entrance.' : 'Show this ticket pass for event joining.' }}</p>
     </div>
     <div class="event-ticket-actions print:hidden">
         <a href="{{ route('events.tickets.download', $application->id) }}" class="bg-crimson text-white px-4 py-2 no-underline">Print</a>

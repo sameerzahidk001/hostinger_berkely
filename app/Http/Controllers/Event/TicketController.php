@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Event;
 
 use App\Http\Controllers\Controller;
 use App\Models\EventApplication;
+use App\Models\EventTicketType;
 use App\Services\EventRegistrationMailer;
 use App\Services\EventSetupService;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -42,8 +43,11 @@ class TicketController extends Controller
         $qrRel = $ticketApp->ensureQrImageFile();
         $qrUrl = $qrRel ? asset($qrRel) : $ticketApp->qrImageUrl();
         $application = $ticketApp;
+        $ticketType = EventTicketType::forUser($ticketApp->user);
+        $ticketTypeName = $ticketType ? (string) $ticketType->name : '';
+        $ticketBadgeUrl = $ticketType ? $ticketType->badgeUrl() : optional($ticketApp->user)->eventMembershipBadgeUrl();
 
-        return view('events.portal.ticket', compact('application', 'qrUrl'));
+        return view('events.portal.ticket', compact('application', 'qrUrl', 'ticketTypeName', 'ticketBadgeUrl'));
     }
 
     public function download(string $id)
@@ -77,11 +81,41 @@ class TicketController extends Controller
         }
 
         $filename = 'ticket-' . preg_replace('/[^A-Za-z0-9\-]/', '', (string) $ticketApp->ticket_code) . '.pdf';
+        $ticketType = EventTicketType::forUser($ticketApp->user);
+        $ticketTypeName = $ticketType ? (string) $ticketType->name : '';
+        $badgeSrc = $this->ticketBadgeDataUri($ticketType, $ticketApp->user);
 
         return Pdf::loadView('events.portal.ticket-pdf', [
             'application' => $ticketApp,
             'qrSrc' => $qrSrc,
-        ])->setPaper('a4', 'portrait')->download($filename);
+            'ticketTypeName' => $ticketTypeName,
+            'badgeSrc' => $badgeSrc,
+        ])->setPaper([0, 0, 288, 432], 'portrait')->download($filename);
+    }
+
+    private function ticketBadgeDataUri(?EventTicketType $ticketType, $user): ?string
+    {
+        $absolute = $ticketType ? $ticketType->badgeAbsolutePath() : null;
+        if (! $absolute && $user && method_exists($user, 'eventMembershipBadgeUrl')) {
+            $membership = \App\Models\EventMembershipType::typeForUser($user);
+            $path = trim((string) optional($membership)->badge_image);
+            if ($path !== '') {
+                if (function_exists('restore_public_upload_if_missing')) {
+                    restore_public_upload_if_missing($path);
+                }
+                $candidate = public_path(ltrim(str_replace('\\', '/', $path), '/'));
+                if (is_file($candidate)) {
+                    $absolute = $candidate;
+                }
+            }
+        }
+        if (! $absolute || ! is_file($absolute)) {
+            return $ticketType ? $ticketType->badgeUrl() : optional($user)->eventMembershipBadgeUrl();
+        }
+
+        $mime = function_exists('mime_content_type') ? (mime_content_type($absolute) ?: 'image/png') : 'image/png';
+
+        return 'data:' . $mime . ';base64,' . base64_encode((string) file_get_contents($absolute));
     }
 
     public function verify(string $code)

@@ -542,6 +542,12 @@ Route::group(['middleware' => ['admin', 'restrict.delete', 'log.admin.activity']
             Route::put('/membership-types/{id}', [\App\Http\Controllers\Admin\EventMembershipTypeController::class, 'update'])->whereNumber('id')->name('membership-types.update');
             Route::delete('/membership-types/{id}', [\App\Http\Controllers\Admin\EventMembershipTypeController::class, 'destroy'])->whereNumber('id')->name('membership-types.destroy');
             Route::post('/membership-types/members/{userId}', [\App\Http\Controllers\Admin\EventMembershipTypeController::class, 'assign'])->whereNumber('userId')->name('membership-types.assign');
+            Route::get('/ticket-types', [\App\Http\Controllers\Admin\EventTicketTypeController::class, 'index'])->name('ticket-types.index');
+            Route::get('/ticket-types/create', [\App\Http\Controllers\Admin\EventTicketTypeController::class, 'create'])->name('ticket-types.create');
+            Route::post('/ticket-types', [\App\Http\Controllers\Admin\EventTicketTypeController::class, 'store'])->name('ticket-types.store');
+            Route::get('/ticket-types/{id}/edit', [\App\Http\Controllers\Admin\EventTicketTypeController::class, 'edit'])->whereNumber('id')->name('ticket-types.edit');
+            Route::put('/ticket-types/{id}', [\App\Http\Controllers\Admin\EventTicketTypeController::class, 'update'])->whereNumber('id')->name('ticket-types.update');
+            Route::delete('/ticket-types/{id}', [\App\Http\Controllers\Admin\EventTicketTypeController::class, 'destroy'])->whereNumber('id')->name('ticket-types.destroy');
             Route::get('/certificates', [\App\Http\Controllers\Admin\EventCertificateController::class, 'index'])->name('certificates.index');
             Route::get('/certificates/issue', [\App\Http\Controllers\Admin\EventCertificateController::class, 'create'])->name('certificates.create');
             Route::post('/certificates', [\App\Http\Controllers\Admin\EventCertificateController::class, 'store'])->name('certificates.store');

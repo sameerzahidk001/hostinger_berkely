@@ -12,7 +12,7 @@ class EventMembershipType extends Model
     protected $table = 'event_membership_types';
 
     protected $fillable = [
-        'name', 'slug', 'features', 'badge_image', 'card_background', 'price', 'currency', 'is_paid', 'is_default', 'is_active', 'sort_order',
+        'name', 'slug', 'features', 'badge_image', 'card_background', 'ticket_type_id', 'price', 'currency', 'is_paid', 'is_default', 'is_active', 'sort_order',
     ];
 
     protected $casts = [
@@ -35,6 +35,7 @@ class EventMembershipType extends Model
                     $table->text('features')->nullable();
                     $table->string('badge_image', 255)->nullable();
                     $table->string('card_background', 255)->nullable();
+                    $table->unsignedBigInteger('ticket_type_id')->nullable();
                     $table->decimal('price', 10, 2)->nullable();
                     $table->string('currency', 8)->nullable();
                     $table->boolean('is_paid')->default(false);
@@ -49,6 +50,7 @@ class EventMembershipType extends Model
             self::ensureFeaturesColumn();
             self::ensureBadgeColumn();
             self::ensureCardBackgroundColumn();
+            self::ensureTicketTypeColumn();
             self::ensurePriceColumns();
 
             if ($created) {
@@ -101,6 +103,27 @@ class EventMembershipType extends Model
             });
         } catch (\Throwable $e) {
         }
+    }
+
+    public static function ensureTicketTypeColumn(): void
+    {
+        try {
+            if (! Schema::hasTable('event_membership_types') || Schema::hasColumn('event_membership_types', 'ticket_type_id')) {
+                return;
+            }
+            Schema::table('event_membership_types', function (Blueprint $table) {
+                $column = $table->unsignedBigInteger('ticket_type_id')->nullable();
+                if (Schema::hasColumn('event_membership_types', 'card_background')) {
+                    $column->after('card_background');
+                }
+            });
+        } catch (\Throwable $e) {
+        }
+    }
+
+    public function ticketType()
+    {
+        return $this->belongsTo(EventTicketType::class, 'ticket_type_id');
     }
 
     public static function ensurePriceColumns(): void

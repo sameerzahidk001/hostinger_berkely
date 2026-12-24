@@ -10,18 +10,29 @@
     <meta charset="utf-8">
     <title>Ticket {{ $application->ticket_code }}</title>
     <style>
-        body { font-family: DejaVu Sans, sans-serif; color: #000435; margin: 24px; }
-        .pass { border: 2px solid #c9a227; padding: 18px 16px; text-align: center; }
-        .kicker { margin: 0 0 8px; color: #b91c1c; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
-        h1 { margin: 0 0 8px; font-size: 20px; line-height: 1.25; }
-        p { margin: 0 0 4px; font-size: 13px; line-height: 1.35; color: #374151; }
-        .name { margin: 12px 0 4px; font-size: 18px; font-weight: 700; color: #000435; }
-        .qr { margin: 14px 0 8px; }
-        .note { font-size: 12px; color: #6b7280; }
+        @page { margin: 8px; }
+        body { font-family: DejaVu Sans, sans-serif; color: #000435; margin: 0; }
+        .pass { border: 2px solid #c9a227; padding: 10px 10px 8px; text-align: center; height: 400px; }
+        .badge { margin: 0 0 4px; }
+        .type { margin: 0 0 4px; font-size: 10px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #000435; }
+        .kicker { margin: 0 0 4px; color: #b91c1c; font-size: 9px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+        h1 { margin: 0 0 4px; font-size: 13px; line-height: 1.2; }
+        p { margin: 0 0 2px; font-size: 10px; line-height: 1.25; color: #374151; }
+        .name { margin: 6px 0 2px; font-size: 14px; font-weight: 700; color: #000435; }
+        .qr { margin: 6px 0 4px; }
+        .note { font-size: 9px; color: #6b7280; }
     </style>
 </head>
 <body>
     <div class="pass">
+        @if(!empty($badgeSrc))
+            <div class="badge">
+                <img src="{{ $badgeSrc }}" alt="Ticket badge" width="42" height="42">
+            </div>
+        @endif
+        @if(!empty($ticketTypeName))
+            <p class="type">{{ $ticketTypeName }}</p>
+        @endif
         <p class="kicker">Berkeley Events · Ticket pass</p>
         <h1>{{ optional($event)->title ?: 'Event' }}</h1>
         @if($event)
@@ -49,7 +60,7 @@
         <p><strong>Ticket code:</strong> {{ $application->ticket_code }}</p>
         @if($qrSrc)
             <div class="qr">
-                <img src="{{ $qrSrc }}" alt="Ticket QR" width="180" height="180">
+                <img src="{{ $qrSrc }}" alt="Ticket QR" width="108" height="108">
             </div>
         @endif
         <p class="note">{{ optional($event)->isPhysical() ? 'Show this QR at the entrance.' : 'Show this ticket pass for event joining.' }}</p>
