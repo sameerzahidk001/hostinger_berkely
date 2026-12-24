@@ -366,13 +366,61 @@
         }
     }
     #register {
-        border: 2px solid #000435;
-        background: #eef3fa;
+        border: 1px solid #d9e2f1;
+        background: linear-gradient(180deg, #f7f9fd 0%, #eef3fa 100%);
+        border-radius: 18px;
+        box-shadow: 0 12px 28px rgba(0, 4, 53, 0.08);
+        padding: 22px 22px 24px;
+    }
+    #register .event-register-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 18px;
+        align-items: stretch;
+    }
+    #register.has-special-tickets .event-register-grid {
+        grid-template-columns: minmax(0, 1.15fr) minmax(280px, 0.85fr);
+    }
+    #register .event-register-panel,
+    #register .event-special-tickets-panel {
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 16px;
+        padding: 18px 18px 16px;
+        box-sizing: border-box;
+    }
+    #register .event-special-tickets-panel {
+        background: #000435;
+        border-color: #000435;
+        color: #fff;
+    }
+    #register .event-register-kicker {
+        margin: 0 0 6px;
+        color: #800000;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+    #register .event-special-tickets-panel .event-register-kicker {
+        color: #f0c36a;
+    }
+    #register .event-register-panel h3,
+    #register .event-special-tickets-panel h3 {
+        margin: 0 0 12px;
+        font-size: 22px;
+        line-height: 1.2;
+        font-weight: 700;
+        color: #000435;
+        font-family: Georgia, 'Times New Roman', serif;
+    }
+    #register .event-special-tickets-panel h3 {
+        color: #fff;
     }
     #register .event-register-actions {
         display: flex;
-        flex-wrap: nowrap;
-        gap: 12px;
+        flex-wrap: wrap;
+        gap: 10px;
     }
     #register .event-register-actions a,
     #register .event-register-actions button,
@@ -383,7 +431,78 @@
         white-space: nowrap;
         font-size: 14px;
         line-height: 1.2;
-        padding: 8px 16px;
+        padding: 10px 16px;
+        border-radius: 10px;
+        font-weight: 700;
+    }
+    #register .event-special-ticket-card {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 12px;
+        padding: 12px;
+        margin: 0 0 10px;
+    }
+    #register .event-special-ticket-card:last-child {
+        margin-bottom: 0;
+    }
+    #register .event-special-ticket-meta {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+    }
+    #register .event-special-ticket-meta img {
+        width: 36px;
+        height: 36px;
+        object-fit: contain;
+        flex: 0 0 36px;
+        background: #fff;
+        border-radius: 8px;
+        padding: 3px;
+        box-sizing: border-box;
+    }
+    #register .event-special-ticket-name {
+        display: block;
+        font-weight: 700;
+        color: #fff;
+        line-height: 1.2;
+    }
+    #register .event-special-ticket-fee {
+        display: block;
+        color: #f0c36a;
+        font-size: 13px;
+        margin-top: 2px;
+    }
+    #register .event-special-ticket-buy,
+    #register .event-special-ticket-status {
+        display: inline-block;
+        box-sizing: border-box;
+        text-align: center;
+        white-space: nowrap;
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 1.2;
+        padding: 9px 14px;
+        border-radius: 10px;
+        text-decoration: none;
+    }
+    #register .event-special-ticket-buy {
+        background: #f0c36a;
+        color: #000435;
+    }
+    #register .event-special-ticket-status {
+        background: rgba(255, 255, 255, 0.12);
+        color: #d1d5db;
+        cursor: not-allowed;
+    }
+    @media (max-width: 899px) {
+        #register.has-special-tickets .event-register-grid {
+            grid-template-columns: 1fr;
+        }
     }
     @media (max-width: 767px) {
         #register {
@@ -400,6 +519,14 @@
             display: block;
             font-size: 10px;
             padding: 8px 3px;
+        }
+        #register .event-special-ticket-card {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+        #register .event-special-ticket-buy,
+        #register .event-special-ticket-status {
+            width: 100%;
         }
     }
     @media (min-width: 768px) {
@@ -808,64 +935,76 @@
     @endif
 
     @if($showRegisterTab)
-        <section class="mb-12 p-5" id="register">
+        <section class="mb-12{{ $specialTickets !== [] ? ' has-special-tickets' : '' }}" id="register">
             @if(session('success'))
                 <div class="mb-4 p-3 bg-green-50 border border-green-200 text-green-800">{{ session('success') }}</div>
             @endif
-            <h2 class="{{ $sectionHeading }} mb-2">Register</h2>
-            @include('events.public._attend-fee', ['feeEvent' => $row, 'feeEachLine' => true])
-            @if($specialTickets !== [])
-                <div class="event-special-tickets" style="margin:0 0 10px;color:#1f2937;font-size:14px;line-height:1.3;">
-                    <strong>Special tickets:</strong>
-                    <div style="margin-top:4px;">
-                        @foreach($specialTickets as $specialTicket)
-                            <div style="display:flex;align-items:center;gap:6px;margin:0 0 3px;flex-wrap:wrap;">
-                                @if(!empty($specialTicket['badge']))
-                                    <img src="{{ $specialTicket['badge'] }}" alt="{{ $specialTicket['name'] }}" style="width:22px;height:22px;object-fit:contain;flex:0 0 22px;">
-                                @endif
-                                <span>{{ $specialTicket['name'] }}: <strong>{{ $specialTicket['fee'] }}</strong></span>
-                                @if(in_array((int) $specialTicket['id'], $mySpecialTicketIds, true))
-                                    <span class="border border-gray-300 text-gray-400" style="cursor:not-allowed;background:#f3f4f6;padding:2px 8px;">Already registered</span>
-                                @elseif($open)
-                                    <a href="{{ route('events.apply', [$row->slug, 'special']) }}?ticket={{ $specialTicket['id'] }}"
+            <h2 class="{{ $sectionHeading }} mb-3">Register</h2>
+            <div class="event-register-grid">
+                <div class="event-register-panel">
+                    <p class="event-register-kicker">Join this event</p>
+                    <h3>Registration options</h3>
+                    @include('events.public._attend-fee', ['feeEvent' => $row, 'feeEachLine' => true])
+                    <p class="text-gray-600 mb-4">
+                        @if($open)
+                            Choose how you’d like to take part.
+                        @else
+                            Registration is closed for this event.
+                        @endif
+                    </p>
+                    <div class="event-register-actions">
+                        @foreach($applyOptions as $key => $label)
+                            @php $alreadyRegistered = in_array($key, $myRegisteredApplyTypes, true); @endphp
+                            @if($alreadyRegistered)
+                                <span class="border border-gray-300 text-gray-400" style="cursor:not-allowed;background:#f3f4f6;">Already registered</span>
+                            @elseif($open)
+                                @php
+                                    $needsUpgrade = auth()->check()
+                                        && in_array($key, ['attend', 'speak', 'award'], true)
+                                        && method_exists($row, 'membershipMayApply')
+                                        && ! $row->membershipMayApply($key, auth()->user());
+                                @endphp
+                                @if($needsUpgrade)
+                                    <button type="button" data-upgrade-register="{{ $key }}" class="bg-[#000435] text-white" style="border:0;cursor:pointer;">{{ $label }}</button>
+                                @else
+                                    <a href="{{ route('events.apply', [$row->slug, $key]) }}"
                                        target="_blank" rel="noopener"
-                                       class="bg-[#000435] text-white no-underline" style="padding:2px 8px;">Apply</a>
+                                       class="bg-[#000435] text-white no-underline">{{ $label }}</a>
                                 @endif
-                            </div>
+                            @else
+                                <span class="border border-gray-300 text-gray-400">{{ $label }}</span>
+                            @endif
                         @endforeach
                     </div>
                 </div>
-            @endif
-            <p class="text-gray-600 mb-4">
-                @if($open)
-                    Choose how you’d like to take part.
-                @else
-                    Registration is closed for this event.
+                @if($specialTickets !== [])
+                    <aside class="event-special-tickets-panel">
+                        <p class="event-register-kicker">Special tickets</p>
+                        <h3>Buy a ticket</h3>
+                        @foreach($specialTickets as $specialTicket)
+                            <div class="event-special-ticket-card">
+                                <div class="event-special-ticket-meta">
+                                    @if(!empty($specialTicket['badge']))
+                                        <img src="{{ $specialTicket['badge'] }}" alt="{{ $specialTicket['name'] }}">
+                                    @endif
+                                    <div>
+                                        <span class="event-special-ticket-name">{{ $specialTicket['name'] }}</span>
+                                        <span class="event-special-ticket-fee">{{ $specialTicket['fee'] }}</span>
+                                    </div>
+                                </div>
+                                @if(in_array((int) $specialTicket['id'], $mySpecialTicketIds, true))
+                                    <span class="event-special-ticket-status">Already registered</span>
+                                @elseif($open)
+                                    <a href="{{ route('events.apply', [$row->slug, 'special']) }}?ticket={{ $specialTicket['id'] }}"
+                                       target="_blank" rel="noopener"
+                                       class="event-special-ticket-buy">Buy</a>
+                                @else
+                                    <span class="event-special-ticket-status">Closed</span>
+                                @endif
+                            </div>
+                        @endforeach
+                    </aside>
                 @endif
-            </p>
-            <div class="event-register-actions">
-                @foreach($applyOptions as $key => $label)
-                    @php $alreadyRegistered = in_array($key, $myRegisteredApplyTypes, true); @endphp
-                    @if($alreadyRegistered)
-                        <span class="border border-gray-300 text-gray-400" style="cursor:not-allowed;background:#f3f4f6;">Already registered</span>
-                    @elseif($open)
-                        @php
-                            $needsUpgrade = auth()->check()
-                                && in_array($key, ['attend', 'speak', 'award'], true)
-                                && method_exists($row, 'membershipMayApply')
-                                && ! $row->membershipMayApply($key, auth()->user());
-                        @endphp
-                        @if($needsUpgrade)
-                            <button type="button" data-upgrade-register="{{ $key }}" class="bg-[#000435] text-white" style="border:0;cursor:pointer;">{{ $label }}</button>
-                        @else
-                            <a href="{{ route('events.apply', [$row->slug, $key]) }}"
-                               target="_blank" rel="noopener"
-                               class="bg-[#000435] text-white no-underline">{{ $label }}</a>
-                        @endif
-                    @else
-                        <span class="border border-gray-300 text-gray-400">{{ $label }}</span>
-                    @endif
-                @endforeach
             </div>
         </section>
     @endif
