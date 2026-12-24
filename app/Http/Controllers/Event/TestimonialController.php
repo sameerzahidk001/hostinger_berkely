@@ -72,13 +72,52 @@ class TestimonialController extends Controller
             ->orderBy('title')
             ->get(['id', 'title', 'slug']);
 
+        $cmsSections = $this->testimonialCmsSections()->reject(function ($section) {
+            return ($section->section_type ?? '') === 'event-testimonials';
+        })->values();
+        $hasCmsBanner = $cmsSections->contains(function ($section) {
+            return in_array($section->section_type ?? '', ['banner', 'hero-banner'], true);
+        });
+
         return view('events.public.testimonials', [
             'testimonials' => $query->paginate(6)->withQueryString(),
             'events' => $events,
             'event' => $event,
             'search' => $search,
             'sort' => $sort,
+            'cmsSections' => $cmsSections,
+            'hasCmsBanner' => $hasCmsBanner,
         ]);
+    }
+
+    private function testimonialCmsSections()
+    {
+        if (! function_exists('resolve_public_page_by_path')) {
+            return collect();
+        }
+
+        $page = resolve_public_page_by_path('events/testimonials');
+        if (! $page) {
+            return collect();
+        }
+
+        $page->load('sections');
+        if ($page->sections->isEmpty()) {
+            return collect();
+        }
+
+        return $page->sections->map(function ($section) {
+            $decoded = is_string($section->data) ? json_decode($section->data, true) : $section->data;
+            $section->data = is_array($decoded) ? $decoded : [];
+            if (empty($section->section_type)) {
+                $section->section_type = $section->data['section_type'] ?? null;
+            }
+            if (! empty($section->section_type) && is_string($section->section_type) && function_exists('normalize_section_type_key')) {
+                $section->section_type = normalize_section_type_key($section->section_type) ?? $section->section_type;
+            }
+
+            return $section;
+        })->values();
     }
 
     public function index()

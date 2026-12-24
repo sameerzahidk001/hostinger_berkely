@@ -39,6 +39,8 @@
     .events-story-empty { color: #6b7280; margin: 8px 0 0; }
 </style>
 @include('events.public._testimonial-card-styles')
+@include('events.public._cms-sections', ['cmsSections' => $cmsSections ?? collect(), 'hasCmsBanner' => $hasCmsBanner ?? false])
+@if(empty($hasCmsBanner))
 <x-banner
     id="events-testimonials"
     :breadcrumb="[['title' => 'Events', 'url' => route('events.index')], ['title' => 'Testimonials', 'url' => route('events.testimonials')]]"
@@ -48,14 +50,15 @@
     subtitle="Berkeley Events"
     description="Stories from members who joined Berkeley Events. Read their experience of the conferences, speakers, and professional community."
     backgroundColor="#000435"
-    :image="asset('images/events/conference-hero.jpg')"
+    image=""
     altText="Berkeley Events conference"
     color="#ffffff"
-    :solidButtonUrl="route('events.index')"
-    solidButtonText="Browse events"
+    solidButtonUrl=""
+    solidButtonText=""
     outlineButtonUrl=""
     outlineButtonText=""
 />
+@endif
 <div class="events-story-shell">
     <form method="GET" action="{{ route('events.testimonials') }}" class="events-story-filters">
         <input type="text" name="search" value="{{ $search ?? request('search') }}" placeholder="Search testimonials...">
