@@ -10,6 +10,7 @@
         </ol>
     </div>
     <div class="col-lg-4" style="padding-top:20px;text-align:right;">
+        <a href="{{ route('admin.events.testimonials.create') }}" class="btn btn-primary btn-sm">Add testimonial</a>
         <a href="{{ route('events.testimonials') }}" target="_blank" class="btn btn-white btn-sm">Public page</a>
     </div>
 </div>
@@ -41,6 +42,7 @@
                             <td>{{ $row->status === 'show' ? 'On website' : 'Hidden' }}</td>
                             <td>{{ $row->is_locked ? 'Locked' : 'Open' }}</td>
                             <td>
+                                <a href="{{ route('admin.events.testimonials.edit', $row->id) }}" class="btn btn-xs btn-white">Edit</a>
                                 <form method="POST" action="{{ route('admin.events.testimonials.update', $row->id) }}" style="display:inline;">
                                     @csrf @method('PUT')
                                     <input type="hidden" name="status" value="{{ $row->status === 'show' ? 'hide' : 'show' }}">

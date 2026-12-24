@@ -565,6 +565,9 @@ Route::group(['middleware' => ['admin', 'restrict.delete', 'log.admin.activity']
             Route::post('/reviews/{id}/testimonial', [\App\Http\Controllers\Admin\EventTestimonialController::class, 'pushReview'])->whereNumber('id')->name('reviews.testimonial');
             Route::delete('/reviews/{id}', [\App\Http\Controllers\Admin\EventReviewController::class, 'destroy'])->whereNumber('id')->name('reviews.destroy');
             Route::get('/testimonials', [\App\Http\Controllers\Admin\EventTestimonialController::class, 'index'])->name('testimonials.index');
+            Route::get('/testimonials/create', [\App\Http\Controllers\Admin\EventTestimonialController::class, 'create'])->name('testimonials.create');
+            Route::post('/testimonials', [\App\Http\Controllers\Admin\EventTestimonialController::class, 'store'])->name('testimonials.store');
+            Route::get('/testimonials/{id}/edit', [\App\Http\Controllers\Admin\EventTestimonialController::class, 'edit'])->whereNumber('id')->name('testimonials.edit');
             Route::put('/testimonials/{id}', [\App\Http\Controllers\Admin\EventTestimonialController::class, 'update'])->whereNumber('id')->name('testimonials.update');
             Route::delete('/testimonials/{id}', [\App\Http\Controllers\Admin\EventTestimonialController::class, 'destroy'])->whereNumber('id')->name('testimonials.destroy');
             Route::get('/profiles', [\App\Http\Controllers\Admin\EventPublicProfileController::class, 'index'])->name('profiles.index');
