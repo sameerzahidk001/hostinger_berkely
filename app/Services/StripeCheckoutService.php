@@ -246,7 +246,31 @@ class StripeCheckoutService
 
     public function stripeMinAmount(string $currency): float
     {
-        return strtoupper($currency) === 'GBP' ? 0.30 : 0.50;
+        $code = strtoupper($currency);
+        if ($code === 'GBP') {
+            return 0.30;
+        }
+        if ($code === 'AED') {
+            return 2.00;
+        }
+        if ($code === 'SAR' || $code === 'QAR') {
+            return 2.00;
+        }
+        if ($code === 'OMR') {
+            return 0.100;
+        }
+
+        return 0.50;
+    }
+
+    public function stripeUnitAmount(float $amount, string $currency): int
+    {
+        $code = strtoupper($currency);
+        if (in_array($code, ['OMR', 'BHD', 'KWD', 'JOD', 'TND'], true)) {
+            return (int) round($amount * 1000);
+        }
+
+        return (int) round($amount * 100);
     }
 
     public function tryAmountInCurrency(float $aedAmount, Installment $installment, string $currency): float

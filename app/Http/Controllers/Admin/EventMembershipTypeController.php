@@ -149,7 +149,7 @@ class EventMembershipTypeController extends Controller
             'features' => 'nullable|string',
             'sort_order' => 'nullable|integer|min:0',
             'price' => 'nullable|numeric|min:0',
-            'currency' => 'nullable|string|max:8',
+            'currency' => \App\Models\Event::currencyRule(),
             'badge_image' => $badgeRule,
             'card_background' => $badgeRule,
         ]);
@@ -162,7 +162,7 @@ class EventMembershipTypeController extends Controller
         }
         if (\Illuminate\Support\Facades\Schema::hasColumn('event_membership_types', 'currency')) {
             $currency = strtoupper(trim((string) ($data['currency'] ?? 'AED')));
-            $row->currency = $currency !== '' ? $currency : 'AED';
+            $row->currency = in_array($currency, \App\Models\Event::CURRENCIES, true) ? $currency : 'AED';
         }
     }
 

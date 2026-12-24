@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Mail\UserMail;
+use App\Mail\EventMail;
 use App\Models\CertificateTemplate;
 use App\Models\EventApplication;
 use App\Models\EventCertificate;
@@ -136,7 +136,7 @@ class EventCertificateIssuerService
             . '<p>Berkeley Events</p>';
 
         try {
-            Mail::to($user->email)->send(new UserMail($user, $subject, $body));
+            Mail::to($user->email)->send(new EventMail($user, $subject, $body));
             $cert->emailed_at = now();
             $cert->save();
         } catch (\Throwable $e) {

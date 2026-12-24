@@ -38,7 +38,18 @@
                     </div>
                     <div class="col-md-2 form-group">
                         <label>Currency</label>
-                        <input name="currency" class="form-control" maxlength="8" value="{{ old('currency', $row->currency ?: 'AED') }}">
+                        @php
+                            $currencyChoices = \App\Models\Event::CURRENCIES;
+                            $selectedCurrency = strtoupper((string) old('currency', $row->currency ?: 'AED')) ?: 'AED';
+                            if (! in_array($selectedCurrency, $currencyChoices, true)) {
+                                $currencyChoices[] = $selectedCurrency;
+                            }
+                        @endphp
+                        <select name="currency" class="form-control">
+                            @foreach($currencyChoices as $currencyChoice)
+                                <option value="{{ $currencyChoice }}" @selected($selectedCurrency === $currencyChoice)>{{ $currencyChoice }}</option>
+                            @endforeach
+                        </select>
                     </div>
                     <div class="col-md-4 form-group">
                         <label>&nbsp;</label>
