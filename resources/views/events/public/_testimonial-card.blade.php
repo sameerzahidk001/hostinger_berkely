@@ -16,6 +16,7 @@
     }
 @endphp
 <article class="events-story-card">
+    <div class="events-story-card-accent"></div>
     <div class="events-story-card-head">
         <img src="{{ $photo ?: asset('images/profiles/user.png') }}"
              alt="{{ $item->name }}"
@@ -27,9 +28,9 @@
                 <p class="place">{{ $place }}</p>
             @endif
             @if($eventSlug)
-                <a href="{{ route('events.testimonials', ['event' => $eventSlug]) }}" class="event-name">{{ $eventTitle }}</a>
+                <a href="{{ route('events.show', $eventSlug) }}" class="event-name">{{ $eventTitle }}</a>
             @else
-                <p class="event-name">{{ $eventTitle }}</p>
+                <span class="event-name" style="text-decoration:none;color:#000435;">{{ $eventTitle }}</span>
             @endif
             <div class="events-story-card-rating">
                 @for($i = 1; $i <= 5; $i++)
