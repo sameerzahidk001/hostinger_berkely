@@ -146,7 +146,7 @@ class ProfileController extends Controller
                 $ext = 'jpg';
             }
             $name = 'event-profile-' . $user->id . '-' . time() . '.' . $ext;
-            $dir = public_path('uploads/profiles');
+            $dir = public_path('images/profiles');
             if (! is_dir($dir)) {
                 @mkdir($dir, 0775, true);
             }
@@ -164,11 +164,21 @@ class ProfileController extends Controller
 
                 return back()->withErrors(['image' => 'The profile photo was not saved. Please upload it again.'])->withInput();
             }
-            $user->image = 'uploads/profiles/' . $name;
+            $user->image = 'images/profiles/' . $name;
         } else {
             $currentImage = trim((string) $user->image);
             if ($currentImage !== '' && function_exists('restore_public_upload_if_missing')) {
                 restore_public_upload_if_missing($currentImage);
+            }
+            if ($currentImage !== '' && str_starts_with(str_replace('\\', '/', $currentImage), 'uploads/profiles/') && function_exists('local_media_exists') && ! local_media_exists($currentImage)) {
+                $moved = 'images/profiles/' . basename($currentImage);
+                if (function_exists('restore_public_upload_if_missing')) {
+                    restore_public_upload_if_missing($moved);
+                }
+                if (local_media_exists($moved)) {
+                    $user->image = $moved;
+                    $currentImage = $moved;
+                }
             }
             if ($currentImage === '' || (function_exists('local_media_exists') && ! local_media_exists($currentImage))) {
                 EventSpeaker::ensureTable();

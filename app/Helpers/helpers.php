@@ -778,6 +778,7 @@ if (!function_exists('persistent_upload_dirs')) {
             'admin/courses',
             'images/courses',
             'images/profiles',
+            'uploads/profiles',
             'images/library',
             'images/clients',
             'images',

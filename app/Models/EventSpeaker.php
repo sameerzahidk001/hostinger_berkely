@@ -255,6 +255,17 @@ class EventSpeaker extends Model
             }
         }
 
+        $normalized = ltrim(str_replace('\\', '/', $photo), '/');
+        if (str_starts_with($normalized, 'uploads/profiles/')) {
+            $fallback = 'images/profiles/' . basename($normalized);
+            if (function_exists('displayable_media_url')) {
+                $url = displayable_media_url($fallback);
+                if ($url) {
+                    return $url;
+                }
+            }
+        }
+
         $wordpress = self::wordpressPhotoUrl($photo);
         if ($wordpress) {
             return $wordpress;

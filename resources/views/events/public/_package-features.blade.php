@@ -1,10 +1,12 @@
 @php
     $featureHtml = trim((string) ($features ?? ''));
+    $featureHtml = preg_replace('/(<li[^>]*>)\s*[-*•]\s+/i', '$1', $featureHtml) ?? $featureHtml;
     $hasHtml = $featureHtml !== '' && $featureHtml !== strip_tags($featureHtml);
     $featureLines = [];
     if (! $hasHtml && $featureHtml !== '') {
         foreach (preg_split('/\r\n|\r|\n/', $featureHtml) ?: [] as $line) {
             $line = trim((string) $line);
+            $line = preg_replace('/^[-*•]\s+/', '', $line) ?? $line;
             if ($line !== '') {
                 $featureLines[] = $line;
             }
