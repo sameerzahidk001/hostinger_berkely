@@ -151,7 +151,8 @@
     @endif
 
     @php
-        $canApply = ! ($existing && in_array($existing->status, ['pending', 'approved'], true) && $existing->isPaidOrFree()) && $applicationsOpen;
+        $alreadyRegistered = $existing && in_array($existing->status, ['pending', 'approved'], true);
+        $canApply = ! $alreadyRegistered && $applicationsOpen;
     @endphp
     @if($canApply)
         <form method="POST" action="{{ route('events.apply.store', [$event->slug, $type]) }}" id="events-apply-form">
@@ -197,9 +198,9 @@
                 <p>{{ $typeLabel }} registration</p>
             </div>
             <div class="events-apply-right-body">
-                @if($existing && in_array($existing->status, ['pending', 'approved'], true) && $existing->isPaidOrFree())
+                @if(!empty($alreadyRegistered))
                     <p class="events-apply-amount">{{ $existing->feeLabel() }}</p>
-                    <p class="events-apply-note">Your registration status: <strong>{{ ucfirst($existing->status) }}</strong>. Payment: {{ ucfirst($existing->payment_status) }}.</p>
+                    <p class="events-apply-note">Already registered. Status: <strong>{{ ucfirst($existing->status) }}</strong>. Payment: {{ ucfirst($existing->payment_status) }}.</p>
                     <a href="{{ route('events.dashboard') }}" class="events-apply-cancel" style="margin-left:0;">Back to dashboard</a>
                 @elseif(! $applicationsOpen)
                     <p class="events-apply-note" style="color:#92400e;">Applications are closed for this event.</p>

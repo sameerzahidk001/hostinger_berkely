@@ -5,6 +5,16 @@
     $tz = $row->timezone ?: config('app.timezone');
     $applyOptions = $row->enabledApplyOptions();
     $open = $row->applicationsOpen();
+    $myRegisteredApplyTypes = [];
+    if (auth()->check()) {
+        $myRegisteredApplyTypes = $row->applications
+            ->where('user_id', auth()->id())
+            ->filter(fn ($app) => in_array((string) $app->status, ['pending', 'approved'], true))
+            ->pluck('apply_as')
+            ->unique()
+            ->values()
+            ->all();
+    }
     $eventStarted = $row->hasStarted();
     $sponsorCompanies = $row->sponsorCompanies();
     $exhibitorCompanies = $row->exhibitorCompanies();
@@ -798,7 +808,10 @@
             </p>
             <div class="event-register-actions">
                 @foreach($applyOptions as $key => $label)
-                    @if($open)
+                    @php $alreadyRegistered = in_array($key, $myRegisteredApplyTypes, true); @endphp
+                    @if($alreadyRegistered)
+                        <span class="border border-gray-300 text-gray-400" style="cursor:not-allowed;background:#f3f4f6;">Already registered</span>
+                    @elseif($open)
                         @php
                             $needsUpgrade = auth()->check()
                                 && in_array($key, ['attend', 'speak', 'award'], true)
@@ -842,7 +855,9 @@
                             @if($pkg->features)
                                 <div class="mb-3">@include('events.public._package-features', ['features' => $pkg->features])</div>
                             @endif
-                            @if($open && !empty($applyOptions['sponsor']))
+                            @if(in_array('sponsor', $myRegisteredApplyTypes, true))
+                                <span class="inline-block border border-gray-300 text-gray-400 px-4 py-2 text-sm" style="cursor:not-allowed;background:#f3f4f6;">Already registered</span>
+                            @elseif($open && !empty($applyOptions['sponsor']))
                                 <a href="{{ route('events.apply', [$row->slug, 'sponsor']) }}" class="inline-block bg-[#000435] text-white px-4 py-2 no-underline text-sm">Apply as sponsor</a>
                             @endif
                         </article>
@@ -875,7 +890,9 @@
                             @if($pkg->features)
                                 <div class="mb-3">@include('events.public._package-features', ['features' => $pkg->features])</div>
                             @endif
-                            @if($open && !empty($applyOptions['exhibit']))
+                            @if(in_array('exhibit', $myRegisteredApplyTypes, true))
+                                <span class="inline-block border border-gray-300 text-gray-400 px-4 py-2 text-sm" style="cursor:not-allowed;background:#f3f4f6;">Already registered</span>
+                            @elseif($open && !empty($applyOptions['exhibit']))
                                 <a href="{{ route('events.apply', [$row->slug, 'exhibit']) }}" class="inline-block bg-[#000435] text-white px-4 py-2 no-underline text-sm">Apply as exhibitor</a>
                             @endif
                         </article>

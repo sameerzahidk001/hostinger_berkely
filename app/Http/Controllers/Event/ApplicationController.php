@@ -128,10 +128,10 @@ class ApplicationController extends Controller
             ->where('apply_as', $type)
             ->first();
 
-        if ($existing && in_array($existing->status, ['pending', 'approved'], true) && $existing->isPaidOrFree()) {
+        if ($existing && in_array($existing->status, ['pending', 'approved'], true)) {
             return redirect()
                 ->route('events.apply', [$event->slug, $type])
-                ->with('status', 'You already have a ' . $existing->status . ' application for this option.');
+                ->with('status', 'Already registered.');
         }
 
         $payload = [
