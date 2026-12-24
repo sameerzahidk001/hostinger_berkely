@@ -8,10 +8,12 @@
     <div class="border border-gray-200 bg-white p-6 mb-6">
         <p class="text-sm uppercase tracking-wide text-crimson font-semibold mb-2">{{ $typeLabel }}</p>
         <h1 class="text-3xl font-bold text-[#000435] mb-3">{{ $event->title }}</h1>
-        <p class="text-gray-700 mb-1">{{ $event->eventTypeLabel() }}</p>
-        <p class="text-gray-700 mb-1">{{ $event->listingDateLabel() }}</p>
-        <p class="text-gray-700 mb-1">{{ $event->listingTimeLabel() }}</p>
-        <p class="text-gray-700 mb-4">{{ $event->locationLabel() }}</p>
+        <p class="text-gray-700 mb-1"><strong>Type:</strong> {{ $event->eventTypeLabel() }}</p>
+        <p class="text-gray-700 mb-1"><strong>Date:</strong> {{ $event->listingDateLabel() }}</p>
+        <p class="text-gray-700 {{ $event->isPhysical() ? 'mb-1' : 'mb-4' }}"><strong>Time:</strong> {{ $event->listingTimeLabel() }}</p>
+        @if($event->isPhysical())
+            <p class="text-gray-700 mb-4"><strong>Venue:</strong> {{ $event->venueDisplayLabel() !== '' ? $event->venueDisplayLabel() : $event->locationLabel() }}</p>
+        @endif
 
         @if(! in_array($type, ['sponsor', 'exhibit'], true))
             <div class="border border-[#000435]/10 bg-[#f7f8fc] p-4">
@@ -54,7 +56,9 @@
                             <input type="radio" name="event_package_id" value="{{ $pkg->id }}" required @checked((string) old('event_package_id') === (string) $pkg->id)>
                             <span>
                                 <strong>{{ $pkg->name }}</strong> — {{ $pkg->feeLabel() }}
-                                @if($pkg->features)<div class="text-sm text-gray-600 mt-1 whitespace-pre-line">{{ $pkg->features }}</div>@endif
+                                @if($pkg->features)
+                                    @include('events.public._package-features', ['features' => $pkg->features])
+                                @endif
                             </span>
                         </label>
                     @empty

@@ -39,7 +39,7 @@
                     </div>
                     <div class="col-md-2 form-group"><label>Amount</label><input type="number" step="0.01" min="0" name="amount" class="form-control" value="{{ old('amount', $template->amount) }}"></div>
                 </div>
-                <div class="form-group"><label>Features</label><textarea name="features" class="form-control" rows="4">{{ old('features', $template->features) }}</textarea></div>
+                <div class="form-group"><label>Features</label><textarea name="features" class="form-control text-editor" rows="8">{{ old('features', $template->features) }}</textarea></div>
                 <label><input type="checkbox" name="is_active" value="1" {{ old('is_active', $template->is_active) ? 'checked' : '' }}> Active</label>
                 <div style="margin-top:12px;">
                     <button class="btn btn-primary btn-sm">Save package</button>
@@ -50,3 +50,18 @@
     </div>
 </div>
 @endsection
+@push('script')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var textarea = document.querySelector('textarea[name="features"]');
+    var form = textarea ? textarea.form : null;
+    if (!form) return;
+    form.addEventListener('submit', function () {
+        var editable = form.querySelector('.ck-editor__editable');
+        if (editable) {
+            textarea.value = editable.innerHTML;
+        }
+    });
+});
+</script>
+@endpush

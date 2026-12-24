@@ -291,6 +291,15 @@
                                             data-section="eventSpeakers">Speakers / Members</button>
                                         <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
                                             data-section="faq">FAQ</button>
+                                    </div>
+                                </div>
+                                <div class="ibox float-e-margins" style="margin-top: 12px; margin-bottom: 0;">
+                                    <div class="ibox-title">
+                                        <h5>Journal cards</h5>
+                                    </div>
+                                    <div class="ibox-content">
+                                        <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
+                                            data-section="journalCards">Journal Cards</button>
                                         <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
                                             data-section="journalSearch">Journal Search</button>
                                     </div>
@@ -3056,6 +3065,30 @@
                                         </div>
                                     </div>
                                 </div>
+                            @elseif ($section['section_type'] === "journal-cards")
+                                <div class="wrapper wrapper-content animated fadeInRight ibox-container" style="padding-bottom:0px;">
+                                    <div class="ibox float-e-margins" style="margin-bottom: 0;">
+                                        <div class="ibox-title">
+                                            <h5>Journal Cards</h5>
+                                            <div class="ibox-tools">
+                                                <a class="collapse-link"><i class="fa fa-chevron-up"></i></a>
+                                                <a class="close-link"><i class="fa fa-times"></i></a>
+                                            </div>
+                                        </div>
+                                        <div class="ibox-content">
+                                            <input type="hidden" name="sections[{{ $i }}][section_id]"
+                                                value="{{ $page->sections[$i]->id }}">
+                                            <input type="hidden" name="sections[{{ $i }}][section_type]" value="journal-cards">
+                                            <div class="row">
+                                                <div class="col-md-6">
+                                                    <label class="form-label">Title:</label>
+                                                    <input type="text" name="sections[{{ $i }}][title]" value="{{ $section['title'] ?? 'Journals' }}" class="form-control">
+                                                </div>
+                                            </div>
+                                            <p class="text-muted" style="margin:8px 0 0;">Shows public journal cards.</p>
+                                        </div>
+                                    </div>
+                                </div>
                             @elseif ($section['section_type'] === "journal-search")
                                 <div class="wrapper wrapper-content animated fadeInRight ibox-container" style="padding-bottom:0px;">
                                     <div class="ibox float-e-margins" style="margin-bottom: 0;">
@@ -4049,6 +4082,10 @@
             if (section === "journalSearch" || section === "journal-search") {
                 sectionName = "Journal Search";
                 section = "journalSearch";
+            }
+            if (section === "journalCards" || section === "journal-cards") {
+                sectionName = "Journal Cards";
+                section = "journalCards";
             }
             const existingSections = document.querySelectorAll(`.ibox-container`);
             const count = existingSections.length;
@@ -5790,6 +5827,29 @@
                                                                         </div>
                                                                     </div>
                                                                     <button type="button" class="btn btn-light" style="margin-top:12px;" onclick="addFaqItem(${count})">Add FAQ</button>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    `;
+            } else if (section === "journalCards") {
+                sectionHTML = `
+                                                        <div class="wrapper wrapper-content animated fadeInRight ibox-container" style="padding-bottom:0px;">
+                                                            <div class="ibox float-e-margins" style="margin-bottom: 0;">
+                                                                <div class="ibox-title">
+                                                                    <h5>${sectionName}</h5>
+                                                                    <div class="ibox-tools">
+                                                                        <a class="collapse-link"><i class="fa fa-chevron-up"></i></a>
+                                                                        <a class="close-link"><i class="fa fa-times"></i></a>
+                                                                    </div>
+                                                                </div>
+                                                                <div class="ibox-content">
+                                                                    <input type="hidden" name="sections[${count}][section_type]" value="journal-cards">
+                                                                    <div class="row">
+                                                                        <div class="col-md-6">
+                                                                            <label class="form-label">Title:</label>
+                                                                            <input type="text" name="sections[${count}][title]" class="form-control" value="Journals">
+                                                                        </div>
+                                                                    </div>
                                                                 </div>
                                                             </div>
                                                         </div>

@@ -34,7 +34,7 @@
                     </div>
                     <div class="col-md-2 form-group"><label>Amount</label><input type="number" step="0.01" min="0" name="amount" class="form-control" value="0"></div>
                 </div>
-                <div class="form-group"><label>Features</label><textarea name="features" class="form-control" rows="2"></textarea></div>
+                <div class="form-group"><label>Features</label><textarea name="features" class="form-control text-editor" rows="6"></textarea></div>
                 <button class="btn btn-primary btn-sm">Save package</button>
             </form>
         </div>
@@ -79,3 +79,18 @@
     </div>
 </div>
 @endsection
+@push('script')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var textarea = document.querySelector('textarea[name="features"]');
+    var form = textarea ? textarea.form : null;
+    if (!form) return;
+    form.addEventListener('submit', function () {
+        var editable = form.querySelector('.ck-editor__editable');
+        if (editable) {
+            textarea.value = editable.innerHTML;
+        }
+    });
+});
+</script>
+@endpush

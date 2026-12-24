@@ -837,9 +837,14 @@ class Event extends Model
             if ((int) ($member->approved ?? 0) === 1 && method_exists($member, 'eventPublicProfileIsVisible') && $member->eventPublicProfileIsVisible()) {
                 $profileUrl = route('events.speakers.show', $member->id);
             }
+            $memberPhoto = \App\Models\EventSpeaker::resolvePhotoUrl($member->image ?? null);
+            if (! $memberPhoto) {
+                $linkedSpeaker = \App\Models\EventSpeaker::query()->where('user_id', $member->id)->orderByDesc('id')->first();
+                $memberPhoto = $linkedSpeaker ? $linkedSpeaker->photoUrl() : null;
+            }
             $people[] = [
-                'name' => (string) $member->name,
-                'photo' => \App\Models\EventSpeaker::resolvePhotoUrl($member->image ?? null),
+                'name' => function_exists('display_person_name') ? display_person_name((string) $member->name) : (string) $member->name,
+                'photo' => $memberPhoto,
                 'job_title' => trim((string) ($profile['job_title'] ?? '')),
                 'organisation' => trim((string) ($profile['organisation'] ?? '')),
                 'email' => trim((string) ($member->email ?? '')),
@@ -855,7 +860,7 @@ class Event extends Model
             }
             $user = $speaker->user;
             $people[] = [
-                'name' => (string) $speaker->name,
+                'name' => function_exists('display_person_name') ? display_person_name((string) $speaker->name) : (string) $speaker->name,
                 'photo' => $speaker->photoUrl(),
                 'job_title' => trim((string) ($speaker->job_title ?? '')),
                 'organisation' => trim((string) ($speaker->organisation ?? '')),
