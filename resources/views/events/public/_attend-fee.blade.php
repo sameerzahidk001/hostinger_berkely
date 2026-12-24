@@ -3,10 +3,12 @@
     $feeBreakdown = $feeEvent && method_exists($feeEvent, 'attendFeeBreakdown')
         ? $feeEvent->attendFeeBreakdown()
         : ['mode' => 'fixed', 'amount' => $feeEvent ? $feeEvent->attendFeeLabel() : '—', 'rows' => []];
+    $feeEachLine = ! empty($feeEachLine);
+    $showFeeLines = ! empty($feeBreakdown['rows']) && ($feeEachLine || (($feeBreakdown['mode'] ?? 'fixed') === 'membership'));
 @endphp
 <div class="event-attend-fee" style="margin:0 0 10px;color:#1f2937;font-size:14px;line-height:1.3;">
     <strong>Attendance fee:</strong>
-    @if(($feeBreakdown['mode'] ?? 'fixed') === 'membership' && !empty($feeBreakdown['rows']))
+    @if($showFeeLines)
         <div style="margin-top:4px;">
             @foreach($feeBreakdown['rows'] as $feeRow)
                 <div style="display:flex;align-items:center;gap:6px;margin:0 0 3px;">

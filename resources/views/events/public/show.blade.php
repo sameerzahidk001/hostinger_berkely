@@ -795,7 +795,7 @@
                 <div class="mb-4 p-3 bg-green-50 border border-green-200 text-green-800">{{ session('success') }}</div>
             @endif
             <h2 class="{{ $sectionHeading }} mb-2">Register</h2>
-            @include('events.public._attend-fee', ['feeEvent' => $row])
+            @include('events.public._attend-fee', ['feeEvent' => $row, 'feeEachLine' => true])
             @if(!empty($applyOptions['speak']) || !empty($applyOptions['award']))
             <p class="text-gray-600 mb-2">
                 @if(!empty($applyOptions['speak']))Speaker: <strong>{{ $row->speakFeeLabel() }}</strong>@endif
