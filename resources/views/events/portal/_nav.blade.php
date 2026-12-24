@@ -97,7 +97,7 @@
     </nav>
 </div>
 @if($eventUser)
-    <p class="events-portal-identity">{{ $eventUser->name }}@if($eventMembershipNumber !== '') · {{ $eventMembershipNumber }}@endif</p>
+    <p class="events-portal-identity">{{ function_exists('display_person_name') ? display_person_name($eventUser->name) : $eventUser->name }}@if($eventMembershipNumber !== '') · {{ $eventMembershipNumber }}@endif</p>
 @endif
 @if(!empty($eventMembershipRenew))
     <div class="events-membership-renew-banner">

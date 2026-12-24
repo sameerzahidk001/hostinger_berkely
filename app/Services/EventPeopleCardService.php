@@ -110,7 +110,7 @@ class EventPeopleCardService
         }
 
         return [
-            'name' => (string) $speaker->name,
+            'name' => function_exists('display_person_name') ? display_person_name((string) $speaker->name) : (string) $speaker->name,
             'photo' => $speaker->photoUrl(),
             'role' => $speaker->featured_role ? str_replace('_', ' ', (string) $speaker->featured_role) : '',
             'job_title' => (string) ($speaker->job_title ?? ''),
@@ -130,6 +130,10 @@ class EventPeopleCardService
     {
         $profile = $user->eventProfile();
         $photo = EventSpeaker::resolvePhotoUrl($user->image);
+        if (! $photo) {
+            $linkedSpeaker = EventSpeaker::query()->where('user_id', $user->id)->orderByDesc('id')->first();
+            $photo = $linkedSpeaker ? $linkedSpeaker->photoUrl() : null;
+        }
         $profileUrl = null;
         if ((int) ($user->approved ?? 0) === 1 && $user->eventPublicProfileIsVisible()) {
             $profileUrl = route('events.speakers.show', $user->id);
@@ -145,7 +149,7 @@ class EventPeopleCardService
         }
 
         return [
-            'name' => (string) $user->name,
+            'name' => function_exists('display_person_name') ? display_person_name((string) $user->name) : (string) $user->name,
             'photo' => $photo,
             'role' => 'Member',
             'job_title' => (string) ($profile['job_title'] ?? ''),

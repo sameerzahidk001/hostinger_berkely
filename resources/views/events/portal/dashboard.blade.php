@@ -47,8 +47,11 @@
         }
     }
     @media (min-width: 960px) {
+        .events-dash-top {
+            grid-template-columns: minmax(320px, 540px) minmax(0, 1fr);
+        }
         .events-dash-stats {
-            grid-template-columns: repeat(5, minmax(0, 1fr));
+            grid-template-columns: repeat(3, minmax(0, 1fr));
         }
     }
     @media (max-width: 959px) {
@@ -80,6 +83,9 @@
     @endif
 
     <div class="events-dash-top">
+        <div class="events-dash-card">
+            @include('events.portal._membership-card', ['user' => $user])
+        </div>
         <div class="events-dash-stats">
             <div class="events-dash-stat">
                 <span class="events-dash-stat-num">{{ (int) ($stats['attend'] ?? 0) }}</span>
@@ -101,9 +107,6 @@
                 <span class="events-dash-stat-num">{{ (int) ($stats['award'] ?? 0) }}</span>
                 <span class="events-dash-stat-label">: Registered award nominations</span>
             </div>
-        </div>
-        <div class="events-dash-card">
-            @include('events.portal._membership-card', ['user' => $user])
         </div>
     </div>
 

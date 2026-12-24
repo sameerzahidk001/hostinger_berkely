@@ -124,5 +124,9 @@
         @include('events.public._people-cards', ['cardConfig' => $section->data ?? []])
     @elseif ($section->section_type === 'faq')
         <x-faq-section :title="$section->data['title'] ?? ''" :faqs="$section->data['faqs'] ?? []" />
+    @elseif ($section->section_type === 'journal-cards')
+        @include('journal.public._journal-cards', ['cardConfig' => $section->data ?? []])
+    @elseif ($section->section_type === 'journal-search')
+        @include('journal.public._search-card', ['cardConfig' => $section->data ?? []])
     @endif
 @endforeach

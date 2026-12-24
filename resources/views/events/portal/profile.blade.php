@@ -38,17 +38,17 @@
     @if($publicStatus === 'approved')
         <div class="mb-6 p-3 bg-green-50 border border-green-200 text-sm text-green-900">
             Public profile status: <strong>Approved</strong>
-            · <a href="{{ $publicProfileUrl }}" class="underline" target="_blank" rel="noopener">{{ $publicProfileUrl }}</a>
+            · <a href="{{ $publicProfileUrl }}" class="underline" target="_blank" rel="noopener">My Public Profile</a>
         </div>
     @elseif($publicStatus === 'hidden')
         <div class="mb-6 p-3 bg-gray-50 border border-gray-200 text-sm text-gray-800">
             Public profile status: <strong>Hidden</strong>
-            · <a href="{{ $publicProfileUrl }}" class="underline" target="_blank" rel="noopener">{{ $publicProfileUrl }}</a>
+            · <a href="{{ $publicProfileUrl }}" class="underline" target="_blank" rel="noopener">My Public Profile</a>
         </div>
     @else
         <div class="mb-6 p-3 bg-amber-50 border border-amber-200 text-sm text-amber-900">
             Public profile status: <strong>Pending approval</strong>
-            · <a href="{{ $publicProfileUrl }}" class="underline" target="_blank" rel="noopener">{{ $publicProfileUrl }}</a>
+            · <a href="{{ $publicProfileUrl }}" class="underline" target="_blank" rel="noopener">My Public Profile</a>
         </div>
     @endif
 
@@ -79,9 +79,15 @@
                 </div>
                 <div>
                     <label class="block text-sm mb-1">Profile photo *</label>
-                    <input type="file" name="image" accept="image/*" class="w-full border p-2" @required(trim((string) $user->image) === '')>
-                    @if(trim((string) $user->image) !== '')
+                    <input type="file" name="image" accept="image/jpeg,image/png,image/gif,image/webp" class="w-full border p-2" @required(trim((string) $user->image) === '')>
+                    @php
+                        $profilePhotoUrl = class_exists(\App\Models\EventSpeaker::class) ? \App\Models\EventSpeaker::resolvePhotoUrl($user->image ?? null) : null;
+                    @endphp
+                    @if($profilePhotoUrl)
+                        <img src="{{ $profilePhotoUrl }}" alt="{{ $user->name }}" style="display:block;width:96px;height:96px;object-fit:cover;margin-top:8px;border-radius:8px;">
                         <p class="text-xs text-gray-500 mt-1 mb-0">Current photo is saved. Choose a file only to replace it.</p>
+                    @elseif(trim((string) $user->image) !== '')
+                        <p class="text-xs text-gray-500 mt-1 mb-0">A photo is saved. Choose a file only to replace it.</p>
                     @endif
                 </div>
                 <div>

@@ -184,7 +184,34 @@ if (!function_exists('section_type_aliases')) {
             'journal-search' => 'journal-search',
             'journal-search-card' => 'journal-search',
             'search-articles' => 'journal-search',
+            'journal-cards' => 'journal-cards',
+            'journal-card' => 'journal-cards',
+            'journals' => 'journal-cards',
         ];
+    }
+}
+
+if (!function_exists('display_person_name')) {
+    /** Capitalise the first letter of each word when a name has 2 or 3 words. */
+    function display_person_name(?string $name): string
+    {
+        $name = trim((string) $name);
+        if ($name === '') {
+            return '';
+        }
+        $parts = preg_split('/\s+/', $name) ?: [];
+        if (count($parts) < 2 || count($parts) > 3) {
+            return $name;
+        }
+
+        return implode(' ', array_map(static function ($part) {
+            $part = (string) $part;
+            if ($part === '') {
+                return $part;
+            }
+
+            return mb_strtoupper(mb_substr($part, 0, 1)) . mb_substr($part, 1);
+        }, $parts));
     }
 }
 

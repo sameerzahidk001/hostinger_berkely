@@ -57,7 +57,7 @@
         background: #eef2f7;
         color: #000435;
         font-weight: 700;
-        font-size: 40px;
+        font-size: 72px;
     }
     .event-contact-body {
         padding: 12px 12px 14px;

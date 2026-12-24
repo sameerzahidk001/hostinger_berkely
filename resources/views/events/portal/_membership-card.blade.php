@@ -1,6 +1,9 @@
 @php
     $cardUser = $user ?? auth()->user();
     $cardName = trim((string) ($cardUser->name ?? '')) ?: 'Member';
+    if (function_exists('display_person_name')) {
+        $cardName = display_person_name($cardName) ?: $cardName;
+    }
     $cardType = $cardUser && method_exists($cardUser, 'eventMembershipTypeLabel') ? $cardUser->eventMembershipTypeLabel() : 'Standard Member';
     $cardNumber = $cardUser && method_exists($cardUser, 'eventMembershipNumber') ? $cardUser->eventMembershipNumber() : '—';
     $cardExpiry = $cardUser && method_exists($cardUser, 'eventMembershipExpiryLabel') ? $cardUser->eventMembershipExpiryLabel() : '—';

@@ -823,7 +823,9 @@
                         <article class="border border-gray-200 bg-white p-5">
                             <h3 class="text-lg font-semibold text-[#000435]">{{ $pkg->name }}</h3>
                             <p class="text-[#1c5fb8] font-semibold my-2">{{ $pkg->feeLabel() }}</p>
-                            @if($pkg->features)<div class="text-sm text-gray-600 whitespace-pre-line mb-3">{{ $pkg->features }}</div>@endif
+                            @if($pkg->features)
+                                <div class="mb-3">@include('events.public._package-features', ['features' => $pkg->features])</div>
+                            @endif
                             @if($open && !empty($applyOptions['sponsor']))
                                 <a href="{{ route('events.apply', [$row->slug, 'sponsor']) }}" class="inline-block bg-[#000435] text-white px-4 py-2 no-underline text-sm">Apply as sponsor</a>
                             @endif
@@ -854,7 +856,9 @@
                         <article class="border border-gray-200 bg-white p-5">
                             <h3 class="text-lg font-semibold text-[#000435]">{{ $pkg->name }}</h3>
                             <p class="text-[#1c5fb8] font-semibold my-2">{{ $pkg->feeLabel() }}</p>
-                            @if($pkg->features)<div class="text-sm text-gray-600 whitespace-pre-line mb-3">{{ $pkg->features }}</div>@endif
+                            @if($pkg->features)
+                                <div class="mb-3">@include('events.public._package-features', ['features' => $pkg->features])</div>
+                            @endif
                             @if($open && !empty($applyOptions['exhibit']))
                                 <a href="{{ route('events.apply', [$row->slug, 'exhibit']) }}" class="inline-block bg-[#000435] text-white px-4 py-2 no-underline text-sm">Apply as exhibitor</a>
                             @endif

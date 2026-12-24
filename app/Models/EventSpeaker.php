@@ -217,7 +217,7 @@ class EventSpeaker extends Model
             $candidates[] = $photo;
         }
 
-        $user = $this->relationLoaded('user') ? $this->user : null;
+        $user = $this->relationLoaded('user') ? $this->user : $this->user()->first();
         $userImage = trim((string) ($user->image ?? ''));
         if ($userImage !== '' && ! in_array($userImage, $candidates, true)) {
             $candidates[] = $userImage;

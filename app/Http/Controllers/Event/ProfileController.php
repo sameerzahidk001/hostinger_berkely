@@ -110,7 +110,7 @@ class ProfileController extends Controller
 
         $data = $validator->validated();
 
-        $user->name = $data['name'];
+        $user->name = function_exists('display_person_name') ? display_person_name($data['name']) : $data['name'];
         $user->email = $data['email'];
         $user->mobile_number = $data['mobile_number'];
         $user->gender = $data['gender'] ?? $user->gender;
@@ -138,13 +138,55 @@ class ProfileController extends Controller
 
         if ($request->hasFile('image')) {
             $file = $request->file('image');
-            $name = 'event-profile-' . $user->id . '-' . time() . '.' . $file->getClientOriginalExtension();
+            if (! $file || ! $file->isValid()) {
+                return back()->withErrors(['image' => 'The profile photo could not be uploaded. Please choose the file again.'])->withInput();
+            }
+            $ext = strtolower((string) ($file->getClientOriginalExtension() ?: $file->extension() ?: 'jpg'));
+            if (! in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true)) {
+                $ext = 'jpg';
+            }
+            $name = 'event-profile-' . $user->id . '-' . time() . '.' . $ext;
             $dir = public_path('uploads/profiles');
             if (! is_dir($dir)) {
                 @mkdir($dir, 0775, true);
             }
-            public_upload_move($file, $dir, $name);
+            $previousImage = trim((string) $user->image);
+            try {
+                public_upload_move($file, $dir, $name, lms_profile_image_max_kb());
+            } catch (\Throwable $e) {
+                return back()->withErrors(['image' => $e->getMessage() ?: 'The profile photo could not be uploaded. Please choose the file again.'])->withInput();
+            }
+            $saved = $dir . DIRECTORY_SEPARATOR . $name;
+            if (! is_file($saved)) {
+                if ($previousImage !== '') {
+                    $user->image = $previousImage;
+                }
+
+                return back()->withErrors(['image' => 'The profile photo was not saved. Please upload it again.'])->withInput();
+            }
             $user->image = 'uploads/profiles/' . $name;
+        } else {
+            $currentImage = trim((string) $user->image);
+            if ($currentImage !== '' && function_exists('restore_public_upload_if_missing')) {
+                restore_public_upload_if_missing($currentImage);
+            }
+            if ($currentImage === '' || (function_exists('local_media_exists') && ! local_media_exists($currentImage))) {
+                EventSpeaker::ensureTable();
+                $linkedSpeaker = EventSpeaker::query()->where('user_id', $user->id)->orderByDesc('id')->first();
+                $speakerPhoto = trim((string) ($linkedSpeaker->photo ?? ''));
+                if ($speakerPhoto !== '') {
+                    if (function_exists('restore_public_upload_if_missing')) {
+                        restore_public_upload_if_missing($speakerPhoto);
+                    }
+                    if (! function_exists('local_media_exists') || local_media_exists($speakerPhoto)) {
+                        $user->image = $speakerPhoto;
+                        $currentImage = $speakerPhoto;
+                    }
+                }
+            }
+            if ($currentImage === '') {
+                return back()->withErrors(['image' => 'Profile photo is required.'])->withInput();
+            }
         }
 
         User::ensureEventProfileColumn();
@@ -171,6 +213,9 @@ class ProfileController extends Controller
             $speaker->linkedin_url = $user->linkedin ?: $speaker->linkedin_url;
             $speaker->instagram_url = (string) $user->eventProfile('instagram_url', $speaker->instagram_url);
             $speaker->website_url = (string) $user->eventProfile('website_url', $speaker->website_url);
+            if (trim((string) $user->image) !== '') {
+                $speaker->photo = $user->image;
+            }
             $speaker->save();
         });
 
