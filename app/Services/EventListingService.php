@@ -44,25 +44,25 @@ class EventListingService
         $lockedFrom = trim((string) ($defaults['default_from'] ?? ''));
         $lockedTo = trim((string) ($defaults['default_to'] ?? ''));
 
-        $typeFilter = $showFilters
+        $typeFilter = ($showFilters || $request->query->has('type'))
             ? trim((string) $request->query('type', $lockedType))
             : $lockedType;
-        $topicSlug = $showFilters
+        $topicSlug = ($showFilters || $request->query->has('topic'))
             ? trim((string) $request->query('topic', $lockedTopic))
             : $lockedTopic;
-        $location = $showFilters
+        $location = ($showFilters || $request->query->has('location'))
             ? trim((string) $request->query('location', $lockedLocation))
             : $lockedLocation;
-        $yearMode = $showFilters
+        $yearMode = ($showFilters || $request->query->has('year'))
             ? trim((string) $request->query('year', $lockedYear))
             : $lockedYear;
-        $from = $showFilters
+        $from = ($showFilters || $request->query->has('from'))
             ? ($request->query('from', $lockedFrom) ?: $lockedFrom)
             : $lockedFrom;
-        $to = $showFilters
+        $to = ($showFilters || $request->query->has('to'))
             ? ($request->query('to', $lockedTo) ?: $lockedTo)
             : $lockedTo;
-        $feeFilter = $showFilters
+        $feeFilter = ($showFilters || $request->query->has('fee'))
             ? strtolower(trim((string) $request->query('fee', $defaults['default_fee'] ?? '')))
             : strtolower(trim((string) ($defaults['default_fee'] ?? '')));
         if (! in_array($feeFilter, ['paid', 'free'], true)) {
