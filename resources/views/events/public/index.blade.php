@@ -85,6 +85,14 @@
             <input name="location" class="w-full border p-2" value="{{ $location ?? '' }}" placeholder="City or country">
         </div>
         <div class="min-w-[8.5rem] flex-1">
+            <label class="block text-xs text-gray-500 mb-1">Fee</label>
+            <select name="fee" class="w-full border p-2">
+                <option value="">Paid or free</option>
+                <option value="paid" @selected(($feeFilter ?? '')==='paid')>Paid</option>
+                <option value="free" @selected(($feeFilter ?? '')==='free')>Free</option>
+            </select>
+        </div>
+        <div class="min-w-[8.5rem] flex-1">
             <label class="block text-xs text-gray-500 mb-1">From</label>
             <input type="date" name="from" class="w-full border p-2" value="{{ $from ?? '' }}">
         </div>

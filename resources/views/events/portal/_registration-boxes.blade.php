@@ -128,13 +128,19 @@
     }
 </style>
 <div class="my-events-list">
+    @php $ticketShownForEvent = []; @endphp
     @forelse($registrations as $app)
         @php
             $event = $app->event;
             $isPackageRegistration = in_array((string) $app->apply_as, ['sponsor', 'exhibit'], true);
             $needsPayment = $app->status !== 'withdrawn' && ($app->payment_status ?? '') === 'unpaid' && (float) $app->amount > 0;
             $packageFeatures = $isPackageRegistration ? trim((string) optional($app->package)->features) : '';
-            $hasTicket = $app->status === 'approved' && ($app->hasTicket() || $app->canIssueTicket());
+            $ticketApp = $app->status === 'approved' ? $app->eventTicketApplication() : null;
+            $eventKey = (int) ($app->event_id ?: 0);
+            $hasTicket = $app->status === 'approved' && ($ticketApp || $app->canIssueTicket()) && empty($ticketShownForEvent[$eventKey]);
+            if ($hasTicket && $eventKey > 0) {
+                $ticketShownForEvent[$eventKey] = true;
+            }
             $isWaiting = $app->status === 'pending' && (! $isPackageRegistration || $app->isPaidOrFree());
             $cardTone = '';
             if (in_array((string) $app->status, ['withdrawn', 'rejected'], true)) {
@@ -218,7 +224,7 @@
                     <a href="{{ route('events.checkout.show', $app->id) }}" class="my-events-pay">Pay now</a>
                 @endif
                 @if($hasTicket)
-                    <a href="{{ route('events.tickets.show', $app->id) }}" class="my-events-ticket">Ticket</a>
+                    <a href="{{ route('events.tickets.show', optional($ticketApp)->id ?: $app->id) }}" class="my-events-ticket" target="_blank" rel="noopener">Ticket</a>
                 @elseif($isWaiting)
                     <span class="my-events-waiting">Waiting for approval</span>
                 @endif

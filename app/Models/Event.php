@@ -553,6 +553,29 @@ class Event extends Model
         return $this->publicApplyFeeLabel('attend');
     }
 
+    public function listingAttendFeeAmount(): float
+    {
+        $rule = $this->applyRuleFor('attend');
+        if (($rule['fee_mode'] ?? 'fixed') === 'membership') {
+            $amounts = [];
+            foreach (($rule['types'] ?? []) as $row) {
+                if (is_array($row)) {
+                    $amounts[] = (float) ($row['amount'] ?? 0);
+                }
+            }
+            if ($amounts !== []) {
+                return max($amounts);
+            }
+        }
+
+        return (float) ($this->feeForApplyType('attend')['amount'] ?? 0);
+    }
+
+    public function isAttendFree(): bool
+    {
+        return $this->listingAttendFeeAmount() <= 0;
+    }
+
     public function awardFeeLabel(): string
     {
         return $this->publicApplyFeeLabel('award');

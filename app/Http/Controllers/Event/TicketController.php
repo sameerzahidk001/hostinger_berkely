@@ -30,13 +30,17 @@ class TicketController extends Controller
                 ->with('status', 'Waiting for approval.');
         }
 
-        if (! $application->hasTicket()) {
+        $ticketApp = $application->eventTicketApplication() ?: $application;
+        $ticketApp->loadMissing(['event', 'user']);
+
+        if (! $ticketApp->hasTicket()) {
             return redirect()->route('events.dashboard')
                 ->with('status', 'No ticket is available for this registration yet.');
         }
 
-        $qrRel = $application->ensureQrImageFile();
-        $qrUrl = $qrRel ? asset($qrRel) : $application->qrImageUrl();
+        $qrRel = $ticketApp->ensureQrImageFile();
+        $qrUrl = $qrRel ? asset($qrRel) : $ticketApp->qrImageUrl();
+        $application = $ticketApp;
 
         return view('events.portal.ticket', compact('application', 'qrUrl'));
     }
@@ -71,7 +75,8 @@ class TicketController extends Controller
 
         if ($application->canIssueTicket()) {
             $application->ensureTicket();
-            EventRegistrationMailer::sendTicketOnly($application);
+            $ticketApp = $application->eventTicketApplication() ?: $application;
+            EventRegistrationMailer::sendTicketOnly($ticketApp);
         }
 
         return back()->with('success', 'Ticket email sent if eligible.');

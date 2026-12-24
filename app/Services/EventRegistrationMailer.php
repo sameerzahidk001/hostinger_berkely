@@ -74,6 +74,11 @@ class EventRegistrationMailer
             if ($ticketTemplate) {
                 self::sendFromTemplate($ticketTemplate, $user->email, $placeholders);
             }
+        } elseif ($includeTicketIfEligible) {
+            $ticketApp = $application->eventTicketApplication();
+            if ($ticketApp && $ticketApp->hasTicket() && (int) $ticketApp->id !== (int) $application->id) {
+                return;
+            }
         }
     }
 
@@ -81,10 +86,14 @@ class EventRegistrationMailer
     {
         self::ensureTemplates();
         $application->loadMissing(['user', 'event']);
-        if (! $application->canIssueTicket() && ! $application->hasTicket()) {
+        if (! $application->canIssueTicket() && ! $application->hasTicket() && ! $application->eventTicketApplication()) {
             return;
         }
         $application->ensureTicket();
+        $ticketApp = $application->eventTicketApplication();
+        if ($ticketApp) {
+            $application = $ticketApp;
+        }
         $user = $application->user;
         if (! $user || ! filled($user->email)) {
             return;

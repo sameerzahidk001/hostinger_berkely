@@ -191,9 +191,10 @@
                             </td>
                             <td>{{ $row->status === 'withdrawn' ? 'Withdrawn' : ucfirst($row->status) }}</td>
                             <td>
-                                @if($row->hasTicket())
-                                    <code>{{ $row->ticket_code }}</code><br>
-                                    <a href="{{ $row->ticketVerifyUrl() }}" target="_blank" rel="noopener">Verify</a>
+                                @php $ticketApp = $row->eventTicketApplication(); @endphp
+                                @if($ticketApp && $ticketApp->hasTicket())
+                                    <code>{{ $ticketApp->ticket_code }}</code><br>
+                                    <a href="{{ $ticketApp->ticketVerifyUrl() }}" target="_blank" rel="noopener">Verify</a>
                                 @elseif($row->canIssueTicket())
                                     <form method="POST" action="{{ route('admin.events.registrations.ticket', $row->id) }}">
                                         @csrf

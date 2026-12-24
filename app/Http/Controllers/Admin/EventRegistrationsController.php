@@ -62,7 +62,7 @@ class EventRegistrationsController extends Controller
             ->paginate(40)
             ->withQueryString();
         $list->getCollection()->each(function ($row) {
-            if ($row->canIssueTicket() && ! $row->hasTicket()) {
+            if ($row->canIssueTicket() && ! $row->eventTicketApplication()) {
                 $row->ensureTicket();
             }
         });
@@ -102,7 +102,7 @@ class EventRegistrationsController extends Controller
                     optional($row->package)->name,
                     ucfirst((string) ($row->payment_status ?: 'pending')),
                     ucfirst((string) $row->status),
-                    $row->hasTicket() ? $row->ticket_code : '',
+                    optional($row->eventTicketApplication())->ticket_code ?: '',
                 ]);
             }
             fclose($out);
@@ -208,7 +208,8 @@ class EventRegistrationsController extends Controller
             return back()->with('fail', 'Ticket can only be issued for approved registrations.');
         }
         $row->ensureTicket(true);
-        EventRegistrationMailer::sendTicketOnly($row);
+        $ticketApp = $row->eventTicketApplication() ?: $row;
+        EventRegistrationMailer::sendTicketOnly($ticketApp);
 
         return back()->with('success', 'Ticket issued and emailed.');
     }

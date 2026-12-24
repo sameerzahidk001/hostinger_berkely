@@ -220,11 +220,41 @@ class EventApplication extends Model
             && trim((string) ($this->ticket_code ?? '')) !== '';
     }
 
+    public function eventTicketApplication(): ?self
+    {
+        $existing = $this->existingEventTicketApplication();
+        if ($existing) {
+            return $existing;
+        }
+
+        return $this->hasTicket() ? $this : null;
+    }
+
+    public function existingEventTicketApplication(): ?self
+    {
+        self::ensurePaymentColumns();
+        if (! Schema::hasColumn('event_applications', 'ticket_code') || ! $this->user_id || ! $this->event_id) {
+            return $this->hasTicket() ? $this : null;
+        }
+
+        return self::query()
+            ->where('user_id', $this->user_id)
+            ->where('event_id', $this->event_id)
+            ->whereNotNull('ticket_code')
+            ->where('ticket_code', '!=', '')
+            ->orderBy('id')
+            ->first();
+    }
+
     public function ensureTicket(bool $force = false): ?string
     {
         self::ensurePaymentColumns();
         if (! Schema::hasColumn('event_applications', 'ticket_code')) {
             return null;
+        }
+        $existing = $this->existingEventTicketApplication();
+        if ($existing && (int) $existing->id !== (int) $this->id) {
+            return $existing->ticket_code;
         }
         if (! $force && ! $this->canIssueTicket()) {
             return $this->hasTicket() ? $this->ticket_code : null;
@@ -246,20 +276,22 @@ class EventApplication extends Model
 
     public function ticketVerifyUrl(): ?string
     {
-        if (! $this->hasTicket()) {
+        $ticketApp = $this->eventTicketApplication();
+        if (! $ticketApp || ! $ticketApp->hasTicket()) {
             return null;
         }
 
-        return url('/events/ticket/verify/' . rawurlencode((string) $this->ticket_code));
+        return url('/events/ticket/verify/' . rawurlencode((string) $ticketApp->ticket_code));
     }
 
     public function ticketPortalUrl(): ?string
     {
-        if (! $this->hasTicket()) {
+        $ticketApp = $this->eventTicketApplication();
+        if (! $ticketApp || ! $ticketApp->hasTicket()) {
             return null;
         }
 
-        return url('/events/tickets/' . (int) $this->id);
+        return url('/events/tickets/' . (int) $ticketApp->id);
     }
 
     public function qrImageUrl(int $size = 220): ?string
