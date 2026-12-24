@@ -202,6 +202,19 @@ class EventApplication extends Model
         return 'Standard Member';
     }
 
+    public function ticketTypeLabel(): string
+    {
+        $user = $this->relationLoaded('user') ? $this->user : $this->user()->first();
+        if ($user && class_exists(\App\Models\EventTicketType::class)) {
+            $ticketType = \App\Models\EventTicketType::forUser($user);
+            if ($ticketType && filled($ticketType->name)) {
+                return (string) $ticketType->name;
+            }
+        }
+
+        return '—';
+    }
+
     public function registeredAtLabel(): string
     {
         $when = $this->created_at;

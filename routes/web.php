@@ -534,6 +534,8 @@ Route::group(['middleware' => ['admin', 'restrict.delete', 'log.admin.activity']
             Route::get('/registrations/export', [\App\Http\Controllers\Admin\EventRegistrationsController::class, 'export'])->name('registrations.export');
             Route::put('/registrations/{id}/payment', [\App\Http\Controllers\Admin\EventRegistrationsController::class, 'markPayment'])->name('registrations.payment');
             Route::post('/registrations/{id}/ticket', [\App\Http\Controllers\Admin\EventRegistrationsController::class, 'issueTicket'])->name('registrations.ticket');
+            Route::post('/registrations/{id}/ticket-resend', [\App\Http\Controllers\Admin\EventRegistrationsController::class, 'resendTicket'])->name('registrations.ticket-resend');
+            Route::get('/registrations/{id}/ticket-download', [\App\Http\Controllers\Admin\EventRegistrationsController::class, 'downloadTicket'])->whereNumber('id')->name('registrations.ticket-download');
             Route::post('/registrations/{id}/approve', [\App\Http\Controllers\Admin\EventRegistrationsController::class, 'approve'])->name('registrations.approve');
             Route::get('/membership-types', [\App\Http\Controllers\Admin\EventMembershipTypeController::class, 'index'])->name('membership-types.index');
             Route::get('/membership-types/create', [\App\Http\Controllers\Admin\EventMembershipTypeController::class, 'create'])->name('membership-types.create');

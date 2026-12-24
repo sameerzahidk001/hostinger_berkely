@@ -87,7 +87,7 @@ class EventRegistrationsController extends Controller
 
         return response()->streamDownload(function () use ($rows) {
             $out = fopen('php://output', 'w');
-            fputcsv($out, ['ID', 'Registration date time', 'Event', 'Member Name', 'Email', 'Phone', 'Member type', 'Registration type', 'Fee', 'Package', 'Payment', 'Status', 'Ticket']);
+            fputcsv($out, ['ID', 'Registration date time', 'Event', 'Member Name', 'Email', 'Phone', 'Member type', 'Ticket type', 'Registration type', 'Fee', 'Package', 'Payment', 'Status', 'Ticket']);
             foreach ($rows as $row) {
                 fputcsv($out, [
                     $row->id,
@@ -97,6 +97,7 @@ class EventRegistrationsController extends Controller
                     optional($row->user)->email,
                     optional($row->user)->mobile_number,
                     $row->memberTypeLabel(),
+                    $row->ticketTypeLabel(),
                     EventApplication::typeLabel((string) $row->apply_as),
                     $row->feeLabel(),
                     optional($row->package)->name,
@@ -124,14 +125,34 @@ class EventRegistrationsController extends Controller
             ->when($payment && in_array($payment, EventApplication::PAYMENT_STATUSES, true), fn ($q) => $q->where('event_applications.payment_status', $payment));
 
         if ($search !== '') {
-            $query->where(function ($q) use ($search) {
+            $ticketTypeSlugs = $this->membershipSlugsForTicketTypeSearch($search);
+            $query->where(function ($q) use ($search, $ticketTypeSlugs) {
                 $q->where('event_applications.id', $search)
+                    ->when(\Illuminate\Support\Facades\Schema::hasColumn('event_applications', 'ticket_code'), function ($inner) use ($search) {
+                        $inner->orWhere('event_applications.ticket_code', 'like', '%' . $search . '%');
+                    })
                     ->orWhereHas('event', fn ($event) => $event->where('title', 'like', '%' . $search . '%'))
                     ->orWhereHas('user', function ($user) use ($search) {
                         $user->where('name', 'like', '%' . $search . '%')
                             ->orWhere('email', 'like', '%' . $search . '%')
                             ->orWhere('mobile_number', 'like', '%' . $search . '%');
                     });
+                if ($ticketTypeSlugs !== []) {
+                    $q->orWhereHas('user', function ($user) use ($ticketTypeSlugs) {
+                        $user->where(function ($inner) use ($ticketTypeSlugs) {
+                            foreach ($ticketTypeSlugs as $slug) {
+                                $inner->orWhere('event_profile', 'like', '%"membership_type":"' . $slug . '"%')
+                                    ->orWhere('event_profile', 'like', '%"membership_type": "' . $slug . '"%');
+                            }
+                            if (in_array('standard-member', $ticketTypeSlugs, true)) {
+                                $inner->orWhereNull('event_profile')
+                                    ->orWhere('event_profile', '')
+                                    ->orWhere('event_profile', 'like', '%"membership_type":""%')
+                                    ->orWhere('event_profile', 'not like', '%membership_type%');
+                            }
+                        });
+                    });
+                }
             });
         }
 
@@ -212,5 +233,61 @@ class EventRegistrationsController extends Controller
         EventRegistrationMailer::sendTicketOnly($ticketApp);
 
         return back()->with('success', 'Ticket issued and emailed.');
+    }
+
+    public function resendTicket(string $id)
+    {
+        $row = EventApplication::query()->with(['event', 'user'])->findOrFail($id);
+        $ticketApp = $row->eventTicketApplication() ?: $row;
+        if (! $ticketApp->hasTicket()) {
+            if (! $row->canIssueTicket()) {
+                return back()->with('fail', 'No ticket is available to resend for this registration.');
+            }
+            $row->ensureTicket();
+            $ticketApp = $row->eventTicketApplication() ?: $row;
+        }
+        if (! $ticketApp->hasTicket()) {
+            return back()->with('fail', 'No ticket is available to resend for this registration.');
+        }
+        EventRegistrationMailer::sendTicketOnly($ticketApp);
+
+        return back()->with('success', 'Ticket email resent.');
+    }
+
+    public function downloadTicket(string $id)
+    {
+        $row = EventApplication::query()->with(['event', 'user'])->findOrFail($id);
+        $ticketApp = $row->eventTicketApplication() ?: $row;
+        $ticketApp->loadMissing(['event', 'user']);
+        if (! $ticketApp->hasTicket()) {
+            return back()->with('fail', 'No ticket is available to download for this registration.');
+        }
+
+        return app(\App\Http\Controllers\Event\TicketController::class)->downloadPdf($ticketApp);
+    }
+
+    /** @return list<string> */
+    private function membershipSlugsForTicketTypeSearch(string $search): array
+    {
+        if (! class_exists(\App\Models\EventTicketType::class) || ! \App\Models\EventTicketType::ensureTable()) {
+            return [];
+        }
+        if (! \Illuminate\Support\Facades\Schema::hasColumn('event_membership_types', 'ticket_type_id')) {
+            return [];
+        }
+
+        $ticketTypeIds = \App\Models\EventTicketType::query()
+            ->where('name', 'like', '%' . $search . '%')
+            ->pluck('id');
+        if ($ticketTypeIds->isEmpty()) {
+            return [];
+        }
+
+        return \App\Models\EventMembershipType::query()
+            ->whereIn('ticket_type_id', $ticketTypeIds)
+            ->pluck('slug')
+            ->filter()
+            ->values()
+            ->all();
     }
 }
