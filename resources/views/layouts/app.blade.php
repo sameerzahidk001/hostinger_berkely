@@ -109,6 +109,16 @@
             color: #fff;
             font-size: 15px;
             box-shadow: 0 1px 2px rgba(0,0,0,.18);
+            overflow: hidden;
+        }
+        .header-quick-icon-box.has-photo {
+            background: #e5e7eb;
+        }
+        .header-quick-icon-photo {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
         }
         .header-quick-icon-label {
             font-size: 9px;
@@ -654,7 +664,11 @@
                             $myAccountHref = route('journal.dashboard');
                         }
                     @endphp
-                    <a href="{{ $myAccountHref }}" class="text-white py-1.5">{{ trim((string) (auth()->user()->name ?? '')) !== '' ? auth()->user()->name : 'Account' }}</a>
+                    @php
+                        $drawerFullName = trim((string) (auth()->user()->name ?? ''));
+                        $drawerFirstName = $drawerFullName !== '' ? (preg_split('/\s+/', $drawerFullName)[0] ?? $drawerFullName) : 'Account';
+                    @endphp
+                    <a href="{{ $myAccountHref }}" class="text-white py-1.5" title="{{ $drawerFullName !== '' ? $drawerFullName : 'Account' }}">{{ $drawerFirstName }}</a>
                     @unless($isPathSite)
                     <a href="{{ route('cart.index') }}" class="text-white py-1.5">Cart ({{ cart_item_count() }})</a>
                     @endunless
