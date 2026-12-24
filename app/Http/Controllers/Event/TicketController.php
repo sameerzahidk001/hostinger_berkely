@@ -23,15 +23,11 @@ class TicketController extends Controller
             ->where('user_id', Auth::id())
             ->findOrFail($id);
 
-        $application->approveAndIssueIfPaid();
+        $application->issueApprovedTicket();
 
         if ($application->status !== 'approved') {
             return redirect()->route('events.dashboard')
                 ->with('status', 'Waiting for approval.');
-        }
-
-        if ($application->canIssueTicket()) {
-            $application->ensureTicket();
         }
 
         if (! $application->hasTicket()) {
@@ -54,8 +50,7 @@ class TicketController extends Controller
             ->first();
 
         $valid = $application
-            && $application->status === 'approved'
-            && $application->isPaidOrFree();
+            && $application->status === 'approved';
 
         return view('events.public.ticket-verify', [
             'valid' => (bool) $valid,

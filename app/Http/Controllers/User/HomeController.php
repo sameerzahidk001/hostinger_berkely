@@ -203,14 +203,13 @@ class HomeController extends Controller
             ->where('user_id', Auth::id())
             ->findOrFail($request->installment_id);
 
-        if (! $stripe->isEnabled() || ! $stripe->publishableKey()) {
+        $currency = $stripe->normalizeStripeCurrency((string) $request->input('pay_currency', 'usd'));
+        if (! $stripe->isEnabledForCurrency($currency) || ! $stripe->publishableKeyForCurrency($currency)) {
             return response()->json([
                 'success' => false,
                 'error' => 'Stripe is not configured. Add the publishable key in Payment Gateway.',
             ], 422);
         }
-
-        $currency = $stripe->normalizeStripeCurrency((string) $request->input('pay_currency', 'usd'));
 
         return response()->json([
             'success' => true,
@@ -227,8 +226,9 @@ class HomeController extends Controller
             ->where('user_id', Auth::id())
             ->findOrFail($installment);
 
-        $pk = $stripe->publishableKey();
-        if (! $pk) {
+        $currency = $stripe->normalizeStripeCurrency((string) $request->query('currency', 'usd'));
+        $pk = $stripe->publishableKeyForCurrency($currency);
+        if (! $pk || ! $stripe->isEnabledForCurrency($currency)) {
             return redirect()->route('user.payments')
                 ->with('error', 'Stripe is not configured. Add the publishable key in Payment Gateway.');
         }

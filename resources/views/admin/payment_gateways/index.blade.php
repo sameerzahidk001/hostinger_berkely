@@ -31,7 +31,7 @@
                             {{ ucfirst($gateway->status) }}
                         </span>
                         @if($gateway->isStripe())
-                            <div class="text-muted small">USD checkout</div>
+                            <div class="text-muted small">{{ $gateway->stripeCurrency() }} checkout</div>
                         @endif
                     </td>
                     <td>

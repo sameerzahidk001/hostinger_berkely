@@ -66,8 +66,8 @@ class CheckoutController extends Controller
             $gbpTotal = 0.0;
         }
         $stripe = app(StripeCheckoutService::class);
-        $stripeEnabled = $stripe->isEnabled() && $usdTotal >= $stripe->stripeMinAmount('USD');
-        $stripeGbpEnabled = $stripe->isEnabled() && $gbpTotal >= $stripe->stripeMinAmount('GBP');
+        $stripeEnabled = $stripe->isEnabledForCurrency('USD') && $usdTotal >= $stripe->stripeMinAmount('USD');
+        $stripeGbpEnabled = $stripe->isEnabledForCurrency('GBP') && $gbpTotal >= $stripe->stripeMinAmount('GBP');
 
         return view('checkout.index', compact(
             'user',

@@ -137,9 +137,15 @@ class EventApplication extends Model
 
     public function canIssueTicket(): bool
     {
-        return $this->status === 'approved'
-            && $this->isPaidOrFree()
-            && ! in_array((string) $this->status, ['withdrawn', 'rejected'], true);
+        return $this->status === 'approved';
+    }
+
+    public function issueApprovedTicket(): void
+    {
+        $this->approveAndIssueIfPaid();
+        if ($this->canIssueTicket()) {
+            $this->ensureTicket();
+        }
     }
 
     public function approveAndIssueIfPaid(): void
