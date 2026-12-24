@@ -31,6 +31,14 @@ class Event extends Model
         'award' => 'Award nomination',
     ];
 
+    public const PUBLIC_APPLY_LABELS = [
+        'attend' => 'Attendee',
+        'speak' => 'Speaker',
+        'sponsor' => 'Sponsor',
+        'exhibit' => 'Exhibitor',
+        'award' => 'Award Nominee',
+    ];
+
     protected $fillable = [
         'title', 'slug', 'subtitle', 'summary', 'body',
         'status', 'event_type', 'starts_at', 'ends_at', 'timezone',
@@ -424,8 +432,15 @@ class Event extends Model
     public function uniqueActivePackages(string $kind)
     {
         $rows = $this->packages
+            ->filter(function ($pkg) {
+                return method_exists($pkg, 'isAvailableOnEvent') ? $pkg->isAvailableOnEvent() : (bool) $pkg->is_active;
+            })
+            ->each(function ($pkg) {
+                if (method_exists($pkg, 'applyLibraryValues')) {
+                    $pkg->applyLibraryValues();
+                }
+            })
             ->where('kind', $kind)
-            ->where('is_active', true)
             ->sortBy('id')
             ->sortBy('sort_order')
             ->values();
@@ -442,6 +457,11 @@ class Event extends Model
 
             return true;
         })->values();
+    }
+
+    public function publicApplyLabel(string $type): string
+    {
+        return self::PUBLIC_APPLY_LABELS[$type] ?? (self::APPLY_OPTIONS[$type] ?? ucfirst($type));
     }
 
     public function applicationsOpen(): bool

@@ -90,10 +90,16 @@
     }
     .event-ticket-actions {
         display: flex;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
         justify-content: center;
+        align-items: center;
         gap: 8px;
-        margin-top: 8px;
+        margin: 0 0 10px;
+    }
+    .event-ticket-actions a,
+    .event-ticket-actions button,
+    .event-ticket-actions form {
+        white-space: nowrap;
     }
     @media (max-width: 420px) {
         .event-ticket-wrap,
@@ -108,6 +114,14 @@
     }
 </style>
 <div class="event-ticket-wrap">
+    <div class="event-ticket-actions print:hidden">
+        <a href="{{ route('events.tickets.download', $application->id) }}" class="bg-crimson text-white px-4 py-2 no-underline">Print</a>
+        <a href="{{ route('events.dashboard') }}" class="border border-crimson text-crimson px-4 py-2 no-underline">Back to dashboard</a>
+        <form method="POST" action="{{ route('events.tickets.resend', $application->id) }}">
+            @csrf
+            <button class="bg-transparent border-0 text-[#1c5fb8] underline p-0 cursor-pointer">Email ticket again</button>
+        </form>
+    </div>
     <div class="event-ticket-pass" id="ticket-pass">
         @if(!empty($ticketBadgeUrl))
             <div class="event-ticket-badge">
@@ -146,14 +160,6 @@
             </div>
         @endif
         <p class="event-ticket-meta" style="margin:0;font-size:11px;color:#6b7280;">{{ optional($event)->isPhysical() ? 'Show this QR at the entrance.' : 'Show this ticket pass for event joining.' }}</p>
-    </div>
-    <div class="event-ticket-actions print:hidden">
-        <a href="{{ route('events.tickets.download', $application->id) }}" class="bg-crimson text-white px-4 py-2 no-underline">Print</a>
-        <a href="{{ route('events.dashboard') }}" class="border border-crimson text-crimson px-4 py-2 no-underline">Back to dashboard</a>
-        <form method="POST" action="{{ route('events.tickets.resend', $application->id) }}">
-            @csrf
-            <button class="bg-transparent border-0 text-[#1c5fb8] underline p-0 cursor-pointer">Email ticket again</button>
-        </form>
     </div>
 </div>
 @endsection

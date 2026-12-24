@@ -62,6 +62,45 @@ class EventPackage extends Model
         return $this->belongsTo(Event::class, 'event_id');
     }
 
+    public function libraryTemplate(): ?self
+    {
+        if (! Schema::hasColumn('event_packages', 'copied_from_id') || ! Schema::hasColumn('event_packages', 'is_template')) {
+            return null;
+        }
+        $id = (int) ($this->copied_from_id ?? 0);
+        if ($id < 1) {
+            return null;
+        }
+
+        return self::query()->where('is_template', true)->find($id);
+    }
+
+    public function applyLibraryValues(): self
+    {
+        $template = $this->libraryTemplate();
+        if (! $template) {
+            return $this;
+        }
+        foreach (['kind', 'name', 'slug', 'description', 'features', 'currency', 'amount', 'sort_order'] as $field) {
+            $this->{$field} = $template->{$field};
+        }
+
+        return $this;
+    }
+
+    public function isAvailableOnEvent(): bool
+    {
+        if (! $this->is_active) {
+            return false;
+        }
+        $template = $this->libraryTemplate();
+        if ($template && ! $template->is_active) {
+            return false;
+        }
+
+        return true;
+    }
+
     public function isFree(): bool
     {
         return (float) $this->amount <= 0;

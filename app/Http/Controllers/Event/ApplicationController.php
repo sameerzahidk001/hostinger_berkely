@@ -135,6 +135,12 @@ class ApplicationController extends Controller
                 ->where('kind', $kind)
                 ->where('is_active', true)
                 ->findOrFail((int) $data['event_package_id']);
+            if (method_exists($package, 'isAvailableOnEvent') && ! $package->isAvailableOnEvent()) {
+                return back()->withErrors(['apply' => 'This package is not available.']);
+            }
+            if (method_exists($package, 'applyLibraryValues')) {
+                $package->applyLibraryValues();
+            }
             $currency = strtoupper((string) $package->currency);
             $amount = (float) $package->amount;
         } elseif (in_array($type, ['attend', 'award', 'speak'], true)) {
