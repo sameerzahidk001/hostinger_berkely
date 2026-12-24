@@ -20,6 +20,18 @@
         overflow: hidden;
         box-shadow: 0 10px 24px rgba(0, 4, 53, 0.12);
     }
+    .my-events-box.is-ticket {
+        background: #e7f6ea;
+        border-color: #7dbe88;
+    }
+    .my-events-box.is-waiting {
+        background: #fff1dc;
+        border-color: #e0a14a;
+    }
+    .my-events-box.is-unpaid {
+        background: #fde8e8;
+        border-color: #d98989;
+    }
     .my-events-box h2 {
         margin: 0 0 6px;
         color: #000435;
@@ -121,8 +133,20 @@
             $isPackageRegistration = in_array((string) $app->apply_as, ['sponsor', 'exhibit'], true);
             $needsPayment = $app->status !== 'withdrawn' && ($app->payment_status ?? '') === 'unpaid' && (float) $app->amount > 0;
             $packageFeatures = $isPackageRegistration ? trim((string) optional($app->package)->features) : '';
+            $hasTicket = $app->status === 'approved' && ($app->hasTicket() || $app->canIssueTicket());
+            $isWaiting = $app->status === 'pending' && (! $isPackageRegistration || $app->isPaidOrFree());
+            $cardTone = '';
+            if (in_array((string) $app->status, ['withdrawn', 'rejected'], true)) {
+                $cardTone = '';
+            } elseif ($needsPayment) {
+                $cardTone = 'is-unpaid';
+            } elseif ($isWaiting) {
+                $cardTone = 'is-waiting';
+            } elseif ($hasTicket || ($app->status === 'approved' && $app->isPaidOrFree())) {
+                $cardTone = 'is-ticket';
+            }
         @endphp
-        <article class="my-events-box">
+        <article class="my-events-box {{ $cardTone }}">
             <div class="my-events-details">
                 <h2>{{ optional($event)->title ?: 'Event' }}</h2>
                 @if($isPackageRegistration)
@@ -192,9 +216,9 @@
                 @if($isPackageRegistration && $needsPayment)
                     <a href="{{ route('events.checkout.show', $app->id) }}" class="my-events-pay">Pay now</a>
                 @endif
-                @if($app->status === 'approved' && ($app->hasTicket() || $app->canIssueTicket()))
+                @if($hasTicket)
                     <a href="{{ route('events.tickets.show', $app->id) }}" class="my-events-ticket">Ticket</a>
-                @elseif($app->status === 'pending' && (! $isPackageRegistration || $app->isPaidOrFree()))
+                @elseif($isWaiting)
                     <span class="my-events-waiting">Waiting for approval</span>
                 @endif
                 @if($event && $event->isPhysical() && $event->venueMapLink())
