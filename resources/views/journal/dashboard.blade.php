@@ -16,7 +16,7 @@
             </p>
         </div>
         <div class="flex flex-wrap gap-2">
-            @include('layouts.partials.portal-dashboard-links', ['portalShow' => ['school', 'events'], 'portalLinkInline' => 'border:1px solid #000435;color:#000435;padding:8px 16px;text-decoration:none;font-size:14px;'])
+            @include('layouts.partials.portal-dashboard-links', ['portalShow' => ['school', 'events'], 'portalNewTab' => true, 'portalSwitchLabel' => true, 'portalSwitchLabelStyle' => 'font-size:13px;color:#4b5563;align-self:center;', 'portalLinkInline' => 'border:1px solid #000435;color:#000435;padding:8px 16px;text-decoration:none;font-size:14px;'])
             @if($isAuthor)
                 <a href="{{ route('journal.manuscripts.create') }}" class="bg-[#000435] text-white px-4 py-2 no-underline text-sm">Submit manuscript</a>
             @endif

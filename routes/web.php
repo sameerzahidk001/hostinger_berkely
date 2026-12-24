@@ -530,6 +530,7 @@ Route::group(['middleware' => ['admin', 'restrict.delete', 'log.admin.activity']
             Route::get('/topics/{id}/edit', [\App\Http\Controllers\Admin\EventTopicController::class, 'edit'])->whereNumber('id')->name('topics.edit');
             Route::put('/topics/{id}', [\App\Http\Controllers\Admin\EventTopicController::class, 'update'])->whereNumber('id')->name('topics.update');
             Route::delete('/topics/{id}', [\App\Http\Controllers\Admin\EventTopicController::class, 'destroy'])->whereNumber('id')->name('topics.destroy');
+            Route::get('/history', [\App\Http\Controllers\Admin\EventHistoryController::class, 'index'])->name('history');
             Route::get('/registrations', [\App\Http\Controllers\Admin\EventRegistrationsController::class, 'index'])->name('registrations');
             Route::get('/registrations/export', [\App\Http\Controllers\Admin\EventRegistrationsController::class, 'export'])->name('registrations.export');
             Route::put('/registrations/{id}/payment', [\App\Http\Controllers\Admin\EventRegistrationsController::class, 'markPayment'])->name('registrations.payment');
@@ -940,13 +941,13 @@ Route::prefix('events')->group(function () {
         ->name('events.tickets.verify');
 
     Route::get('/{slug}/apply/{type}', [\App\Http\Controllers\Event\ApplicationController::class, 'create'])
-        ->where('slug', '^(?!login$|register$|about$|upcoming$|past$|contact$|dashboard$|my-events$|membership$|memberships$|members$|profile$|speakers$|topics$|checkout$|tickets$|ticket$|logout$|testimonials$|my-testimonials$|certificates$)[A-Za-z0-9\-]+$')
+        ->where('slug', '^(?!login$|register$|about$|upcoming$|past$|contact$|dashboard$|my-events$|membership$|memberships$|members$|profile$|speakers$|topics$|checkout$|tickets$|ticket$|logout$|testimonials$|my-testimonials$|certificates$|history$)[A-Za-z0-9\-]+$')
         ->where('type', 'attend|speak|sponsor|exhibit|award|special')
         ->name('events.apply');
 
     Route::middleware(['auth'])->group(function () {
         Route::post('/{slug}/reviews', [\App\Http\Controllers\Event\ReviewController::class, 'store'])
-            ->where('slug', '^(?!login$|register$|about$|upcoming$|past$|contact$|dashboard$|my-events$|membership$|memberships$|members$|profile$|speakers$|topics$|checkout$|tickets$|ticket$|logout$|testimonials$|my-testimonials$|certificates$)[A-Za-z0-9\-]+$')
+            ->where('slug', '^(?!login$|register$|about$|upcoming$|past$|contact$|dashboard$|my-events$|membership$|memberships$|members$|profile$|speakers$|topics$|checkout$|tickets$|ticket$|logout$|testimonials$|my-testimonials$|certificates$|history$)[A-Za-z0-9\-]+$')
             ->name('events.reviews.store');
     });
 
@@ -954,8 +955,9 @@ Route::prefix('events')->group(function () {
         Route::get('/logout', [\App\Http\Controllers\Auth\LoginController::class, 'logout'])->name('events.logout');
     });
 
-    Route::middleware(['auth', 'event.user'])->group(function () {
+    Route::middleware(['auth', 'event.user', 'log.admin.activity'])->group(function () {
         Route::get('/dashboard', [\App\Http\Controllers\Event\DashboardController::class, 'index'])->name('events.dashboard');
+        Route::get('/history', [\App\Http\Controllers\Event\HistoryController::class, 'index'])->name('events.history');
         Route::get('/my-events', [\App\Http\Controllers\Event\DashboardController::class, 'myEvents'])->name('events.my-events');
         Route::get('/membership', [\App\Http\Controllers\Event\MembershipController::class, 'index'])->name('events.membership');
         Route::post('/membership/upgrade/{id}', [\App\Http\Controllers\Event\MembershipController::class, 'upgrade'])->whereNumber('id')->name('events.membership.upgrade');
@@ -978,7 +980,7 @@ Route::prefix('events')->group(function () {
             ->where('id', '[0-9]+')
             ->name('events.tickets.resend');
         Route::post('/{slug}/apply/{type}', [\App\Http\Controllers\Event\ApplicationController::class, 'store'])
-            ->where('slug', '^(?!login$|register$|about$|upcoming$|past$|contact$|dashboard$|my-events$|membership$|memberships$|members$|profile$|speakers$|topics$|checkout$|tickets$|ticket$|logout$|testimonials$|my-testimonials$|certificates$)[A-Za-z0-9\-]+$')
+            ->where('slug', '^(?!login$|register$|about$|upcoming$|past$|contact$|dashboard$|my-events$|membership$|memberships$|members$|profile$|speakers$|topics$|checkout$|tickets$|ticket$|logout$|testimonials$|my-testimonials$|certificates$|history$)[A-Za-z0-9\-]+$')
             ->where('type', 'attend|speak|sponsor|exhibit|award|special')
             ->name('events.apply.store');
         Route::post('/applications/{id}/withdraw', [\App\Http\Controllers\Event\ApplicationController::class, 'withdraw'])
@@ -998,7 +1000,7 @@ Route::prefix('events')->group(function () {
     });
 
     Route::get('/{slug}', [\App\Http\Controllers\Event\PublicEventController::class, 'show'])
-        ->where('slug', '^(?!login$|register$|about$|upcoming$|past$|contact$|dashboard$|my-events$|membership$|memberships$|members$|profile$|speakers$|topics$|checkout$|tickets$|ticket$|logout$|testimonials$|my-testimonials$|certificates$)[A-Za-z0-9\-]+$')
+        ->where('slug', '^(?!login$|register$|about$|upcoming$|past$|contact$|dashboard$|my-events$|membership$|memberships$|members$|profile$|speakers$|topics$|checkout$|tickets$|ticket$|logout$|testimonials$|my-testimonials$|certificates$|history$)[A-Za-z0-9\-]+$')
         ->name('events.show');
 });
 

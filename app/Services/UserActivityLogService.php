@@ -20,6 +20,18 @@ class UserActivityLogService
         return Schema::hasTable('user_activity_logs');
     }
 
+    public function constrainToEvents($query)
+    {
+        return $query->where(function ($q) {
+            $q->where('url', 'like', '%/events%')
+                ->orWhere('url', 'like', '%/admin/events%')
+                ->orWhere('item', 'like', '%/events/%')
+                ->orWhere('item', 'like', '%events/login%')
+                ->orWhere('action', 'like', '%Event%')
+                ->orWhere('item', 'like', '%Event%');
+        });
+    }
+
     public function log(
         string $action,
         string $audience,
