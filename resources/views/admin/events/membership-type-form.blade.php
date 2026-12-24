@@ -59,6 +59,16 @@
                     </div>
                 </div>
                 <div class="form-group">
+                    <label>Ticket type</label>
+                    <select name="ticket_type_id" class="form-control">
+                        <option value="">Select ticket type</option>
+                        @foreach(($ticketTypes ?? []) as $ticketType)
+                            <option value="{{ $ticketType->id }}" @selected((string) old('ticket_type_id', $row->ticket_type_id ?? '') === (string) $ticketType->id)>{{ $ticketType->name }}</option>
+                        @endforeach
+                    </select>
+                    <p class="help-block" style="margin-top:6px;">Choose the ticket type badge used on this membership’s event ticket. Add ticket types in Events Hub → Ticket Types.</p>
+                </div>
+                <div class="form-group">
                     <label>Badge image</label>
                     <input type="file" name="badge_image" class="form-control" accept="image/*">
                     <p class="help-block" style="margin-top:6px;">Upload a membership badge. Image must be 200 KB or smaller.</p>

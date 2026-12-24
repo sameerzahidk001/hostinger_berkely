@@ -464,6 +464,7 @@
                         <li class="{{ request()->routeIs('admin.events.topics.*') ? 'active' : '' }}"><a href="{{ route('admin.events.topics.index') }}">Topics / subjects</a></li>
                         <li class="{{ request()->routeIs('admin.events.registrations') ? 'active' : '' }}"><a href="{{ route('admin.events.registrations') }}">Registrations</a></li>
                         <li class="{{ request()->routeIs('admin.events.membership-types.*') ? 'active' : '' }}"><a href="{{ route('admin.events.membership-types.index') }}">Membership types</a></li>
+                        <li class="{{ request()->routeIs('admin.events.ticket-types.*') ? 'active' : '' }}"><a href="{{ route('admin.events.ticket-types.index') }}">Ticket Types</a></li>
                         <li class="{{ request()->routeIs('admin.events.profiles.*') ? 'active' : '' }}"><a href="{{ route('admin.events.profiles.index') }}">Public profiles</a></li>
                         <li class="{{ request()->routeIs('admin.events.speaker-library.*') ? 'active' : '' }}"><a href="{{ route('admin.events.speaker-library.index') }}">Speakers</a></li>
                         <li class="{{ request()->routeIs('admin.events.packages.*') ? 'active' : '' }}"><a href="{{ route('admin.events.packages.index') }}">Package templates</a></li>

@@ -88,6 +88,17 @@
         </div>
         <div class="col-md-4">
             <div class="ibox">
+                <div class="ibox-title"><h5>Ticket Types</h5></div>
+                <div class="ibox-content">
+                    <p class="text-muted">Create ticket types and badges, then choose them on membership types.</p>
+                    <p>
+                        <a class="btn btn-primary btn-sm" href="{{ route('admin.events.ticket-types.index') }}">Ticket Types</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="ibox">
                 <div class="ibox-title"><h5>Packages &amp; fees</h5></div>
                 <div class="ibox-content">
                     <p class="text-muted">Create sponsor and exhibitor packages once, then choose them on each event.</p>

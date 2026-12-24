@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\EventMembershipType;
+use App\Models\EventTicketType;
 use App\Models\User;
 use App\Services\EventSetupService;
 use Illuminate\Http\Request;
@@ -13,6 +14,7 @@ class EventMembershipTypeController extends Controller
     public function __construct()
     {
         app(EventSetupService::class)->ensureAll();
+        EventTicketType::ensureTable();
         EventMembershipType::ensureTable();
         if (EventMembershipType::query()->count() === 0) {
             EventMembershipType::seedDefaults();
@@ -21,7 +23,11 @@ class EventMembershipTypeController extends Controller
 
     public function index(Request $request)
     {
-        $rows = EventMembershipType::query()->orderBy('sort_order')->orderBy('name')->get();
+        $rowsQuery = EventMembershipType::query()->orderBy('sort_order')->orderBy('name');
+        if (\Illuminate\Support\Facades\Schema::hasColumn('event_membership_types', 'ticket_type_id')) {
+            $rowsQuery->with('ticketType');
+        }
+        $rows = $rowsQuery->get();
         $search = trim((string) $request->query('q', ''));
         $members = User::query()
             ->whereHas('roles', function ($q) {
@@ -45,6 +51,7 @@ class EventMembershipTypeController extends Controller
     {
         return view('admin.events.membership-type-form', [
             'row' => new EventMembershipType(['is_active' => true, 'sort_order' => 0, 'is_paid' => false, 'is_default' => false]),
+            'ticketTypes' => $this->ticketTypes(),
         ]);
     }
 
@@ -52,7 +59,10 @@ class EventMembershipTypeController extends Controller
     {
         $row = EventMembershipType::query()->findOrFail($id);
 
-        return view('admin.events.membership-type-form', compact('row'));
+        return view('admin.events.membership-type-form', [
+            'row' => $row,
+            'ticketTypes' => $this->ticketTypes(),
+        ]);
     }
 
     public function store(Request $request)
@@ -75,6 +85,7 @@ class EventMembershipTypeController extends Controller
         if (\Illuminate\Support\Facades\Schema::hasColumn('event_membership_types', 'card_background')) {
             $row->card_background = $this->resolveMembershipImage($request, 'card_background', 'remove_card_background', 'membership-card-bg-', null);
         }
+        $this->saveTicketType($row, $data);
         $this->savePrice($row, $data);
         $row->save();
         $this->syncDefault($row);
@@ -100,6 +111,7 @@ class EventMembershipTypeController extends Controller
         if (\Illuminate\Support\Facades\Schema::hasColumn('event_membership_types', 'card_background')) {
             $row->card_background = $this->resolveMembershipImage($request, 'card_background', 'remove_card_background', 'membership-card-bg-', $row->card_background);
         }
+        $this->saveTicketType($row, $data);
         $this->savePrice($row, $data);
         if ($row->isDirty('name') || ! filled($row->slug)) {
             $row->slug = EventMembershipType::makeSlug($data['name'], (int) $row->id);
@@ -152,7 +164,26 @@ class EventMembershipTypeController extends Controller
             'currency' => \App\Models\Event::currencyRule(),
             'badge_image' => $badgeRule,
             'card_background' => $badgeRule,
+            'ticket_type_id' => 'nullable|integer',
         ]);
+    }
+
+    private function ticketTypes()
+    {
+        if (! class_exists(EventTicketType::class) || ! EventTicketType::ensureTable()) {
+            return collect();
+        }
+
+        return EventTicketType::query()->orderBy('name')->get();
+    }
+
+    private function saveTicketType(EventMembershipType $row, array $data): void
+    {
+        if (! \Illuminate\Support\Facades\Schema::hasColumn('event_membership_types', 'ticket_type_id')) {
+            return;
+        }
+        $id = (int) ($data['ticket_type_id'] ?? 0);
+        $row->ticket_type_id = $id > 0 && EventTicketType::query()->where('id', $id)->exists() ? $id : null;
     }
 
     private function savePrice(EventMembershipType $row, array $data): void
