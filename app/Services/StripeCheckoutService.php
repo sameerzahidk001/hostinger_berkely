@@ -14,16 +14,7 @@ class StripeCheckoutService
 {
     public function ensureGateway(): PaymentGateway
     {
-        PaymentGateway::query()->firstOrCreate(
-            ['slug' => 'stripe'],
-            [
-                'name' => 'Stripe (USD)',
-                'status' => 'test',
-                'active' => false,
-                'test_keys' => ['client_id' => '', 'secret_key' => '', 'webhook_secret' => ''],
-                'production_keys' => ['client_id' => '', 'secret_key' => '', 'webhook_secret' => ''],
-            ]
-        );
+        PaymentGateway::ensureEventStripeGateways();
 
         return PaymentGateway::query()->where('slug', 'stripe')->first();
     }
@@ -33,6 +24,18 @@ class StripeCheckoutService
         return PaymentGateway::query()->where('slug', 'stripe')->first();
     }
 
+    public function gatewayForCurrency(string $currency): ?PaymentGateway
+    {
+        $this->ensureGateway();
+        $slug = PaymentGateway::stripeSlugForCurrency($currency);
+        $gateway = PaymentGateway::query()->where('slug', $slug)->first();
+        if ($gateway) {
+            return $gateway;
+        }
+
+        return $this->gateway();
+    }
+
     public function isEnabled(): bool
     {
         $g = $this->gateway();
@@ -40,40 +43,90 @@ class StripeCheckoutService
         return (bool) ($g && $g->active && $this->secretKey());
     }
 
+    public function isEnabledForCurrency(string $currency): bool
+    {
+        $g = $this->gatewayForCurrency($currency);
+
+        return (bool) ($g && $g->active && $this->secretKeyForCurrency($currency));
+    }
+
+    public function anyEventCurrencyEnabled(): bool
+    {
+        foreach (\App\Models\Event::CURRENCIES as $code) {
+            if ($this->isEnabledForCurrency($code)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param  array<string, array{amount?: float, label?: string, available?: bool}>  $quotes
+     * @return array<string, array{amount?: float, label?: string, available?: bool}>
+     */
+    public function applyEventCheckoutAvailability(array $quotes): array
+    {
+        foreach ($quotes as $code => $quote) {
+            $quotes[$code]['available'] = ! empty($quote['available']) && $this->isEnabledForCurrency((string) $code);
+        }
+
+        return $quotes;
+    }
+
     public function secretKey(): ?string
     {
-        $g = $this->gateway();
-        if (! $g) {
-            return null;
-        }
-        $keys = $this->activeKeys($g);
-        $secret = trim((string) ($keys['secret_key'] ?? ''));
+        return $this->secretKeyFromGateway($this->gateway()) ?: null;
+    }
 
-        return $secret !== '' ? $secret : null;
+    public function secretKeyForCurrency(string $currency): ?string
+    {
+        $secret = $this->secretKeyFromGateway($this->gatewayForCurrency($currency));
+        if ($secret) {
+            return $secret;
+        }
+
+        return $this->secretKey();
     }
 
     public function publishableKey(): ?string
     {
-        $g = $this->gateway();
-        if (! $g) {
-            return null;
-        }
-        $keys = $this->activeKeys($g);
-        $pub = trim((string) ($keys['client_id'] ?? ''));
+        return $this->publishableKeyFromGateway($this->gateway());
+    }
 
-        return $pub !== '' ? $pub : null;
+    public function publishableKeyForCurrency(string $currency): ?string
+    {
+        $pub = $this->publishableKeyFromGateway($this->gatewayForCurrency($currency));
+        if ($pub) {
+            return $pub;
+        }
+
+        return $this->publishableKey();
     }
 
     public function webhookSecret(): ?string
     {
-        $g = $this->gateway();
-        if (! $g) {
-            return null;
-        }
-        $keys = $this->activeKeys($g);
-        $secret = trim((string) ($keys['webhook_secret'] ?? ''));
+        return $this->webhookSecretFromGateway($this->gateway());
+    }
 
-        return $secret !== '' ? $secret : null;
+    /**
+     * @return list<string>
+     */
+    public function webhookSecrets(): array
+    {
+        $this->ensureGateway();
+        $secrets = [];
+        foreach (PaymentGateway::query()->get() as $gateway) {
+            if (! $gateway->isStripe()) {
+                continue;
+            }
+            $secret = $this->webhookSecretFromGateway($gateway);
+            if ($secret && ! in_array($secret, $secrets, true)) {
+                $secrets[] = $secret;
+            }
+        }
+
+        return $secrets;
     }
 
     public function client(): StripeClient
@@ -84,6 +137,47 @@ class StripeCheckoutService
         }
 
         return new StripeClient($secret);
+    }
+
+    public function clientForCurrency(string $currency): StripeClient
+    {
+        $secret = $this->secretKeyForCurrency($currency);
+        if (! $secret) {
+            throw new \RuntimeException($currency . ' Stripe is not configured. Add keys in Payment Gateway.');
+        }
+
+        return new StripeClient($secret);
+    }
+
+    public function retrieveCheckoutSession(string $sessionId, ?string $currency = null)
+    {
+        $tried = [];
+        $candidates = [];
+        if ($currency) {
+            $candidates[] = $this->secretKeyForCurrency($currency);
+        }
+        $candidates[] = $this->secretKey();
+        foreach (\App\Models\Event::CURRENCIES as $code) {
+            $candidates[] = $this->secretKeyForCurrency($code);
+        }
+
+        $lastError = null;
+        foreach ($candidates as $secret) {
+            $secret = trim((string) $secret);
+            if ($secret === '' || in_array($secret, $tried, true)) {
+                continue;
+            }
+            $tried[] = $secret;
+            try {
+                return (new StripeClient($secret))->checkout->sessions->retrieve($sessionId, [
+                    'expand' => ['payment_intent'],
+                ]);
+            } catch (\Throwable $e) {
+                $lastError = $e;
+            }
+        }
+
+        throw $lastError ?: new \RuntimeException('Stripe session could not be retrieved.');
     }
 
     /**
@@ -98,9 +192,8 @@ class StripeCheckoutService
             : 'AED';
         $usd = $this->tryAmountInCurrency($aed, $installment, 'USD');
         $gbp = $this->tryAmountInCurrency($aed, $installment, 'GBP');
-        $stripeOn = $this->isEnabled();
-        $usdReady = $stripeOn && $usd >= $this->stripeMinAmount('USD');
-        $gbpReady = $stripeOn && $gbp >= $this->stripeMinAmount('GBP');
+        $usdReady = $this->isEnabledForCurrency('USD') && $usd >= $this->stripeMinAmount('USD');
+        $gbpReady = $this->isEnabledForCurrency('GBP') && $gbp >= $this->stripeMinAmount('GBP');
         $itemName = trim((string) ($installment->payment?->course?->title ?? ''));
         if ($itemName === '') {
             $itemName = trim((string) ($installment->payment?->courseFee?->package_name ?? 'Course fee'));
@@ -168,6 +261,9 @@ class StripeCheckoutService
         $currency = $this->normalizeStripeCurrency(
             (string) ($request->input('pay_currency') ?: $request->query('currency', 'usd'))
         );
+        if (! $this->isEnabledForCurrency(strtoupper($currency))) {
+            throw new \RuntimeException(strtoupper($currency) . ' Stripe checkout is disabled.');
+        }
         $amount = $this->amountInCurrency($aed, $installment, $currency);
         $cents = (int) round($amount * 100);
         $minCents = (int) round($this->stripeMinAmount($currency) * 100);
@@ -216,7 +312,7 @@ class StripeCheckoutService
             $payload['cancel_url'] = $cancelUrl;
         }
 
-        $session = $this->client()->checkout->sessions->create($payload);
+        $session = $this->clientForCurrency(strtoupper($currency))->checkout->sessions->create($payload);
 
         $this->storeStripeMeta($installment, [
             'stripe_session_id' => $session->id,
@@ -305,9 +401,7 @@ class StripeCheckoutService
     public function fulfillSession(string $sessionId, Request $request): ?Installment
     {
         Installment::ensureStripeColumns();
-        $session = $this->client()->checkout->sessions->retrieve($sessionId, [
-            'expand' => ['payment_intent'],
-        ]);
+        $session = $this->retrieveCheckoutSession($sessionId);
 
         if (($session->payment_status ?? '') !== 'paid' && ($session->status ?? '') !== 'complete') {
             return null;
@@ -362,8 +456,8 @@ class StripeCheckoutService
 
     public function constructWebhookEvent(string $payload, string $sigHeader)
     {
-        $secret = $this->webhookSecret();
-        if (! $secret) {
+        $secrets = $this->webhookSecrets();
+        if ($secrets === []) {
             $decoded = json_decode($payload, false);
             if (! $decoded) {
                 throw new \RuntimeException('Invalid Stripe webhook payload.');
@@ -372,7 +466,16 @@ class StripeCheckoutService
             return $decoded;
         }
 
-        return Webhook::constructEvent($payload, $sigHeader, $secret);
+        $lastError = null;
+        foreach ($secrets as $secret) {
+            try {
+                return Webhook::constructEvent($payload, $sigHeader, $secret);
+            } catch (\Throwable $e) {
+                $lastError = $e;
+            }
+        }
+
+        throw $lastError ?: new \RuntimeException('Invalid Stripe webhook signature.');
     }
 
     /**
@@ -401,5 +504,35 @@ class StripeCheckoutService
         $keys = $live ? ($gateway->production_keys ?? []) : ($gateway->test_keys ?? []);
 
         return is_array($keys) ? $keys : [];
+    }
+
+    private function secretKeyFromGateway(?PaymentGateway $gateway): ?string
+    {
+        if (! $gateway) {
+            return null;
+        }
+        $secret = trim((string) ($this->activeKeys($gateway)['secret_key'] ?? ''));
+
+        return $secret !== '' ? $secret : null;
+    }
+
+    private function publishableKeyFromGateway(?PaymentGateway $gateway): ?string
+    {
+        if (! $gateway) {
+            return null;
+        }
+        $pub = trim((string) ($this->activeKeys($gateway)['client_id'] ?? ''));
+
+        return $pub !== '' ? $pub : null;
+    }
+
+    private function webhookSecretFromGateway(?PaymentGateway $gateway): ?string
+    {
+        if (! $gateway) {
+            return null;
+        }
+        $secret = trim((string) ($this->activeKeys($gateway)['webhook_secret'] ?? ''));
+
+        return $secret !== '' ? $secret : null;
     }
 }

@@ -6,7 +6,7 @@
     <h3 class="mb-4">Edit Payment Gateway: {{ $gateway->name }}</h3>
     @if($gateway->isStripe())
         <div class="alert alert-info">
-            Stripe is the <strong>USD</strong> path. Set Test or Live keys, then mark Gateway Active.
+            Stripe is the <strong>{{ $gateway->stripeCurrency() ?: 'USD' }}</strong> path. Set Test or Live keys, then mark Gateway Active to show this currency button at checkout.
             Webhook URL: <code>{{ url('/stripe/webhook') }}</code>
             (events: <code>checkout.session.completed</code>)
         </div>

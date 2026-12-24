@@ -201,8 +201,6 @@
                                     </form>
                                 @elseif($row->status !== 'approved')
                                     <span class="text-muted">Waiting for approval</span>
-                                @elseif(! $row->isPaidOrFree())
-                                    <span class="text-muted">Waiting for payment</span>
                                 @else
                                     <span class="text-muted">—</span>
                                 @endif

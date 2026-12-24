@@ -9,8 +9,11 @@ class PaymentGatewayController extends Controller
 {
     public function index()
     {
-        PaymentGateway::ensureStripe();
-        $gateways = PaymentGateway::query()->orderBy('name')->get();
+        PaymentGateway::ensureEventStripeGateways();
+        $gateways = PaymentGateway::query()
+            ->orderByRaw("CASE WHEN slug = 'paypal' THEN 1 WHEN slug = 'simplify' THEN 2 WHEN slug = 'stripe' OR slug LIKE 'stripe-%' THEN 3 ELSE 4 END")
+            ->orderBy('name')
+            ->get();
 
         return view('admin.payment_gateways.index', compact('gateways'));
     }

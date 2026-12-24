@@ -56,7 +56,7 @@ class DashboardController extends Controller
                 return sprintf('%010d-%010d', $eventTime, $registered);
             })
             ->values();
-        $myApplications->each->approveAndIssueIfPaid();
+        $myApplications->each->issueApprovedTicket();
 
         $stats = [
             'attend' => 0,
@@ -105,6 +105,9 @@ class DashboardController extends Controller
     public function myEvents()
     {
         $user = Auth::user();
+        $search = trim((string) request()->query('q', ''));
+        $year = trim((string) request()->query('year', ''));
+        $payment = strtolower(trim((string) request()->query('payment', '')));
         $registrations = EventApplication::query()
             ->with(['event', 'package'])
             ->where('user_id', $user->id)
@@ -116,11 +119,58 @@ class DashboardController extends Controller
                 return sprintf('%010d-%010d', $eventTime, $registered);
             })
             ->values();
-        $registrations->each->approveAndIssueIfPaid();
+        $registrations->each->issueApprovedTicket();
+
+        $years = $registrations
+            ->map(function ($app) {
+                $start = optional($app->event)->starts_at;
+
+                return $start ? $start->timezone(optional($app->event)->timezone ?: config('app.timezone'))->format('Y') : null;
+            })
+            ->filter()
+            ->unique()
+            ->sortDesc()
+            ->values();
+
+        $filtered = $registrations->filter(function ($app) use ($search, $year, $payment) {
+            $event = $app->event;
+            if ($search !== '') {
+                $start = optional($event)->starts_at;
+                $eventYear = $start ? $start->timezone(optional($event)->timezone ?: config('app.timezone'))->format('Y') : '';
+                $haystack = strtolower(trim((string) optional($event)->title . ' ' . (string) optional($event)->subtitle . ' ' . $eventYear));
+                if (! str_contains($haystack, strtolower($search))) {
+                    return false;
+                }
+            }
+            if ($year !== '' && preg_match('/^\d{4}$/', $year)) {
+                $start = optional($event)->starts_at;
+                $eventYear = $start ? $start->timezone(optional($event)->timezone ?: config('app.timezone'))->format('Y') : '';
+                if ($eventYear !== $year) {
+                    return false;
+                }
+            }
+            if (in_array($payment, ['paid', 'unpaid', 'free', 'pending'], true)) {
+                $status = strtolower((string) ($app->payment_status ?: 'pending'));
+                if ($payment === 'unpaid') {
+                    if (! in_array($status, ['unpaid', 'pending'], true)) {
+                        return false;
+                    }
+                } elseif ($status !== $payment) {
+                    return false;
+                }
+            }
+
+            return true;
+        })->values();
 
         return view('events.portal.my-events', [
             'user' => $user,
-            'registrations' => $registrations,
+            'registrations' => $filtered,
+            'search' => $search,
+            'year' => $year,
+            'payment' => $payment,
+            'years' => $years,
+            'hasRegistrations' => $registrations->isNotEmpty(),
         ]);
     }
 }

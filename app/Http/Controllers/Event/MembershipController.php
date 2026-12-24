@@ -10,7 +10,6 @@ use App\Services\StripeCheckoutService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
-use Stripe\StripeClient;
 
 class MembershipController extends Controller
 {
@@ -127,10 +126,10 @@ class MembershipController extends Controller
         }
 
         $stripe = app(StripeCheckoutService::class);
-        $quotes = EventMembershipService::checkoutQuotes($type);
+        $quotes = $stripe->applyEventCheckoutAvailability(EventMembershipService::checkoutQuotes($type));
         $payCurrency = strtoupper(trim((string) request()->query('currency', '')));
         $clientSecret = null;
-        $publishableKey = $stripe->publishableKey();
+        $publishableKey = $payCurrency !== '' ? $stripe->publishableKeyForCurrency($payCurrency) : $stripe->publishableKey();
         $checkoutError = null;
 
         if (in_array($payCurrency, \App\Models\Event::CURRENCIES, true)) {
@@ -152,7 +151,7 @@ class MembershipController extends Controller
             'feeLabel' => EventMembershipService::feeLabel($type),
             'quotes' => $quotes,
             'payCurrency' => $payCurrency,
-            'stripeReady' => $stripe->isEnabled(),
+            'stripeReady' => $stripe->anyEventCurrencyEnabled(),
             'publishableKey' => $publishableKey,
             'clientSecret' => $clientSecret,
             'checkoutError' => $checkoutError,
@@ -176,16 +175,16 @@ class MembershipController extends Controller
             return $this->upgradeReturnRedirect($type->name . ' is now active for 1 year.');
         }
 
-        if (! $stripe->isEnabled()) {
+        $payCurrency = strtoupper(trim((string) $request->input('pay_currency', '')));
+        if (! $stripe->isEnabledForCurrency($payCurrency)) {
             return back()->withErrors(['pay' => 'Card checkout is unavailable right now. Please contact the events team.']);
         }
 
-        $payCurrency = strtoupper(trim((string) $request->input('pay_currency', '')));
         if (! in_array($payCurrency, \App\Models\Event::CURRENCIES, true)) {
             return back()->withErrors(['pay' => 'Choose to pay in USD, AED, SAR, GBP, OMR, or QAR.']);
         }
 
-        $quotes = EventMembershipService::checkoutQuotes($type);
+        $quotes = $stripe->applyEventCheckoutAvailability(EventMembershipService::checkoutQuotes($type));
         if (empty($quotes[$payCurrency]['available'])) {
             return back()->withErrors(['pay' => $payCurrency . ' payment is not available right now.']);
         }
@@ -207,10 +206,10 @@ class MembershipController extends Controller
         $sessionId = trim((string) $request->query('session_id', ''));
         $paid = false;
 
-        if ($sessionId !== '' && $stripe->isEnabled()) {
+        $returnCurrency = strtoupper(trim((string) $request->query('currency', '')));
+        if ($sessionId !== '') {
             try {
-                $client = new StripeClient($stripe->secretKey());
-                $session = $client->checkout->sessions->retrieve($sessionId);
+                $session = $stripe->retrieveCheckoutSession($sessionId, $returnCurrency !== '' ? $returnCurrency : null);
                 $paid = ($session->payment_status ?? '') === 'paid'
                     && (string) ($session->metadata->user_id ?? '') === (string) $user->id
                     && (string) ($session->metadata->membership_type_id ?? '') === (string) $type->id;
@@ -242,11 +241,11 @@ class MembershipController extends Controller
      */
     private function createEmbeddedMembershipSession($user, EventMembershipType $type, string $payCurrency, StripeCheckoutService $stripe): array
     {
-        if (! $stripe->isEnabled()) {
+        if (! $stripe->isEnabledForCurrency($payCurrency)) {
             throw new \RuntimeException('Stripe is not configured.');
         }
 
-        $quotes = EventMembershipService::checkoutQuotes($type);
+        $quotes = $stripe->applyEventCheckoutAvailability(EventMembershipService::checkoutQuotes($type));
         $quote = $quotes[$payCurrency] ?? null;
         if (! is_array($quote) || empty($quote['available'])) {
             throw new \RuntimeException($payCurrency . ' payment is not available right now.');
@@ -259,11 +258,11 @@ class MembershipController extends Controller
             throw new \RuntimeException($payCurrency . ' amount is too small to charge on Stripe.');
         }
 
-        $client = new StripeClient($stripe->secretKey());
+        $client = $stripe->clientForCurrency($payCurrency);
         $session = $client->checkout->sessions->create([
             'mode' => 'payment',
             'ui_mode' => 'embedded',
-            'return_url' => route('events.membership.checkout.return', $type->id) . '?session_id={CHECKOUT_SESSION_ID}',
+            'return_url' => route('events.membership.checkout.return', $type->id) . '?session_id={CHECKOUT_SESSION_ID}&currency=' . rawurlencode($payCurrency),
             'redirect_on_completion' => 'always',
             'line_items' => [[
                 'quantity' => 1,

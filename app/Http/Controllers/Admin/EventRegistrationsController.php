@@ -61,6 +61,11 @@ class EventRegistrationsController extends Controller
         $list = $this->filteredListQuery($eventId, $type, $payment, $search, $sort, $dir)
             ->paginate(40)
             ->withQueryString();
+        $list->getCollection()->each(function ($row) {
+            if ($row->canIssueTicket() && ! $row->hasTicket()) {
+                $row->ensureTicket();
+            }
+        });
 
         return view('admin.events.registrations', compact(
             'tab', 'events', 'eventId', 'type', 'payment', 'search', 'sort', 'dir', 'byType', 'byPayment', 'perEvent', 'list'
@@ -200,7 +205,7 @@ class EventRegistrationsController extends Controller
     {
         $row = EventApplication::query()->with(['event', 'user'])->findOrFail($id);
         if (! $row->canIssueTicket()) {
-            return back()->with('fail', 'Ticket can only be issued for approved, paid or free registrations.');
+            return back()->with('fail', 'Ticket can only be issued for approved registrations.');
         }
         $row->ensureTicket(true);
         EventRegistrationMailer::sendTicketOnly($row);

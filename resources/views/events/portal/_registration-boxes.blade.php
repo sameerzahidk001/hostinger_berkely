@@ -1,6 +1,7 @@
 @php
     $registrations = $registrations ?? collect();
     $showWithdraw = $showWithdraw ?? false;
+    $emptyMessage = $emptyMessage ?? 'No registered events yet.';
 @endphp
 <style>
     .my-events-list {
@@ -233,6 +234,6 @@
             </div>
         </article>
     @empty
-        <p class="text-gray-500">No registered events yet.</p>
+        <p class="text-gray-500">{{ $emptyMessage }}</p>
     @endforelse
 </div>
