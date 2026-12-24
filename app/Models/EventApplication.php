@@ -99,7 +99,7 @@ class EventApplication extends Model
     public static function typeLabel(string $type): string
     {
         if (str_starts_with($type, 'special')) {
-            return 'Special ticket';
+            return 'Special seat';
         }
 
         return match ($type) {

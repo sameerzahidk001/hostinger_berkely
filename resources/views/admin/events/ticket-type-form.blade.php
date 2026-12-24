@@ -32,7 +32,7 @@
                     @php $badgeUrl = $row->exists && method_exists($row, 'badgeUrl') ? $row->badgeUrl() : null; @endphp
                     @if($badgeUrl)
                         <div style="margin-top:8px;">
-                            <img src="{{ $badgeUrl }}" alt="Ticket badge" style="max-height:96px;max-width:96px;object-fit:contain;background:#f8f8f8;padding:4px;border:1px solid #e7eaec;">
+                            <img src="{{ $badgeUrl }}" alt="Ticket badge" style="height:72px;width:auto;max-width:160px;object-fit:contain;background:#f8f8f8;padding:4px;border:1px solid #e7eaec;">
                             <label class="checkbox-inline" style="display:block;margin-top:6px;">
                                 <input type="checkbox" name="remove_badge_image" value="1"> Remove badge
                             </label>

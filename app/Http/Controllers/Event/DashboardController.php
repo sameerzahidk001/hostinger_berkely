@@ -45,18 +45,7 @@ class DashboardController extends Controller
             ->limit(8)
             ->get();
 
-        $myApplications = EventApplication::query()
-            ->with(['event', 'package'])
-            ->where('user_id', $user->id)
-            ->get()
-            ->sortByDesc(function ($app) {
-                $eventTime = optional(optional($app->event)->starts_at)->timestamp ?? 0;
-                $registered = optional($app->created_at)->timestamp ?? 0;
-
-                return sprintf('%010d-%010d', $eventTime, $registered);
-            })
-            ->values();
-        $myApplications->each->issueApprovedTicket();
+        $myApplications = $this->registrationsLatestFirst($user->id);
 
         $stats = [
             'attend' => 0,
@@ -111,18 +100,7 @@ class DashboardController extends Controller
         $from = $this->normalizeMyEventsDate(request()->query('from', ''));
         $to = $this->normalizeMyEventsDate(request()->query('to', ''));
         $currentYear = (int) now()->format('Y');
-        $registrations = EventApplication::query()
-            ->with(['event', 'package'])
-            ->where('user_id', $user->id)
-            ->get()
-            ->sortByDesc(function ($app) {
-                $eventTime = optional(optional($app->event)->starts_at)->timestamp ?? 0;
-                $registered = optional($app->created_at)->timestamp ?? 0;
-
-                return sprintf('%010d-%010d', $eventTime, $registered);
-            })
-            ->values();
-        $registrations->each->issueApprovedTicket();
+        $registrations = $this->registrationsLatestFirst($user->id);
 
         $filtered = $registrations->filter(function ($app) use ($search, $year, $payment, $from, $to, $currentYear) {
             $event = $app->event;
@@ -179,6 +157,19 @@ class DashboardController extends Controller
             'currentYear' => $currentYear,
             'hasRegistrations' => $registrations->isNotEmpty(),
         ]);
+    }
+
+    private function registrationsLatestFirst(int $userId)
+    {
+        $registrations = EventApplication::query()
+            ->with(['event', 'package'])
+            ->where('user_id', $userId)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->get();
+        $registrations->each->issueApprovedTicket();
+
+        return $registrations;
     }
 
     private function normalizeMyEventsDate($value): string

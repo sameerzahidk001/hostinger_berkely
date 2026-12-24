@@ -456,13 +456,14 @@
         min-width: 0;
     }
     #register .event-special-ticket-meta img {
-        width: 36px;
-        height: 36px;
+        width: auto;
+        height: 44px;
+        max-width: 88px;
         object-fit: contain;
-        flex: 0 0 36px;
-        background: #fff;
-        border-radius: 8px;
-        padding: 3px;
+        flex: 0 0 auto;
+        background: transparent;
+        border-radius: 0;
+        padding: 0;
         box-sizing: border-box;
     }
     #register .event-special-ticket-name {
@@ -975,7 +976,7 @@
                 </div>
                 @if($specialTickets !== [])
                     <aside class="event-special-tickets-panel">
-                        <p class="event-register-kicker">Special tickets</p>
+                        <p class="event-register-kicker">Special seats</p>
                         <h3>Buy a ticket</h3>
                         @foreach($specialTickets as $specialTicket)
                             <div class="event-special-ticket-card">

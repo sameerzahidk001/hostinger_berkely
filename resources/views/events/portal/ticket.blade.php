@@ -30,8 +30,9 @@
         margin: 0 0 4px;
     }
     .event-ticket-badge img {
-        width: 46px;
-        height: 46px;
+        width: auto;
+        height: 52px;
+        max-width: 140px;
         object-fit: contain;
     }
     .event-ticket-type {
@@ -110,7 +111,7 @@
     <div class="event-ticket-pass" id="ticket-pass">
         @if(!empty($ticketBadgeUrl))
             <div class="event-ticket-badge">
-                <img src="{{ $ticketBadgeUrl }}" alt="{{ $ticketTypeName ?: 'Ticket badge' }}">
+                <img src="{{ $ticketBadgeUrl }}" alt="Ticket badge">
             </div>
         @endif
         <p class="event-ticket-type">Ticket type: {{ $ticketTypeName ?: '—' }}</p>

@@ -54,6 +54,9 @@
         margin: 0;
         line-height: 1.25;
     }
+    .my-events-registered {
+        grid-column: 1 / -1;
+    }
     @media (min-width: 640px) {
         .my-events-fields {
             grid-template-columns: 1fr 1fr;
@@ -177,7 +180,7 @@
                             <p class="text-sm text-gray-800 mb-1"><strong>Status:</strong> {{ $app->status === 'withdrawn' ? 'Withdrawn' : ucfirst($app->status) }}</p>
                             <p class="text-sm text-gray-800 mb-1"><strong>Registration fee:</strong> {{ $app->feeLabel() }}</p>
                             <p class="text-sm text-gray-800 mb-1"><strong>Payment:</strong> {{ ucfirst($app->payment_status ?: 'pending') }}</p>
-                            <p class="text-sm text-gray-800 mb-0"><strong>Registered:</strong> {{ $app->registeredAtLabel() }}</p>
+                            <p class="text-sm text-gray-800 mb-0 my-events-registered"><strong>Registered:</strong> {{ $app->registeredAtLabel() }}</p>
                         </div>
                         <div class="my-events-features">
                             <h3>Features</h3>
@@ -209,7 +212,7 @@
                         <p class="text-sm text-gray-800 mb-1"><strong>Status:</strong> {{ $app->status === 'withdrawn' ? 'Withdrawn' : ucfirst($app->status) }}</p>
                         <p class="text-sm text-gray-800 mb-1"><strong>Registration fee:</strong> {{ $app->feeLabel() }}</p>
                         <p class="text-sm text-gray-800 mb-1"><strong>Payment:</strong> {{ ucfirst($app->payment_status ?: 'pending') }}</p>
-                        <p class="text-sm text-gray-800 mb-0"><strong>Registered:</strong> {{ $app->registeredAtLabel() }}</p>
+                        <p class="text-sm text-gray-800 mb-0 my-events-registered"><strong>Registered:</strong> {{ $app->registeredAtLabel() }}</p>
                     </div>
                     @if($needsPayment)
                         <p class="mt-2 mb-0"><a href="{{ route('events.checkout.show', $app->id) }}" class="text-sm text-[#1c5fb8] underline">Pay now</a></p>

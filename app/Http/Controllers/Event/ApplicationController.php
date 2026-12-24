@@ -145,7 +145,7 @@ class ApplicationController extends Controller
             $ticketTypeId = (int) $data['ticket_type_id'];
             $specialFee = $event->specialTicketFee($ticketTypeId);
             if (! $specialFee) {
-                return back()->withErrors(['apply' => 'This special ticket is not available.']);
+                return back()->withErrors(['apply' => 'This special seat is not available.']);
             }
             $currency = $specialFee['currency'];
             $amount = (float) $specialFee['amount'];
