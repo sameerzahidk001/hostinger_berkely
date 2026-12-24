@@ -945,15 +945,18 @@
                 <div class="event-register-panel">
                     <p class="event-register-kicker">Join this event</p>
                     @include('events.public._attend-fee', ['feeEvent' => $row, 'feeEachLine' => true, 'feeLabel' => 'Joining fee for Members'])
-                    <h3>Open Registrations</h3>
+                    <h3>Registrations are open for:</h3>
                     @unless($open)
                         <p class="text-gray-600 mb-4">Registration is closed for this event.</p>
                     @endunless
                     <div class="event-register-actions">
                         @foreach($applyOptions as $key => $label)
-                            @php $alreadyRegistered = in_array($key, $myRegisteredApplyTypes, true); @endphp
+                            @php
+                                $alreadyRegistered = in_array($key, $myRegisteredApplyTypes, true);
+                                $publicLabel = method_exists($row, 'publicApplyLabel') ? $row->publicApplyLabel($key) : $label;
+                            @endphp
                             @if($alreadyRegistered)
-                                <span class="border border-gray-300 text-gray-400" style="cursor:not-allowed;background:#f3f4f6;">Already registered</span>
+                                <span class="border border-gray-300 text-gray-400" style="cursor:not-allowed;background:#f3f4f6;">{{ $publicLabel }}</span>
                             @elseif($open)
                                 @php
                                     $needsUpgrade = auth()->check()
@@ -962,14 +965,14 @@
                                         && ! $row->membershipMayApply($key, auth()->user());
                                 @endphp
                                 @if($needsUpgrade)
-                                    <button type="button" data-upgrade-register="{{ $key }}" class="bg-[#000435] text-white" style="border:0;cursor:pointer;">{{ $label }}</button>
+                                    <button type="button" data-upgrade-register="{{ $key }}" class="bg-[#000435] text-white" style="border:0;cursor:pointer;">{{ $publicLabel }}</button>
                                 @else
                                     <a href="{{ route('events.apply', [$row->slug, $key]) }}"
                                        target="_blank" rel="noopener"
-                                       class="bg-[#000435] text-white no-underline">{{ $label }}</a>
+                                       class="bg-[#000435] text-white no-underline">{{ $publicLabel }}</a>
                                 @endif
                             @else
-                                <span class="border border-gray-300 text-gray-400">{{ $label }}</span>
+                                <span class="border border-gray-300 text-gray-400">{{ $publicLabel }}</span>
                             @endif
                         @endforeach
                     </div>
