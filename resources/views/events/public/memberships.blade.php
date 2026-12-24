@@ -130,7 +130,6 @@
     }
 </style>
 @include('events.public._cms-sections', ['cmsSections' => $cmsSections ?? collect(), 'hasCmsBanner' => $hasCmsBanner ?? false])
-@if(empty($hasCmsMembershipCards))
 <div class="events-public-memberships{{ !empty($hasCmsBanner) ? ' has-banner' : '' }}">
     <h1>Event membership cards</h1>
     <p class="intro">Choose a membership and create your account to buy it.</p>
@@ -170,5 +169,4 @@
         @endforelse
     </div>
 </div>
-@endif
 @endsection
