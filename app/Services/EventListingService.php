@@ -56,12 +56,16 @@ class EventListingService
         $yearMode = ($showFilters || $request->query->has('year'))
             ? trim((string) $request->query('year', $lockedYear))
             : $lockedYear;
-        $from = ($showFilters || $request->query->has('from'))
-            ? ($request->query('from', $lockedFrom) ?: $lockedFrom)
-            : $lockedFrom;
-        $to = ($showFilters || $request->query->has('to'))
-            ? ($request->query('to', $lockedTo) ?: $lockedTo)
-            : $lockedTo;
+        $from = $this->normalizeDate(
+            ($showFilters || $request->query->has('from'))
+                ? ($request->query('from', $lockedFrom) ?: $lockedFrom)
+                : $lockedFrom
+        );
+        $to = $this->normalizeDate(
+            ($showFilters || $request->query->has('to'))
+                ? ($request->query('to', $lockedTo) ?: $lockedTo)
+                : $lockedTo
+        );
         $feeFilter = ($showFilters || $request->query->has('fee'))
             ? strtolower(trim((string) $request->query('fee', $defaults['default_fee'] ?? '')))
             : strtolower(trim((string) ($defaults['default_fee'] ?? '')));
@@ -72,7 +76,7 @@ class EventListingService
         if (! in_array($yearMode, ['all', 'last', 'this', 'next', 'custom'], true)) {
             $yearMode = 'all';
         }
-        if (($from || $to) && ($yearMode === 'custom' || $yearMode === 'all')) {
+        if ($from || $to) {
             $yearMode = 'custom';
         }
 
@@ -162,13 +166,12 @@ class EventListingService
             });
         } elseif ($yearMode === 'next') {
             $query->whereYear('starts_at', $year + 1);
-        } elseif ($yearMode === 'custom') {
-            if ($from) {
-                $query->whereDate('starts_at', '>=', $from);
-            }
-            if ($to) {
-                $query->whereDate('starts_at', '<=', $to);
-            }
+        }
+        if ($from) {
+            $query->whereDate('starts_at', '>=', $from);
+        }
+        if ($to) {
+            $query->whereDate('starts_at', '<=', $to);
         }
 
         $feeFilter = (string) ($filters['fee'] ?? '');
@@ -227,6 +230,22 @@ class EventListingService
         } catch (\Throwable $e) {
             return collect();
         }
+    }
+
+    private function normalizeDate($value): string
+    {
+        $value = trim((string) $value);
+        if ($value === '') {
+            return '';
+        }
+        foreach (['Y-m-d', 'd/m/Y', 'd-m-Y', 'm/d/Y'] as $format) {
+            $date = \DateTime::createFromFormat($format, $value);
+            if ($date && $date->format($format) === $value) {
+                return $date->format('Y-m-d');
+            }
+        }
+
+        return '';
     }
 
     /**

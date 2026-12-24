@@ -99,9 +99,6 @@
     @if($showFilters)
         <form method="GET" action="{{ $currentUrl }}"
               class="mb-8 border border-gray-200 bg-white p-3 flex flex-col lg:flex-row lg:flex-nowrap lg:items-end gap-3 text-sm overflow-x-auto">
-            @if($showTabs)
-                <input type="hidden" name="tab" value="{{ $tab }}">
-            @endif
             <div class="min-w-[8.5rem] flex-1">
                 <label class="block text-xs text-gray-500 mb-1">When</label>
                 <select name="year" class="w-full border p-2">
