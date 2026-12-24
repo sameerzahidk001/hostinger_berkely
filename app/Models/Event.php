@@ -33,7 +33,7 @@ class Event extends Model
         'registration_open_at', 'registration_close_at', 'capacity',
         'show_speakers', 'show_agenda', 'show_gallery',
         'allow_apply_attend', 'allow_apply_speak', 'allow_apply_sponsor', 'allow_apply_exhibit', 'allow_apply_award',
-        'attend_currency', 'attend_amount', 'award_currency', 'award_amount',
+        'attend_currency', 'attend_amount', 'award_currency', 'award_amount', 'membership_apply_rules',
         'contact_name', 'contact_email', 'contact_phone', 'contact_whatsapp', 'contact_notes', 'contact_member_ids', 'contact_speaker_ids',
     ];
 
@@ -55,6 +55,7 @@ class Event extends Model
         'capacity' => 'integer',
         'contact_member_ids' => 'array',
         'contact_speaker_ids' => 'array',
+        'membership_apply_rules' => 'array',
     ];
 
     public static function ensureTable(): bool
@@ -137,6 +138,7 @@ class Event extends Model
             'contact_notes' => fn (Blueprint $table) => $table->text('contact_notes')->nullable()->after('contact_whatsapp'),
             'contact_member_ids' => fn (Blueprint $table) => $table->text('contact_member_ids')->nullable()->after('contact_notes'),
             'contact_speaker_ids' => fn (Blueprint $table) => $table->text('contact_speaker_ids')->nullable()->after('contact_member_ids'),
+            'membership_apply_rules' => fn (Blueprint $table) => $table->text('membership_apply_rules')->nullable()->after('contact_speaker_ids'),
         ];
 
         foreach ($columns as $name => $adder) {
@@ -457,9 +459,74 @@ class Event extends Model
         return $this->enabledApplyOptions() !== [];
     }
 
-    public function feeForApplyType(string $type): array
+    public function feeForApplyType(string $type, $user = null): array
     {
         self::ensureFeatureColumns();
+        $rule = $this->applyRuleFor($type);
+        $fallback = $this->legacyFeeForApplyType($type);
+
+        if (($rule['fee_mode'] ?? 'fixed') === 'membership' && $user) {
+            $typeId = (string) (int) optional(\App\Models\EventMembershipType::typeForUser($user))->id;
+            $row = $rule['types'][$typeId] ?? null;
+            if (is_array($row)) {
+                return [
+                    'currency' => strtoupper((string) ($row['currency'] ?? $fallback['currency'])) ?: $fallback['currency'],
+                    'amount' => (float) ($row['amount'] ?? 0),
+                ];
+            }
+        }
+
+        return [
+            'currency' => strtoupper((string) ($rule['fixed_currency'] ?? $fallback['currency'])) ?: $fallback['currency'],
+            'amount' => array_key_exists('fixed_amount', $rule) ? (float) $rule['fixed_amount'] : (float) $fallback['amount'],
+        ];
+    }
+
+    public function membershipMayApply(string $type, $user): bool
+    {
+        if (! in_array($type, ['attend', 'speak', 'award'], true)) {
+            return true;
+        }
+        if (! $user) {
+            return true;
+        }
+
+        $rule = $this->applyRuleFor($type);
+        if (($rule['allow_mode'] ?? 'all') !== 'selected') {
+            return true;
+        }
+
+        $typeId = (string) (int) optional(\App\Models\EventMembershipType::typeForUser($user))->id;
+        $row = $rule['types'][$typeId] ?? null;
+
+        return is_array($row) && ! empty($row['allowed']);
+    }
+
+    public function applyRuleFor(string $type): array
+    {
+        $rules = $this->membershipApplyRules();
+
+        return is_array($rules[$type] ?? null) ? $rules[$type] : [];
+    }
+
+    public function membershipApplyRules(): array
+    {
+        self::ensureFeatureColumns();
+        if (! Schema::hasColumn('events', 'membership_apply_rules')) {
+            return [];
+        }
+
+        $raw = $this->membership_apply_rules;
+        if (is_string($raw)) {
+            $decoded = json_decode($raw, true);
+            $raw = is_array($decoded) ? $decoded : [];
+        }
+
+        return is_array($raw) ? $raw : [];
+    }
+
+    private function legacyFeeForApplyType(string $type): array
+    {
         if ($type === 'award') {
             return [
                 'currency' => strtoupper((string) ($this->award_currency ?: 'AED')),
@@ -478,17 +545,27 @@ class Event extends Model
 
     public function attendFeeLabel(): string
     {
-        $fee = $this->feeForApplyType('attend');
-        if ($fee['amount'] <= 0) {
-            return 'Free';
-        }
-
-        return $fee['currency'] . ' ' . number_format($fee['amount'], 2);
+        return $this->publicApplyFeeLabel('attend');
     }
 
     public function awardFeeLabel(): string
     {
-        $fee = $this->feeForApplyType('award');
+        return $this->publicApplyFeeLabel('award');
+    }
+
+    public function speakFeeLabel(): string
+    {
+        return $this->publicApplyFeeLabel('speak');
+    }
+
+    public function publicApplyFeeLabel(string $type): string
+    {
+        $rule = $this->applyRuleFor($type);
+        if (($rule['fee_mode'] ?? 'fixed') === 'membership' && ! auth()->check()) {
+            return 'Depends on membership';
+        }
+
+        $fee = $this->feeForApplyType($type, auth()->user());
         if ($fee['amount'] <= 0) {
             return 'Free';
         }

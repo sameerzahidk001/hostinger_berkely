@@ -347,6 +347,7 @@
         gap: 12px;
     }
     #register .event-register-actions a,
+    #register .event-register-actions button,
     #register .event-register-actions span {
         display: inline-block;
         box-sizing: border-box;
@@ -366,6 +367,7 @@
             gap: 6px;
         }
         #register .event-register-actions a,
+        #register .event-register-actions button,
         #register .event-register-actions span {
             display: block;
             font-size: 10px;
@@ -779,8 +781,12 @@
 
     @if($showRegisterTab)
         <section class="mb-12 p-5" id="register">
+            @if(session('success'))
+                <div class="mb-4 p-3 bg-green-50 border border-green-200 text-green-800">{{ session('success') }}</div>
+            @endif
             <h2 class="{{ $sectionHeading }} mb-2">Register</h2>
             <p class="text-gray-600 mb-2">Attendee fee: <strong>{{ $row->attendFeeLabel() }}</strong>
+                @if(!empty($applyOptions['speak'])) · Speaker: <strong>{{ $row->speakFeeLabel() }}</strong>@endif
                 @if(!empty($applyOptions['award'])) · Award nomination: <strong>{{ $row->awardFeeLabel() }}</strong>@endif
             </p>
             <p class="text-gray-600 mb-4">
@@ -793,8 +799,18 @@
             <div class="event-register-actions">
                 @foreach($applyOptions as $key => $label)
                     @if($open)
-                        <a href="{{ route('events.apply', [$row->slug, $key]) }}"
-                           class="bg-[#000435] text-white no-underline">{{ $label }}</a>
+                        @php
+                            $needsUpgrade = auth()->check()
+                                && in_array($key, ['attend', 'speak', 'award'], true)
+                                && method_exists($row, 'membershipMayApply')
+                                && ! $row->membershipMayApply($key, auth()->user());
+                        @endphp
+                        @if($needsUpgrade)
+                            <button type="button" data-upgrade-register="{{ $key }}" class="bg-[#000435] text-white" style="border:0;cursor:pointer;">{{ $label }}</button>
+                        @else
+                            <a href="{{ route('events.apply', [$row->slug, $key]) }}"
+                               class="bg-[#000435] text-white no-underline">{{ $label }}</a>
+                        @endif
                     @else
                         <span class="border border-gray-300 text-gray-400">{{ $label }}</span>
                     @endif
@@ -1075,5 +1091,7 @@
 
     <p class="text-sm"><a href="{{ route('events.index') }}" class="text-[#1c5fb8] underline">← All events</a></p>
 </div>
+
+@include('events.public._upgrade-register-popup', ['eventRow' => $row])
 
 @endsection
