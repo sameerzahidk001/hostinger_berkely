@@ -21,11 +21,12 @@ class TestimonialController extends Controller
     public function publicIndex(Request $request)
     {
         $eventSlug = trim((string) $request->query('event', ''));
+        $search = trim((string) $request->query('search', ''));
+        $sort = trim((string) $request->query('sort', ''));
+
         $query = EventTestimonial::query()
             ->with(['event', 'user'])
-            ->where('status', 'show')
-            ->orderByRaw('ISNULL(priority), priority ASC')
-            ->orderByDesc('id');
+            ->where('status', 'show');
 
         $event = null;
         if ($eventSlug !== '') {
@@ -35,15 +36,48 @@ class TestimonialController extends Controller
             }
         }
 
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', '%' . $search . '%')
+                    ->orWhere('city', 'like', '%' . $search . '%')
+                    ->orWhere('country', 'like', '%' . $search . '%')
+                    ->orWhere('text', 'like', '%' . $search . '%')
+                    ->orWhereHas('event', function ($eventQuery) use ($search) {
+                        $eventQuery->where('title', 'like', '%' . $search . '%');
+                    });
+            });
+        }
+
+        switch ($sort) {
+            case 'latest':
+                $query->orderByDesc('date')->orderByDesc('id');
+                break;
+            case 'oldest':
+                $query->orderBy('date')->orderBy('id');
+                break;
+            case 'rating_high':
+                $query->orderByDesc('rating')->orderByDesc('id');
+                break;
+            case 'rating_low':
+                $query->orderBy('rating')->orderByDesc('id');
+                break;
+            default:
+                $query->orderByRaw('ISNULL(priority), priority ASC')
+                    ->orderByDesc('id');
+                break;
+        }
+
         $events = Event::query()
             ->whereIn('id', EventTestimonial::query()->where('status', 'show')->pluck('event_id')->filter()->unique())
             ->orderBy('title')
             ->get(['id', 'title', 'slug']);
 
         return view('events.public.testimonials', [
-            'testimonials' => $query->paginate(12)->withQueryString(),
+            'testimonials' => $query->paginate(6)->withQueryString(),
             'events' => $events,
             'event' => $event,
+            'search' => $search,
+            'sort' => $sort,
         ]);
     }
 
@@ -101,12 +135,25 @@ class TestimonialController extends Controller
         }
 
         $user = Auth::user();
+        $city = trim((string) ($data['city'] ?? ''));
+        $country = trim((string) ($data['country'] ?? ''));
+        if ($city === '') {
+            $city = trim((string) ($user->city ?? ''));
+        }
+        if ($country === '') {
+            $country = method_exists($user, 'displayCountryName')
+                ? trim((string) $user->displayCountryName())
+                : trim((string) ($user->country ?? ''));
+            if ($country === '—') {
+                $country = '';
+            }
+        }
         EventTestimonial::query()->create([
             'event_id' => $data['event_id'],
             'user_id' => $user->id,
             'name' => $user->name ?: 'Member',
-            'city' => $data['city'] ?? null,
-            'country' => $data['country'] ?? null,
+            'city' => $city !== '' ? $city : null,
+            'country' => $country !== '' ? $country : null,
             'text' => $data['text'],
             'rating' => $data['rating'],
             'image' => $user->image ?? null,
