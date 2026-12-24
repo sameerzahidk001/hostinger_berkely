@@ -470,7 +470,10 @@
                         <li class="{{ request()->routeIs('admin.events.packages.*') ? 'active' : '' }}"><a href="{{ route('admin.events.packages.index') }}">Package templates</a></li>
                         <li class="{{ request()->routeIs('admin.events.reviews.*') ? 'active' : '' }}"><a href="{{ route('admin.events.reviews.index', ['published' => 0]) }}">Reviews</a></li>
                         <li class="{{ request()->routeIs('admin.events.testimonials.*') ? 'active' : '' }}"><a href="{{ route('admin.events.testimonials.index') }}">Testimonials</a></li>
-                        <li class="{{ request()->routeIs('admin.events.certificates.*') ? 'active' : '' }}"><a href="{{ route('admin.events.certificates.index') }}">Certificates</a></li>
+                        <li class="{{ request()->routeIs('admin.events.certificates.create') ? 'active' : '' }}"><a href="{{ route('admin.events.certificates.create') }}">Issue Certificate</a></li>
+                        <li class="{{ request()->routeIs('admin.events.certificates.index') ? 'active' : '' }}"><a href="{{ route('admin.events.certificates.index') }}">Certificates</a></li>
+                        <li class="{{ request()->routeIs('admin.events.certificates.templates') || request()->routeIs('admin.events.certificates.create-template') || request()->routeIs('admin.events.certificates.edit-template') || request()->routeIs('admin.events.certificates.update-template') || request()->routeIs('admin.events.certificates.store-template') ? 'active' : '' }}"><a href="{{ route('admin.events.certificates.templates') }}">Templates</a></li>
+                        <li class="{{ request()->routeIs('admin.events.certificates.verify-logs') ? 'active' : '' }}"><a href="{{ route('admin.events.certificates.verify-logs') }}">Verify log</a></li>
                         <li><a href="{{ route('events.index') }}" target="_blank">Public /events</a></li>
                      </ul>
                   </li>
