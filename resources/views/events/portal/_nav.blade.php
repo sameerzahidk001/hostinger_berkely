@@ -86,7 +86,7 @@
         <a href="{{ route('events.membership') }}" class="{{ $navLink }} {{ request()->routeIs('events.membership*') ? 'is-active' : '' }}">Membership</a>
         <a href="{{ route('events.my-events') }}" class="{{ $navLink }} {{ request()->routeIs('events.my-events') ? 'is-active' : '' }}">My Events</a>
         <a href="{{ route('events.index') }}" class="{{ $navLink }}">Browse events</a>
-        <a href="{{ route('user.logout') }}" class="{{ $navLink }}">Log Out</a>
+        <a href="{{ route('events.logout') }}" class="{{ $navLink }}">Log Out</a>
         @if($eventMembershipNumber !== '')
             <span class="events-portal-nav-role">
                 @if($eventMembershipBadge)
