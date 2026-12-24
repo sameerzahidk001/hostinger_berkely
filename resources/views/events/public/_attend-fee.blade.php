@@ -4,10 +4,14 @@
         ? $feeEvent->attendFeeBreakdown()
         : ['mode' => 'fixed', 'amount' => $feeEvent ? $feeEvent->attendFeeLabel() : '—', 'rows' => []];
     $feeEachLine = ! empty($feeEachLine);
+    $feeLabel = trim((string) ($feeLabel ?? 'Joining fee'));
+    if ($feeLabel === '') {
+        $feeLabel = 'Joining fee';
+    }
     $showFeeLines = ! empty($feeBreakdown['rows']) && ($feeEachLine || (($feeBreakdown['mode'] ?? 'fixed') === 'membership'));
 @endphp
 <div class="event-attend-fee" style="margin:0 0 10px;color:#1f2937;font-size:14px;line-height:1.3;">
-    <strong>Joining fee:</strong>
+    <strong>{{ $feeLabel }}:</strong>
     @if($showFeeLines)
         <div style="margin-top:4px;">
             @foreach($feeBreakdown['rows'] as $feeRow)

@@ -943,15 +943,11 @@
             <div class="event-register-grid">
                 <div class="event-register-panel">
                     <p class="event-register-kicker">Join this event</p>
-                    <h3>Registration options</h3>
-                    @include('events.public._attend-fee', ['feeEvent' => $row, 'feeEachLine' => true])
-                    <p class="text-gray-600 mb-4">
-                        @if($open)
-                            Choose how you’d like to take part.
-                        @else
-                            Registration is closed for this event.
-                        @endif
-                    </p>
+                    @include('events.public._attend-fee', ['feeEvent' => $row, 'feeEachLine' => true, 'feeLabel' => 'Joining fee for Members'])
+                    <h3>Open Registrations</h3>
+                    @unless($open)
+                        <p class="text-gray-600 mb-4">Registration is closed for this event.</p>
+                    @endunless
                     <div class="event-register-actions">
                         @foreach($applyOptions as $key => $label)
                             @php $alreadyRegistered = in_array($key, $myRegisteredApplyTypes, true); @endphp
