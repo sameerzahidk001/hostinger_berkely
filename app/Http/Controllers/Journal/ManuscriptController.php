@@ -72,6 +72,10 @@ class ManuscriptController extends Controller
 
         $row = JournalManuscript::create($data);
 
+        if ($row->status === 'submitted' && class_exists(\App\Services\JournalUserMailer::class)) {
+            \App\Services\JournalUserMailer::sendManuscriptNotice($row, 'submitted');
+        }
+
         return redirect()->route('journal.manuscripts.show', $row->id)
             ->with('status', $row->status === 'submitted'
                 ? 'Manuscript submitted to the editorial office.'
@@ -131,6 +135,10 @@ class ManuscriptController extends Controller
         }
 
         $row->fill($data)->save();
+
+        if ($request->boolean('submit_now') && class_exists(\App\Services\JournalUserMailer::class)) {
+            \App\Services\JournalUserMailer::sendManuscriptNotice($row, 'submitted');
+        }
 
         return redirect()->route('journal.manuscripts.show', $row->id)
             ->with('status', $request->boolean('submit_now')

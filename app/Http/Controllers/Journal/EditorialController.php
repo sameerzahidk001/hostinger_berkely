@@ -142,6 +142,10 @@ class EditorialController extends Controller
             $row->editor_user_id = $row->editor_user_id ?: Auth::id();
             $row->save();
 
+            if (in_array($row->status, ['revision', 'accepted', 'published'], true) && class_exists(\App\Services\JournalUserMailer::class)) {
+                \App\Services\JournalUserMailer::sendManuscriptNotice($row, $row->status);
+            }
+
             return back()->with('status', 'Editorial decision saved: ' . JournalWorkflow::statusLabel($row->status));
         }
 

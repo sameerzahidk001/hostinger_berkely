@@ -16,6 +16,10 @@ class Email extends Model
         return [
             'user-registration' => 'User Registration',
             'journal-user-registration' => 'Journal User Registration',
+            'journal-manuscript-submitted' => 'Journal Manuscript Submitted',
+            'journal-manuscript-revision' => 'Journal Manuscript Revision Requested',
+            'journal-manuscript-accepted' => 'Journal Manuscript Accepted',
+            'journal-manuscript-published' => 'Journal Manuscript Published',
             'email-verification' => 'Email Verification',
             'user-suspend' => 'User Suspend',
             'user-active' => 'User Active',
@@ -62,6 +66,11 @@ class Email extends Model
                 return 'You can use: <strong>{name}</strong> <strong>{email}</strong> <strong>{password}</strong> <strong>{role}</strong>';
             case 'journal-user-registration':
                 return 'Journal registration: <strong>{name}</strong> <strong>{email}</strong> <strong>{password}</strong> <strong>{role}</strong> <strong>{login_url}</strong>';
+            case 'journal-manuscript-submitted':
+            case 'journal-manuscript-revision':
+            case 'journal-manuscript-accepted':
+            case 'journal-manuscript-published':
+                return 'Journal manuscript: <strong>{name}</strong> <strong>{email}</strong> <strong>{manuscript_id}</strong> <strong>{title}</strong> <strong>{status}</strong> <strong>{notes}</strong> <strong>{manuscript_url}</strong> <strong>{article_url}</strong> <strong>{login_url}</strong>';
             case 'email-verification':
                 return 'You can use: <strong>{name}</strong> <strong>{email}</strong> <strong>{email-verification}</strong>';
             case 'user-suspend':
