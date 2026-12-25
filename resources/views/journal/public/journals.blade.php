@@ -3,6 +3,12 @@
 @section('content')
 @php
     $journalBannerSections = collect(optional($page ?? null)->sections)->where('section_type', 'banner');
+    $cardQuery = array_filter([
+        'q' => request('q'),
+        'doi' => request('doi'),
+        'from' => request('from'),
+        'to' => request('to'),
+    ], fn ($value) => trim((string) $value) !== '');
 @endphp
 <style>
     .journal-subject-shell {
@@ -30,13 +36,26 @@
         display: block;
         background: #fff;
         border: 1px solid #e5e7eb;
+        border-radius: 16px;
         padding: 18px;
         text-decoration: none;
         color: #1c5fb8;
         font-weight: 600;
         min-height: 72px;
+        box-shadow: 0 8px 20px rgba(0, 4, 53, 0.08);
     }
     .journal-subject-card:hover { box-shadow: 0 8px 18px rgba(0, 4, 53, 0.08); }
+    .journal-subject-card.is-active {
+        border-color: #000435;
+        box-shadow: 0 8px 18px rgba(0, 4, 53, 0.12);
+    }
+    .journal-subject-meta {
+        display: block;
+        margin-top: 8px;
+        color: #4b5563;
+        font-size: 13px;
+        font-weight: 500;
+    }
 </style>
 @foreach ($journalBannerSections as $section)
     <x-banner
@@ -79,48 +98,65 @@
 <section class="journal-subject-shell" aria-label="Journal cards">
     @include('journal.public._search-card', [
         'cardConfig' => ['title' => 'Search journals and articles'],
-        'searchAction' => route('journal.articles.search'),
+        'searchAction' => route('journal.journals'),
         'searchShowResults' => false,
     ])
-    <form method="GET" action="{{ route('journal.journals') }}" class="journal-search-card" style="margin-bottom:24px;">
-        <div style="display:grid;grid-template-columns:1fr;gap:10px;">
-            <select name="discipline_id" style="width:100%;border:1px solid #d1d5db;padding:8px 10px;background:#fff;">
-                <option value="">All disciplines</option>
-                @foreach(($disciplines ?? []) as $discipline)
-                    <option value="{{ $discipline->id }}" {{ (string) ($disciplineId ?? '') === (string) $discipline->id ? 'selected' : '' }}>{{ $discipline->name }}</option>
-                @endforeach
-            </select>
-            <select name="subject_id" style="width:100%;border:1px solid #d1d5db;padding:8px 10px;background:#fff;">
-                <option value="">All subjects</option>
-                @foreach(($allSubjects ?? $subjects) as $subjectOption)
-                    <option value="{{ $subjectOption->id }}" {{ (string) ($subjectId ?? '') === (string) $subjectOption->id ? 'selected' : '' }}>{{ $subjectOption->name }}</option>
-                @endforeach
-            </select>
-            <button type="submit" style="background:#000435;color:#fff;border:0;padding:10px 16px;">Filter journals</button>
-        </div>
-    </form>
-    <h2 class="text-2xl font-bold mb-4 text-[#000435]">Research journals</h2>
+
+    <h2 class="text-2xl font-bold mb-4 text-[#000435]">Main Category</h2>
     <div class="journal-subject-grid">
-        @forelse($subjects as $subject)
-            <a href="{{ route('journal.journals.show', $subject->slug ?: $subject->id) }}" class="journal-subject-card">
-                {{ $subject->name }}
-                <span style="display:block;margin-top:8px;color:#4b5563;font-size:13px;font-weight:500;">
-                    {{ optional($subject->discipline)->name ?: 'Discipline pending' }}
-                    · {{ $subject->name }}
-                    · {{ method_exists($subject, 'accessLabel') ? $subject->accessLabel() : 'Open access' }}
-                </span>
+        @forelse($disciplines as $discipline)
+            <a href="{{ route('journal.journals', array_merge($cardQuery, ['discipline_id' => $discipline->id])) }}" class="journal-subject-card {{ (string) ($disciplineId ?? '') === (string) $discipline->id ? 'is-active' : '' }}">
+                {{ $discipline->name }}
+                <span class="journal-subject-meta">Filter articles in this main category</span>
             </a>
         @empty
-            <a href="{{ route('journal.articles.search') }}" class="journal-subject-card">All articles</a>
+            <p class="text-gray-500">Main categories will appear here.</p>
         @endforelse
     </div>
 
-    <h2 class="text-xl font-bold mb-2 text-[#000435]">Most recent</h2>
-    <p style="color:#6b7280;font-style:italic;margin:0 0 8px;">Articles most recently published online.</p>
+    <h2 class="text-2xl font-bold mb-4 text-[#000435]">Subjects</h2>
+    <div class="journal-subject-grid">
+        @forelse($subjects as $subject)
+            <a href="{{ route('journal.journals', array_merge($cardQuery, array_filter(['discipline_id' => $subject->discipline_id ?: $disciplineId, 'subject_id' => $subject->id]))) }}" class="journal-subject-card {{ (string) ($subjectId ?? '') === (string) $subject->id ? 'is-active' : '' }}">
+                {{ $subject->name }}
+                <span class="journal-subject-meta">{{ optional($subject->discipline)->name ?: 'Main category' }}</span>
+            </a>
+        @empty
+            <p class="text-gray-500">Subjects will appear here.</p>
+        @endforelse
+    </div>
+
+    <h2 class="text-2xl font-bold mb-4 text-[#000435]">Sub Subjects</h2>
+    <div class="journal-subject-grid">
+        @if(empty($subjectId))
+            <p class="text-gray-500">Select a subject to see its sub-subjects.</p>
+        @else
+            @forelse($subSubjects as $subSubject)
+                <a href="{{ route('journal.journals', array_merge($cardQuery, array_filter(['discipline_id' => $disciplineId, 'subject_id' => $subjectId, 'sub_subject_id' => $subSubject->id]))) }}" class="journal-subject-card {{ (string) ($subSubjectId ?? '') === (string) $subSubject->id ? 'is-active' : '' }}">
+                    {{ $subSubject->name }}
+                    <span class="journal-subject-meta">{{ optional($subSubject->subject)->name ?: 'Subject' }}</span>
+                </a>
+            @empty
+                <p class="text-gray-500">Sub-subjects will appear here.</p>
+            @endforelse
+        @endif
+    </div>
+
+    @if(!empty($hasArticleFilter))
+        <p style="margin:0 0 16px;"><a href="{{ route('journal.journals') }}" style="color:#1c5fb8;">Clear filters</a></p>
+        <h2 class="text-xl font-bold mb-2 text-[#000435]">Matching articles</h2>
+        <p style="color:#6b7280;font-style:italic;margin:0 0 8px;">Articles that match the selected search and cards.</p>
+    @else
+        <h2 class="text-xl font-bold mb-2 text-[#000435]">Most recent</h2>
+        <p style="color:#6b7280;font-style:italic;margin:0 0 8px;">Articles most recently published online.</p>
+    @endif
     @forelse($recent as $article)
         @include('journal.public._article-listing', ['article' => $article])
     @empty
         <p class="text-gray-500">Published articles will appear here.</p>
     @endforelse
+    @if(method_exists($recent, 'hasPages') && $recent->hasPages())
+        <div style="margin-top:18px;">{{ $recent->links() }}</div>
+    @endif
 </section>
 @endsection

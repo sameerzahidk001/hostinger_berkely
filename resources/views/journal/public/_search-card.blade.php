@@ -156,16 +156,22 @@
         <div class="journal-search-grid">
             <input name="q" value="{{ $search['q'] }}" placeholder="Keyword / author / title">
             <input name="doi" value="{{ $search['doi'] }}" placeholder="DOI">
-            <select name="discipline_id">
-                <option value="">All disciplines</option>
+            <select name="discipline_id" class="journal-search-discipline">
+                <option value="">All main categories</option>
                 @foreach(($search['disciplines'] ?? []) as $discipline)
                     <option value="{{ $discipline->id }}" {{ (string) ($search['disciplineId'] ?? '') === (string) $discipline->id ? 'selected' : '' }}>{{ $discipline->name }}</option>
                 @endforeach
             </select>
-            <select name="subject_id">
+            <select name="subject_id" class="journal-search-subject">
                 <option value="">All subjects</option>
                 @foreach($search['subjects'] as $subject)
-                    <option value="{{ $subject->id }}" {{ (string) $search['subjectId'] === (string) $subject->id ? 'selected' : '' }}>{{ $subject->name }}</option>
+                    <option value="{{ $subject->id }}" data-discipline="{{ $subject->discipline_id }}" {{ (string) $search['subjectId'] === (string) $subject->id ? 'selected' : '' }}>{{ $subject->name }}</option>
+                @endforeach
+            </select>
+            <select name="sub_subject_id" class="journal-search-sub-subject" style="display:none;">
+                <option value="">All sub-subjects</option>
+                @foreach(($search['subSubjects'] ?? []) as $subSubject)
+                    <option value="{{ $subSubject->id }}" data-subject="{{ $subSubject->subject_id }}" {{ (string) ($search['subSubjectId'] ?? '') === (string) $subSubject->id ? 'selected' : '' }}>{{ $subSubject->name }}</option>
                 @endforeach
             </select>
             <div class="journal-search-dates">
@@ -194,6 +200,7 @@
             <input type="hidden" name="doi" value="{{ $search['doi'] }}">
             <input type="hidden" name="discipline_id" value="{{ $search['disciplineId'] ?? '' }}">
             <input type="hidden" name="subject_id" value="{{ $search['subjectId'] }}">
+            <input type="hidden" name="sub_subject_id" value="{{ $search['subSubjectId'] ?? '' }}">
             <input type="hidden" name="from" value="{{ $search['from'] }}">
             <input type="hidden" name="to" value="{{ $search['to'] }}">
             <label for="journal-search-sort">Sort by:</label>
@@ -212,8 +219,6 @@
                 @if(optional($journal->discipline)->name)
                     · {{ $journal->discipline->name }}
                 @endif
-                · {{ $journal->name }}
-                · {{ method_exists($journal, 'accessLabel') ? $journal->accessLabel() : 'Open access' }}
                 · Published {{ (int) $journal->published_count }} {{ (int) $journal->published_count === 1 ? 'article' : 'articles' }}
                 @if($journal->latest_published_at)
                     · Latest article published {{ $journal->latest_published_at->format('M d, Y') }}
@@ -239,3 +244,41 @@
     @endif
     @endif
 </div>
+<script>
+document.querySelectorAll('.journal-search-card').forEach(function (form) {
+    var discipline = form.querySelector('.journal-search-discipline');
+    var subject = form.querySelector('.journal-search-subject');
+    var subSubject = form.querySelector('.journal-search-sub-subject');
+    function filterSearchHierarchy() {
+        var disciplineId = discipline ? discipline.value : '';
+        var subjectId = subject ? subject.value : '';
+        if (subject) {
+            Array.prototype.forEach.call(subject.options, function (option) {
+                if (!option.value) return;
+                var match = !disciplineId || option.getAttribute('data-discipline') === disciplineId;
+                option.hidden = !match;
+                option.disabled = !match;
+            });
+            if (subject.selectedOptions[0] && subject.selectedOptions[0].disabled) {
+                subject.value = '';
+                subjectId = '';
+            }
+        }
+        if (subSubject) {
+            subSubject.style.display = subjectId ? 'block' : 'none';
+            Array.prototype.forEach.call(subSubject.options, function (option) {
+                if (!option.value) return;
+                var match = !!subjectId && option.getAttribute('data-subject') === subjectId;
+                option.hidden = !match;
+                option.disabled = !match;
+            });
+            if (subSubject.selectedOptions[0] && subSubject.selectedOptions[0].disabled) {
+                subSubject.value = '';
+            }
+        }
+    }
+    if (discipline) discipline.addEventListener('change', filterSearchHierarchy);
+    if (subject) subject.addEventListener('change', filterSearchHierarchy);
+    filterSearchHierarchy();
+});
+</script>

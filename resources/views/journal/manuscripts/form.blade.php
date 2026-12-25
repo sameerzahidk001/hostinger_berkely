@@ -32,7 +32,7 @@
                 @endforeach
             </select>
         </div>
-        <div>
+        <div id="journal-ms-sub-subject-wrap" style="display:none;">
             <label class="block text-sm font-medium mb-1">Sub-Subject</label>
             @php
                 $selectedSubIds = array_map('strval', old('sub_subject_ids', $row->selectedSubSubjectIds()));
@@ -46,6 +46,9 @@
                 @empty
                     <p class="journal-multi-empty">No sub-subjects yet. Add them in Admin → Sub-Subjects.</p>
                 @endforelse
+                @if(($subSubjects ?? collect())->isNotEmpty())
+                    <p class="journal-multi-empty journal-ms-sub-empty" style="display:none;">No sub-subjects for this subject yet.</p>
+                @endif
             </div>
             <p class="journal-keyword-help">Select one or more sub-subjects for the chosen subject.</p>
         </div>
@@ -339,6 +342,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var disciplineSelect = document.getElementById('journal-ms-discipline');
     var subjectSelect = document.getElementById('journal-ms-subject');
     var subSubjectBox = document.getElementById('journal-ms-sub-subject');
+    var subSubjectWrap = document.getElementById('journal-ms-sub-subject-wrap');
     var typeSelect = document.getElementById('journal-ms-type');
     var methodSearch = document.getElementById('journal-ms-method-search');
     var methodBox = document.getElementById('journal-ms-methodology');
@@ -357,13 +361,23 @@ document.addEventListener('DOMContentLoaded', function () {
                 subjectId = '';
             }
         }
+        if (subSubjectWrap) {
+            subSubjectWrap.style.display = subjectId ? 'block' : 'none';
+        }
         if (subSubjectBox) {
+            var visibleSubs = 0;
             subSubjectBox.querySelectorAll('.journal-multi-option').forEach(function (option) {
                 var match = !!subjectId && option.getAttribute('data-subject') === subjectId;
                 option.style.display = match ? 'flex' : 'none';
                 var input = option.querySelector('input');
                 if (input && !match) input.checked = false;
+                if (match) visibleSubs++;
             });
+            var emptyNote = subSubjectBox.querySelector('.journal-multi-empty');
+            if (emptyNote) {
+                emptyNote.style.display = subjectId && visibleSubs === 0 ? 'block' : 'none';
+                emptyNote.textContent = 'No sub-subjects for this subject yet.';
+            }
         }
     }
     function filterMethodologies() {

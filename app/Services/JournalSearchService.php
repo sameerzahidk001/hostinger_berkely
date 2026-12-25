@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\JournalDiscipline;
 use App\Models\JournalManuscript;
 use App\Models\JournalSubject;
+use App\Models\JournalSubSubject;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -23,6 +24,7 @@ class JournalSearchService
 
         $q = trim((string) $request->query('q', ''));
         $subjectId = $request->query('subject_id');
+        $subSubjectId = $request->query('sub_subject_id');
         $disciplineId = $request->query('discipline_id');
         $doi = trim((string) $request->query('doi', ''));
         $from = $request->query('from');
@@ -41,19 +43,29 @@ class JournalSearchService
                 ->get();
         }
 
-        $subjectsQuery = JournalSubject::query()->where('is_active', true)->orderBy('name');
-        if ($disciplineId && Schema::hasColumn('journal_subjects', 'discipline_id')) {
-            $subjectsQuery->where('discipline_id', (int) $disciplineId);
+        $subjects = JournalSubject::query()
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->with($this->subjectWith())
+            ->get();
+        $subSubjects = collect();
+        if (class_exists(JournalSubSubject::class) && JournalSubSubject::ensureTable()) {
+            $subSubjects = JournalSubSubject::query()
+                ->where('is_active', true)
+                ->orderBy('sort_order')
+                ->orderBy('name')
+                ->get();
         }
-        $subjects = $subjectsQuery->with($this->subjectWith())->get();
 
         $journals = $this->publicJournals($q, $subjectId, $disciplineId, $doi, $from, $to, $sort);
-        $articles = $this->publicArticles($q, $subjectId, $disciplineId, $doi, $from, $to, $sort);
+        $articles = $this->publicArticles($q, $subjectId, $subSubjectId, $disciplineId, $doi, $from, $to, $sort);
 
         return [
             'q' => $q,
             'subjectId' => $subjectId,
+            'subSubjectId' => $subSubjectId,
             'disciplineId' => $disciplineId,
+            'subSubjects' => $subSubjects,
             'doi' => $doi,
             'from' => $from,
             'to' => $to,
@@ -106,7 +118,7 @@ class JournalSearchService
         })->values();
     }
 
-    private function publicArticles(string $q, mixed $subjectId, mixed $disciplineId, string $doi, mixed $from, mixed $to, string $sort): LengthAwarePaginator
+    private function publicArticles(string $q, mixed $subjectId, mixed $subSubjectId, mixed $disciplineId, string $doi, mixed $from, mixed $to, string $sort): LengthAwarePaginator
     {
         $query = JournalManuscript::query()
             ->with(['subject.discipline', 'discipline', 'author'])
@@ -126,6 +138,18 @@ class JournalSearchService
         }
         if ($subjectId) {
             $query->where('subject_id', (int) $subjectId);
+        }
+        if ($subSubjectId) {
+            $subId = (int) $subSubjectId;
+            $query->where(function ($w) use ($subId) {
+                if (Schema::hasColumn('journal_manuscripts', 'sub_subject_id')) {
+                    $w->where('sub_subject_id', $subId);
+                }
+                if (Schema::hasColumn('journal_manuscripts', 'sub_subject_ids')) {
+                    $w->orWhereJsonContains('sub_subject_ids', $subId)
+                        ->orWhereJsonContains('sub_subject_ids', (string) $subId);
+                }
+            });
         }
         if ($disciplineId) {
             $query->where(function ($w) use ($disciplineId) {
