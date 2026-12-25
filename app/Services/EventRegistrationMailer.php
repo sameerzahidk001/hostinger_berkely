@@ -31,6 +31,7 @@ class EventRegistrationMailer
                     . '<p><a href="{ticket_url}">Open your ticket pass</a></p>'
                     . '<p>{qr_img}</p>'
                     . '<p>Show this QR code at the venue entrance.</p>'
+                    . '<p>Your ticket is attached to this email as a PDF.</p>'
                     . '<p>Berkeley Events</p>',
             ],
         ];
@@ -48,6 +49,21 @@ class EventRegistrationMailer
         }
 
         self::ensureTicketTypePlaceholder();
+        self::ensureTicketAttachedNote();
+    }
+
+    private static function ensureTicketAttachedNote(): void
+    {
+        $template = Email::query()->where('name', 'event-ticket-qr')->first();
+        if (! $template || str_contains((string) $template->body, 'attached to this email')) {
+            return;
+        }
+
+        $note = '<p>Your ticket is attached to this email as a PDF.</p>';
+        $body = (string) $template->body;
+        $updated = preg_replace('/(<p>\s*Berkeley Events\s*<\/p>)/i', $note . '$1', $body, 1, $count);
+        $template->body = ($count && is_string($updated)) ? $updated : ($body . $note);
+        $template->save();
     }
 
     private static function ensureTicketTypePlaceholder(): void
@@ -101,7 +117,7 @@ class EventRegistrationMailer
         if ($application->hasTicket()) {
             $ticketTemplate = Email::query()->where('name', 'event-ticket-qr')->first();
             if ($ticketTemplate) {
-                self::sendFromTemplate($ticketTemplate, $user->email, $placeholders);
+                self::sendFromTemplate($ticketTemplate, $user->email, $placeholders, $application);
             }
         } elseif ($includeTicketIfEligible) {
             $ticketApp = $application->eventTicketApplication();
@@ -131,7 +147,7 @@ class EventRegistrationMailer
         if (! $template) {
             return;
         }
-        self::sendFromTemplate($template, $user->email, self::placeholders($application));
+        self::sendFromTemplate($template, $user->email, self::placeholders($application), $application);
     }
 
     /** @return array<string, string> */
@@ -169,7 +185,7 @@ class EventRegistrationMailer
         ];
     }
 
-    private static function sendFromTemplate(Email $template, string $to, array $placeholders): void
+    private static function sendFromTemplate(Email $template, string $to, array $placeholders, ?EventApplication $ticketApp = null): void
     {
         try {
             $body = str_replace(array_keys($placeholders), array_values($placeholders), (string) $template->body);
@@ -177,7 +193,13 @@ class EventRegistrationMailer
             $cc = ! empty($template->cc) ? array_filter(array_map('trim', explode(',', (string) $template->cc))) : [];
             $bcc = ! empty($template->bcc) ? array_filter(array_map('trim', explode(',', (string) $template->bcc))) : [];
             $user = \App\Models\User::query()->where('email', $to)->first() ?: (object) ['email' => $to, 'name' => $placeholders['{name}']];
-            Mail::to($to)->cc($cc)->bcc($bcc)->send(new EventMail($user, $subject, $body));
+            $attachmentData = null;
+            $attachmentName = null;
+            if ($ticketApp && $ticketApp->hasTicket()) {
+                $attachmentData = EventTicketPdfService::binary($ticketApp);
+                $attachmentName = EventTicketPdfService::filename($ticketApp);
+            }
+            Mail::to($to)->cc($cc)->bcc($bcc)->send(new EventMail($user, $subject, $body, $attachmentData, $attachmentName));
         } catch (\Throwable $e) {
             // never block registration on mail failure
         }
