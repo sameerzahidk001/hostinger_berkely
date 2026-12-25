@@ -116,6 +116,26 @@
         @csrf
     </form>
     @endif
+    @php
+        $journalCardDisciplines = collect();
+        $journalCardSubjects = collect();
+        $journalCardSubSubjects = collect();
+        try {
+            if (class_exists(\App\Models\JournalDiscipline::class) && \App\Models\JournalDiscipline::ensureTable()) {
+                $journalCardDisciplines = \App\Models\JournalDiscipline::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get();
+            }
+            if (class_exists(\App\Models\JournalSubject::class) && \App\Models\JournalSubject::ensureTable()) {
+                $journalCardSubjects = \App\Models\JournalSubject::query()->where('is_active', true)->orderBy('name')->get();
+            }
+            if (class_exists(\App\Models\JournalSubSubject::class) && \App\Models\JournalSubSubject::ensureTable()) {
+                $journalCardSubSubjects = \App\Models\JournalSubSubject::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get();
+            }
+        } catch (\Throwable $e) {
+            $journalCardDisciplines = collect();
+            $journalCardSubjects = collect();
+            $journalCardSubSubjects = collect();
+        }
+    @endphp
     <form action="{{ route('pages.update.post', $page->id) }}" method="POST" enctype="multipart/form-data">
         @csrf
         <input type="hidden" name="sections_submitted" value="1">
@@ -3142,19 +3162,47 @@
                                                     <input type="text" name="sections[{{ $i }}][title]" value="{{ $section['title'] ?? 'Journals' }}" class="form-control">
                                                 </div>
                                                 <div class="col-md-4">
-                                                    <label class="form-label">Discipline ID:</label>
-                                                    <input type="text" name="sections[{{ $i }}][discipline_id]" value="{{ $section['discipline_id'] ?? '' }}" class="form-control" placeholder="Optional">
+                                                    <label class="form-label">Show cards for:</label>
+                                                    <select name="sections[{{ $i }}][card_list]" class="form-control">
+                                                        <option value="all" {{ ($section['card_list'] ?? 'all') === 'all' ? 'selected' : '' }}>Main Category, Subjects and Sub Subjects</option>
+                                                        <option value="main" {{ ($section['card_list'] ?? '') === 'main' ? 'selected' : '' }}>Main Category</option>
+                                                        <option value="subjects" {{ ($section['card_list'] ?? '') === 'subjects' ? 'selected' : '' }}>Subjects</option>
+                                                        <option value="sub_subjects" {{ ($section['card_list'] ?? '') === 'sub_subjects' ? 'selected' : '' }}>Sub Subjects</option>
+                                                    </select>
                                                 </div>
                                                 <div class="col-md-4">
-                                                    <label class="form-label">Subject ID:</label>
-                                                    <input type="text" name="sections[{{ $i }}][subject_id]" value="{{ $section['subject_id'] ?? '' }}" class="form-control" placeholder="Optional">
+                                                    <label class="form-label">Main Category:</label>
+                                                    <select name="sections[{{ $i }}][discipline_id]" class="form-control journal-card-discipline">
+                                                        <option value="">All main categories</option>
+                                                        @foreach($journalCardDisciplines as $journalCardDiscipline)
+                                                            <option value="{{ $journalCardDiscipline->id }}" {{ (string) ($section['discipline_id'] ?? '') === (string) $journalCardDiscipline->id ? 'selected' : '' }}>{{ $journalCardDiscipline->name }}</option>
+                                                        @endforeach
+                                                    </select>
+                                                </div>
+                                                <div class="col-md-4" style="margin-top:10px;">
+                                                    <label class="form-label">Subject:</label>
+                                                    <select name="sections[{{ $i }}][subject_id]" class="form-control journal-card-subject">
+                                                        <option value="">All subjects</option>
+                                                        @foreach($journalCardSubjects as $journalCardSubject)
+                                                            <option value="{{ $journalCardSubject->id }}" data-discipline="{{ $journalCardSubject->discipline_id }}" {{ (string) ($section['subject_id'] ?? '') === (string) $journalCardSubject->id ? 'selected' : '' }}>{{ $journalCardSubject->name }}</option>
+                                                        @endforeach
+                                                    </select>
+                                                </div>
+                                                <div class="col-md-4" style="margin-top:10px;">
+                                                    <label class="form-label">Sub Subject:</label>
+                                                    <select name="sections[{{ $i }}][sub_subject_id]" class="form-control journal-card-sub-subject">
+                                                        <option value="">All sub subjects</option>
+                                                        @foreach($journalCardSubSubjects as $journalCardSubSubject)
+                                                            <option value="{{ $journalCardSubSubject->id }}" data-subject="{{ $journalCardSubSubject->subject_id }}" {{ (string) ($section['sub_subject_id'] ?? '') === (string) $journalCardSubSubject->id ? 'selected' : '' }}>{{ $journalCardSubSubject->name }}</option>
+                                                        @endforeach
+                                                    </select>
                                                 </div>
                                                 <div class="col-md-12" style="margin-top:10px;">
                                                     <label class="form-label">More text:</label>
                                                     <textarea name="sections[{{ $i }}][description]" class="form-control" rows="3">{{ $section['description'] ?? '' }}</textarea>
                                                 </div>
                                             </div>
-                                            <p class="text-muted" style="margin:8px 0 0;">Shows journal cards. Leave IDs blank for all, or filter by discipline, subject, or both.</p>
+                                            <p class="text-muted" style="margin:8px 0 0;">Shows cards for Main Category, Subjects and Sub Subjects. Leave the lists blank to show all.</p>
                                         </div>
                                     </div>
                                 </div>
@@ -6050,12 +6098,40 @@
                                                                             <input type="text" name="sections[${count}][title]" class="form-control" value="Journals">
                                                                         </div>
                                                                         <div class="col-md-4">
-                                                                            <label class="form-label">Discipline ID:</label>
-                                                                            <input type="text" name="sections[${count}][discipline_id]" class="form-control" placeholder="Optional">
+                                                                            <label class="form-label">Show cards for:</label>
+                                                                            <select name="sections[${count}][card_list]" class="form-control">
+                                                                                <option value="all">Main Category, Subjects and Sub Subjects</option>
+                                                                                <option value="main">Main Category</option>
+                                                                                <option value="subjects">Subjects</option>
+                                                                                <option value="sub_subjects">Sub Subjects</option>
+                                                                            </select>
                                                                         </div>
                                                                         <div class="col-md-4">
-                                                                            <label class="form-label">Subject ID:</label>
-                                                                            <input type="text" name="sections[${count}][subject_id]" class="form-control" placeholder="Optional">
+                                                                            <label class="form-label">Main Category:</label>
+                                                                            <select name="sections[${count}][discipline_id]" class="form-control journal-card-discipline">
+                                                                                <option value="">All main categories</option>
+                                                                                @foreach($journalCardDisciplines as $journalCardDiscipline)
+                                                                                    <option value="{{ $journalCardDiscipline->id }}">{{ $journalCardDiscipline->name }}</option>
+                                                                                @endforeach
+                                                                            </select>
+                                                                        </div>
+                                                                        <div class="col-md-4" style="margin-top:10px;">
+                                                                            <label class="form-label">Subject:</label>
+                                                                            <select name="sections[${count}][subject_id]" class="form-control journal-card-subject">
+                                                                                <option value="">All subjects</option>
+                                                                                @foreach($journalCardSubjects as $journalCardSubject)
+                                                                                    <option value="{{ $journalCardSubject->id }}" data-discipline="{{ $journalCardSubject->discipline_id }}">{{ $journalCardSubject->name }}</option>
+                                                                                @endforeach
+                                                                            </select>
+                                                                        </div>
+                                                                        <div class="col-md-4" style="margin-top:10px;">
+                                                                            <label class="form-label">Sub Subject:</label>
+                                                                            <select name="sections[${count}][sub_subject_id]" class="form-control journal-card-sub-subject">
+                                                                                <option value="">All sub subjects</option>
+                                                                                @foreach($journalCardSubSubjects as $journalCardSubSubject)
+                                                                                    <option value="{{ $journalCardSubSubject->id }}" data-subject="{{ $journalCardSubSubject->subject_id }}">{{ $journalCardSubSubject->name }}</option>
+                                                                                @endforeach
+                                                                            </select>
                                                                         </div>
                                                                         <div class="col-md-12" style="margin-top:10px;">
                                                                             <label class="form-label">More text:</label>
@@ -6396,6 +6472,46 @@
         window.openLibraryModal = openLibraryModal;
         window.openLibraryModalCard = openLibraryModalCard;
         window.openLibraryModalItem = openLibraryModalItem;
+
+        function filterJournalCardLists(scope) {
+            var root = scope || document;
+            root.querySelectorAll('.journal-card-discipline').forEach(function (discipline) {
+                var wrap = discipline.closest('.ibox-content') || discipline.parentNode.parentNode;
+                var subject = wrap.querySelector('.journal-card-subject');
+                var subSubject = wrap.querySelector('.journal-card-sub-subject');
+                var disciplineId = discipline.value;
+                var subjectId = subject ? subject.value : '';
+                if (subject) {
+                    Array.prototype.forEach.call(subject.options, function (option) {
+                        if (!option.value) return;
+                        var match = !disciplineId || option.getAttribute('data-discipline') === disciplineId;
+                        option.hidden = !match;
+                        option.disabled = !match;
+                    });
+                    if (subject.selectedOptions[0] && subject.selectedOptions[0].disabled) {
+                        subject.value = '';
+                        subjectId = '';
+                    }
+                }
+                if (subSubject) {
+                    Array.prototype.forEach.call(subSubject.options, function (option) {
+                        if (!option.value) return;
+                        var match = !!subjectId && option.getAttribute('data-subject') === subjectId;
+                        option.hidden = !match;
+                        option.disabled = !match;
+                    });
+                    if (subSubject.selectedOptions[0] && subSubject.selectedOptions[0].disabled) {
+                        subSubject.value = '';
+                    }
+                }
+            });
+        }
+        document.addEventListener('change', function (event) {
+            if (event.target && (event.target.classList.contains('journal-card-discipline') || event.target.classList.contains('journal-card-subject'))) {
+                filterJournalCardLists(event.target.closest('.ibox-content') || document);
+            }
+        });
+        filterJournalCardLists(document);
 
     </script>
 @endpush
