@@ -2,6 +2,7 @@
     $search = app(\App\Services\JournalSearchService::class)->results(request());
     $cardConfig = is_array($cardConfig ?? null) ? $cardConfig : [];
     $heading = trim((string) ($cardConfig['title'] ?? 'Search published articles'));
+    $searchIntro = trim((string) ($cardConfig['description'] ?? ''));
     $searchAction = $searchAction ?? url()->current();
     $searchShowResults = $searchShowResults ?? true;
     $journals = $search['journals'];
@@ -152,6 +153,9 @@
     <form method="GET" action="{{ $searchAction }}" class="journal-search-card">
         @if($heading !== '')
             <h2>{{ $heading }}</h2>
+        @endif
+        @if($searchIntro !== '')
+            <div class="journal-search-intro" style="margin:0 0 14px;color:#4b5563;">{!! function_exists('render_cms_html') ? render_cms_html($searchIntro) : e($searchIntro) !!}</div>
         @endif
         <div class="journal-search-grid">
             <input name="q" value="{{ $search['q'] }}" placeholder="Keyword / author / title">

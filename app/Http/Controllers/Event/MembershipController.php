@@ -33,13 +33,10 @@ class MembershipController extends Controller
             ->orderBy('name')
             ->get();
 
-        $allCmsSections = $this->membershipCmsSections();
-        $membershipCard = $allCmsSections->first(function ($section) {
+        $cmsSections = $this->membershipCmsSections();
+        $membershipCard = $cmsSections->first(function ($section) {
             return ($section->section_type ?? '') === 'event-memberships';
         });
-        $cmsSections = $allCmsSections->reject(function ($section) {
-            return ($section->section_type ?? '') === 'event-memberships';
-        })->values();
         $hasCmsBanner = $cmsSections->contains(function ($section) {
             return in_array($section->section_type ?? '', ['banner', 'hero-banner'], true);
         });

@@ -27,7 +27,9 @@ class ManuscriptController extends Controller
         $this->requireAuthor();
 
         $rows = JournalManuscript::query()
+            ->with(['discipline', 'subject.discipline'])
             ->where('author_user_id', Auth::id())
+            ->orderByDesc('submitted_at')
             ->orderByDesc('id')
             ->get();
 

@@ -131,7 +131,15 @@ class PublicHubController extends Controller
             ? route('journal.manuscripts.create')
             : path_register_url('journal');
 
-        return view('journal.public.publish', compact('published', 'canSubmit', 'submitUrl'));
+        $cmsSections = $this->withJournalBannerImage($this->journalPageSections('journal/publish'));
+        $hasCmsBanner = $cmsSections->contains(function ($section) {
+            return in_array($section->section_type ?? '', ['banner', 'hero-banner'], true);
+        });
+        $hasPublishCard = $cmsSections->contains(function ($section) {
+            return ($section->section_type ?? '') === 'journal-publish';
+        });
+
+        return view('journal.public.publish', compact('published', 'canSubmit', 'submitUrl', 'cmsSections', 'hasCmsBanner', 'hasPublishCard'));
     }
 
     public function newsIndex()

@@ -229,6 +229,11 @@ class JournalManuscript extends Model
         return $items !== [] ? implode(', ', $items) : '';
     }
 
+    public function publicCode(): string
+    {
+        return 'BJM-' . str_pad((string) $this->id, 6, '0', STR_PAD_LEFT);
+    }
+
     public static function languages(): array
     {
         return [

@@ -3149,6 +3149,10 @@
                                                     <label class="form-label">Subject ID:</label>
                                                     <input type="text" name="sections[{{ $i }}][subject_id]" value="{{ $section['subject_id'] ?? '' }}" class="form-control" placeholder="Optional">
                                                 </div>
+                                                <div class="col-md-12" style="margin-top:10px;">
+                                                    <label class="form-label">More text:</label>
+                                                    <textarea name="sections[{{ $i }}][description]" class="form-control" rows="3">{{ $section['description'] ?? '' }}</textarea>
+                                                </div>
                                             </div>
                                             <p class="text-muted" style="margin:8px 0 0;">Shows journal cards. Leave IDs blank for all, or filter by discipline, subject, or both.</p>
                                         </div>
@@ -3172,6 +3176,10 @@
                                                 <div class="col-md-6">
                                                     <label class="form-label">Title:</label>
                                                     <input type="text" name="sections[{{ $i }}][title]" value="{{ $section['title'] ?? 'Search published articles' }}" class="form-control">
+                                                </div>
+                                                <div class="col-md-12" style="margin-top:10px;">
+                                                    <label class="form-label">More text:</label>
+                                                    <textarea name="sections[{{ $i }}][description]" class="form-control" rows="3">{{ $section['description'] ?? '' }}</textarea>
                                                 </div>
                                             </div>
                                             <p class="text-muted" style="margin:8px 0 0;">Shows the search card, then lists only public journals and published articles.</p>
@@ -3207,6 +3215,10 @@
                                                 <div class="col-md-6">
                                                     <label class="form-label">Title:</label>
                                                     <input type="text" name="sections[{{ $i }}][title]" value="{{ $section['title'] ?? $journalFormCard[1] }}" class="form-control">
+                                                </div>
+                                                <div class="col-md-12" style="margin-top:10px;">
+                                                    <label class="form-label">More text:</label>
+                                                    <textarea name="sections[{{ $i }}][description]" class="form-control" rows="3">{{ $section['description'] ?? '' }}</textarea>
                                                 </div>
                                             </div>
                                             <p class="text-muted" style="margin:8px 0 0;">{{ $journalFormCard[2] }}</p>
@@ -6045,6 +6057,10 @@
                                                                             <label class="form-label">Subject ID:</label>
                                                                             <input type="text" name="sections[${count}][subject_id]" class="form-control" placeholder="Optional">
                                                                         </div>
+                                                                        <div class="col-md-12" style="margin-top:10px;">
+                                                                            <label class="form-label">More text:</label>
+                                                                            <textarea name="sections[${count}][description]" class="form-control" rows="3"></textarea>
+                                                                        </div>
                                                                     </div>
                                                                 </div>
                                                             </div>
@@ -6068,6 +6084,10 @@
                                                                             <label class="form-label">Title:</label>
                                                                             <input type="text" name="sections[${count}][title]" class="form-control" value="Search published articles">
                                                                         </div>
+                                                                        <div class="col-md-12" style="margin-top:10px;">
+                                                                            <label class="form-label">More text:</label>
+                                                                            <textarea name="sections[${count}][description]" class="form-control" rows="3"></textarea>
+                                                                        </div>
                                                                     </div>
                                                                 </div>
                                                             </div>
@@ -6090,6 +6110,10 @@
                                                                         <div class="col-md-6">
                                                                             <label class="form-label">Title:</label>
                                                                             <input type="text" name="sections[${count}][title]" class="form-control" value="Journal subscriptions">
+                                                                        </div>
+                                                                        <div class="col-md-12" style="margin-top:10px;">
+                                                                            <label class="form-label">More text:</label>
+                                                                            <textarea name="sections[${count}][description]" class="form-control" rows="3"></textarea>
                                                                         </div>
                                                                     </div>
                                                                 </div>
@@ -6128,6 +6152,10 @@
                                                                         <div class="col-md-6">
                                                                             <label class="form-label">Title:</label>
                                                                             <input type="text" name="sections[${count}][title]" class="form-control" value="${journalFormTitle}">
+                                                                        </div>
+                                                                        <div class="col-md-12" style="margin-top:10px;">
+                                                                            <label class="form-label">More text:</label>
+                                                                            <textarea name="sections[${count}][description]" class="form-control" rows="3"></textarea>
                                                                         </div>
                                                                     </div>
                                                                 </div>

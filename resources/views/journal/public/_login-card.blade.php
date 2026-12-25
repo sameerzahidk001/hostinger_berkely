@@ -1,6 +1,7 @@
 @php
     $cardConfig = is_array($cardConfig ?? null) ? $cardConfig : [];
     $heading = trim((string) ($cardConfig['title'] ?? 'Journal sign in'));
+    $cardIntro = trim((string) ($cardConfig['description'] ?? ''));
     $loginAction = function_exists('path_login_url') ? path_login_url('journal') : url('/journal/login');
     $registerUrl = function_exists('path_register_url') ? path_register_url('journal') : url('/journal/register');
     if (! session()->has('login_captcha_answer')) {
@@ -18,6 +19,9 @@
     <div class="journal-form-card">
         @if($heading !== '')
             <h2>{{ $heading }}</h2>
+        @endif
+        @if($cardIntro !== '')
+            <div class="journal-form-note">{!! function_exists('render_cms_html') ? render_cms_html($cardIntro) : e($cardIntro) !!}</div>
         @endif
         @if(auth()->check())
             <p class="journal-form-note">You are signed in.</p>
