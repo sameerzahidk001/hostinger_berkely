@@ -688,6 +688,10 @@
     </header>
     <!-- Drawer End -->
 
+    @if(!empty($isJournalPathLayout) && auth()->check())
+        @include('journal.portal._nav')
+    @endif
+
     @yield('content')
 
     @php

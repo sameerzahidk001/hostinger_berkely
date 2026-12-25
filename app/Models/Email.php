@@ -15,6 +15,7 @@ class Email extends Model
     {
         return [
             'user-registration' => 'User Registration',
+            'journal-user-registration' => 'Journal User Registration',
             'email-verification' => 'Email Verification',
             'user-suspend' => 'User Suspend',
             'user-active' => 'User Active',
@@ -59,6 +60,8 @@ class Email extends Model
         switch ((string) $name) {
             case 'user-registration':
                 return 'You can use: <strong>{name}</strong> <strong>{email}</strong> <strong>{password}</strong> <strong>{role}</strong>';
+            case 'journal-user-registration':
+                return 'Journal registration: <strong>{name}</strong> <strong>{email}</strong> <strong>{password}</strong> <strong>{role}</strong> <strong>{login_url}</strong>';
             case 'email-verification':
                 return 'You can use: <strong>{name}</strong> <strong>{email}</strong> <strong>{email-verification}</strong>';
             case 'user-suspend':

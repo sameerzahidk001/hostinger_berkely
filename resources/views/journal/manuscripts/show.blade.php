@@ -2,7 +2,6 @@
 @section('title', $row->title)
 @section('content')
 @php use App\Services\JournalWorkflow; @endphp
-@include('journal.portal._nav')
 <div class="container mx-auto px-4 pb-16 max-w-3xl" style="padding-top:28px;">
     @if(session('status'))<div class="mb-4 p-3 bg-green-50 border border-green-200">{{ session('status') }}</div>@endif
 

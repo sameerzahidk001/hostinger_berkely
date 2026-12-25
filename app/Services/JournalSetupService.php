@@ -31,6 +31,9 @@ class JournalSetupService
         $done = true;
 
         JournalRoleService::ensureRoles();
+        if (class_exists(JournalUserMailer::class)) {
+            JournalUserMailer::ensureTemplates();
+        }
         JournalDiscipline::ensureTable();
         JournalSubject::ensureTable();
         JournalSubSubject::ensureTable();

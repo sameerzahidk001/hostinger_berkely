@@ -13,7 +13,6 @@ use App\Models\Payment;
 use App\Models\Country;
 use App\Models\Installment;
 use Exception;
-use App\Mail\UserMail;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\URL;
@@ -280,26 +279,38 @@ class UserController extends Controller
         $user->roles()->sync([$data['role']]);
 
         // Send email if template exists
-        $emailTemplate = Email::where('name', 'user-registration')->first();
         $mailError = null;
+        $isJournalRole = function_exists('is_journal_role_name')
+            ? is_journal_role_name(optional($role)->name)
+            : str_starts_with(strtolower((string) optional($role)->name), 'journal_');
 
-        if ($emailTemplate) {
+        if ($isJournalRole && class_exists(\App\Services\JournalUserMailer::class)) {
             try {
-                $emailBody = str_replace(
-                    ['{name}', '{email}', '{password}', '{role}'],
-                    [$user->name, $user->email, $request->password, role_display_name($role->name)],
-                    $emailTemplate->body
-                );
-
-                $cc = $emailTemplate->cc ? array_map('trim', explode(',', $emailTemplate->cc)) : [];
-                $bcc = $emailTemplate->bcc ? array_map('trim', explode(',', $emailTemplate->bcc)) : [];
-
-                Mail::to($user->email)
-                    ->cc($cc)
-                    ->bcc($bcc)
-                    ->send(new UserMail($user, $emailTemplate->subject, $emailBody));
+                \App\Services\JournalUserMailer::sendRegistration($user, (string) $request->password);
             } catch (\Exception $e) {
                 $mailError = "Email sending failed: " . $e->getMessage();
+            }
+        } else {
+            $emailTemplate = Email::where('name', 'user-registration')->first();
+
+            if ($emailTemplate) {
+                try {
+                    $emailBody = str_replace(
+                        ['{name}', '{email}', '{password}', '{role}'],
+                        [$user->name, $user->email, $request->password, role_display_name($role->name)],
+                        $emailTemplate->body
+                    );
+
+                    $cc = $emailTemplate->cc ? array_map('trim', explode(',', $emailTemplate->cc)) : [];
+                    $bcc = $emailTemplate->bcc ? array_map('trim', explode(',', $emailTemplate->bcc)) : [];
+
+                    Mail::to($user->email)
+                        ->cc($cc)
+                        ->bcc($bcc)
+                        ->send(portal_user_mailable($user, $emailTemplate->subject, $emailBody));
+                } catch (\Exception $e) {
+                    $mailError = "Email sending failed: " . $e->getMessage();
+                }
             }
         }
 
@@ -486,7 +497,7 @@ class UserController extends Controller
                 $bcc = !empty($emailTemplate->bcc) ? array_filter(array_map('trim', explode(',', $emailTemplate->bcc))) : [];
 
                 Mail::to($user->email)->cc($cc)->bcc($bcc)
-                    ->send(new UserMail($user, $emailTemplate->subject, $emailBody));
+                    ->send(portal_user_mailable($user, $emailTemplate->subject, $emailBody));
             } catch (\Throwable $e) {
                 $mailError = "Email sending failed: " . $e->getMessage();
             }
@@ -572,7 +583,7 @@ class UserController extends Controller
             Mail::to($user->email)
                 ->cc($ccEmails)
                 ->bcc($bccEmails)
-                ->send(new UserMail($user, $emailTemplate->subject, $emailBody));
+                ->send(portal_user_mailable($user, $emailTemplate->subject, $emailBody));
         }
 
         return back()->with('message', 'A new verification link has been generated. Please check your inbox or manually send it.');
@@ -610,7 +621,7 @@ class UserController extends Controller
                 Mail::to($user->email)
                     ->cc($ccEmails)
                     ->bcc($bccEmails)
-                    ->send(new UserMail($user, $emailTemplate->subject, $emailBody));
+                    ->send(portal_user_mailable($user, $emailTemplate->subject, $emailBody));
             } catch (\Exception $e) {
                 $mailError = "Email sending failed: " . $e->getMessage();
             }

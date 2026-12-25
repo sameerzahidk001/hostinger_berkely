@@ -1,7 +1,6 @@
 @extends('layouts.app')
 @section('title', 'Journal subscription checkout')
 @section('content')
-@include('journal.portal._nav')
 @php
     $quotes = $quotes ?? [];
     $showEmbed = ! empty($clientSecret) && ! empty($publishableKey);

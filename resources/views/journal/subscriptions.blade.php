@@ -1,7 +1,6 @@
 @extends('layouts.app')
 @section('title', 'Journal subscriptions')
 @section('content')
-@include('journal.portal._nav')
 <div class="container mx-auto px-4 pb-16 max-w-5xl" style="padding-top:28px;">
     <h1 class="text-3xl font-bold text-[#000435] mb-2">My subscriptions</h1>
     <p class="text-gray-600 mb-6">Choose a journal subscription package and pay to activate it.</p>
