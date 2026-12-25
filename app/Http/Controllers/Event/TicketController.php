@@ -7,7 +7,7 @@ use App\Models\EventApplication;
 use App\Models\EventTicketType;
 use App\Services\EventRegistrationMailer;
 use App\Services\EventSetupService;
-use Barryvdh\DomPDF\Facade\Pdf;
+use App\Services\EventTicketPdfService;
 use Illuminate\Support\Facades\Auth;
 
 class TicketController extends Controller
@@ -78,37 +78,15 @@ class TicketController extends Controller
     public function downloadPdf(EventApplication $ticketApp)
     {
         $ticketApp->loadMissing(['event', 'user']);
-        $qrRel = $ticketApp->ensureQrImageFile();
-        $qrSrc = null;
-        if ($qrRel && is_file(public_path($qrRel))) {
-            $qrSrc = 'data:image/png;base64,' . base64_encode((string) file_get_contents(public_path($qrRel)));
-        } elseif ($ticketApp->qrImageUrl()) {
-            $qrSrc = $ticketApp->qrImageUrl();
+        $binary = EventTicketPdfService::binary($ticketApp);
+        if (! is_string($binary) || $binary === '') {
+            abort(500, 'Ticket PDF could not be created.');
         }
 
-        $filename = 'ticket-' . preg_replace('/[^A-Za-z0-9\-]/', '', (string) $ticketApp->ticket_code) . '.pdf';
-        $ticketType = method_exists($ticketApp, 'resolvedTicketType') ? $ticketApp->resolvedTicketType() : EventTicketType::forUser($ticketApp->user);
-        $ticketTypeName = $ticketApp->ticketTypeLabel();
-        $badgeSrc = $this->ticketBadgeDataUri($ticketType);
-
-        return Pdf::loadView('events.portal.ticket-pdf', [
-            'application' => $ticketApp,
-            'qrSrc' => $qrSrc,
-            'ticketTypeName' => $ticketTypeName,
-            'badgeSrc' => $badgeSrc,
-        ])->setPaper([0, 0, 288, 432], 'portrait')->download($filename);
-    }
-
-    private function ticketBadgeDataUri(?EventTicketType $ticketType): ?string
-    {
-        $absolute = $ticketType ? $ticketType->badgeAbsolutePath() : null;
-        if (! $absolute || ! is_file($absolute)) {
-            return $ticketType ? $ticketType->badgeUrl() : null;
-        }
-
-        $mime = function_exists('mime_content_type') ? (mime_content_type($absolute) ?: 'image/png') : 'image/png';
-
-        return 'data:' . $mime . ';base64,' . base64_encode((string) file_get_contents($absolute));
+        return response($binary, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="' . EventTicketPdfService::filename($ticketApp) . '"',
+        ]);
     }
 
     public function verify(string $code)
