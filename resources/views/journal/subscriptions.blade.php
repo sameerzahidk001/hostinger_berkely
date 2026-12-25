@@ -4,9 +4,12 @@
 @include('journal.portal._nav')
 <div class="container mx-auto px-4 pb-16 max-w-5xl" style="padding-top:28px;">
     <h1 class="text-3xl font-bold text-[#000435] mb-2">My subscriptions</h1>
-    <p class="text-gray-600 mb-6">Annual journal subscription types for this account.</p>
+    <p class="text-gray-600 mb-6">Choose a journal subscription package and pay to activate it.</p>
     @if(session('status'))
         <div class="mb-6 p-3 bg-green-50 border border-green-200 text-green-800">{{ session('status') }}</div>
+    @endif
+    @if($errors->any())
+        <div class="mb-6 p-3 bg-red-50 border border-red-200 text-red-800">{{ $errors->first() }}</div>
     @endif
     @if($current->isNotEmpty())
         <div class="mb-8">

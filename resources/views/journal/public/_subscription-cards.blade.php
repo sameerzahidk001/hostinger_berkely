@@ -14,6 +14,22 @@
     } catch (\Throwable $e) {
         $types = collect();
     }
+    $activeTypeIds = [];
+    try {
+        if (auth()->check() && class_exists(\App\Models\JournalUserSubscription::class)) {
+            \App\Models\JournalUserSubscription::ensureTable();
+            $activeTypeIds = \App\Models\JournalUserSubscription::query()
+                ->where('user_id', auth()->id())
+                ->where('status', 'active')
+                ->get()
+                ->filter(fn ($row) => $row->isActive())
+                ->pluck('subscription_type_id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+        }
+    } catch (\Throwable $e) {
+        $activeTypeIds = [];
+    }
 @endphp
 <style>
     .journal-sub-shell { width:100%; box-sizing:border-box; padding:8px 0 28px; }
@@ -37,6 +53,12 @@
         text-decoration:none;
         cursor:pointer;
     }
+    .journal-sub-active {
+        display:inline-block;
+        background:#0f7a3a;
+        color:#fff;
+        padding:8px 16px;
+    }
 </style>
 <div class="journal-sub-shell">
     @if($heading !== '')
@@ -54,15 +76,13 @@
                 @if(trim((string) $type->features) !== '')
                     <div style="color:#374151;margin-bottom:14px;">{!! $type->features !!}</div>
                 @endif
-                @auth
-                    <form method="POST" action="{{ route('journal.subscriptions.store') }}">
-                        @csrf
-                        <input type="hidden" name="subscription_type_id" value="{{ $type->id }}">
-                        <button type="submit">Request subscription</button>
-                    </form>
+                @if(in_array((int) $type->id, $activeTypeIds, true))
+                    <span class="journal-sub-active">Active</span>
+                @elseif(auth()->check() && function_exists('is_journal_user') && is_journal_user(auth()->user()))
+                    <a href="{{ route('journal.subscriptions.checkout', $type->id) }}">{{ (float) $type->price > 0 ? 'Subscribe' : 'Activate' }}</a>
                 @else
                     <a href="{{ path_login_url('journal') }}">Sign in to subscribe</a>
-                @endauth
+                @endif
             </article>
         @empty
             <p class="text-gray-500">Subscription types will appear here.</p>

@@ -33,17 +33,31 @@ class MembershipController extends Controller
             ->orderBy('name')
             ->get();
 
-        $cmsSections = $this->membershipCmsSections()->reject(function ($section) {
+        $allCmsSections = $this->membershipCmsSections();
+        $membershipCard = $allCmsSections->first(function ($section) {
+            return ($section->section_type ?? '') === 'event-memberships';
+        });
+        $cmsSections = $allCmsSections->reject(function ($section) {
             return ($section->section_type ?? '') === 'event-memberships';
         })->values();
         $hasCmsBanner = $cmsSections->contains(function ($section) {
             return in_array($section->section_type ?? '', ['banner', 'hero-banner'], true);
         });
+        $membershipHeading = trim((string) data_get($membershipCard, 'data.title', ''));
+        if ($membershipHeading === '') {
+            $membershipHeading = trim((string) ($membershipCard->title ?? ''));
+        }
+        $membershipIntro = (string) data_get($membershipCard, 'data.description', '');
+        if (trim(strip_tags($membershipIntro)) === '') {
+            $membershipIntro = (string) ($membershipCard->description ?? '');
+        }
 
         return view('events.public.memberships', [
             'types' => $types,
             'cmsSections' => $cmsSections,
             'hasCmsBanner' => $hasCmsBanner,
+            'membershipHeading' => $membershipHeading,
+            'membershipIntro' => $membershipIntro,
         ]);
     }
 

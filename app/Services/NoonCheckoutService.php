@@ -167,6 +167,11 @@ class NoonCheckoutService
         return 'MEM-' . $typeId . '-' . Str::lower(Str::random(8));
     }
 
+    public function makeJournalSubscriptionReference(int $typeId): string
+    {
+        return 'JSUB-' . $typeId . '-' . Str::lower(Str::random(8));
+    }
+
     /**
      * @param  array<string, mixed>  $pending
      * @return array{order_id: string, reference: string, checkout_url: string, currency: string}
@@ -273,7 +278,7 @@ class NoonCheckoutService
     {
         $kind = (string) ($pending['kind'] ?? '');
 
-        return in_array($kind, ['event_application', 'membership'], true);
+        return in_array($kind, ['event_application', 'membership', 'journal_subscription'], true);
     }
 
     public function fetchOrder(string $orderId): ?array
@@ -550,6 +555,28 @@ class NoonCheckoutService
                     'reference' => $orderId,
                 ]);
             }
+        } elseif ($kind === 'journal_subscription') {
+            $typeId = (int) ($pending['journal_subscription_type_id'] ?? 0);
+            $memberId = $userId > 0 ? $userId : (int) Auth::id();
+            $user = User::query()->find($memberId);
+            $type = \App\Models\JournalSubscriptionType::query()->where('is_active', true)->find($typeId);
+            if (! $user || ! $type) {
+                return null;
+            }
+            if ($requireAuthenticatedUser && (int) $user->id !== (int) Auth::id()) {
+                return null;
+            }
+            $alreadyActive = \App\Services\JournalSubscriptionService::activeForUser($user, (int) $type->id);
+            $alreadyPaid = $alreadyActive
+                && \Illuminate\Support\Facades\Schema::hasColumn('journal_user_subscriptions', 'payment_reference')
+                && (string) ($alreadyActive->payment_reference ?? '') === (string) $orderId;
+            if (! $alreadyPaid) {
+                \App\Services\JournalSubscriptionService::activate($user, $type, [
+                    'amount' => (float) ($pending['amount'] ?? ($type->price ?? 0)),
+                    'currency' => 'AED',
+                    'reference' => $orderId,
+                ]);
+            }
         } else {
             return null;
         }
@@ -584,6 +611,16 @@ class NoonCheckoutService
             return [
                 'kind' => 'membership',
                 'membership_type_id' => (int) $matches[1],
+                'user_id' => (int) Auth::id(),
+                'order_id' => $orderId,
+                'reference' => $reference,
+            ];
+        }
+
+        if (preg_match('/^JSUB-(\d+)-/i', $reference, $matches)) {
+            return [
+                'kind' => 'journal_subscription',
+                'journal_subscription_type_id' => (int) $matches[1],
                 'user_id' => (int) Auth::id(),
                 'order_id' => $orderId,
                 'reference' => $reference,
