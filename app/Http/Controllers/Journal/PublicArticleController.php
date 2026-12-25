@@ -22,7 +22,7 @@ class PublicArticleController extends Controller
     public function show(string $slug)
     {
         $row = JournalManuscript::query()
-            ->with(['subject.discipline', 'discipline', 'author', 'issue'])
+            ->with(['subject.discipline', 'discipline', 'subSubject', 'author', 'issue'])
             ->where('slug', $slug)
             ->where('status', 'published')
             ->firstOrFail();

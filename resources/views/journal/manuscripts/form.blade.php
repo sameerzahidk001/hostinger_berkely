@@ -15,13 +15,9 @@
         @csrf
         @if($row->exists) @method('PUT') @endif
         <div>
-            <label class="block text-sm font-medium mb-1">Title</label>
-            <input type="text" name="title" class="w-full border border-gray-300 p-2" value="{{ old('title', $row->title) }}" required maxlength="500" data-maxlength="500">
-        </div>
-        <div>
-            <label class="block text-sm font-medium mb-1">Discipline</label>
-            <select name="discipline_id" class="w-full border border-gray-300 p-2">
-                <option value="">—</option>
+            <label class="block text-sm font-medium mb-1">Main Category</label>
+            <select id="journal-ms-discipline" name="discipline_id" class="w-full border border-gray-300 p-2">
+                <option value="">Select discipline</option>
                 @foreach(($disciplines ?? []) as $discipline)
                     <option value="{{ $discipline->id }}" {{ (string) old('discipline_id', $row->discipline_id) === (string) $discipline->id ? 'selected' : '' }}>{{ $discipline->name }}</option>
                 @endforeach
@@ -29,10 +25,55 @@
         </div>
         <div>
             <label class="block text-sm font-medium mb-1">Subject</label>
-            <select name="subject_id" class="w-full border border-gray-300 p-2">
-                <option value="">—</option>
+            <select id="journal-ms-subject" name="subject_id" class="w-full border border-gray-300 p-2">
+                <option value="">Select subject</option>
                 @foreach($subjects as $s)
-                    <option value="{{ $s->id }}" {{ (string) old('subject_id', $row->subject_id) === (string) $s->id ? 'selected' : '' }}>{{ $s->name }}</option>
+                    <option value="{{ $s->id }}" data-discipline="{{ $s->discipline_id }}" {{ (string) old('subject_id', $row->subject_id) === (string) $s->id ? 'selected' : '' }}>{{ $s->name }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div>
+            <label class="block text-sm font-medium mb-1">Sub-Subject</label>
+            <select id="journal-ms-sub-subject" name="sub_subject_id" class="w-full border border-gray-300 p-2">
+                <option value="">Select sub-subject</option>
+                @foreach(($subSubjects ?? []) as $sub)
+                    <option value="{{ $sub->id }}" data-subject="{{ $sub->subject_id }}" {{ (string) old('sub_subject_id', $row->sub_subject_id) === (string) $sub->id ? 'selected' : '' }}>{{ $sub->name }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div>
+            <label class="block text-sm font-medium mb-1">Research Title</label>
+            <input type="text" name="title" class="w-full border border-gray-300 p-2" value="{{ old('title', $row->title) }}" required maxlength="500" data-maxlength="500">
+        </div>
+        <div>
+            <label class="block text-sm font-medium mb-1">Manuscript Type</label>
+            <select name="manuscript_type" class="w-full border border-gray-300 p-2">
+                <option value="">Select manuscript type</option>
+                @foreach(\App\Models\JournalManuscript::manuscriptTypes() as $type)
+                    <option value="{{ $type }}" {{ old('manuscript_type', $row->manuscript_type) === $type ? 'selected' : '' }}>{{ $type }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div>
+            <label class="block text-sm font-medium mb-1">Research Methodology</label>
+            <select name="research_methodology" class="w-full border border-gray-300 p-2">
+                <option value="">Select research methodology</option>
+                @foreach(\App\Models\JournalManuscript::researchMethodologies() as $method)
+                    <option value="{{ $method }}" {{ old('research_methodology', $row->research_methodology) === $method ? 'selected' : '' }}>{{ $method }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div>
+            <label class="block text-sm font-medium mb-1">Keywords</label>
+            <input id="journal-manuscript-keywords" name="keywords" class="w-full border border-gray-300 p-2" placeholder="Add keywords with comma separated" value="{{ old('keywords', $row->keywords) }}" maxlength="500">
+            <p class="journal-keyword-help">Type a keyword and press Enter or comma. Click × to remove.</p>
+        </div>
+        <div>
+            <label class="block text-sm font-medium mb-1">Language</label>
+            <select name="language" class="w-full border border-gray-300 p-2">
+                <option value="">Select language</option>
+                @foreach(\App\Models\JournalManuscript::languages() as $language)
+                    <option value="{{ $language }}" {{ old('language', $row->language ?: 'English') === $language ? 'selected' : '' }}>{{ $language }}</option>
                 @endforeach
             </select>
         </div>
@@ -46,11 +87,6 @@
         <div>
             <label class="block text-sm font-medium mb-1">Abstract</label>
             <textarea name="abstract" rows="5" class="w-full border border-gray-300 p-2 text-editor" data-maxlength="5000">{!! old('abstract', $row->abstract) !!}</textarea>
-        </div>
-        <div>
-            <label class="block text-sm font-medium mb-1">Keywords</label>
-            <input id="journal-manuscript-keywords" name="keywords" class="w-full border border-gray-300 p-2" placeholder="Add keywords with comma separated" value="{{ old('keywords', $row->keywords) }}" maxlength="500">
-            <p class="journal-keyword-help">Type a keyword and press Enter or comma. Click × to remove.</p>
         </div>
         <div>
             <label class="block text-sm font-medium mb-1">ORCID (optional)</label>
@@ -230,6 +266,40 @@ document.addEventListener('DOMContentLoaded', function () {
             : ('Maximum ' + max + ' characters. You cannot add more.');
         warning.classList.toggle('is-visible', !!blocked || length > max);
     }
+
+    var disciplineSelect = document.getElementById('journal-ms-discipline');
+    var subjectSelect = document.getElementById('journal-ms-subject');
+    var subSubjectSelect = document.getElementById('journal-ms-sub-subject');
+    function filterHierarchy() {
+        var disciplineId = disciplineSelect ? disciplineSelect.value : '';
+        var subjectId = subjectSelect ? subjectSelect.value : '';
+        if (subjectSelect) {
+            Array.prototype.forEach.call(subjectSelect.options, function (option) {
+                if (!option.value) return;
+                var match = !disciplineId || option.getAttribute('data-discipline') === disciplineId;
+                option.hidden = !match;
+                option.disabled = !match;
+            });
+            if (subjectSelect.selectedOptions[0] && subjectSelect.selectedOptions[0].disabled) {
+                subjectSelect.value = '';
+                subjectId = '';
+            }
+        }
+        if (subSubjectSelect) {
+            Array.prototype.forEach.call(subSubjectSelect.options, function (option) {
+                if (!option.value) return;
+                var match = !subjectId || option.getAttribute('data-subject') === subjectId;
+                option.hidden = !match;
+                option.disabled = !match;
+            });
+            if (subSubjectSelect.selectedOptions[0] && subSubjectSelect.selectedOptions[0].disabled) {
+                subSubjectSelect.value = '';
+            }
+        }
+    }
+    if (disciplineSelect) disciplineSelect.addEventListener('change', filterHierarchy);
+    if (subjectSelect) subjectSelect.addEventListener('change', filterHierarchy);
+    filterHierarchy();
 
     var form = document.querySelector('.journal-form-card');
     if (form) {

@@ -423,6 +423,7 @@
                         @endif
                         <li><a href="{{ route('admin.journal.disciplines.index') }}">Disciplines</a></li>
                         <li><a href="{{ route('admin.journal.subjects.index') }}">Subjects</a></li>
+                        <li><a href="{{ route('admin.journal.sub-subjects.index') }}">Sub-Subjects</a></li>
                         <li><a href="{{ route('admin.journal.subscriptions.index') }}">Subscriptions</a></li>
                         <li><a href="{{ route('admin.journal.policies.index') }}">Policies</a></li>
                         <li><a href="{{ route('admin.journal.news.index') }}">News &amp; events</a></li>

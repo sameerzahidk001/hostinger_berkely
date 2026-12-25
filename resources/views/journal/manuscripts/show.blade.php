@@ -12,7 +12,16 @@
         @if($row->doi) · DOI {{ $row->doi }} @endif
         @if($row->published_at) · Published {{ $row->published_at->format('Y-m-d') }} @endif
     </p>
-    <p class="text-sm text-gray-500 mb-6">{{ JournalWorkflow::statusHelp($row->status) }}</p>
+    <p class="text-sm text-gray-500 mb-4">{{ JournalWorkflow::statusHelp($row->status) }}</p>
+    <div class="mb-6 text-sm text-gray-700 space-y-1">
+        <p class="mb-1"><strong>Main Category:</strong> {{ optional($row->discipline ?: optional($row->subject)->discipline)->name ?: '—' }}</p>
+        <p class="mb-1"><strong>Subject:</strong> {{ optional($row->subject)->name ?: '—' }}</p>
+        <p class="mb-1"><strong>Sub-Subject:</strong> {{ optional($row->subSubject)->name ?: '—' }}</p>
+        <p class="mb-1"><strong>Manuscript Type:</strong> {{ $row->manuscript_type ?: '—' }}</p>
+        <p class="mb-1"><strong>Research Methodology:</strong> {{ $row->research_methodology ?: '—' }}</p>
+        <p class="mb-1"><strong>Keywords:</strong> {{ $row->keywords ?: '—' }}</p>
+        <p class="mb-0"><strong>Language:</strong> {{ $row->language ?: '—' }}</p>
+    </div>
 
     <div class="flex flex-wrap gap-2 mb-8">
         @foreach($timeline as $step)

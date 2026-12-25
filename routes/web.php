@@ -501,6 +501,10 @@ Route::group(['middleware' => ['admin', 'restrict.delete', 'log.admin.activity']
             Route::post('/subjects', [\App\Http\Controllers\Admin\Journal\SubjectController::class, 'store'])->name('subjects.store');
             Route::put('/subjects/{id}', [\App\Http\Controllers\Admin\Journal\SubjectController::class, 'update'])->name('subjects.update');
             Route::delete('/subjects/{id}', [\App\Http\Controllers\Admin\Journal\SubjectController::class, 'destroy'])->name('subjects.destroy');
+            Route::get('/sub-subjects', [\App\Http\Controllers\Admin\Journal\SubSubjectController::class, 'index'])->name('sub-subjects.index');
+            Route::post('/sub-subjects', [\App\Http\Controllers\Admin\Journal\SubSubjectController::class, 'store'])->name('sub-subjects.store');
+            Route::put('/sub-subjects/{id}', [\App\Http\Controllers\Admin\Journal\SubSubjectController::class, 'update'])->name('sub-subjects.update');
+            Route::delete('/sub-subjects/{id}', [\App\Http\Controllers\Admin\Journal\SubSubjectController::class, 'destroy'])->name('sub-subjects.destroy');
             Route::get('/policies', [\App\Http\Controllers\Admin\Journal\PolicyController::class, 'index'])->name('policies.index');
             Route::post('/policies', [\App\Http\Controllers\Admin\Journal\PolicyController::class, 'store'])->name('policies.store');
             Route::put('/policies/{id}', [\App\Http\Controllers\Admin\Journal\PolicyController::class, 'update'])->name('policies.update');

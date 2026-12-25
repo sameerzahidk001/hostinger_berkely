@@ -10,6 +10,7 @@ use App\Models\JournalNewsItem;
 use App\Models\JournalPeerReview;
 use App\Models\JournalPolicy;
 use App\Models\JournalSubject;
+use App\Models\JournalSubSubject;
 use App\Models\JournalSubscriptionType;
 use App\Models\JournalUserSubscription;
 
@@ -29,6 +30,7 @@ class JournalSetupService
         JournalRoleService::ensureRoles();
         JournalDiscipline::ensureTable();
         JournalSubject::ensureTable();
+        JournalSubSubject::ensureTable();
         JournalPolicy::ensureDefaults();
         JournalNewsItem::ensureTable();
         JournalIssue::ensureTable();
