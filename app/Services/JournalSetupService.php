@@ -46,5 +46,6 @@ class JournalSetupService
         JournalSubscriptionType::ensureTable();
         JournalUserSubscription::ensureTable();
         app(JournalTaxonomyImportService::class)->importOnce();
+        app(JournalMethodologyImportService::class)->importOnce();
     }
 }
