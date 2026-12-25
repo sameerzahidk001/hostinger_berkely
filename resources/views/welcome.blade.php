@@ -448,6 +448,23 @@
     @if($injectJournalHub)
         <x-journal-press-hub />
     @endif
+    @php
+        $injectJournalContact = false;
+        try {
+            $contactPath = trim(request()->path(), '/');
+            $hasJournalContact = collect($page->sections ?? [])->contains(function ($section) {
+                return ($section->section_type ?? '') === 'journal-contact';
+            });
+            $injectJournalContact = in_array($contactPath, ['journal/contact-editorial-office', 'journal/contact'], true) && ! $hasJournalContact;
+        } catch (\Throwable $e) {
+            $injectJournalContact = false;
+        }
+    @endphp
+    @if($injectJournalContact)
+        <div class="container mx-auto px-4 max-w-3xl">
+            @include('journal.public._contact-card')
+        </div>
+    @endif
 
     @php
         $pageFeeServices = $page->pageFeeServices ?? $page->feeServices ?? collect();
