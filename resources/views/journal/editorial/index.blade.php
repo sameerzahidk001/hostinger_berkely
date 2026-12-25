@@ -17,7 +17,7 @@
     <table class="w-full border text-sm">
         <thead>
             <tr class="bg-gray-50">
-                <th class="border p-2 text-left">Title</th>
+                <th class="border p-2 text-left">Research Title</th>
                 <th class="border p-2">Author</th>
                 <th class="border p-2">Editor</th>
                 <th class="border p-2">Stage</th>

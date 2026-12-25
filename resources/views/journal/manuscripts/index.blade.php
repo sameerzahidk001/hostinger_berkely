@@ -12,7 +12,7 @@
     <table class="w-full border-collapse border border-gray-200 text-sm">
         <thead>
             <tr class="bg-gray-50">
-                <th class="border p-2 text-left">Title</th>
+                <th class="border p-2 text-left">Research Title</th>
                 <th class="border p-2">Stage</th>
                 <th class="border p-2">Submitted</th>
                 <th class="border p-2"></th>

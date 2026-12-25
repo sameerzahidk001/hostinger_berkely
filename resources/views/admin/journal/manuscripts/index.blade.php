@@ -15,7 +15,7 @@
     </p>
     <div class="ibox"><div class="ibox-content table-responsive">
         <table class="table table-bordered">
-            <thead><tr><th>ID</th><th>Title</th><th>Author</th><th>Discipline / subject</th><th>Access</th><th>Status</th><th>Submitted</th><th></th></tr></thead>
+            <thead><tr><th>ID</th><th>Research Title</th><th>Author</th><th>Discipline / subject</th><th>Access</th><th>Status</th><th>Submitted</th><th></th></tr></thead>
             <tbody>
             @foreach($rows as $row)
                 <tr>
