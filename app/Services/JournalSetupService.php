@@ -8,6 +8,7 @@ use App\Models\JournalIssue;
 use App\Models\JournalManuscript;
 use App\Models\JournalManuscriptType;
 use App\Models\JournalResearchMethodology;
+use App\Models\JournalResearchMethodologyGroup;
 use App\Models\JournalNewsItem;
 use App\Models\JournalPeerReview;
 use App\Models\JournalPolicy;
@@ -34,6 +35,7 @@ class JournalSetupService
         JournalSubject::ensureTable();
         JournalSubSubject::ensureTable();
         JournalManuscriptType::ensureTable();
+        JournalResearchMethodologyGroup::ensureTable();
         JournalResearchMethodology::ensureTable();
         JournalPolicy::ensureDefaults();
         JournalNewsItem::ensureTable();

@@ -509,6 +509,10 @@ Route::group(['middleware' => ['admin', 'restrict.delete', 'log.admin.activity']
             Route::post('/manuscript-types', [\App\Http\Controllers\Admin\Journal\ManuscriptTypeController::class, 'store'])->name('manuscript-types.store');
             Route::put('/manuscript-types/{id}', [\App\Http\Controllers\Admin\Journal\ManuscriptTypeController::class, 'update'])->name('manuscript-types.update');
             Route::delete('/manuscript-types/{id}', [\App\Http\Controllers\Admin\Journal\ManuscriptTypeController::class, 'destroy'])->name('manuscript-types.destroy');
+            Route::get('/methodology-groups', [\App\Http\Controllers\Admin\Journal\ResearchMethodologyGroupController::class, 'index'])->name('methodology-groups.index');
+            Route::post('/methodology-groups', [\App\Http\Controllers\Admin\Journal\ResearchMethodologyGroupController::class, 'store'])->name('methodology-groups.store');
+            Route::put('/methodology-groups/{id}', [\App\Http\Controllers\Admin\Journal\ResearchMethodologyGroupController::class, 'update'])->name('methodology-groups.update');
+            Route::delete('/methodology-groups/{id}', [\App\Http\Controllers\Admin\Journal\ResearchMethodologyGroupController::class, 'destroy'])->name('methodology-groups.destroy');
             Route::get('/methodologies', [\App\Http\Controllers\Admin\Journal\ResearchMethodologyController::class, 'index'])->name('methodologies.index');
             Route::post('/methodologies', [\App\Http\Controllers\Admin\Journal\ResearchMethodologyController::class, 'store'])->name('methodologies.store');
             Route::put('/methodologies/{id}', [\App\Http\Controllers\Admin\Journal\ResearchMethodologyController::class, 'update'])->name('methodologies.update');

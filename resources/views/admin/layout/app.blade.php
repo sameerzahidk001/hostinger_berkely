@@ -425,6 +425,7 @@
                         <li><a href="{{ route('admin.journal.subjects.index') }}">Subjects</a></li>
                         <li><a href="{{ route('admin.journal.sub-subjects.index') }}">Sub-Subjects</a></li>
                         <li><a href="{{ route('admin.journal.manuscript-types.index') }}">Manuscript Types</a></li>
+                        <li><a href="{{ route('admin.journal.methodology-groups.index') }}">Research Methodology Groups</a></li>
                         <li><a href="{{ route('admin.journal.methodologies.index') }}">Research Methodologies</a></li>
                         <li><a href="{{ route('admin.journal.subscriptions.index') }}">Subscriptions</a></li>
                         <li><a href="{{ route('admin.journal.policies.index') }}">Policies</a></li>
