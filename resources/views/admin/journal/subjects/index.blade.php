@@ -11,7 +11,7 @@
             @csrf
             <input name="name" class="form-control" placeholder="Subject / journal name" required>
             <select name="discipline_id" class="form-control">
-                <option value="">Discipline</option>
+                <option value="">Main Category</option>
                 @foreach($disciplines as $discipline)
                     <option value="{{ $discipline->id }}">{{ $discipline->name }}</option>
                 @endforeach
@@ -25,7 +25,7 @@
             <button class="btn btn-primary">Add</button>
         </form>
         <table class="table table-bordered">
-            <thead><tr><th>Name</th><th>Discipline</th><th>Access</th><th>Order</th><th>Active</th><th style="width:160px;"></th></tr></thead>
+            <thead><tr><th>Name</th><th>Main Category</th><th>Access</th><th>Order</th><th>Active</th><th style="width:160px;"></th></tr></thead>
             <tbody>
             @forelse($rows as $row)
                 <tr>

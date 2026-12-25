@@ -1,15 +1,15 @@
 @extends('admin.layout.app')
-@section('title', 'Journal Disciplines')
+@section('title', 'Main Category')
 @section('content')
 <div class="row wrapper border-bottom white-bg page-heading">
-    <div class="col-lg-12"><h2>Journal disciplines</h2></div>
+    <div class="col-lg-12"><h2>Main Category</h2></div>
 </div>
 <div class="wrapper wrapper-content">
     @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
     <div class="ibox"><div class="ibox-content">
         <form method="POST" action="{{ route('admin.journal.disciplines.store') }}" class="form-inline" style="margin-bottom:16px;">
             @csrf
-            <input name="name" class="form-control" placeholder="Discipline name" required>
+            <input name="name" class="form-control" placeholder="Main Category" required>
             <input name="sort_order" class="form-control" placeholder="Order" style="width:80px;">
             <label style="margin:0 8px;"><input type="checkbox" name="is_active" value="1" checked> Active</label>
             <button class="btn btn-primary">Add</button>
