@@ -2,9 +2,7 @@
 @section('title', $journal->name)
 @section('sage-body')
     <p style="color:#4b5563;">
-        {{ optional($journal->discipline)->name ?: 'Discipline pending' }}
-        · {{ $journal->name }}
-        · {{ method_exists($journal, 'accessLabel') ? $journal->accessLabel() : 'Open Access' }}
+        {{ optional($journal->discipline)->name ?: 'Main category' }}
     </p>
     @if(trim((string) $journal->description) !== '')
         <p>{{ $journal->description }}</p>

@@ -72,9 +72,7 @@
                 <a href="{{ route('journal.journals.show', $journalCard->slug ?: $journalCard->id) }}" class="journal-cards-item">
                     {{ $journalCard->name }}
                     <span class="journal-cards-meta">
-                        {{ optional($journalCard->discipline)->name ?: 'Discipline pending' }}
-                        · {{ $journalCard->name }}
-                        · {{ method_exists($journalCard, 'accessLabel') ? $journalCard->accessLabel() : 'Open access' }}
+                        {{ optional($journalCard->discipline)->name ?: 'Main category' }}
                     </span>
                 </a>
             @endforeach

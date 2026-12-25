@@ -3,12 +3,16 @@
 namespace App\Http\Controllers\Journal;
 
 use App\Http\Controllers\Controller;
+use App\Models\JournalDiscipline;
 use App\Models\JournalManuscript;
 use App\Models\JournalNewsItem;
 use App\Models\JournalPolicy;
 use App\Models\JournalSubject;
+use App\Models\JournalSubSubject;
+use App\Services\JournalSearchService;
 use App\Services\JournalSetupService;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 
 class PublicHubController extends Controller
 {
@@ -21,28 +25,41 @@ class PublicHubController extends Controller
 
     public function journals()
     {
-        $disciplineId = request('discipline_id');
-        $subjectId = request('subject_id');
+        $search = app(JournalSearchService::class)->results(request());
+        $disciplineId = $search['disciplineId'] ?? request('discipline_id');
+        $subjectId = $search['subjectId'] ?? request('subject_id');
+        $subSubjectId = $search['subSubjectId'] ?? request('sub_subject_id');
+
+        $disciplines = JournalDiscipline::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get();
+
         $subjectsQuery = JournalSubject::query()->where('is_active', true)->orderBy('name');
-        if (\Illuminate\Support\Facades\Schema::hasTable('journal_disciplines')) {
+        if (Schema::hasTable('journal_disciplines')) {
             $subjectsQuery->with('discipline');
         }
-        if ($disciplineId && \Illuminate\Support\Facades\Schema::hasColumn('journal_subjects', 'discipline_id')) {
+        if ($disciplineId && Schema::hasColumn('journal_subjects', 'discipline_id')) {
             $subjectsQuery->where('discipline_id', (int) $disciplineId);
         }
-        if ($subjectId) {
-            $subjectsQuery->where('id', (int) $subjectId);
-        }
         $subjects = $subjectsQuery->get();
-        $disciplines = \App\Models\JournalDiscipline::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get();
-        $allSubjects = JournalSubject::query()->where('is_active', true)->orderBy('name')->get();
-        $recent = JournalManuscript::query()
-            ->with(['subject.discipline', 'discipline', 'author'])
-            ->where('status', 'published')
-            ->orderByDesc('published_at')
-            ->orderByDesc('id')
-            ->limit(12)
-            ->get();
+
+        $subSubjects = collect();
+        if ($subjectId && class_exists(JournalSubSubject::class) && JournalSubSubject::ensureTable()) {
+            $subSubjects = JournalSubSubject::query()
+                ->where('is_active', true)
+                ->where('subject_id', (int) $subjectId)
+                ->orderBy('sort_order')
+                ->orderBy('name')
+                ->with('subject')
+                ->get();
+        }
+
+        $recent = $search['articles'];
+        $hasArticleFilter = trim((string) ($search['q'] ?? '')) !== ''
+            || trim((string) ($search['doi'] ?? '')) !== ''
+            || ! empty($disciplineId)
+            || ! empty($subjectId)
+            || ! empty($subSubjectId)
+            || ! empty($search['from'])
+            || ! empty($search['to']);
 
         $page = function_exists('resolve_public_page_by_path')
             ? resolve_public_page_by_path('journal/journals')
@@ -58,7 +75,17 @@ class PublicHubController extends Controller
             }
         }
 
-        return view('journal.public.journals', compact('subjects', 'recent', 'page', 'disciplines', 'allSubjects', 'disciplineId', 'subjectId'));
+        return view('journal.public.journals', compact(
+            'subjects',
+            'recent',
+            'page',
+            'disciplines',
+            'subSubjects',
+            'disciplineId',
+            'subjectId',
+            'subSubjectId',
+            'hasArticleFilter'
+        ));
     }
 
     public function journalShow(string $slug)

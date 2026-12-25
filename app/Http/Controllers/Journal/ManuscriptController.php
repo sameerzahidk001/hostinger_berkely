@@ -52,7 +52,7 @@ class ManuscriptController extends Controller
         $data['corresponding_author_email'] = trim((string) ($data['corresponding_author_email'] ?? '')) ?: Auth::user()->email;
 
         if ($request->boolean('submit_now')) {
-            if ($error = $this->submissionFieldError($data)) {
+            if ($error = $this->submissionFieldError($data, $request, null)) {
                 return back()->withInput()->withErrors(['submission' => $error]);
             }
             if (! $request->boolean('ethics_confirmed')) {
@@ -113,7 +113,7 @@ class ManuscriptController extends Controller
 
         $data = $this->withDiscipline($this->validated($request));
         if ($request->boolean('submit_now')) {
-            if ($error = $this->submissionFieldError($data)) {
+            if ($error = $this->submissionFieldError($data, $request, $row)) {
                 return back()->withInput()->withErrors(['submission' => $error]);
             }
             if (! $request->boolean('ethics_confirmed')) {
@@ -262,7 +262,7 @@ class ManuscriptController extends Controller
         return $data;
     }
 
-    private function submissionFieldError(array $data): ?string
+    private function submissionFieldError(array $data, Request $request, ?JournalManuscript $row): ?string
     {
         if (empty($data['discipline_id'])) {
             return 'Select a Main Category.';
@@ -274,12 +274,19 @@ class ManuscriptController extends Controller
         if ($subIds === [] && empty($data['sub_subject_id'])) {
             return 'Select at least one Sub-Subject.';
         }
+        if (trim((string) ($data['title'] ?? '')) === '') {
+            return 'Enter a Research Title.';
+        }
         if (trim((string) ($data['manuscript_type'] ?? '')) === '') {
             return 'Select a Manuscript Type.';
         }
         $methods = trim((string) ($data['research_methodologies'] ?? $data['research_methodology'] ?? ''));
         if ($methods === '') {
             return 'Select at least one Research Methodology.';
+        }
+        $hasPdf = $request->hasFile('pdf_file') || trim((string) ($row->pdf_path ?? '')) !== '';
+        if (! $hasPdf) {
+            return 'Upload the manuscript PDF.';
         }
 
         return null;
