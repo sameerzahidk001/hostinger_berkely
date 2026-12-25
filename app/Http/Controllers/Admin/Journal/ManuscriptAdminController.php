@@ -17,7 +17,7 @@ class ManuscriptAdminController extends Controller
     public function index(Request $request)
     {
         $status = $request->query('status');
-        $query = JournalManuscript::query()->with(['author', 'subject.discipline', 'discipline', 'editor'])->orderByDesc('id');
+        $query = JournalManuscript::query()->with(['author', 'subject.discipline', 'discipline', 'subSubject', 'editor'])->orderByDesc('id');
         if ($status) {
             $query->where('status', $status);
         }

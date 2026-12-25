@@ -46,7 +46,7 @@ class EditorialController extends Controller
         $this->requireEditor();
 
         $row = JournalManuscript::query()
-            ->with(['author', 'subject', 'reviews.reviewer', 'issue', 'editor'])
+            ->with(['author', 'subject.discipline', 'discipline', 'subSubject', 'reviews.reviewer', 'issue', 'editor'])
             ->findOrFail($id);
 
         $reviewerRoleIds = Role::query()->where('name', 'journal_reviewer')->pluck('id');

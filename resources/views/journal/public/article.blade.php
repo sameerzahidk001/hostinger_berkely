@@ -9,6 +9,12 @@
             @if($row->doi) · DOI {{ $row->doi }} @endif
             · {{ $row->view_count }} views
         </p>
+        <p style="color:#4b5563;font-size:14px;">
+            {{ $row->categoryLabel() }}
+            @if($row->manuscript_type) · {{ $row->manuscript_type }} @endif
+            @if($row->research_methodology) · {{ $row->research_methodology }} @endif
+            @if($row->language) · {{ $row->language }} @endif
+        </p>
         <h2 style="margin:22px 0 8px;color:#000435;font-size:20px;">Abstract</h2>
         <div>{!! function_exists('journal_rich_html') ? journal_rich_html($row->abstract) : e($row->abstract) !!}</div>
         @if($row->html_body)

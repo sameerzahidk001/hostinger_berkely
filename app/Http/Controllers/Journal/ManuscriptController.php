@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\JournalDiscipline;
 use App\Models\JournalManuscript;
 use App\Models\JournalSubject;
+use App\Models\JournalSubSubject;
 use App\Services\JournalSetupService;
 use App\Services\JournalWorkflow;
 use Illuminate\Http\Request;
@@ -33,14 +34,7 @@ class ManuscriptController extends Controller
     public function create()
     {
         $this->requireAuthor();
-        $subjects = JournalSubject::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get();
-        $disciplines = JournalDiscipline::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get();
-
-        return view('journal.manuscripts.form', [
-            'row' => new JournalManuscript(['status' => 'draft']),
-            'subjects' => $subjects,
-            'disciplines' => $disciplines,
-        ]);
+        return view('journal.manuscripts.form', $this->formData(new JournalManuscript(['status' => 'draft', 'language' => 'English'])));
     }
 
     public function store(Request $request)
@@ -79,7 +73,7 @@ class ManuscriptController extends Controller
     public function show(string $id)
     {
         $row = JournalManuscript::query()
-            ->with(['subject', 'reviews' => fn ($q) => $q->where('status', 'completed'), 'issue'])
+            ->with(['subject.discipline', 'discipline', 'subSubject', 'reviews' => fn ($q) => $q->where('status', 'completed'), 'issue'])
             ->findOrFail($id);
 
         $user = Auth::user();
@@ -100,10 +94,7 @@ class ManuscriptController extends Controller
             ->where('author_user_id', Auth::id())
             ->whereIn('status', ['draft', 'revision'])
             ->findOrFail($id);
-        $subjects = JournalSubject::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get();
-        $disciplines = JournalDiscipline::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get();
-
-        return view('journal.manuscripts.form', compact('row', 'subjects', 'disciplines'));
+        return view('journal.manuscripts.form', $this->formData($row));
     }
 
     public function update(Request $request, string $id)
@@ -175,6 +166,10 @@ class ManuscriptController extends Controller
             'keywords' => 'nullable|string|max:500',
             'subject_id' => 'nullable|integer',
             'discipline_id' => 'nullable|integer',
+            'sub_subject_id' => 'nullable|integer',
+            'manuscript_type' => 'nullable|string|max:120',
+            'research_methodology' => 'nullable|string|max:120',
+            'language' => 'nullable|string|max:80',
             'access_mode' => 'nullable|in:open,locked',
             'corresponding_author_name' => 'nullable|string|max:180',
             'corresponding_author_email' => 'nullable|email|max:180',
@@ -204,8 +199,33 @@ class ManuscriptController extends Controller
         if (! \Illuminate\Support\Facades\Schema::hasColumn('journal_manuscripts', 'access_mode')) {
             unset($data['access_mode']);
         }
+        foreach (['sub_subject_id', 'manuscript_type', 'research_methodology', 'language'] as $column) {
+            if (! \Illuminate\Support\Facades\Schema::hasColumn('journal_manuscripts', $column)) {
+                unset($data[$column]);
+            }
+        }
+        if (! empty($data['sub_subject_id']) && ! empty($data['subject_id']) && class_exists(JournalSubSubject::class)) {
+            $sub = JournalSubSubject::query()->find($data['sub_subject_id']);
+            if (! $sub || (int) $sub->subject_id !== (int) $data['subject_id']) {
+                $data['sub_subject_id'] = null;
+            }
+        }
 
         return $data;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function formData(JournalManuscript $row): array
+    {
+        $subjects = JournalSubject::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get();
+        $disciplines = JournalDiscipline::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get();
+        $subSubjects = class_exists(JournalSubSubject::class) && JournalSubSubject::ensureTable()
+            ? JournalSubSubject::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get()
+            : collect();
+
+        return compact('row', 'subjects', 'disciplines', 'subSubjects');
     }
 
     private function storePdf($file): string

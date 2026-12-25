@@ -13,7 +13,8 @@ class JournalManuscript extends Model
 
     protected $fillable = [
         'title', 'slug', 'abstract', 'keywords', 'status',
-        'author_user_id', 'editor_user_id', 'subject_id', 'discipline_id', 'access_mode', 'issue_id',
+        'author_user_id', 'editor_user_id', 'subject_id', 'discipline_id', 'sub_subject_id',
+        'manuscript_type', 'research_methodology', 'language', 'access_mode', 'issue_id',
         'corresponding_author_name', 'corresponding_author_email', 'orcid',
         'doi', 'html_body', 'pdf_path', 'references_text',
         'ai_disclosure', 'conflict_of_interest', 'ethics_confirmed',
@@ -90,8 +91,64 @@ class JournalManuscript extends Model
                     $table->string('access_mode', 20)->default('open')->after('discipline_id');
                 });
             }
+            if (! Schema::hasColumn('journal_manuscripts', 'sub_subject_id')) {
+                Schema::table('journal_manuscripts', function (Blueprint $table) {
+                    $table->unsignedBigInteger('sub_subject_id')->nullable()->index();
+                });
+            }
+            if (! Schema::hasColumn('journal_manuscripts', 'manuscript_type')) {
+                Schema::table('journal_manuscripts', function (Blueprint $table) {
+                    $table->string('manuscript_type', 120)->nullable();
+                });
+            }
+            if (! Schema::hasColumn('journal_manuscripts', 'research_methodology')) {
+                Schema::table('journal_manuscripts', function (Blueprint $table) {
+                    $table->string('research_methodology', 120)->nullable();
+                });
+            }
+            if (! Schema::hasColumn('journal_manuscripts', 'language')) {
+                Schema::table('journal_manuscripts', function (Blueprint $table) {
+                    $table->string('language', 80)->nullable();
+                });
+            }
         } catch (\Throwable $e) {
         }
+    }
+
+    public static function manuscriptTypes(): array
+    {
+        return [
+            'Original Research Article',
+            'Review Article',
+            'Case Study',
+            'Short Communication',
+            'Conceptual Paper',
+            'Book Review',
+        ];
+    }
+
+    public static function researchMethodologies(): array
+    {
+        return [
+            'Quantitative Research',
+            'Qualitative Research',
+            'Mixed Methods',
+            'Conceptual / Theoretical',
+            'Case Study',
+            'Systematic Review',
+        ];
+    }
+
+    public static function languages(): array
+    {
+        return [
+            'English',
+            'Arabic',
+            'French',
+            'Spanish',
+            'Urdu',
+            'Hindi',
+        ];
     }
 
     public function author()
@@ -107,6 +164,11 @@ class JournalManuscript extends Model
     public function subject()
     {
         return $this->belongsTo(JournalSubject::class, 'subject_id');
+    }
+
+    public function subSubject()
+    {
+        return $this->belongsTo(JournalSubSubject::class, 'sub_subject_id');
     }
 
     public function discipline()
@@ -126,14 +188,17 @@ class JournalManuscript extends Model
 
     public function articleTypeLabel(): string
     {
-        return 'Research article';
+        $type = trim((string) ($this->manuscript_type ?? ''));
+
+        return $type !== '' ? $type : 'Research article';
     }
 
     public function categoryLabel(): string
     {
         $discipline = trim((string) optional($this->discipline ?: optional($this->subject)->discipline)->name);
         $subject = trim((string) optional($this->subject)->name);
-        $bits = array_values(array_filter([$discipline, $subject], fn ($v) => $v !== ''));
+        $subSubject = trim((string) optional($this->subSubject)->name);
+        $bits = array_values(array_filter([$discipline, $subject, $subSubject], fn ($v) => $v !== ''));
 
         return $bits !== [] ? implode(' · ', $bits) : 'Research Article';
     }
