@@ -234,10 +234,20 @@
                             </td>
                             <td>
                                 @if($row->status === 'pending')
-                                    <form method="POST" action="{{ route('admin.events.registrations.approve', $row->id) }}" style="margin-bottom:6px;">
-                                        @csrf
-                                        <button class="btn btn-xs btn-primary">Approve</button>
-                                    </form>
+                                    @php
+                                        $approveTicketTypeId = method_exists($row, 'specialTicketTypeId') ? (int) $row->specialTicketTypeId() : 0;
+                                        if ($approveTicketTypeId < 1 && method_exists($row, 'resolvedTicketType')) {
+                                            $approveTicketTypeId = (int) optional($row->resolvedTicketType())->id;
+                                        }
+                                    @endphp
+                                    <button type="button"
+                                        class="btn btn-xs btn-primary js-approve-registration"
+                                        style="margin-bottom:6px;"
+                                        data-action="{{ route('admin.events.registrations.approve', $row->id) }}"
+                                        data-member="{{ optional($row->user)->name ?: 'Member' }}"
+                                        data-event="{{ optional($row->event)->title ?: 'Event' }}"
+                                        data-ticket-type="{{ $row->ticketTypeLabel() }}"
+                                        data-ticket-type-id="{{ $approveTicketTypeId }}">Approve</button>
                                 @endif
                                 @if(optional($row->event)->id)<a href="{{ route('admin.events.registrations', ['event_id' => $row->event->id]) }}">Open event</a>@endif
                             </td>
@@ -253,4 +263,67 @@
         </div>
     @endif
 </div>
+
+<div class="modal fade" id="approveTicketModal" tabindex="-1" role="dialog" aria-labelledby="approveTicketModalTitle">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <form method="POST" id="approveTicketForm">
+                @csrf
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                    <h4 class="modal-title" id="approveTicketModalTitle">Approve registration</h4>
+                </div>
+                <div class="modal-body">
+                    <p style="margin-bottom:8px;"><strong>Member:</strong> <span id="approveTicketMember">—</span></p>
+                    <p style="margin-bottom:12px;"><strong>Event:</strong> <span id="approveTicketEvent">—</span></p>
+                    <p style="margin-bottom:8px;">This member’s ticket type to approve:</p>
+                    <p style="margin-bottom:12px;"><strong id="approveTicketCurrent">—</strong></p>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label for="approveTicketTypeSelect">Ticket type</label>
+                        <select name="ticket_type_id" id="approveTicketTypeSelect" class="form-control">
+                            <option value="">Keep current ticket type</option>
+                            @foreach(($ticketTypes ?? []) as $ticketType)
+                                <option value="{{ $ticketType->id }}">{{ $ticketType->name }}</option>
+                            @endforeach
+                        </select>
+                        <p class="help-block" style="margin:8px 0 0;">Admin or content writer can change the ticket type before approving.</p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-white" data-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Approve</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<script>
+    (function () {
+        var buttons = document.querySelectorAll('.js-approve-registration');
+        var form = document.getElementById('approveTicketForm');
+        var memberEl = document.getElementById('approveTicketMember');
+        var eventEl = document.getElementById('approveTicketEvent');
+        var currentEl = document.getElementById('approveTicketCurrent');
+        var selectEl = document.getElementById('approveTicketTypeSelect');
+        if (!form || !buttons.length) {
+            return;
+        }
+        buttons.forEach(function (button) {
+            button.addEventListener('click', function () {
+                form.setAttribute('action', button.getAttribute('data-action') || '');
+                memberEl.textContent = button.getAttribute('data-member') || 'Member';
+                eventEl.textContent = button.getAttribute('data-event') || 'Event';
+                currentEl.textContent = button.getAttribute('data-ticket-type') || '—';
+                var currentId = button.getAttribute('data-ticket-type-id') || '';
+                selectEl.value = currentId;
+                if (selectEl.value !== currentId) {
+                    selectEl.value = '';
+                }
+                if (window.jQuery) {
+                    window.jQuery('#approveTicketModal').modal('show');
+                }
+            });
+        });
+    })();
+</script>
 @endsection
