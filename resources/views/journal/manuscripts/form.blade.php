@@ -5,6 +5,7 @@
 <div class="container mx-auto px-4 pb-16 max-w-3xl" style="padding-top:28px;">
     <h1 class="text-2xl font-bold mb-6">{{ $row->exists ? 'Edit manuscript' : 'Submit manuscript' }}</h1>
     @include('journal.public._form-card-styles')
+    @include('journal.public._char-limit')
     @if($errors->any())
         <div class="mb-4 p-3 bg-red-50 border border-red-200 text-red-800">{{ $errors->first() }}</div>
     @endif
@@ -15,7 +16,7 @@
         @if($row->exists) @method('PUT') @endif
         <div>
             <label class="block text-sm font-medium mb-1">Title</label>
-            <input name="title" class="w-full border border-gray-300 p-2" value="{{ old('title', $row->title) }}" required>
+            <input type="text" name="title" class="w-full border border-gray-300 p-2" value="{{ old('title', $row->title) }}" required maxlength="500" data-maxlength="500">
         </div>
         <div>
             <label class="block text-sm font-medium mb-1">Discipline</label>
@@ -44,24 +45,24 @@
         </div>
         <div>
             <label class="block text-sm font-medium mb-1">Abstract</label>
-            <textarea name="abstract" rows="5" class="w-full border border-gray-300 p-2 text-editor">{!! old('abstract', $row->abstract) !!}</textarea>
+            <textarea name="abstract" rows="5" class="w-full border border-gray-300 p-2 text-editor" data-maxlength="5000">{!! old('abstract', $row->abstract) !!}</textarea>
         </div>
         <div>
             <label class="block text-sm font-medium mb-1">Keywords</label>
-            <input id="journal-manuscript-keywords" name="keywords" class="w-full border border-gray-300 p-2" placeholder="Add keywords with comma separated" value="{{ old('keywords', $row->keywords) }}">
+            <input id="journal-manuscript-keywords" name="keywords" class="w-full border border-gray-300 p-2" placeholder="Add keywords with comma separated" value="{{ old('keywords', $row->keywords) }}" maxlength="500" data-maxlength="500">
             <p class="journal-keyword-help">Type a keyword and press Enter or comma. Click × to remove.</p>
         </div>
         <div>
             <label class="block text-sm font-medium mb-1">ORCID (optional)</label>
-            <input name="orcid" class="w-full border border-gray-300 p-2" value="{{ old('orcid', $row->orcid) }}" placeholder="0000-0000-0000-0000">
+            <input type="text" name="orcid" class="w-full border border-gray-300 p-2" value="{{ old('orcid', $row->orcid) }}" placeholder="0000-0000-0000-0000" maxlength="40" data-maxlength="40">
         </div>
         <div>
             <label class="block text-sm font-medium mb-1">Manuscript body (HTML text)</label>
-            <textarea name="html_body" rows="8" class="w-full border border-gray-300 p-2 text-editor">{!! old('html_body', $row->html_body) !!}</textarea>
+            <textarea name="html_body" rows="8" class="w-full border border-gray-300 p-2 text-editor" data-maxlength="50000">{!! old('html_body', $row->html_body) !!}</textarea>
         </div>
         <div>
             <label class="block text-sm font-medium mb-1">References</label>
-            <textarea name="references_text" rows="4" class="w-full border border-gray-300 p-2 text-editor">{!! old('references_text', $row->references_text) !!}</textarea>
+            <textarea name="references_text" rows="4" class="w-full border border-gray-300 p-2 text-editor" data-maxlength="20000">{!! old('references_text', $row->references_text) !!}</textarea>
         </div>
         <div>
             <label class="block text-sm font-medium mb-1">PDF upload</label>
@@ -70,11 +71,11 @@
         </div>
         <div>
             <label class="block text-sm font-medium mb-1">AI disclosure</label>
-            <textarea name="ai_disclosure" rows="2" class="w-full border border-gray-300 p-2 text-editor">{!! old('ai_disclosure', $row->ai_disclosure) !!}</textarea>
+            <textarea name="ai_disclosure" rows="2" class="w-full border border-gray-300 p-2 text-editor" data-maxlength="2000">{!! old('ai_disclosure', $row->ai_disclosure) !!}</textarea>
         </div>
         <div>
             <label class="block text-sm font-medium mb-1">Conflict of interest</label>
-            <textarea name="conflict_of_interest" rows="2" class="w-full border border-gray-300 p-2 text-editor">{!! old('conflict_of_interest', $row->conflict_of_interest) !!}</textarea>
+            <textarea name="conflict_of_interest" rows="2" class="w-full border border-gray-300 p-2 text-editor" data-maxlength="2000">{!! old('conflict_of_interest', $row->conflict_of_interest) !!}</textarea>
         </div>
         <label class="flex items-center gap-2 text-sm">
             <input type="checkbox" name="ethics_confirmed" value="1" {{ old('ethics_confirmed', $row->ethics_confirmed) ? 'checked' : '' }}>
@@ -129,7 +130,11 @@
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('.journal-form-card .text-editor').forEach(function (editorElement) {
-        ClassicEditor.create(editorElement).catch(function (error) {
+        ClassicEditor.create(editorElement).then(function (editor) {
+            if (window.journalBindEditorCharLimit) {
+                window.journalBindEditorCharLimit(editor, editorElement);
+            }
+        }).catch(function (error) {
             console.error(error);
         });
     });
@@ -140,8 +145,54 @@ document.addEventListener('DOMContentLoaded', function () {
             defaultText: 'Add keyword',
             unique: true,
             width: '100%',
-            height: 'auto'
+            height: 'auto',
+            onAddTag: function (tag) {
+                if (($keywords.val() || '').length > 500) {
+                    $keywords.removeTag(tag);
+                    updateKeywordLimit(true);
+                    return;
+                }
+                updateKeywordLimit(false);
+            },
+            onRemoveTag: function () {
+                updateKeywordLimit(false);
+            }
         });
+        updateKeywordLimit(false);
+        var tagInput = document.getElementById('journal-manuscript-keywords_tag');
+        if (tagInput) {
+            tagInput.setAttribute('maxlength', '60');
+            tagInput.setAttribute('data-maxlength', '60');
+            if (window.journalAttachCharLimits) {
+                window.journalAttachCharLimits(tagInput.parentNode);
+            }
+        }
+    }
+
+    function updateKeywordLimit(blocked) {
+        var field = document.getElementById('journal-manuscript-keywords');
+        var wrap = document.getElementById('journal-manuscript-keywords_tagsinput');
+        if (!field || !wrap) return;
+        var max = 500;
+        var length = (field.value || '').length;
+        var count = wrap.parentNode.querySelector('.journal-char-count[data-for="keywords"]');
+        var warning = wrap.parentNode.querySelector('.journal-char-warning[data-for="keywords"]');
+        if (!count) {
+            count = document.createElement('div');
+            count.className = 'journal-char-count';
+            count.setAttribute('data-for', 'keywords');
+            wrap.parentNode.appendChild(count);
+        }
+        if (!warning) {
+            warning = document.createElement('div');
+            warning.className = 'journal-char-warning';
+            warning.setAttribute('data-for', 'keywords');
+            wrap.parentNode.appendChild(warning);
+        }
+        count.textContent = length + ' / ' + max + ' characters';
+        count.classList.toggle('is-full', length >= max);
+        warning.textContent = 'Maximum ' + max + ' characters. You cannot add more.';
+        warning.classList.toggle('is-visible', !!blocked || length > max);
     }
 
     var form = document.querySelector('.journal-form-card');
