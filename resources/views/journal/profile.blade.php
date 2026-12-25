@@ -9,6 +9,9 @@
         </div>
         <a href="{{ route('journal.dashboard') }}" class="border border-[#000435] text-[#000435] px-4 py-2 no-underline text-sm">Journal Dashboard</a>
     </div>
+    <div class="flex flex-wrap items-center justify-end gap-2 mb-6 pt-3" style="border-top:1px solid #e5e7eb;">
+        @include('layouts.partials.portal-dashboard-links', ['portalShow' => ['school', 'events'], 'portalNewTab' => true, 'portalSwitchLabel' => true, 'portalSwitchHeading' => 'SWITCH TO:', 'portalSwitchLabelStyle' => 'font-size:12px;font-weight:700;letter-spacing:.06em;color:#b8860b;align-self:center;', 'portalItemLabels' => ['school' => 'School', 'events' => 'Events'], 'portalLinkInline' => 'border:1px solid #000435;color:#000435;padding:8px 16px;text-decoration:none;font-size:14px;'])
+    </div>
 
     @if(session('success'))
         <div class="mb-6 p-3 bg-green-50 border border-green-200 text-green-800">{{ session('success') }}</div>
