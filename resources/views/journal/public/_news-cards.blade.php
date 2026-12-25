@@ -67,6 +67,38 @@
         color: #6b7280;
         font-size: 14px;
     }
+    .journal-news-search-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 10px;
+    }
+    .journal-news-search-field {
+        flex: 1 1 140px;
+        min-width: 130px;
+    }
+    .journal-news-search-field input,
+    .journal-news-search-field select {
+        margin: 0 !important;
+    }
+    .journal-news-search-row button,
+    .journal-news-search-reset {
+        width: auto;
+        min-width: 96px;
+        margin: 0;
+        padding: 10px 16px;
+        box-sizing: border-box;
+        line-height: 1.2;
+        text-align: center;
+        text-decoration: none;
+    }
+    .journal-news-search-reset {
+        display: inline-block;
+        background: #fff;
+        color: #000435;
+        border: 1px solid #000435;
+        font-size: 14px;
+    }
 </style>
 <section class="journal-form-shell" aria-label="News and events">
     @if($heading !== '')
@@ -74,12 +106,12 @@
     @endif
     <form method="GET" action="{{ $filterAction }}" class="journal-form-card">
         <h2 style="font-size:20px;">Search news &amp; events</h2>
-        <div class="journal-form-grid">
-            <div>
+        <div class="journal-news-search-row">
+            <div class="journal-news-search-field">
                 <label for="journal-news-q">Keyword</label>
                 <input id="journal-news-q" type="text" name="q" value="{{ $q }}" placeholder="Keyword / title">
             </div>
-            <div>
+            <div class="journal-news-search-field">
                 <label for="journal-news-type">Type</label>
                 <select id="journal-news-type" name="type">
                     <option value="">All</option>
@@ -87,16 +119,17 @@
                     <option value="event" @selected($type === 'event')>Events</option>
                 </select>
             </div>
-            <div>
+            <div class="journal-news-search-field">
                 <label for="journal-news-from">From date</label>
                 <input id="journal-news-from" type="date" name="from" value="{{ $from }}">
             </div>
-            <div>
+            <div class="journal-news-search-field">
                 <label for="journal-news-to">To date</label>
                 <input id="journal-news-to" type="date" name="to" value="{{ $to }}">
             </div>
+            <button type="submit">Search</button>
+            <a class="journal-news-search-reset" href="{{ $filterAction }}">Reset</a>
         </div>
-        <button type="submit">Search</button>
     </form>
     @if($rows->isEmpty())
         <p class="journal-form-note">{{ $hasNewsFilter ? 'No published items match this search.' : 'No published news or events yet.' }}</p>
