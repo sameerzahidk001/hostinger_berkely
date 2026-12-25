@@ -1,10 +1,4 @@
 @php
-    $journalNavUser = auth()->user();
-    $journalNavName = trim((string) ($journalNavUser->name ?? '')) ?: 'Author';
-    if (function_exists('display_person_name')) {
-        $journalNavName = display_person_name($journalNavName) ?: $journalNavName;
-    }
-    $journalNavCode = function_exists('journal_author_code') ? journal_author_code($journalNavUser) : '';
     $journalNavPath = trim(request()->path(), '/');
 @endphp
 <style>
@@ -48,28 +42,6 @@
         padding-left: 14px;
         border-left: 1px solid rgba(255,255,255,0.35);
     }
-    .journal-portal-identity {
-        margin: 0;
-        padding: 14px 1.5rem 0;
-        color: #8a6d1d;
-        font-size: 22px;
-        font-weight: 700;
-        line-height: 1.3;
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 8px;
-    }
-    .journal-portal-identity-sep {
-        font-weight: 600;
-        opacity: 0.8;
-    }
-    @media (min-width: 1200px) {
-        .journal-portal-identity {
-            padding-left: 72px;
-            padding-right: 72px;
-        }
-    }
 </style>
 <div class="journal-portal-nav-wrap">
     <nav class="journal-portal-nav">
@@ -84,12 +56,3 @@
         </span>
     </nav>
 </div>
-@if($journalNavUser)
-    <p class="journal-portal-identity">
-        @if($journalNavCode !== '')
-            <span>{{ $journalNavCode }}</span>
-            <span class="journal-portal-identity-sep">|</span>
-        @endif
-        <span>{{ $journalNavName }}</span>
-    </p>
-@endif

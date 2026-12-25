@@ -6,19 +6,11 @@
 @endphp
 @include('journal.portal._nav')
 <div class="container mx-auto px-4 pb-16 max-w-6xl" style="padding-top:28px;">
-    <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-8">
-        <div>
-            <h1 class="text-3xl font-bold text-[#000435] mb-1">Journal workspace</h1>
-            @if(!empty($roleNames))
-                <p class="text-gray-600 mb-0">{{ collect($roleNames)->map(fn ($r) => role_display_name($r))->implode(', ') }}</p>
-            @endif
-        </div>
-        <div class="flex flex-wrap gap-2">
-            @if($isAuthor)
-                <a href="{{ route('journal.manuscripts.create') }}" class="bg-[#000435] text-white px-4 py-2 no-underline text-sm">Submit manuscript</a>
-            @endif
-            <a href="{{ url('/journal') }}" class="border border-gray-300 text-gray-700 px-4 py-2 no-underline text-sm">Public site</a>
-        </div>
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-[#000435] mb-1">Journal workspace</h1>
+        @if(!empty($roleNames))
+            <p class="text-gray-600 mb-0">{{ collect($roleNames)->map(fn ($r) => role_display_name($r))->implode(', ') }}</p>
+        @endif
     </div>
 
     @if(session('status'))
