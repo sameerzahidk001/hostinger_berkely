@@ -48,7 +48,8 @@
         </div>
         <div>
             <label class="block text-sm font-medium mb-1">Keywords</label>
-            <input name="keywords" class="w-full border border-gray-300 p-2" value="{{ old('keywords', $row->keywords) }}">
+            <input id="journal-manuscript-keywords" name="keywords" class="w-full border border-gray-300 p-2" placeholder="Add keywords with comma separated" value="{{ old('keywords', $row->keywords) }}">
+            <p class="journal-keyword-help">Type a keyword and press Enter or comma. Click × to remove.</p>
         </div>
         <div>
             <label class="block text-sm font-medium mb-1">ORCID (optional)</label>
@@ -85,10 +86,45 @@
         </div>
     </form>
 </div>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/jquery-tags-input@1.3.5/dist/jquery.tagsinput.min.css">
 <style>
     .journal-form-card .ck-editor { width: 100%; margin: 0 0 12px; }
     .journal-form-card .ck-editor__editable { min-height: 140px; }
+    .journal-keyword-help {
+        margin: -6px 0 12px;
+        color: #6b7280;
+        font-size: 13px;
+    }
+    .journal-form-card #journal-manuscript-keywords_tagsinput,
+    .journal-form-card .tagsinput {
+        width: 100% !important;
+        height: auto !important;
+        min-height: 42px !important;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        border: 1px solid #d1d5db;
+        padding: 6px 8px;
+        box-sizing: border-box;
+        background: #fff;
+        margin: 0 0 8px;
+    }
+    .journal-form-card .tagsinput .tag {
+        margin: 0 !important;
+        width: auto !important;
+    }
+    .journal-form-card .tagsinput input,
+    .journal-form-card #journal-manuscript-keywords_tag {
+        width: auto !important;
+        min-width: 140px;
+        margin: 0 !important;
+        border: 0 !important;
+        padding: 4px 6px !important;
+    }
+    .journal-form-card .tags_clear { display: none !important; }
 </style>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jquery-tags-input@1.3.5/dist/jquery.tagsinput.min.js"></script>
 <script src="https://cdn.ckeditor.com/ckeditor5/23.0.0/classic/ckeditor.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -97,6 +133,28 @@ document.addEventListener('DOMContentLoaded', function () {
             console.error(error);
         });
     });
+
+    var $keywords = window.jQuery ? jQuery('#journal-manuscript-keywords') : null;
+    if ($keywords && $keywords.length && typeof $keywords.tagsInput === 'function') {
+        $keywords.tagsInput({
+            defaultText: 'Add keyword',
+            unique: true,
+            width: '100%',
+            height: 'auto'
+        });
+    }
+
+    var form = document.querySelector('.journal-form-card');
+    if (form) {
+        form.addEventListener('keydown', function (event) {
+            if (event.key === 'Enter' && event.target && event.target.closest && event.target.closest('#journal-manuscript-keywords_tagsinput')) {
+                return;
+            }
+            if (event.key === 'Enter' && event.target && event.target.tagName === 'INPUT' && event.target.type !== 'submit') {
+                event.preventDefault();
+            }
+        });
+    }
 });
 </script>
 @endsection
