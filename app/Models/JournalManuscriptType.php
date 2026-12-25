@@ -12,13 +12,14 @@ class JournalManuscriptType extends Model
     protected $table = 'journal_manuscript_types';
 
     protected $fillable = [
-        'name', 'slug', 'methodology_group_ids', 'is_active', 'sort_order',
+        'name', 'slug', 'methodology_group_ids', 'methodology_ids', 'is_active', 'sort_order',
     ];
 
     protected $casts = [
         'is_active' => 'boolean',
         'sort_order' => 'integer',
         'methodology_group_ids' => 'array',
+        'methodology_ids' => 'array',
     ];
 
     public static function ensureTable(): bool
@@ -56,6 +57,11 @@ class JournalManuscriptType extends Model
                     $table->text('methodology_group_ids')->nullable();
                 });
             }
+            if (! Schema::hasColumn('journal_manuscript_types', 'methodology_ids')) {
+                Schema::table('journal_manuscript_types', function (Blueprint $table) {
+                    $table->text('methodology_ids')->nullable();
+                });
+            }
         } catch (\Throwable $e) {
         }
     }
@@ -85,6 +91,32 @@ class JournalManuscriptType extends Model
             } catch (\Throwable $e) {
             }
         }
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, \App\Models\JournalResearchMethodology>|iterable<int, object>  $methodologies
+     * @return array<int, int>
+     */
+    public function resolvedMethodologyIds($methodologies): array
+    {
+        $ids = array_values(array_filter(array_map('intval', (array) ($this->methodology_ids ?? []))));
+        if ($ids !== []) {
+            return $ids;
+        }
+
+        $groupIds = array_values(array_filter(array_map('intval', (array) ($this->methodology_group_ids ?? []))));
+        if ($groupIds === []) {
+            return [];
+        }
+
+        $resolved = [];
+        foreach ($methodologies as $method) {
+            if (in_array((int) ($method->group_id ?? 0), $groupIds, true)) {
+                $resolved[] = (int) $method->id;
+            }
+        }
+
+        return $resolved;
     }
 
     public static function makeSlug(string $name): string

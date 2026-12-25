@@ -58,7 +58,7 @@
             <select id="journal-ms-type" name="manuscript_type" class="w-full border border-gray-300 p-2" required>
                 <option value="">Select manuscript type</option>
                 @foreach(($manuscriptTypes ?? []) as $type)
-                    <option value="{{ $type->name }}" data-type-id="{{ $type->id }}" data-groups="{{ implode(',', array_map('intval', (array) ($type->methodology_group_ids ?? []))) }}" {{ old('manuscript_type', $row->manuscript_type) === $type->name ? 'selected' : '' }}>{{ $type->name }}</option>
+                    <option value="{{ $type->name }}" data-type-id="{{ $type->id }}" data-methods="{{ implode(',', $type->resolvedMethodologyIds($methodologies ?? collect())) }}" {{ old('manuscript_type', $row->manuscript_type) === $type->name ? 'selected' : '' }}>{{ $type->name }}</option>
                 @endforeach
             </select>
         </div>
@@ -81,7 +81,7 @@
                         <div class="journal-method-group" data-group="{{ $group->id }}">
                             <div class="journal-method-group-title">{{ $group->name }}</div>
                             @foreach($groupMethods as $method)
-                                <label class="journal-multi-option" data-name="{{ strtolower($method->name) }}">
+                                <label class="journal-multi-option" data-name="{{ strtolower($method->name) }}" data-method-id="{{ $method->id }}">
                                     <input type="checkbox" name="research_methodologies[]" value="{{ $method->name }}" {{ in_array($method->name, (array) $selectedMethods, true) ? 'checked' : '' }}>
                                     {{ $method->name }}
                                 </label>
@@ -94,7 +94,7 @@
                     <div class="journal-method-group" data-group="0">
                         <div class="journal-method-group-title">Other</div>
                         @foreach($ungroupedMethods as $method)
-                            <label class="journal-multi-option" data-name="{{ strtolower($method->name) }}">
+                            <label class="journal-multi-option" data-name="{{ strtolower($method->name) }}" data-method-id="{{ $method->id }}">
                                 <input type="checkbox" name="research_methodologies[]" value="{{ $method->name }}" {{ in_array($method->name, (array) $selectedMethods, true) ? 'checked' : '' }}>
                                 {{ $method->name }}
                             </label>
@@ -104,8 +104,9 @@
                 @if(($methodologies ?? collect())->isEmpty())
                     <p class="journal-multi-empty">No methodologies yet. Add groups and methodologies in Admin.</p>
                 @endif
+                <p id="journal-ms-method-empty" class="journal-multi-empty" style="display:none;">Select a manuscript type to load its research methodologies.</p>
             </div>
-            <p class="journal-keyword-help">Select a manuscript type, then search and select one or more related methodologies.</p>
+            <p class="journal-keyword-help">Select a manuscript type, then search and select one or more of its research methodologies.</p>
         </div>
         <div>
             <label class="block text-sm font-medium mb-1">Keywords</label>
@@ -367,25 +368,35 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     function filterMethodologies() {
         var query = methodSearch ? (methodSearch.value || '').toLowerCase().trim() : '';
-        var allowedGroups = [];
+        var typeChosen = !!(typeSelect && typeSelect.value);
+        var allowedMethods = [];
         if (typeSelect && typeSelect.selectedOptions[0]) {
-            allowedGroups = (typeSelect.selectedOptions[0].getAttribute('data-groups') || '').split(',').filter(Boolean);
+            allowedMethods = (typeSelect.selectedOptions[0].getAttribute('data-methods') || '').split(',').filter(Boolean);
         }
         if (!methodBox) return;
+        var anyVisible = 0;
         methodBox.querySelectorAll('.journal-method-group').forEach(function (group) {
-            var groupId = group.getAttribute('data-group') || '';
-            var groupMatch = allowedGroups.length === 0 || allowedGroups.indexOf(groupId) !== -1;
             var visible = 0;
             group.querySelectorAll('.journal-multi-option').forEach(function (option) {
+                var methodId = option.getAttribute('data-method-id') || '';
+                var methodMatch = typeChosen && allowedMethods.indexOf(methodId) !== -1;
                 var nameMatch = !query || (option.getAttribute('data-name') || '').indexOf(query) !== -1;
-                var match = groupMatch && nameMatch;
+                var match = methodMatch && nameMatch;
                 option.style.display = match ? 'flex' : 'none';
                 var input = option.querySelector('input');
-                if (input && !groupMatch) input.checked = false;
+                if (input && !methodMatch) input.checked = false;
                 if (match) visible++;
             });
             group.style.display = visible ? 'block' : 'none';
+            anyVisible += visible;
         });
+        var emptyNote = document.getElementById('journal-ms-method-empty');
+        if (emptyNote) {
+            emptyNote.style.display = anyVisible ? 'none' : 'block';
+            emptyNote.textContent = typeChosen
+                ? 'No research methodologies are assigned to this manuscript type.'
+                : 'Select a manuscript type to load its research methodologies.';
+        }
     }
     if (disciplineSelect) disciplineSelect.addEventListener('change', filterHierarchy);
     if (subjectSelect) subjectSelect.addEventListener('change', filterHierarchy);
