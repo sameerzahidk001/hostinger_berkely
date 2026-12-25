@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Admin\Journal;
 
 use App\Http\Controllers\Controller;
 use App\Models\JournalManuscriptType;
+use App\Models\JournalResearchMethodologyGroup;
 use App\Services\JournalSetupService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 
 class ManuscriptTypeController extends Controller
 {
@@ -17,22 +19,31 @@ class ManuscriptTypeController extends Controller
     public function index()
     {
         $rows = JournalManuscriptType::query()->orderBy('sort_order')->orderBy('name')->get();
+        $groups = class_exists(JournalResearchMethodologyGroup::class) && JournalResearchMethodologyGroup::ensureTable()
+            ? JournalResearchMethodologyGroup::query()->orderBy('sort_order')->orderBy('name')->get()
+            : collect();
 
-        return view('admin.journal.manuscript-types.index', compact('rows'));
+        return view('admin.journal.manuscript-types.index', compact('rows', 'groups'));
     }
 
     public function store(Request $request)
     {
         $data = $request->validate([
             'name' => 'required|string|max:180',
+            'methodology_group_ids' => 'nullable|array',
+            'methodology_group_ids.*' => 'integer',
             'sort_order' => 'nullable|integer|min:0',
         ]);
-        JournalManuscriptType::query()->create([
+        $payload = [
             'name' => $data['name'],
             'slug' => JournalManuscriptType::makeSlug($data['name']),
             'sort_order' => (int) ($data['sort_order'] ?? 0),
             'is_active' => $request->boolean('is_active', true),
-        ]);
+        ];
+        if (Schema::hasColumn('journal_manuscript_types', 'methodology_group_ids')) {
+            $payload['methodology_group_ids'] = array_values(array_map('intval', $data['methodology_group_ids'] ?? []));
+        }
+        JournalManuscriptType::query()->create($payload);
 
         return back()->with('success', 'Manuscript type added.');
     }
@@ -42,11 +53,16 @@ class ManuscriptTypeController extends Controller
         $row = JournalManuscriptType::query()->findOrFail($id);
         $data = $request->validate([
             'name' => 'required|string|max:180',
+            'methodology_group_ids' => 'nullable|array',
+            'methodology_group_ids.*' => 'integer',
             'sort_order' => 'nullable|integer|min:0',
         ]);
         $row->name = $data['name'];
         $row->sort_order = (int) ($data['sort_order'] ?? 0);
         $row->is_active = $request->boolean('is_active');
+        if (Schema::hasColumn('journal_manuscript_types', 'methodology_group_ids')) {
+            $row->methodology_group_ids = array_values(array_map('intval', $data['methodology_group_ids'] ?? []));
+        }
         $row->save();
 
         return back()->with('success', 'Manuscript type updated.');

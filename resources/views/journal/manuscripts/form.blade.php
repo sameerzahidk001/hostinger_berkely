@@ -58,7 +58,7 @@
             <select id="journal-ms-type" name="manuscript_type" class="w-full border border-gray-300 p-2" required>
                 <option value="">Select manuscript type</option>
                 @foreach(($manuscriptTypes ?? []) as $type)
-                    <option value="{{ $type->name }}" data-type-id="{{ $type->id }}" {{ old('manuscript_type', $row->manuscript_type) === $type->name ? 'selected' : '' }}>{{ $type->name }}</option>
+                    <option value="{{ $type->name }}" data-type-id="{{ $type->id }}" data-groups="{{ implode(',', array_map('intval', (array) ($type->methodology_group_ids ?? []))) }}" {{ old('manuscript_type', $row->manuscript_type) === $type->name ? 'selected' : '' }}>{{ $type->name }}</option>
                 @endforeach
             </select>
         </div>
@@ -105,7 +105,7 @@
                     <p class="journal-multi-empty">No methodologies yet. Add groups and methodologies in Admin.</p>
                 @endif
             </div>
-            <p class="journal-keyword-help">Search and select one or more methodologies.</p>
+            <p class="journal-keyword-help">Select a manuscript type, then search and select one or more related methodologies.</p>
         </div>
         <div>
             <label class="block text-sm font-medium mb-1">Keywords</label>
@@ -209,6 +209,9 @@
         max-height: 180px;
         overflow: auto;
         padding: 8px 10px;
+    }
+    #journal-ms-methodology {
+        max-height: 280px;
     }
     .journal-multi-option {
         display: flex;
@@ -364,19 +367,29 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     function filterMethodologies() {
         var query = methodSearch ? (methodSearch.value || '').toLowerCase().trim() : '';
+        var allowedGroups = [];
+        if (typeSelect && typeSelect.selectedOptions[0]) {
+            allowedGroups = (typeSelect.selectedOptions[0].getAttribute('data-groups') || '').split(',').filter(Boolean);
+        }
         if (!methodBox) return;
         methodBox.querySelectorAll('.journal-method-group').forEach(function (group) {
+            var groupId = group.getAttribute('data-group') || '';
+            var groupMatch = allowedGroups.length === 0 || allowedGroups.indexOf(groupId) !== -1;
             var visible = 0;
             group.querySelectorAll('.journal-multi-option').forEach(function (option) {
                 var nameMatch = !query || (option.getAttribute('data-name') || '').indexOf(query) !== -1;
-                option.style.display = nameMatch ? 'flex' : 'none';
-                if (nameMatch) visible++;
+                var match = groupMatch && nameMatch;
+                option.style.display = match ? 'flex' : 'none';
+                var input = option.querySelector('input');
+                if (input && !groupMatch) input.checked = false;
+                if (match) visible++;
             });
             group.style.display = visible ? 'block' : 'none';
         });
     }
     if (disciplineSelect) disciplineSelect.addEventListener('change', filterHierarchy);
     if (subjectSelect) subjectSelect.addEventListener('change', filterHierarchy);
+    if (typeSelect) typeSelect.addEventListener('change', filterMethodologies);
     if (methodSearch) methodSearch.addEventListener('input', filterMethodologies);
     filterHierarchy();
     filterMethodologies();
