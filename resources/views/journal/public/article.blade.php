@@ -10,13 +10,13 @@
             · {{ $row->view_count }} views
         </p>
         <h2 style="margin:22px 0 8px;color:#000435;font-size:20px;">Abstract</h2>
-        <p style="white-space:pre-wrap;">{{ $row->abstract }}</p>
+        <div>{!! function_exists('journal_rich_html') ? journal_rich_html($row->abstract) : e($row->abstract) !!}</div>
         @if($row->html_body)
-            <div style="margin:18px 0;">{!! nl2br(e($row->html_body)) !!}</div>
+            <div style="margin:18px 0;">{!! function_exists('journal_rich_html') ? journal_rich_html($row->html_body) : nl2br(e($row->html_body)) !!}</div>
         @endif
         @if($row->references_text)
             <h2 style="margin:22px 0 8px;color:#000435;font-size:20px;">References</h2>
-            <pre style="white-space:pre-wrap;font-size:14px;background:#f8fafc;padding:16px;border:1px solid #e5e7eb;">{{ $row->references_text }}</pre>
+            <div style="font-size:14px;background:#f8fafc;padding:16px;border:1px solid #e5e7eb;">{!! function_exists('journal_rich_html') ? journal_rich_html($row->references_text) : e($row->references_text) !!}</div>
         @endif
         @if($row->pdf_path)
             <a href="{{ route('journal.articles.pdf', $row->slug) }}" style="display:inline-block;background:#000435;color:#fff;padding:8px 16px;text-decoration:none;">Download PDF</a>

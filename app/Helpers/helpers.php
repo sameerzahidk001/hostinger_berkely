@@ -2688,6 +2688,21 @@ if (!function_exists('journal_author_code')) {
     }
 }
 
+if (!function_exists('journal_rich_html')) {
+    function journal_rich_html(?string $value): string
+    {
+        $value = (string) $value;
+        if (trim($value) === '') {
+            return '';
+        }
+        if ($value !== strip_tags($value)) {
+            return function_exists('render_cms_html') ? render_cms_html($value) : $value;
+        }
+
+        return nl2br(e($value));
+    }
+}
+
 if (!function_exists('journal_item_is_locked')) {
     function journal_item_is_locked($item): bool
     {
