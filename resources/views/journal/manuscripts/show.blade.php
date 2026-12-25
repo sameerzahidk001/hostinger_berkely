@@ -23,7 +23,7 @@
     </div>
 
     <h2 class="font-semibold mb-2">Abstract</h2>
-    <p class="mb-6 whitespace-pre-wrap">{{ $row->abstract }}</p>
+    <div class="mb-6">{!! function_exists('journal_rich_html') ? journal_rich_html($row->abstract) : e($row->abstract) !!}</div>
 
     @if($row->decision_notes && in_array($row->status, ['revision', 'rejected', 'accepted', 'published'], true))
         <div class="mb-6 p-4 border border-amber-200 bg-amber-50 text-sm">

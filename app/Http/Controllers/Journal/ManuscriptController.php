@@ -51,8 +51,8 @@ class ManuscriptController extends Controller
         $data['author_user_id'] = Auth::id();
         $data['slug'] = JournalManuscript::makeSlug($data['title']);
         $data['access_mode'] = $data['access_mode'] ?? 'open';
-        $data['corresponding_author_name'] = $data['corresponding_author_name'] ?: Auth::user()->name;
-        $data['corresponding_author_email'] = $data['corresponding_author_email'] ?: Auth::user()->email;
+        $data['corresponding_author_name'] = trim((string) ($data['corresponding_author_name'] ?? '')) ?: Auth::user()->name;
+        $data['corresponding_author_email'] = trim((string) ($data['corresponding_author_email'] ?? '')) ?: Auth::user()->email;
 
         if ($request->boolean('submit_now')) {
             if (! $request->boolean('ethics_confirmed')) {

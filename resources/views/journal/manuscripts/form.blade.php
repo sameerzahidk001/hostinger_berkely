@@ -5,6 +5,9 @@
 <div class="container mx-auto px-4 pb-16 max-w-3xl" style="padding-top:28px;">
     <h1 class="text-2xl font-bold mb-6">{{ $row->exists ? 'Edit manuscript' : 'Submit manuscript' }}</h1>
     @include('journal.public._form-card-styles')
+    @if($errors->any())
+        <div class="mb-4 p-3 bg-red-50 border border-red-200 text-red-800">{{ $errors->first() }}</div>
+    @endif
     <form method="POST" enctype="multipart/form-data"
           action="{{ $row->exists ? route('journal.manuscripts.update', $row->id) : route('journal.manuscripts.store') }}"
           class="journal-form-card space-y-4">
@@ -41,7 +44,7 @@
         </div>
         <div>
             <label class="block text-sm font-medium mb-1">Abstract</label>
-            <textarea name="abstract" rows="5" class="w-full border border-gray-300 p-2">{{ old('abstract', $row->abstract) }}</textarea>
+            <textarea name="abstract" rows="5" class="w-full border border-gray-300 p-2 text-editor">{!! old('abstract', $row->abstract) !!}</textarea>
         </div>
         <div>
             <label class="block text-sm font-medium mb-1">Keywords</label>
@@ -53,11 +56,11 @@
         </div>
         <div>
             <label class="block text-sm font-medium mb-1">Manuscript body (HTML text)</label>
-            <textarea name="html_body" rows="8" class="w-full border border-gray-300 p-2">{{ old('html_body', $row->html_body) }}</textarea>
+            <textarea name="html_body" rows="8" class="w-full border border-gray-300 p-2 text-editor">{!! old('html_body', $row->html_body) !!}</textarea>
         </div>
         <div>
             <label class="block text-sm font-medium mb-1">References</label>
-            <textarea name="references_text" rows="4" class="w-full border border-gray-300 p-2">{{ old('references_text', $row->references_text) }}</textarea>
+            <textarea name="references_text" rows="4" class="w-full border border-gray-300 p-2 text-editor">{!! old('references_text', $row->references_text) !!}</textarea>
         </div>
         <div>
             <label class="block text-sm font-medium mb-1">PDF upload</label>
@@ -66,11 +69,11 @@
         </div>
         <div>
             <label class="block text-sm font-medium mb-1">AI disclosure</label>
-            <textarea name="ai_disclosure" rows="2" class="w-full border border-gray-300 p-2">{{ old('ai_disclosure', $row->ai_disclosure) }}</textarea>
+            <textarea name="ai_disclosure" rows="2" class="w-full border border-gray-300 p-2 text-editor">{!! old('ai_disclosure', $row->ai_disclosure) !!}</textarea>
         </div>
         <div>
             <label class="block text-sm font-medium mb-1">Conflict of interest</label>
-            <textarea name="conflict_of_interest" rows="2" class="w-full border border-gray-300 p-2">{{ old('conflict_of_interest', $row->conflict_of_interest) }}</textarea>
+            <textarea name="conflict_of_interest" rows="2" class="w-full border border-gray-300 p-2 text-editor">{!! old('conflict_of_interest', $row->conflict_of_interest) !!}</textarea>
         </div>
         <label class="flex items-center gap-2 text-sm">
             <input type="checkbox" name="ethics_confirmed" value="1" {{ old('ethics_confirmed', $row->ethics_confirmed) ? 'checked' : '' }}>
@@ -82,4 +85,18 @@
         </div>
     </form>
 </div>
+<style>
+    .journal-form-card .ck-editor { width: 100%; margin: 0 0 12px; }
+    .journal-form-card .ck-editor__editable { min-height: 140px; }
+</style>
+<script src="https://cdn.ckeditor.com/ckeditor5/23.0.0/classic/ckeditor.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.journal-form-card .text-editor').forEach(function (editorElement) {
+        ClassicEditor.create(editorElement).catch(function (error) {
+            console.error(error);
+        });
+    });
+});
+</script>
 @endsection
