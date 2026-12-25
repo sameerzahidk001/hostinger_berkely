@@ -220,50 +220,14 @@
                 @endif
             </p>
             <a class="journal-result-title" href="{{ route('journal.journals.show', $journal->slug ?: $journal->id) }}">{{ $journal->name }}</a>
-            @if(function_exists('journal_item_is_locked') && journal_item_is_locked($journal) && !auth()->check())
-                <p class="journal-result-meta" style="margin-top:8px;">Listed for everyone. Sign in to open this locked journal.</p>
+            @if(function_exists('journal_item_is_locked') && journal_item_is_locked($journal))
+                <p class="journal-result-meta" style="margin-top:8px;">This journal is listed for everyone. Locked Access articles open after you subscribe.</p>
             @endif
         </article>
     @endforeach
 
     @foreach($articles as $article)
-        @php
-            $author = trim((string) ($article->corresponding_author_name ?: optional($article->author)->name));
-            $published = optional($article->published_at)->format('M d, Y');
-        @endphp
-        <article class="journal-result">
-            <p class="journal-article-kicker">{{ method_exists($article, 'categoryLabel') ? $article->categoryLabel() : (optional($article->subject)->name ?: 'Research Article') }}</p>
-            <p class="journal-article-tags">
-                {{ method_exists($article, 'accessLabel') ? $article->accessLabel() : 'Open access' }}
-                · Research article
-                @if($published)
-                    · First published {{ $published }}
-                @endif
-                @if($article->doi)
-                    · {{ $article->doi }}
-                @endif
-            </p>
-            <a class="journal-result-title" href="{{ route('journal.articles.show', $article->slug) }}">{{ $article->title }}</a>
-            @if(function_exists('journal_item_is_locked') && journal_item_is_locked($article) && !auth()->check())
-                <p class="journal-result-meta" style="margin-top:8px;">Listed for everyone. Sign in to open this locked article.</p>
-            @endif
-            @if($author !== '')
-                <p class="journal-article-authors">{{ $author }}</p>
-            @endif
-            @if(trim((string) $article->abstract) !== '')
-                <details>
-                    <summary style="cursor:pointer;color:#1c5fb8;">Preview Abstract</summary>
-                    <p class="journal-article-abstract">{{ $article->abstract }}</p>
-                </details>
-            @endif
-            <div class="journal-article-actions">
-                @if($article->pdf_path)
-                    <a class="journal-article-pdf" href="{{ route('journal.articles.pdf', $article->slug) }}">PDF</a>
-                @else
-                    <a class="journal-article-pdf" href="{{ route('journal.articles.show', $article->slug) }}">View article</a>
-                @endif
-            </div>
-        </article>
+        @include('journal.public._article-listing', ['article' => $article])
     @endforeach
 
     @if($journals->isEmpty() && $articles->isEmpty())

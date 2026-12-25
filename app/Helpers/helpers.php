@@ -2702,6 +2702,66 @@ if (!function_exists('journal_item_is_locked')) {
     }
 }
 
+if (!function_exists('journal_user_has_active_subscription')) {
+    function journal_user_has_active_subscription($user = null): bool
+    {
+        $user = $user ?: auth()->user();
+        if (! $user) {
+            return false;
+        }
+
+        try {
+            if (! class_exists(\App\Models\JournalUserSubscription::class)) {
+                return false;
+            }
+            \App\Models\JournalUserSubscription::ensureTable();
+            $rows = \App\Models\JournalUserSubscription::query()
+                ->where('user_id', $user->id)
+                ->where('status', 'active')
+                ->orderByDesc('id')
+                ->get();
+
+            return $rows->contains(fn ($row) => method_exists($row, 'isActive') ? $row->isActive() : true);
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+}
+
+if (!function_exists('journal_user_can_manage_articles')) {
+    function journal_user_can_manage_articles($user = null): bool
+    {
+        if (auth()->guard('admin')->check()) {
+            return true;
+        }
+
+        $user = $user ?: auth()->user();
+        if (! $user) {
+            return false;
+        }
+
+        $staffRoles = [
+            'journal_management', 'journal_administration', 'journal_editorial',
+            'journal_editor', 'journal_quality', 'journal_it',
+        ];
+
+        try {
+            $names = $user->roles()->pluck('name')->all();
+        } catch (\Throwable $e) {
+            return false;
+        }
+
+        foreach ($names as $name) {
+            $key = function_exists('normalize_role_key') ? normalize_role_key($name) : strtolower((string) $name);
+            if (in_array($key, $staffRoles, true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}
+
 if (!function_exists('journal_can_open_locked')) {
     function journal_can_open_locked($item): bool
     {
@@ -2709,7 +2769,20 @@ if (!function_exists('journal_can_open_locked')) {
             return true;
         }
 
-        return auth()->check();
+        if ($item instanceof \App\Models\JournalSubject) {
+            return true;
+        }
+
+        if (journal_user_can_manage_articles()) {
+            return true;
+        }
+
+        $user = auth()->user();
+        if ($user && (int) ($item->author_user_id ?? 0) === (int) $user->id) {
+            return true;
+        }
+
+        return journal_user_has_active_subscription($user);
     }
 }
 
@@ -2720,9 +2793,15 @@ if (!function_exists('journal_locked_login_redirect')) {
             remember_path_auth_prefix('journal');
         }
 
+        if (auth()->check()) {
+            return redirect()
+                ->route('journal.subscriptions.index')
+                ->with('status', 'This article is Locked Access. Subscribe to open it.');
+        }
+
         return redirect()
             ->guest(function_exists('path_login_url') ? path_login_url('journal') : route('login'))
-            ->with('status', 'This journal content is listed for everyone. Sign in to open locked access.');
+            ->with('status', 'This article is Locked Access. Sign in and subscribe to open it.');
     }
 }
 

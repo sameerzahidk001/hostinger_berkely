@@ -168,8 +168,7 @@
             <ul class="m-0 p-0 list-none divide-y divide-gray-100">
                 @forelse($recentPublished as $article)
                     <li class="py-3">
-                        <a href="{{ route('journal.articles.show', $article->slug) }}" class="font-medium text-[#1c5fb8] hover:underline">{{ $article->title }}</a>
-                        <div class="text-xs text-gray-500 mt-1">{{ optional($article->published_at)->format('Y-m-d') }}</div>
+                        @include('journal.public._article-listing', ['article' => $article])
                     </li>
                 @empty
                     <li class="py-4 text-gray-500 text-sm">No published articles yet.</li>
