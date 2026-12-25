@@ -421,7 +421,9 @@
                         <li><a href="{{ route('menu.index', ['group' => 'journal']) }}">Journal Menu</a></li>
                         <li><a href="{{ route('admin.pages.disabled', ['section' => 'journal']) }}">Disabled Pages</a></li>
                         @endif
+                        <li><a href="{{ route('admin.journal.disciplines.index') }}">Disciplines</a></li>
                         <li><a href="{{ route('admin.journal.subjects.index') }}">Subjects</a></li>
+                        <li><a href="{{ route('admin.journal.subscriptions.index') }}">Subscriptions</a></li>
                         <li><a href="{{ route('admin.journal.policies.index') }}">Policies</a></li>
                         <li><a href="{{ route('admin.journal.news.index') }}">News &amp; events</a></li>
                         <li><a href="{{ route('admin.journal.issues.index') }}">Issues</a></li>

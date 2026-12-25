@@ -38,6 +38,8 @@ class DashboardController extends Controller
         $pendingReviews = collect();
         $editorialQueue = collect();
         $recentPublished = collect();
+        $subscriptionTypes = collect();
+        $userSubscriptions = collect();
 
         try {
             if (JournalManuscript::ensureTable()) {
@@ -78,6 +80,20 @@ class DashboardController extends Controller
                     ->whereIn('status', ['invited', 'accepted', 'in_progress'])
                     ->orderByDesc('id')
                     ->limit(8)
+                    ->get();
+            }
+            if (class_exists(\App\Models\JournalSubscriptionType::class)) {
+                \App\Models\JournalSubscriptionType::ensureTable();
+                \App\Models\JournalUserSubscription::ensureTable();
+                $subscriptionTypes = \App\Models\JournalSubscriptionType::query()
+                    ->where('is_active', true)
+                    ->orderBy('sort_order')
+                    ->orderBy('name')
+                    ->get();
+                $userSubscriptions = \App\Models\JournalUserSubscription::query()
+                    ->with('type')
+                    ->where('user_id', $user->id)
+                    ->orderByDesc('id')
                     ->get();
             }
         } catch (\Throwable $e) {
@@ -121,6 +137,8 @@ class DashboardController extends Controller
             'pendingReviews' => $pendingReviews,
             'editorialQueue' => $editorialQueue,
             'recentPublished' => $recentPublished,
+            'subscriptionTypes' => $subscriptionTypes,
+            'userSubscriptions' => $userSubscriptions,
         ]);
     }
 }

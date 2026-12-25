@@ -266,7 +266,7 @@
             ])
         @elseif($section->section_type === 'faq')
             <x-faq-section :title="$section->data['title'] ?? ''" :faqs="$section->data['faqs'] ?? []" />
-        @elseif(in_array($section->section_type, ['journal-cards', 'journal-search', 'journal-news', 'journal-login', 'journal-register', 'journal-contact', 'journal-publish'], true))
+        @elseif(in_array($section->section_type, ['journal-cards', 'journal-search', 'journal-news', 'journal-login', 'journal-register', 'journal-contact', 'journal-publish', 'journal-subscriptions'], true))
             @include('journal.public._cms-section', ['section' => $section])
         @endif
     @endforeach
@@ -302,6 +302,23 @@
     @if($injectJournalContact)
         <div class="container mx-auto px-4 max-w-3xl">
             @include('journal.public._contact-card')
+        </div>
+    @endif
+    @php
+        $injectJournalSubscriptions = false;
+        try {
+            $subPath = trim(request()->path(), '/');
+            $hasJournalSubscriptions = collect($page->sections ?? [])->contains(function ($section) {
+                return ($section->section_type ?? '') === 'journal-subscriptions';
+            });
+            $injectJournalSubscriptions = in_array($subPath, ['journal/open-access', 'journal/subscriptions'], true) && ! $hasJournalSubscriptions;
+        } catch (\Throwable $e) {
+            $injectJournalSubscriptions = false;
+        }
+    @endphp
+    @if($injectJournalSubscriptions)
+        <div class="container mx-auto px-4 max-w-5xl">
+            @include('journal.public._subscription-cards')
         </div>
     @endif
 

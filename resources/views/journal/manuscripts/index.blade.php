@@ -2,7 +2,8 @@
 @section('title', 'My manuscripts')
 @section('content')
 @php use App\Services\JournalWorkflow; @endphp
-<div class="container mx-auto px-4 pt-[100px] pb-16 max-w-4xl">
+@include('journal.portal._nav')
+<div class="container mx-auto px-4 pb-16 max-w-4xl" style="padding-top:28px;">
     <div class="flex justify-between items-center mb-6">
         <h1 class="text-2xl font-bold">My manuscripts</h1>
         <a href="{{ route('journal.manuscripts.create') }}" class="bg-[#000435] text-white px-4 py-2 no-underline">Submit new</a>

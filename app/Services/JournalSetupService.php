@@ -3,12 +3,15 @@
 namespace App\Services;
 
 use App\Models\JournalBoardMember;
+use App\Models\JournalDiscipline;
 use App\Models\JournalIssue;
 use App\Models\JournalManuscript;
 use App\Models\JournalNewsItem;
 use App\Models\JournalPeerReview;
 use App\Models\JournalPolicy;
 use App\Models\JournalSubject;
+use App\Models\JournalSubscriptionType;
+use App\Models\JournalUserSubscription;
 
 class JournalSetupService
 {
@@ -24,6 +27,7 @@ class JournalSetupService
         $done = true;
 
         JournalRoleService::ensureRoles();
+        JournalDiscipline::ensureTable();
         JournalSubject::ensureTable();
         JournalPolicy::ensureDefaults();
         JournalNewsItem::ensureTable();
@@ -31,5 +35,7 @@ class JournalSetupService
         JournalBoardMember::ensureTable();
         JournalManuscript::ensureTable();
         JournalPeerReview::ensureTable();
+        JournalSubscriptionType::ensureTable();
+        JournalUserSubscription::ensureTable();
     }
 }

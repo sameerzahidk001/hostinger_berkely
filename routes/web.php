@@ -493,6 +493,10 @@ Route::group(['middleware' => ['admin', 'restrict.delete', 'log.admin.activity']
         // Academic Journal admin (Superadmin) — additive, does not alter LMS menus elsewhere
         Route::prefix('journal')->name('admin.journal.')->group(function () {
             Route::get('/', [\App\Http\Controllers\Admin\Journal\OverviewController::class, 'index'])->name('overview');
+            Route::get('/disciplines', [\App\Http\Controllers\Admin\Journal\DisciplineController::class, 'index'])->name('disciplines.index');
+            Route::post('/disciplines', [\App\Http\Controllers\Admin\Journal\DisciplineController::class, 'store'])->name('disciplines.store');
+            Route::put('/disciplines/{id}', [\App\Http\Controllers\Admin\Journal\DisciplineController::class, 'update'])->name('disciplines.update');
+            Route::delete('/disciplines/{id}', [\App\Http\Controllers\Admin\Journal\DisciplineController::class, 'destroy'])->name('disciplines.destroy');
             Route::get('/subjects', [\App\Http\Controllers\Admin\Journal\SubjectController::class, 'index'])->name('subjects.index');
             Route::post('/subjects', [\App\Http\Controllers\Admin\Journal\SubjectController::class, 'store'])->name('subjects.store');
             Route::put('/subjects/{id}', [\App\Http\Controllers\Admin\Journal\SubjectController::class, 'update'])->name('subjects.update');
@@ -516,6 +520,12 @@ Route::group(['middleware' => ['admin', 'restrict.delete', 'log.admin.activity']
             Route::put('/board/{id}', [\App\Http\Controllers\Admin\Journal\BoardController::class, 'update'])->name('board.update');
             Route::delete('/board/{id}', [\App\Http\Controllers\Admin\Journal\BoardController::class, 'destroy'])->name('board.destroy');
             Route::get('/manuscripts', [\App\Http\Controllers\Admin\Journal\ManuscriptAdminController::class, 'index'])->name('manuscripts.index');
+            Route::put('/manuscripts/{id}/access', [\App\Http\Controllers\Admin\Journal\ManuscriptAdminController::class, 'updateAccess'])->name('manuscripts.access');
+            Route::get('/subscriptions', [\App\Http\Controllers\Admin\Journal\SubscriptionTypeController::class, 'index'])->name('subscriptions.index');
+            Route::post('/subscriptions', [\App\Http\Controllers\Admin\Journal\SubscriptionTypeController::class, 'store'])->name('subscriptions.store');
+            Route::put('/subscriptions/{id}', [\App\Http\Controllers\Admin\Journal\SubscriptionTypeController::class, 'update'])->name('subscriptions.update');
+            Route::delete('/subscriptions/{id}', [\App\Http\Controllers\Admin\Journal\SubscriptionTypeController::class, 'destroy'])->name('subscriptions.destroy');
+            Route::post('/subscriptions/requests/{id}/activate', [\App\Http\Controllers\Admin\Journal\SubscriptionTypeController::class, 'activate'])->name('subscriptions.activate');
         });
 
         Route::get('/events-hub', [\App\Http\Controllers\Admin\EventsHubController::class, 'index'])->name('admin.events.hub');
@@ -1016,11 +1026,18 @@ Route::prefix('journal')->group(function () {
     Route::get('/news-events', [\App\Http\Controllers\Journal\PublicHubController::class, 'newsIndex'])->name('journal.news.index');
     Route::get('/news-events/{slug}', [\App\Http\Controllers\Journal\PublicHubController::class, 'newsShow'])->name('journal.news.show');
     Route::get('/policies', [\App\Http\Controllers\Journal\PublicHubController::class, 'policies'])->name('journal.policies');
+    Route::get('/subscriptions', [\App\Http\Controllers\Journal\SubscriptionController::class, 'publicIndex'])->name('journal.subscriptions.public');
+
+    Route::middleware(['auth'])->group(function () {
+        Route::get('/logout', [\App\Http\Controllers\Auth\LoginController::class, 'logout'])->name('journal.logout');
+    });
 
     Route::middleware(['auth', 'journal.user'])->group(function () {
         Route::get('/dashboard', [\App\Http\Controllers\Journal\DashboardController::class, 'index'])->name('journal.dashboard');
         Route::get('/profile', [\App\Http\Controllers\Journal\ProfileController::class, 'edit'])->name('journal.profile.edit');
         Route::put('/profile', [\App\Http\Controllers\Journal\ProfileController::class, 'update'])->name('journal.profile.update');
+        Route::get('/my-subscriptions', [\App\Http\Controllers\Journal\SubscriptionController::class, 'index'])->name('journal.subscriptions.index');
+        Route::post('/my-subscriptions', [\App\Http\Controllers\Journal\SubscriptionController::class, 'store'])->name('journal.subscriptions.store');
 
         Route::get('/manuscripts', [\App\Http\Controllers\Journal\ManuscriptController::class, 'index'])->name('journal.manuscripts.index');
         Route::get('/manuscripts/create', [\App\Http\Controllers\Journal\ManuscriptController::class, 'create'])->name('journal.manuscripts.create');

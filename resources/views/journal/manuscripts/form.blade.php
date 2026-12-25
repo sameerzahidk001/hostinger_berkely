@@ -1,7 +1,8 @@
 @extends('layouts.app')
 @section('title', $row->exists ? 'Edit manuscript' : 'Submit manuscript')
 @section('content')
-<div class="container mx-auto px-4 pt-[100px] pb-16 max-w-3xl">
+@include('journal.portal._nav')
+<div class="container mx-auto px-4 pb-16 max-w-3xl" style="padding-top:28px;">
     <h1 class="text-2xl font-bold mb-6">{{ $row->exists ? 'Edit manuscript' : 'Submit manuscript' }}</h1>
     @include('journal.public._form-card-styles')
     <form method="POST" enctype="multipart/form-data"
@@ -14,12 +15,28 @@
             <input name="title" class="w-full border border-gray-300 p-2" value="{{ old('title', $row->title) }}" required>
         </div>
         <div>
+            <label class="block text-sm font-medium mb-1">Discipline</label>
+            <select name="discipline_id" class="w-full border border-gray-300 p-2">
+                <option value="">—</option>
+                @foreach(($disciplines ?? []) as $discipline)
+                    <option value="{{ $discipline->id }}" {{ (string) old('discipline_id', $row->discipline_id) === (string) $discipline->id ? 'selected' : '' }}>{{ $discipline->name }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div>
             <label class="block text-sm font-medium mb-1">Subject</label>
             <select name="subject_id" class="w-full border border-gray-300 p-2">
                 <option value="">—</option>
                 @foreach($subjects as $s)
                     <option value="{{ $s->id }}" {{ (string) old('subject_id', $row->subject_id) === (string) $s->id ? 'selected' : '' }}>{{ $s->name }}</option>
                 @endforeach
+            </select>
+        </div>
+        <div>
+            <label class="block text-sm font-medium mb-1">Access</label>
+            <select name="access_mode" class="w-full border border-gray-300 p-2">
+                <option value="open" {{ old('access_mode', $row->access_mode ?: 'open') !== 'locked' ? 'selected' : '' }}>Open access</option>
+                <option value="locked" {{ old('access_mode', $row->access_mode) === 'locked' ? 'selected' : '' }}>Locked access</option>
             </select>
         </div>
         <div>

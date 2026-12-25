@@ -13,7 +13,7 @@ class JournalManuscript extends Model
 
     protected $fillable = [
         'title', 'slug', 'abstract', 'keywords', 'status',
-        'author_user_id', 'editor_user_id', 'subject_id', 'issue_id',
+        'author_user_id', 'editor_user_id', 'subject_id', 'discipline_id', 'access_mode', 'issue_id',
         'corresponding_author_name', 'corresponding_author_email', 'orcid',
         'doi', 'html_body', 'pdf_path', 'references_text',
         'ai_disclosure', 'conflict_of_interest', 'ethics_confirmed',
@@ -32,9 +32,7 @@ class JournalManuscript extends Model
     public static function ensureTable(): bool
     {
         try {
-            if (Schema::hasTable('journal_manuscripts')) {
-                return true;
-            }
+            if (! Schema::hasTable('journal_manuscripts')) {
             Schema::create('journal_manuscripts', function (Blueprint $table) {
                 $table->id();
                 $table->string('title', 500);
@@ -46,6 +44,8 @@ class JournalManuscript extends Model
                 $table->unsignedBigInteger('author_user_id')->nullable()->index();
                 $table->unsignedBigInteger('editor_user_id')->nullable()->index();
                 $table->unsignedBigInteger('subject_id')->nullable()->index();
+                $table->unsignedBigInteger('discipline_id')->nullable()->index();
+                $table->string('access_mode', 20)->default('open');
                 $table->unsignedBigInteger('issue_id')->nullable()->index();
                 $table->string('corresponding_author_name', 180)->nullable();
                 $table->string('corresponding_author_email', 180)->nullable();
@@ -64,10 +64,33 @@ class JournalManuscript extends Model
                 $table->text('decision_notes')->nullable();
                 $table->timestamps();
             });
+            }
+
+            self::ensureColumns();
 
             return Schema::hasTable('journal_manuscripts');
         } catch (\Throwable $e) {
             return Schema::hasTable('journal_manuscripts');
+        }
+    }
+
+    public static function ensureColumns(): void
+    {
+        try {
+            if (! Schema::hasTable('journal_manuscripts')) {
+                return;
+            }
+            if (! Schema::hasColumn('journal_manuscripts', 'discipline_id')) {
+                Schema::table('journal_manuscripts', function (Blueprint $table) {
+                    $table->unsignedBigInteger('discipline_id')->nullable()->index()->after('subject_id');
+                });
+            }
+            if (! Schema::hasColumn('journal_manuscripts', 'access_mode')) {
+                Schema::table('journal_manuscripts', function (Blueprint $table) {
+                    $table->string('access_mode', 20)->default('open')->after('discipline_id');
+                });
+            }
+        } catch (\Throwable $e) {
         }
     }
 
@@ -84,6 +107,34 @@ class JournalManuscript extends Model
     public function subject()
     {
         return $this->belongsTo(JournalSubject::class, 'subject_id');
+    }
+
+    public function discipline()
+    {
+        return $this->belongsTo(JournalDiscipline::class, 'discipline_id');
+    }
+
+    public function isLocked(): bool
+    {
+        if (strtolower((string) ($this->access_mode ?? 'open')) === 'locked') {
+            return true;
+        }
+
+        return $this->subject && method_exists($this->subject, 'isLocked') && $this->subject->isLocked();
+    }
+
+    public function accessLabel(): string
+    {
+        return $this->isLocked() ? 'Locked access' : 'Open access';
+    }
+
+    public function categoryLabel(): string
+    {
+        $discipline = trim((string) optional($this->discipline ?: optional($this->subject)->discipline)->name);
+        $subject = trim((string) optional($this->subject)->name);
+        $bits = array_values(array_filter([$discipline, $subject], fn ($v) => $v !== ''));
+
+        return $bits !== [] ? implode(' · ', $bits) : 'Research Article';
     }
 
     public function issue()

@@ -9,13 +9,23 @@
     <div class="ibox"><div class="ibox-content">
         <form method="POST" action="{{ route('admin.journal.subjects.store') }}" class="form-inline" style="margin-bottom:16px;">
             @csrf
-            <input name="name" class="form-control" placeholder="Subject name" required>
+            <input name="name" class="form-control" placeholder="Subject / journal name" required>
+            <select name="discipline_id" class="form-control">
+                <option value="">Discipline</option>
+                @foreach($disciplines as $discipline)
+                    <option value="{{ $discipline->id }}">{{ $discipline->name }}</option>
+                @endforeach
+            </select>
+            <select name="access_mode" class="form-control">
+                <option value="open">Open access</option>
+                <option value="locked">Locked access</option>
+            </select>
             <input name="sort_order" class="form-control" placeholder="Order" style="width:80px;">
             <label style="margin:0 8px;"><input type="checkbox" name="is_active" value="1" checked> Active</label>
             <button class="btn btn-primary">Add</button>
         </form>
         <table class="table table-bordered">
-            <thead><tr><th>Name</th><th>Slug</th><th>Order</th><th>Active</th><th style="width:160px;"></th></tr></thead>
+            <thead><tr><th>Name</th><th>Discipline</th><th>Access</th><th>Order</th><th>Active</th><th style="width:160px;"></th></tr></thead>
             <tbody>
             @forelse($rows as $row)
                 <tr>
@@ -25,7 +35,20 @@
                             <input name="name" class="form-control" value="{{ $row->name }}" required>
                         </form>
                     </td>
-                    <td><code>{{ $row->slug }}</code></td>
+                    <td>
+                        <select form="subj-{{ $row->id }}" name="discipline_id" class="form-control">
+                            <option value="">—</option>
+                            @foreach($disciplines as $discipline)
+                                <option value="{{ $discipline->id }}" {{ (string) $row->discipline_id === (string) $discipline->id ? 'selected' : '' }}>{{ $discipline->name }}</option>
+                            @endforeach
+                        </select>
+                    </td>
+                    <td>
+                        <select form="subj-{{ $row->id }}" name="access_mode" class="form-control">
+                            <option value="open" {{ ($row->access_mode ?? 'open') !== 'locked' ? 'selected' : '' }}>Open</option>
+                            <option value="locked" {{ ($row->access_mode ?? '') === 'locked' ? 'selected' : '' }}>Locked</option>
+                        </select>
+                    </td>
                     <td><input form="subj-{{ $row->id }}" name="sort_order" class="form-control" value="{{ $row->sort_order }}"></td>
                     <td><label><input form="subj-{{ $row->id }}" type="checkbox" name="is_active" value="1" {{ $row->is_active ? 'checked' : '' }}> Active</label></td>
                     <td>
@@ -37,7 +60,7 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="5" class="text-center text-muted">No subjects yet.</td></tr>
+                <tr><td colspan="6" class="text-center text-muted">No subjects yet.</td></tr>
             @endforelse
             </tbody>
         </table>

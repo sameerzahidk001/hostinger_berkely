@@ -320,6 +320,8 @@
                                             data-section="journalContact">Journal Contact Form</button>
                                         <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
                                             data-section="journalPublish">Journal Publish Form</button>
+                                        <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
+                                            data-section="journalSubscriptions">Journal Subscriptions</button>
                                     </div>
                                 </div>
                             </div>
@@ -3137,12 +3139,20 @@
                                                 value="{{ $page->sections[$i]->id }}">
                                             <input type="hidden" name="sections[{{ $i }}][section_type]" value="journal-cards">
                                             <div class="row">
-                                                <div class="col-md-6">
+                                                <div class="col-md-4">
                                                     <label class="form-label">Title:</label>
                                                     <input type="text" name="sections[{{ $i }}][title]" value="{{ $section['title'] ?? 'Journals' }}" class="form-control">
                                                 </div>
+                                                <div class="col-md-4">
+                                                    <label class="form-label">Discipline ID:</label>
+                                                    <input type="text" name="sections[{{ $i }}][discipline_id]" value="{{ $section['discipline_id'] ?? '' }}" class="form-control" placeholder="Optional">
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <label class="form-label">Subject ID:</label>
+                                                    <input type="text" name="sections[{{ $i }}][subject_id]" value="{{ $section['subject_id'] ?? '' }}" class="form-control" placeholder="Optional">
+                                                </div>
                                             </div>
-                                            <p class="text-muted" style="margin:8px 0 0;">Shows public journal cards.</p>
+                                            <p class="text-muted" style="margin:8px 0 0;">Shows journal cards. Leave IDs blank for all, or filter by discipline, subject, or both.</p>
                                         </div>
                                     </div>
                                 </div>
@@ -3170,7 +3180,7 @@
                                         </div>
                                     </div>
                                 </div>
-                            @elseif (in_array($section['section_type'], ['journal-news', 'journal-login', 'journal-register', 'journal-contact', 'journal-publish'], true))
+                            @elseif (in_array($section['section_type'], ['journal-news', 'journal-login', 'journal-register', 'journal-contact', 'journal-publish', 'journal-subscriptions'], true))
                                 @php
                                     $journalFormMeta = [
                                         'journal-news' => ['Journal News Search', 'News & events', 'Shows the news search card, then news and event cards.'],
@@ -3178,6 +3188,7 @@
                                         'journal-register' => ['Journal Register Form', 'Journal register', 'Shows the journal registration form in a card.'],
                                         'journal-contact' => ['Journal Contact Form', 'Contact Editorial Office', 'Shows the journal contact form in a card.'],
                                         'journal-publish' => ['Journal Publish Form', 'Publish with us', 'Shows the manuscript submit card and published article cards.'],
+                                        'journal-subscriptions' => ['Journal Subscriptions', 'Journal subscriptions', 'Shows annual journal subscription cards.'],
                                     ];
                                     $journalFormCard = $journalFormMeta[$section['section_type']] ?? ['Journal card', 'Journal', ''];
                                 @endphp
@@ -4213,6 +4224,10 @@
             if (section === "journalPublish" || section === "journal-publish") {
                 sectionName = "Journal Publish Form";
                 section = "journalPublish";
+            }
+            if (section === "journalSubscriptions" || section === "journal-subscriptions") {
+                sectionName = "Journal Subscriptions";
+                section = "journalSubscriptions";
             }
             const existingSections = document.querySelectorAll(`.ibox-container`);
             const count = existingSections.length;
@@ -6011,9 +6026,17 @@
                                                                 <div class="ibox-content">
                                                                     <input type="hidden" name="sections[${count}][section_type]" value="journal-cards">
                                                                     <div class="row">
-                                                                        <div class="col-md-6">
+                                                                        <div class="col-md-4">
                                                                             <label class="form-label">Title:</label>
                                                                             <input type="text" name="sections[${count}][title]" class="form-control" value="Journals">
+                                                                        </div>
+                                                                        <div class="col-md-4">
+                                                                            <label class="form-label">Discipline ID:</label>
+                                                                            <input type="text" name="sections[${count}][discipline_id]" class="form-control" placeholder="Optional">
+                                                                        </div>
+                                                                        <div class="col-md-4">
+                                                                            <label class="form-label">Subject ID:</label>
+                                                                            <input type="text" name="sections[${count}][subject_id]" class="form-control" placeholder="Optional">
                                                                         </div>
                                                                     </div>
                                                                 </div>
@@ -6037,6 +6060,29 @@
                                                                         <div class="col-md-6">
                                                                             <label class="form-label">Title:</label>
                                                                             <input type="text" name="sections[${count}][title]" class="form-control" value="Search published articles">
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    `;
+            } else if (section === "journalSubscriptions") {
+                sectionHTML = `
+                                                        <div class="wrapper wrapper-content animated fadeInRight ibox-container" style="padding-bottom:0px;">
+                                                            <div class="ibox float-e-margins" style="margin-bottom: 0;">
+                                                                <div class="ibox-title">
+                                                                    <h5>${sectionName}</h5>
+                                                                    <div class="ibox-tools">
+                                                                        <a class="collapse-link"><i class="fa fa-chevron-up"></i></a>
+                                                                        <a class="close-link"><i class="fa fa-times"></i></a>
+                                                                    </div>
+                                                                </div>
+                                                                <div class="ibox-content">
+                                                                    <input type="hidden" name="sections[${count}][section_type]" value="journal-subscriptions">
+                                                                    <div class="row">
+                                                                        <div class="col-md-6">
+                                                                            <label class="form-label">Title:</label>
+                                                                            <input type="text" name="sections[${count}][title]" class="form-control" value="Journal subscriptions">
                                                                         </div>
                                                                     </div>
                                                                 </div>

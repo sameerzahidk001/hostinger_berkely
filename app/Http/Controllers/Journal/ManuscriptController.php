@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Journal;
 
 use App\Http\Controllers\Controller;
+use App\Models\JournalDiscipline;
 use App\Models\JournalManuscript;
 use App\Models\JournalSubject;
 use App\Services\JournalSetupService;
@@ -33,10 +34,12 @@ class ManuscriptController extends Controller
     {
         $this->requireAuthor();
         $subjects = JournalSubject::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get();
+        $disciplines = JournalDiscipline::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get();
 
         return view('journal.manuscripts.form', [
             'row' => new JournalManuscript(['status' => 'draft']),
             'subjects' => $subjects,
+            'disciplines' => $disciplines,
         ]);
     }
 
@@ -44,8 +47,10 @@ class ManuscriptController extends Controller
     {
         $this->requireAuthor();
         $data = $this->validated($request);
+        $data = $this->withDiscipline($data);
         $data['author_user_id'] = Auth::id();
         $data['slug'] = JournalManuscript::makeSlug($data['title']);
+        $data['access_mode'] = $data['access_mode'] ?? 'open';
         $data['corresponding_author_name'] = $data['corresponding_author_name'] ?: Auth::user()->name;
         $data['corresponding_author_email'] = $data['corresponding_author_email'] ?: Auth::user()->email;
 
@@ -96,8 +101,9 @@ class ManuscriptController extends Controller
             ->whereIn('status', ['draft', 'revision'])
             ->findOrFail($id);
         $subjects = JournalSubject::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get();
+        $disciplines = JournalDiscipline::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get();
 
-        return view('journal.manuscripts.form', compact('row', 'subjects'));
+        return view('journal.manuscripts.form', compact('row', 'subjects', 'disciplines'));
     }
 
     public function update(Request $request, string $id)
@@ -108,7 +114,7 @@ class ManuscriptController extends Controller
             ->whereIn('status', ['draft', 'revision'])
             ->findOrFail($id);
 
-        $data = $this->validated($request);
+        $data = $this->withDiscipline($this->validated($request));
         if ($request->boolean('submit_now')) {
             if (! $request->boolean('ethics_confirmed')) {
                 return back()->withInput()->withErrors(['ethics_confirmed' => 'Confirm ethics before submitting.']);
@@ -159,6 +165,8 @@ class ManuscriptController extends Controller
             'abstract' => 'nullable|string',
             'keywords' => 'nullable|string|max:500',
             'subject_id' => 'nullable|integer',
+            'discipline_id' => 'nullable|integer',
+            'access_mode' => 'nullable|in:open,locked',
             'corresponding_author_name' => 'nullable|string|max:180',
             'corresponding_author_email' => 'nullable|email|max:180',
             'orcid' => 'nullable|string|max:40',
@@ -171,6 +179,24 @@ class ManuscriptController extends Controller
         ]) + [
             'ethics_confirmed' => $request->boolean('ethics_confirmed'),
         ];
+    }
+
+    private function withDiscipline(array $data): array
+    {
+        if (empty($data['discipline_id']) && ! empty($data['subject_id'])) {
+            $subject = JournalSubject::query()->find($data['subject_id']);
+            if ($subject && ! empty($subject->discipline_id)) {
+                $data['discipline_id'] = $subject->discipline_id;
+            }
+        }
+        if (! \Illuminate\Support\Facades\Schema::hasColumn('journal_manuscripts', 'discipline_id')) {
+            unset($data['discipline_id']);
+        }
+        if (! \Illuminate\Support\Facades\Schema::hasColumn('journal_manuscripts', 'access_mode')) {
+            unset($data['access_mode']);
+        }
+
+        return $data;
     }
 
     private function storePdf($file): string
