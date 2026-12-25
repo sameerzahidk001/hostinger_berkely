@@ -13,16 +13,6 @@
     if ($expertiseRows === []) { $expertiseRows = ['']; }
     $recognitionOptions = \App\Models\User::teachingRecognitionOptions();
     $selectedRecognition = old('teaching_recognition', method_exists($user, 'teachingRecognitionList') ? $user->teachingRecognitionList() : []);
-    $methodOptions = \App\Models\User::teachingMethodologyOptions();
-    $selectedMethods = old('teaching_methodology', method_exists($user, 'teachingMethodologyList') ? $user->teachingMethodologyList() : []);
-    $availability = old('availability', method_exists($user, 'availabilityData') ? $user->availabilityData() : []);
-    $availFlexible = old('availability.flexible', $availability['flexible'] ?? 'no');
-    $dayCodes = \App\Models\User::teachingAvailabilityDays();
-    $slotCodes = \App\Models\User::teachingAvailabilitySlots();
-    $grid = old('availability.grid');
-    if (! is_array($grid)) {
-        $grid = method_exists($user, 'availabilityGrid') ? $user->availabilityGrid() : [];
-    }
     $showcase = method_exists($user, 'instructorShowcaseData') ? $user->instructorShowcaseData() : [];
     $conferenceItems = old('conference.items', $showcase['conference_speaking']['items'] ?? []);
     if ($conferenceItems === []) { $conferenceItems = [['name' => '', 'venue' => '', 'date' => '', 'link' => '']]; }
@@ -276,55 +266,6 @@
         <div>
             <label class="block text-sm mb-1">LinkedIn Profile URL</label>
             <input type="url" name="linkedin" class="w-full border p-2" maxlength="255" data-maxlength="255" placeholder="https://www.linkedin.com/in/username" value="{{ old('linkedin', $user->linkedin) }}">
-        </div>
-
-        <h2 class="journal-profile-heading">Teaching Availability</h2>
-        <input type="hidden" name="availability[type]" value="grid">
-        <p class="text-sm text-gray-600 mb-2">Click a cell to mark when you are available. Blue = available.</p>
-        <div style="overflow-x:auto;">
-            <table class="journal-avail-table">
-                <thead>
-                    <tr>
-                        <th></th>
-                        @foreach($dayCodes as $day => $dayLabel)
-                            <th>{{ $dayLabel }}</th>
-                        @endforeach
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach($slotCodes as $slot => $slotLabel)
-                        <tr>
-                            <th class="slot-label">{{ $slotLabel }}</th>
-                            @foreach($dayCodes as $day => $dayLabel)
-                                @php $on = ! empty($grid[$day][$slot]); @endphp
-                                <td>
-                                    <label class="journal-avail-cell {{ $on ? 'is-on' : '' }}">
-                                        <input type="checkbox" name="availability[grid][{{ $day }}][{{ $slot }}]" value="1" {{ $on ? 'checked' : '' }} onchange="this.parentElement.classList.toggle('is-on', this.checked)">
-                                        <span class="mark">✓</span>
-                                    </label>
-                                </td>
-                            @endforeach
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-        <div>
-            <label class="block text-sm mb-1">Flexible schedule?</label>
-            <select name="availability[flexible]" class="w-full border p-2">
-                <option value="no" {{ $availFlexible === 'no' || $availFlexible === false || $availFlexible === '0' ? 'selected' : '' }}>No</option>
-                <option value="yes" {{ $availFlexible === 'yes' || $availFlexible === true || $availFlexible === '1' ? 'selected' : '' }}>Yes</option>
-            </select>
-        </div>
-
-        <h2 class="journal-profile-heading">Teaching Methodology</h2>
-        <div class="journal-check-grid">
-            @foreach($methodOptions as $value => $label)
-                <label class="flex items-center gap-2 text-sm" style="font-weight:400;">
-                    <input type="checkbox" name="teaching_methodology[]" value="{{ $value }}" {{ in_array($value, (array) $selectedMethods, true) ? 'checked' : '' }}>
-                    {{ $label }}
-                </label>
-            @endforeach
         </div>
 
         <h2 class="journal-profile-heading">Conference Speaking</h2>

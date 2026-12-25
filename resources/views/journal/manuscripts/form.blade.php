@@ -49,7 +49,7 @@
         </div>
         <div>
             <label class="block text-sm font-medium mb-1">Keywords</label>
-            <input id="journal-manuscript-keywords" name="keywords" class="w-full border border-gray-300 p-2" placeholder="Add keywords with comma separated" value="{{ old('keywords', $row->keywords) }}" maxlength="500" data-maxlength="500">
+            <input id="journal-manuscript-keywords" name="keywords" class="w-full border border-gray-300 p-2" placeholder="Add keywords with comma separated" value="{{ old('keywords', $row->keywords) }}" maxlength="500">
             <p class="journal-keyword-help">Type a keyword and press Enter or comma. Click × to remove.</p>
         </div>
         <div>
@@ -123,6 +123,8 @@
         padding: 4px 6px !important;
     }
     .journal-form-card .tags_clear { display: none !important; }
+    .journal-form-card .tagsinput .journal-char-count,
+    .journal-form-card .tagsinput .journal-char-warning { display: none !important; }
 </style>
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jquery-tags-input@1.3.5/dist/jquery.tagsinput.min.js"></script>
@@ -162,36 +164,70 @@ document.addEventListener('DOMContentLoaded', function () {
         var tagInput = document.getElementById('journal-manuscript-keywords_tag');
         if (tagInput) {
             tagInput.setAttribute('maxlength', '60');
-            tagInput.setAttribute('data-maxlength', '60');
-            if (window.journalAttachCharLimits) {
-                window.journalAttachCharLimits(tagInput.parentNode);
-            }
+            tagInput.removeAttribute('data-maxlength');
+            var syncTagLimit = function (event) {
+                var value = tagInput.value || '';
+                if (value.length > 60) {
+                    tagInput.value = value.slice(0, 60);
+                    value = tagInput.value;
+                }
+                var tryingMore = event && event.type === 'keydown' && value.length >= 60 && event.key && event.key.length === 1 && !event.ctrlKey && !event.metaKey;
+                if (tryingMore) {
+                    event.preventDefault();
+                }
+                updateKeywordLimit(value.length >= 60 || tryingMore, value.length >= 60 ? 60 : null);
+            };
+            tagInput.addEventListener('keydown', syncTagLimit);
+            tagInput.addEventListener('input', syncTagLimit);
+            tagInput.addEventListener('blur', function () {
+                updateKeywordLimit(false);
+            });
+        }
+        var tagsBox = document.getElementById('journal-manuscript-keywords_tagsinput');
+        if (tagsBox) {
+            tagsBox.querySelectorAll('.journal-char-count, .journal-char-warning').forEach(function (el) {
+                el.remove();
+            });
         }
     }
 
-    function updateKeywordLimit(blocked) {
+    function updateKeywordLimit(blocked, tagMax) {
         var field = document.getElementById('journal-manuscript-keywords');
         var wrap = document.getElementById('journal-manuscript-keywords_tagsinput');
-        if (!field || !wrap) return;
+        if (!field || !wrap || !wrap.parentNode) return;
+        wrap.querySelectorAll('.journal-char-count, .journal-char-warning').forEach(function (el) {
+            el.remove();
+        });
         var max = 500;
         var length = (field.value || '').length;
-        var count = wrap.parentNode.querySelector('.journal-char-count[data-for="keywords"]');
-        var warning = wrap.parentNode.querySelector('.journal-char-warning[data-for="keywords"]');
+        var host = wrap.parentNode;
+        var count = host.querySelector(':scope > .journal-char-count[data-for="keywords"]');
+        var warning = host.querySelector(':scope > .journal-char-warning[data-for="keywords"]');
         if (!count) {
             count = document.createElement('div');
             count.className = 'journal-char-count';
             count.setAttribute('data-for', 'keywords');
-            wrap.parentNode.appendChild(count);
+            if (wrap.nextSibling) {
+                host.insertBefore(count, wrap.nextSibling);
+            } else {
+                host.appendChild(count);
+            }
         }
         if (!warning) {
             warning = document.createElement('div');
             warning.className = 'journal-char-warning';
             warning.setAttribute('data-for', 'keywords');
-            wrap.parentNode.appendChild(warning);
+            if (count.nextSibling) {
+                host.insertBefore(warning, count.nextSibling);
+            } else {
+                host.appendChild(warning);
+            }
         }
         count.textContent = length + ' / ' + max + ' characters';
         count.classList.toggle('is-full', length >= max);
-        warning.textContent = 'Maximum ' + max + ' characters. You cannot add more.';
+        warning.textContent = tagMax
+            ? ('Maximum ' + tagMax + ' characters per keyword. You cannot add more.')
+            : ('Maximum ' + max + ' characters. You cannot add more.');
         warning.classList.toggle('is-visible', !!blocked || length > max);
     }
 

@@ -140,7 +140,15 @@ class ProfileController extends Controller
             $user->longitude = $lng !== null && $lng !== '' ? (float) $lng : null;
         }
 
+        $keepAvailability = $user->availability;
+        $keepMethodology = $user->teaching_methodology;
         $user->applyInstructorExtraFields($request);
+        if (! $request->exists('availability') && Schema::hasColumn('users', 'availability')) {
+            $user->availability = $keepAvailability;
+        }
+        if (! $request->exists('teaching_methodology') && Schema::hasColumn('users', 'teaching_methodology')) {
+            $user->teaching_methodology = $keepMethodology;
+        }
         $user->save();
     }
 
