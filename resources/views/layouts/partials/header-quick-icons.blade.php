@@ -27,9 +27,6 @@
         $accountTitle = $fullName !== '' ? $fullName : 'Account';
         $firstName = $fullName !== '' ? (preg_split('/\s+/', $fullName)[0] ?? $fullName) : '';
         $accountLabel = $firstName !== '' ? $firstName : 'Account';
-        if (($pathRoot === 'journal' || (function_exists('path_auth_prefix') && path_auth_prefix() === 'journal')) && $fullName !== '') {
-            $accountLabel = $fullName;
-        }
         $imagePath = function_exists('normalize_profile_image_path')
             ? normalize_profile_image_path($accountUser->image ?? $accountUser->avatar ?? null)
             : trim((string) ($accountUser->image ?? ''));
@@ -52,14 +49,6 @@
     </span>
     <span class="header-quick-icon-label">{{ $accountLabel }}</span>
 </a>
-@if(auth()->check() && ($pathRoot === 'journal' || (function_exists('path_auth_prefix') && path_auth_prefix() === 'journal')))
-    <span class="journal-header-identity">
-        @if(function_exists('journal_author_code'))
-            <span>{{ journal_author_code(auth()->user()) }}</span>
-        @endif
-        <a href="{{ route('journal.logout') }}">Log out</a>
-    </span>
-@endif
 @unless($hideCart)
 <a href="{{ route('cart.index') }}" class="header-quick-icon" title="Cart" aria-label="Cart">
     <span class="header-quick-icon-box">

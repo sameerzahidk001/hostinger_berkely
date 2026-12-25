@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', 'Event membership cards')
+@section('title', trim((string) ($membershipHeading ?? '')) !== '' ? $membershipHeading : 'Memberships')
 @section('content')
 <style>
     .events-public-memberships {
@@ -131,8 +131,14 @@
 </style>
 @include('events.public._cms-sections', ['cmsSections' => $cmsSections ?? collect(), 'hasCmsBanner' => $hasCmsBanner ?? false])
 <div class="events-public-memberships{{ !empty($hasCmsBanner) ? ' has-banner' : '' }}">
-    <h1>Event membership cards</h1>
-    <p class="intro">Choose a membership and create your account to buy it.</p>
+    @php
+        $pageMembershipHeading = trim((string) ($membershipHeading ?? ''));
+        $pageMembershipIntro = (string) ($membershipIntro ?? '');
+    @endphp
+    <h1>{{ $pageMembershipHeading !== '' ? $pageMembershipHeading : 'Memberships' }}</h1>
+    @if(trim(strip_tags($pageMembershipIntro)) !== '')
+        <div class="intro">{!! function_exists('render_cms_html') ? render_cms_html($pageMembershipIntro) : $pageMembershipIntro !!}</div>
+    @endif
     <div class="events-membership-upgrade-grid">
         @forelse(($types ?? collect()) as $type)
             @php

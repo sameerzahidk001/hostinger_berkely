@@ -8,10 +8,6 @@
             <h1 class="text-3xl font-bold text-[#000435] mb-1">My profile</h1>
             <p class="text-gray-600 mb-0">Update your photo, name, email, and phone. These details are shared across School, Events, and Journal.</p>
         </div>
-        <a href="{{ route('journal.dashboard') }}" class="border border-[#000435] text-[#000435] px-4 py-2 no-underline text-sm">Journal Dashboard</a>
-    </div>
-    <div class="flex flex-wrap items-center justify-end gap-2 mb-6 pt-3" style="border-top:1px solid #e5e7eb;">
-        @include('layouts.partials.portal-dashboard-links', ['portalShow' => ['school', 'events'], 'portalNewTab' => true, 'portalSwitchLabel' => true, 'portalSwitchHeading' => 'SWITCH TO:', 'portalSwitchLabelStyle' => 'font-size:12px;font-weight:700;letter-spacing:.06em;color:#b8860b;align-self:center;', 'portalItemLabels' => ['school' => 'School', 'events' => 'Events'], 'portalLinkInline' => 'border:1px solid #000435;color:#000435;padding:8px 16px;text-decoration:none;font-size:14px;'])
     </div>
 
     @if(session('success'))

@@ -522,10 +522,11 @@ Route::group(['middleware' => ['admin', 'restrict.delete', 'log.admin.activity']
             Route::get('/manuscripts', [\App\Http\Controllers\Admin\Journal\ManuscriptAdminController::class, 'index'])->name('manuscripts.index');
             Route::put('/manuscripts/{id}/access', [\App\Http\Controllers\Admin\Journal\ManuscriptAdminController::class, 'updateAccess'])->name('manuscripts.access');
             Route::get('/subscriptions', [\App\Http\Controllers\Admin\Journal\SubscriptionTypeController::class, 'index'])->name('subscriptions.index');
+            Route::get('/subscriptions/create', [\App\Http\Controllers\Admin\Journal\SubscriptionTypeController::class, 'create'])->name('subscriptions.create');
             Route::post('/subscriptions', [\App\Http\Controllers\Admin\Journal\SubscriptionTypeController::class, 'store'])->name('subscriptions.store');
-            Route::put('/subscriptions/{id}', [\App\Http\Controllers\Admin\Journal\SubscriptionTypeController::class, 'update'])->name('subscriptions.update');
-            Route::delete('/subscriptions/{id}', [\App\Http\Controllers\Admin\Journal\SubscriptionTypeController::class, 'destroy'])->name('subscriptions.destroy');
-            Route::post('/subscriptions/requests/{id}/activate', [\App\Http\Controllers\Admin\Journal\SubscriptionTypeController::class, 'activate'])->name('subscriptions.activate');
+            Route::get('/subscriptions/{id}/edit', [\App\Http\Controllers\Admin\Journal\SubscriptionTypeController::class, 'edit'])->whereNumber('id')->name('subscriptions.edit');
+            Route::put('/subscriptions/{id}', [\App\Http\Controllers\Admin\Journal\SubscriptionTypeController::class, 'update'])->whereNumber('id')->name('subscriptions.update');
+            Route::delete('/subscriptions/{id}', [\App\Http\Controllers\Admin\Journal\SubscriptionTypeController::class, 'destroy'])->whereNumber('id')->name('subscriptions.destroy');
         });
 
         Route::get('/events-hub', [\App\Http\Controllers\Admin\EventsHubController::class, 'index'])->name('admin.events.hub');
@@ -1038,6 +1039,10 @@ Route::prefix('journal')->group(function () {
         Route::put('/profile', [\App\Http\Controllers\Journal\ProfileController::class, 'update'])->name('journal.profile.update');
         Route::get('/my-subscriptions', [\App\Http\Controllers\Journal\SubscriptionController::class, 'index'])->name('journal.subscriptions.index');
         Route::post('/my-subscriptions', [\App\Http\Controllers\Journal\SubscriptionController::class, 'store'])->name('journal.subscriptions.store');
+        Route::get('/subscriptions/checkout/{id}', [\App\Http\Controllers\Journal\SubscriptionController::class, 'checkout'])->whereNumber('id')->name('journal.subscriptions.checkout');
+        Route::post('/subscriptions/checkout/{id}', [\App\Http\Controllers\Journal\SubscriptionController::class, 'pay'])->whereNumber('id')->name('journal.subscriptions.checkout.pay');
+        Route::get('/subscriptions/checkout/{id}/return', [\App\Http\Controllers\Journal\SubscriptionController::class, 'returnFromGateway'])->whereNumber('id')->name('journal.subscriptions.checkout.return');
+        Route::get('/noon/return', [\App\Http\Controllers\Journal\SubscriptionController::class, 'returnFromNoon'])->name('journal.noon.return');
 
         Route::get('/manuscripts', [\App\Http\Controllers\Journal\ManuscriptController::class, 'index'])->name('journal.manuscripts.index');
         Route::get('/manuscripts/create', [\App\Http\Controllers\Journal\ManuscriptController::class, 'create'])->name('journal.manuscripts.create');

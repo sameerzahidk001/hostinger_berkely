@@ -9,24 +9,16 @@
     <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-8">
         <div>
             <h1 class="text-3xl font-bold text-[#000435] mb-1">Journal workspace</h1>
-            <p class="text-gray-600 mb-0">
-                {{ $user->name ?? 'User' }}
-                @if(!empty($roleNames))
-                    <span class="text-sm text-gray-500">· {{ collect($roleNames)->map(fn ($r) => role_display_name($r))->implode(', ') }}</span>
-                @endif
-            </p>
+            @if(!empty($roleNames))
+                <p class="text-gray-600 mb-0">{{ collect($roleNames)->map(fn ($r) => role_display_name($r))->implode(', ') }}</p>
+            @endif
         </div>
         <div class="flex flex-wrap gap-2">
             @if($isAuthor)
                 <a href="{{ route('journal.manuscripts.create') }}" class="bg-[#000435] text-white px-4 py-2 no-underline text-sm">Submit manuscript</a>
             @endif
-            <a href="{{ route('journal.profile.edit') }}" class="border border-[#000435] text-[#000435] px-4 py-2 no-underline text-sm">My profile</a>
-            <a href="{{ route('journal.articles.search') }}" class="border border-[#000435] text-[#000435] px-4 py-2 no-underline text-sm">Browse articles</a>
             <a href="{{ url('/journal') }}" class="border border-gray-300 text-gray-700 px-4 py-2 no-underline text-sm">Public site</a>
         </div>
-    </div>
-    <div class="flex flex-wrap items-center justify-end gap-2 mb-8 pt-3" style="border-top:1px solid #e5e7eb;">
-        @include('layouts.partials.portal-dashboard-links', ['portalShow' => ['school', 'events'], 'portalNewTab' => true, 'portalSwitchLabel' => true, 'portalSwitchHeading' => 'SWITCH TO:', 'portalSwitchLabelStyle' => 'font-size:12px;font-weight:700;letter-spacing:.06em;color:#b8860b;align-self:center;', 'portalItemLabels' => ['school' => 'School', 'events' => 'Events'], 'portalLinkInline' => 'border:1px solid #000435;color:#000435;padding:8px 16px;text-decoration:none;font-size:14px;'])
     </div>
 
     @if(session('status'))
@@ -48,7 +40,7 @@
                 <div class="text-sm text-gray-600">Active until {{ optional($activeSub->ends_at)->format('d M Y') ?: '—' }}</div>
             @elseif($pendingSub)
                 <div class="text-lg font-semibold text-[#000435]">{{ optional($pendingSub->type)->name ?: 'Annual subscription' }}</div>
-                <div class="text-sm text-gray-600">Request pending confirmation</div>
+                <div class="text-sm text-gray-600">Payment pending. Choose the package below to pay.</div>
             @else
                 <div class="text-sm text-gray-600">No active journal subscription yet.</div>
             @endif

@@ -673,9 +673,8 @@
                         $drawerFullName = trim((string) (auth()->user()->name ?? ''));
                         $drawerFirstName = $drawerFullName !== '' ? (preg_split('/\s+/', $drawerFullName)[0] ?? $drawerFullName) : 'Account';
                     @endphp
-                    <a href="{{ $myAccountHref }}" class="text-white py-1.5" title="{{ $drawerFullName !== '' ? $drawerFullName : 'Account' }}">{{ $pathRoot === 'journal' && $drawerFullName !== '' ? $drawerFullName : $drawerFirstName }}</a>
-                    @if($pathRoot === 'journal' && function_exists('journal_author_code'))
-                        <span class="text-white py-1.5">{{ journal_author_code(auth()->user()) }}</span>
+                    <a href="{{ $myAccountHref }}" class="text-white py-1.5" title="{{ $drawerFullName !== '' ? $drawerFullName : 'Account' }}">{{ $drawerFirstName }}</a>
+                    @if($pathRoot === 'journal')
                         <a href="{{ route('journal.logout') }}" class="text-white py-1.5">Log out</a>
                     @endif
                     @unless($isPathSite)
