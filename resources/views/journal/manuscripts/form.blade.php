@@ -3,9 +3,10 @@
 @section('content')
 <div class="container mx-auto px-4 pt-[100px] pb-16 max-w-3xl">
     <h1 class="text-2xl font-bold mb-6">{{ $row->exists ? 'Edit manuscript' : 'Submit manuscript' }}</h1>
+    @include('journal.public._form-card-styles')
     <form method="POST" enctype="multipart/form-data"
           action="{{ $row->exists ? route('journal.manuscripts.update', $row->id) : route('journal.manuscripts.store') }}"
-          class="space-y-4">
+          class="journal-form-card space-y-4">
         @csrf
         @if($row->exists) @method('PUT') @endif
         <div>

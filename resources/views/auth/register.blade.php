@@ -195,6 +195,14 @@
       padding: 24px 20px 40px;
     }
 
+    .journal-register-body form {
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 16px;
+      box-shadow: 0 10px 28px rgba(0, 4, 53, 0.08);
+      padding: 20px;
+    }
+
     @media (max-width: 767px) {
       .journal-register-hero img {
         height: 140px;

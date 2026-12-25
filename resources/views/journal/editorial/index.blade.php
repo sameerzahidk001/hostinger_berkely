@@ -7,7 +7,8 @@
         <h1 class="text-2xl font-bold mb-0">Editorial queue</h1>
         <a href="{{ route('journal.dashboard') }}" class="text-sm text-[#1c5fb8] underline">← Dashboard</a>
     </div>
-    <div class="flex flex-wrap gap-2 mb-6 text-sm">
+    @include('journal.public._form-card-styles')
+    <div class="journal-form-card flex flex-wrap gap-2 mb-6 text-sm">
         <a href="{{ route('journal.editorial.index') }}" class="px-3 py-1 border {{ $status === '' ? 'bg-[#000435] text-white' : '' }}">All active</a>
         @foreach(['submitted','under_review','revision','accepted'] as $st)
             <a href="{{ route('journal.editorial.index', ['status' => $st]) }}" class="px-3 py-1 border {{ $status === $st ? 'bg-[#000435] text-white' : '' }}">{{ JournalWorkflow::statusLabel($st) }}</a>

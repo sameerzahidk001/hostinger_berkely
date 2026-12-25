@@ -266,15 +266,8 @@
             ])
         @elseif($section->section_type === 'faq')
             <x-faq-section :title="$section->data['title'] ?? ''" :faqs="$section->data['faqs'] ?? []" />
-        @elseif($section->section_type === 'journal-cards')
-            @include('journal.public._journal-cards', ['cardConfig' => $section->data ?? []])
-        @elseif($section->section_type === 'journal-search')
-            <div class="container mx-auto px-4 max-w-4xl">
-                @include('journal.public._search-card', [
-                    'cardConfig' => $section->data ?? [],
-                    'searchAction' => url()->current(),
-                ])
-            </div>
+        @elseif(in_array($section->section_type, ['journal-cards', 'journal-search', 'journal-news', 'journal-login', 'journal-register', 'journal-contact', 'journal-publish'], true))
+            @include('journal.public._cms-section', ['section' => $section])
         @endif
     @endforeach
 
@@ -293,6 +286,23 @@
     @endphp
     @if($injectJournalHub)
         <x-journal-press-hub />
+    @endif
+    @php
+        $injectJournalContact = false;
+        try {
+            $contactPath = trim(request()->path(), '/');
+            $hasJournalContact = collect($page->sections ?? [])->contains(function ($section) {
+                return ($section->section_type ?? '') === 'journal-contact';
+            });
+            $injectJournalContact = in_array($contactPath, ['journal/contact-editorial-office', 'journal/contact'], true) && ! $hasJournalContact;
+        } catch (\Throwable $e) {
+            $injectJournalContact = false;
+        }
+    @endphp
+    @if($injectJournalContact)
+        <div class="container mx-auto px-4 max-w-3xl">
+            @include('journal.public._contact-card')
+        </div>
     @endif
 
     @php

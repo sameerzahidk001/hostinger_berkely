@@ -26,7 +26,8 @@
     <h2 class="font-semibold mb-2">Abstract</h2>
     <p class="mb-6 whitespace-pre-wrap">{{ $row->abstract }}</p>
 
-    <div class="flex flex-wrap gap-3 mb-8">
+    @include('journal.public._form-card-styles')
+    <div class="journal-form-card flex flex-wrap gap-3 mb-8">
         <form method="POST" action="{{ route('journal.editorial.update', $row->id) }}">
             @csrf @method('PUT')
             <button name="action" value="assign_self" class="bg-gray-200 px-4 py-2">Assign me as editor</button>
@@ -43,7 +44,7 @@
 
     @if(! in_array($row->status, ['published', 'rejected', 'withdrawn'], true))
         <h2 class="font-semibold mb-2">1. Invite peer reviewers</h2>
-        <form method="POST" action="{{ route('journal.editorial.update', $row->id) }}" class="flex flex-col sm:flex-row gap-2 mb-8">
+        <form method="POST" action="{{ route('journal.editorial.update', $row->id) }}" class="journal-form-card flex flex-col sm:flex-row gap-2 mb-8">
             @csrf @method('PUT')
             <input type="hidden" name="action" value="invite_reviewer">
             <select name="reviewer_user_id" class="border p-2 flex-1" required>
@@ -75,7 +76,7 @@
 
     @if(count($decisions))
         <h2 class="font-semibold mb-2">2. Editorial decision</h2>
-        <form method="POST" action="{{ route('journal.editorial.update', $row->id) }}" class="space-y-3 border border-gray-200 p-4">
+        <form method="POST" action="{{ route('journal.editorial.update', $row->id) }}" class="journal-form-card space-y-3">
             @csrf @method('PUT')
             <input type="hidden" name="action" value="decide">
             <div>

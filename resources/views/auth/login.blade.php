@@ -22,6 +22,14 @@
 .card2 {
     margin: 0px 40px;
 }
+@if(($pathPrefix ?? '') === 'journal')
+.card2.card {
+    border: 1px solid #e5e7eb !important;
+    border-radius: 16px;
+    box-shadow: 0 10px 28px rgba(0, 4, 53, 0.08);
+    margin: 24px;
+}
+@endif
 
 .logo {
     width: 200px;

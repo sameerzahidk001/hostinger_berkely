@@ -26,7 +26,8 @@
         </div>
     @endif
 
-    <form method="POST" action="{{ route('journal.profile.update') }}" enctype="multipart/form-data" class="border border-gray-200 bg-white p-5 space-y-4">
+    @include('journal.public._form-card-styles')
+    <form method="POST" action="{{ route('journal.profile.update') }}" enctype="multipart/form-data" class="journal-form-card space-y-4">
         @csrf
         @method('PUT')
         <div>

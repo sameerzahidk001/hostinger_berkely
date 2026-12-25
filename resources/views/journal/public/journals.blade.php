@@ -77,6 +77,11 @@
     />
 @endif
 <section class="journal-subject-shell" aria-label="Journal cards">
+    @include('journal.public._search-card', [
+        'cardConfig' => ['title' => 'Search journals and articles'],
+        'searchAction' => route('journal.articles.search'),
+        'searchShowResults' => false,
+    ])
     <h2 class="text-2xl font-bold mb-4 text-[#000435]">Research journals</h2>
     <div class="journal-subject-grid">
         @forelse($subjects as $subject)

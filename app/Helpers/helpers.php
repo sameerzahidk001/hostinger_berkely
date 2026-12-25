@@ -196,6 +196,16 @@ if (!function_exists('section_type_aliases')) {
             'journal-cards' => 'journal-cards',
             'journal-card' => 'journal-cards',
             'journals' => 'journal-cards',
+            'journal-news' => 'journal-news',
+            'journal-news-cards' => 'journal-news',
+            'journal-login' => 'journal-login',
+            'journal-login-form' => 'journal-login',
+            'journal-register' => 'journal-register',
+            'journal-register-form' => 'journal-register',
+            'journal-contact' => 'journal-contact',
+            'journal-contact-form' => 'journal-contact',
+            'journal-publish' => 'journal-publish',
+            'journal-publish-form' => 'journal-publish',
         ];
     }
 }

@@ -12,7 +12,8 @@
     <p class="mb-6 whitespace-pre-wrap">{{ optional($row->manuscript)->abstract }}</p>
 
     @if($row->status === 'invited')
-        <form method="POST" action="{{ route('journal.reviews.update', $row->id) }}" class="flex gap-3 mb-6">
+        @include('journal.public._form-card-styles')
+        <form method="POST" action="{{ route('journal.reviews.update', $row->id) }}" class="journal-form-card flex gap-3 mb-6">
             @csrf @method('PUT')
             <button name="action" value="accept" class="bg-[#000435] text-white px-4 py-2">Accept invitation</button>
             <button name="action" value="decline" class="bg-gray-200 px-4 py-2">Decline</button>
@@ -21,7 +22,7 @@
 
     @if(in_array($row->status, ['accepted', 'in_progress'], true))
         <h2 class="font-semibold mb-3">Submit peer-review report</h2>
-        <form method="POST" action="{{ route('journal.reviews.update', $row->id) }}" class="space-y-3">
+        <form method="POST" action="{{ route('journal.reviews.update', $row->id) }}" class="journal-form-card space-y-3">
             @csrf @method('PUT')
             <div>
                 <label class="block text-sm mb-1">Recommendation</label>

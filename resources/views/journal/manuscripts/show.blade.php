@@ -37,7 +37,8 @@
     @endif
 
     @if($isOwner && in_array($row->status, ['draft', 'submitted', 'revision'], true))
-        <form method="POST" action="{{ route('journal.manuscripts.withdraw', $row->id) }}" class="inline-block ml-2" onsubmit="return confirm('Withdraw this manuscript?');">
+        @include('journal.public._form-card-styles')
+        <form method="POST" action="{{ route('journal.manuscripts.withdraw', $row->id) }}" class="journal-form-card inline-block ml-2" onsubmit="return confirm('Withdraw this manuscript?');">
             @csrf
             <button class="border border-gray-300 px-4 py-2 text-sm">Withdraw</button>
         </form>

@@ -117,30 +117,11 @@
     @include('events.public._cms-sections', ['cmsSections' => $cmsSections, 'hasCmsBanner' => true])
 @endif
 <section class="journal-news-shell" aria-label="News and events cards">
-    <h2 class="text-2xl font-bold mb-4 text-[#000435]">News &amp; events</h2>
-    <form method="GET" action="{{ route('journal.news.index') }}" class="journal-news-filter">
-        <label for="journal-news-type">Filter</label>
-        <select id="journal-news-type" name="type">
-            <option value="">All</option>
-            <option value="news" @selected(($type ?? '') === 'news')>News</option>
-            <option value="event" @selected(($type ?? '') === 'event')>Events</option>
-        </select>
-        <button type="submit">Show</button>
-    </form>
-    @if($rows->isEmpty())
-        <p class="text-gray-500">{{ ($type ?? '') !== '' ? 'No published items match this filter.' : 'No published news or events yet.' }}</p>
-    @else
-        <div class="journal-news-grid">
-            @foreach($rows as $row)
-                @php $excerpt = $row->plainBody(); @endphp
-                <a href="{{ route('journal.news.show', $row->slug) }}" class="journal-news-card">
-                    <h2>{{ $row->title }}</h2>
-                    <p class="journal-news-excerpt">{{ $excerpt !== '' ? $excerpt : 'Details will be published soon.' }}</p>
-                    <p class="journal-news-date">Published Date: {{ optional($row->published_at)->format('d M Y, H:i') ?: '—' }}</p>
-                </a>
-            @endforeach
-        </div>
-        <div class="mt-6">{{ $rows->links() }}</div>
-    @endif
+    @include('journal.public._news-cards', [
+        'rows' => $rows,
+        'type' => $type ?? '',
+        'filterAction' => route('journal.news.index'),
+        'cardConfig' => ['title' => 'News & events'],
+    ])
 </section>
 @endsection
