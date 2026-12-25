@@ -291,7 +291,7 @@ class Event extends Model
 
     public function showLivestreamGalleryTab(): bool
     {
-        return $this->resolvedEventType() === 'online_conference'
+        return ! $this->isPhysical()
             && $this->publicLivestreams->isNotEmpty();
     }
 
@@ -367,10 +367,85 @@ class Event extends Model
         return 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($query);
     }
 
+    /**
+     * @return array<string, string>
+     */
+    public static function typeOptions(bool $activeOnly = true): array
+    {
+        static $cache = [];
+        $cacheKey = $activeOnly ? 'active' : 'all';
+        if (isset($cache[$cacheKey])) {
+            return $cache[$cacheKey];
+        }
+
+        try {
+            if (class_exists(EventType::class) && EventType::ensureTable()) {
+                $query = EventType::query()->orderBy('sort_order')->orderBy('name');
+                if ($activeOnly) {
+                    $query->where('is_active', true);
+                }
+                $options = $query->pluck('name', 'slug')->all();
+                if ($options !== []) {
+                    return $cache[$cacheKey] = $options;
+                }
+            }
+        } catch (\Throwable $e) {
+            // Fall back to the original two types if the table is not ready.
+        }
+
+        return $cache[$cacheKey] = self::TYPES;
+    }
+
+    /**
+     * @return array<string, array{name: string, location_mode: string}>
+     */
+    public static function typeRecords(): array
+    {
+        static $records = null;
+        if ($records !== null) {
+            return $records;
+        }
+
+        $records = [];
+        try {
+            if (class_exists(EventType::class) && EventType::ensureTable()) {
+                foreach (EventType::query()->get(['slug', 'name', 'location_mode']) as $row) {
+                    $records[(string) $row->slug] = [
+                        'name' => (string) $row->name,
+                        'location_mode' => $row->location_mode === 'online' ? 'online' : 'venue',
+                    ];
+                }
+            }
+        } catch (\Throwable $e) {
+            $records = [];
+        }
+
+        if ($records === []) {
+            $records = [
+                'physical_conference' => ['name' => 'Physical conference', 'location_mode' => 'venue'],
+                'online_conference' => ['name' => 'Online conference', 'location_mode' => 'online'],
+            ];
+        }
+
+        return $records;
+    }
+
+    public static function locationModeForType(?string $slug): string
+    {
+        $slug = (string) $slug;
+        $records = self::typeRecords();
+        if (isset($records[$slug])) {
+            return $records[$slug]['location_mode'];
+        }
+
+        return $slug === 'online_conference' ? 'online' : 'venue';
+    }
+
     public function resolvedEventType(): string
     {
         $type = (string) ($this->event_type ?? '');
-        if (array_key_exists($type, self::TYPES)) {
+        $records = self::typeRecords();
+        if ($type !== '' && (array_key_exists($type, $records) || array_key_exists($type, self::TYPES))) {
             return $type;
         }
 
@@ -379,12 +454,18 @@ class Event extends Model
 
     public function eventTypeLabel(): string
     {
-        return self::TYPES[$this->resolvedEventType()] ?? 'Conference';
+        $slug = $this->resolvedEventType();
+        $records = self::typeRecords();
+        if (isset($records[$slug]['name']) && $records[$slug]['name'] !== '') {
+            return $records[$slug]['name'];
+        }
+
+        return self::TYPES[$slug] ?? 'Conference';
     }
 
     public function isPhysical(): bool
     {
-        return $this->resolvedEventType() === 'physical_conference';
+        return self::locationModeForType($this->resolvedEventType()) !== 'online';
     }
 
     /**
@@ -806,7 +887,7 @@ class Event extends Model
     public function locationLabel(): string
     {
         if (! $this->isPhysical()) {
-            return 'Online conference';
+            return $this->eventTypeLabel();
         }
         $parts = array_filter([
             trim((string) ($this->venue ?? '')),
@@ -817,7 +898,7 @@ class Event extends Model
             return implode(', ', $parts);
         }
 
-        return 'Physical conference';
+        return $this->eventTypeLabel();
     }
 
     public function physicalLocationShort(): string

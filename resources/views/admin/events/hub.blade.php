@@ -29,6 +29,17 @@
         </div>
         <div class="col-md-4">
             <div class="ibox">
+                <div class="ibox-title"><h5>Event types</h5></div>
+                <div class="ibox-content">
+                    <p class="text-muted">Add or edit conference types used on event forms, filters, and cards.</p>
+                    <p>
+                        <a class="btn btn-primary btn-sm" href="{{ route('admin.events.types.index') }}">Manage event types</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="ibox">
                 <div class="ibox-title"><h5>Topics / subjects</h5></div>
                 <div class="ibox-content">
                     <p class="text-muted">Manage topic tags used on events and the public topics pages.</p>

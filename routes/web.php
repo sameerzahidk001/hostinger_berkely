@@ -519,6 +519,7 @@ Route::group(['middleware' => ['admin', 'restrict.delete', 'log.admin.activity']
             Route::post('/board', [\App\Http\Controllers\Admin\Journal\BoardController::class, 'store'])->name('board.store');
             Route::put('/board/{id}', [\App\Http\Controllers\Admin\Journal\BoardController::class, 'update'])->name('board.update');
             Route::delete('/board/{id}', [\App\Http\Controllers\Admin\Journal\BoardController::class, 'destroy'])->name('board.destroy');
+            Route::get('/history', [\App\Http\Controllers\Admin\JournalHistoryController::class, 'index'])->name('history');
             Route::get('/manuscripts', [\App\Http\Controllers\Admin\Journal\ManuscriptAdminController::class, 'index'])->name('manuscripts.index');
             Route::put('/manuscripts/{id}/access', [\App\Http\Controllers\Admin\Journal\ManuscriptAdminController::class, 'updateAccess'])->name('manuscripts.access');
             Route::get('/subscriptions', [\App\Http\Controllers\Admin\Journal\SubscriptionTypeController::class, 'index'])->name('subscriptions.index');
@@ -531,10 +532,17 @@ Route::group(['middleware' => ['admin', 'restrict.delete', 'log.admin.activity']
 
         Route::get('/events-hub', [\App\Http\Controllers\Admin\EventsHubController::class, 'index'])->name('admin.events.hub');
         Route::get('/consulting-hub', [\App\Http\Controllers\Admin\ConsultingHubController::class, 'index'])->name('admin.consulting.hub');
+        Route::get('/consulting-history', [\App\Http\Controllers\Admin\ConsultingHistoryController::class, 'index'])->name('admin.consulting.history');
         Route::prefix('events')->name('admin.events.')->group(function () {
             Route::get('/', [\App\Http\Controllers\Admin\EventController::class, 'index'])->name('index');
             Route::get('/create', [\App\Http\Controllers\Admin\EventController::class, 'create'])->name('create');
             Route::post('/', [\App\Http\Controllers\Admin\EventController::class, 'store'])->name('store');
+            Route::get('/types', [\App\Http\Controllers\Admin\EventTypeController::class, 'index'])->name('types.index');
+            Route::get('/types/create', [\App\Http\Controllers\Admin\EventTypeController::class, 'create'])->name('types.create');
+            Route::post('/types', [\App\Http\Controllers\Admin\EventTypeController::class, 'store'])->name('types.store');
+            Route::get('/types/{id}/edit', [\App\Http\Controllers\Admin\EventTypeController::class, 'edit'])->whereNumber('id')->name('types.edit');
+            Route::put('/types/{id}', [\App\Http\Controllers\Admin\EventTypeController::class, 'update'])->whereNumber('id')->name('types.update');
+            Route::delete('/types/{id}', [\App\Http\Controllers\Admin\EventTypeController::class, 'destroy'])->whereNumber('id')->name('types.destroy');
             Route::get('/topics', [\App\Http\Controllers\Admin\EventTopicController::class, 'index'])->name('topics.index');
             Route::get('/topics/create', [\App\Http\Controllers\Admin\EventTopicController::class, 'create'])->name('topics.create');
             Route::post('/topics', [\App\Http\Controllers\Admin\EventTopicController::class, 'store'])->name('topics.store');
@@ -926,9 +934,10 @@ Route::post('/{pathPrefix}/register', [\App\Http\Controllers\Auth\RegisterContro
     ->where('pathPrefix', 'journal|events|consulting')
     ->name('path.register.submit');
 
-Route::prefix('consulting')->middleware(['auth', 'consulting.user'])->group(function () {
+Route::prefix('consulting')->middleware(['auth', 'consulting.user', 'log.admin.activity'])->group(function () {
     Route::get('/dashboard', [\App\Http\Controllers\Consulting\DashboardController::class, 'index'])->name('consulting.dashboard');
     Route::get('/payments', [\App\Http\Controllers\Consulting\DashboardController::class, 'payments'])->name('consulting.payments');
+    Route::get('/history', [\App\Http\Controllers\Consulting\HistoryController::class, 'index'])->name('consulting.history');
 });
 
 // Events portal (before category + catch-all) — listing + detail with speakers/agenda
@@ -1033,8 +1042,9 @@ Route::prefix('journal')->group(function () {
         Route::get('/logout', [\App\Http\Controllers\Auth\LoginController::class, 'logout'])->name('journal.logout');
     });
 
-    Route::middleware(['auth', 'journal.user'])->group(function () {
+    Route::middleware(['auth', 'journal.user', 'log.admin.activity'])->group(function () {
         Route::get('/dashboard', [\App\Http\Controllers\Journal\DashboardController::class, 'index'])->name('journal.dashboard');
+        Route::get('/history', [\App\Http\Controllers\Journal\HistoryController::class, 'index'])->name('journal.history');
         Route::get('/profile', [\App\Http\Controllers\Journal\ProfileController::class, 'edit'])->name('journal.profile.edit');
         Route::put('/profile', [\App\Http\Controllers\Journal\ProfileController::class, 'update'])->name('journal.profile.update');
         Route::get('/my-subscriptions', [\App\Http\Controllers\Journal\SubscriptionController::class, 'index'])->name('journal.subscriptions.index');

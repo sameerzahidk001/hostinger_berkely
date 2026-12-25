@@ -135,7 +135,7 @@ class EventListingService
         }
 
         $typeFilter = (string) ($filters['type'] ?? '');
-        if (in_array($typeFilter, ['physical_conference', 'online_conference'], true)) {
+        if ($typeFilter !== '' && array_key_exists($typeFilter, Event::typeOptions(false))) {
             $query->where('event_type', $typeFilter);
         }
 

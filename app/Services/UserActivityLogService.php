@@ -32,6 +32,31 @@ class UserActivityLogService
         });
     }
 
+    public function constrainToJournal($query)
+    {
+        return $query->where(function ($q) {
+            $q->where('url', 'like', '%/journal%')
+                ->orWhere('url', 'like', '%/admin/journal%')
+                ->orWhere('item', 'like', '%/journal/%')
+                ->orWhere('item', 'like', '%journal/login%')
+                ->orWhere('action', 'like', '%Journal%')
+                ->orWhere('item', 'like', '%Journal%')
+                ->orWhere('item', 'like', '%Manuscript%');
+        });
+    }
+
+    public function constrainToConsulting($query)
+    {
+        return $query->where(function ($q) {
+            $q->where('url', 'like', '%/consulting%')
+                ->orWhere('url', 'like', '%/admin/consulting%')
+                ->orWhere('item', 'like', '%/consulting/%')
+                ->orWhere('item', 'like', '%consulting/login%')
+                ->orWhere('action', 'like', '%Consulting%')
+                ->orWhere('item', 'like', '%Consulting%');
+        });
+    }
+
     public function log(
         string $action,
         string $audience,

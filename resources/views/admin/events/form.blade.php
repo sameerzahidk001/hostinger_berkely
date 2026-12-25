@@ -118,8 +118,16 @@
                     <div class="col-md-4 form-group">
                         <label>Event type *</label>
                         <select name="event_type" class="form-control" required>
-                            @foreach(\App\Models\Event::TYPES as $k => $label)
-                                <option value="{{ $k }}" @selected(old('event_type', $row->resolvedEventType()) === $k)>{{ $label }}</option>
+                            @php
+                                $eventTypeChoices = \App\Models\Event::typeOptions(true);
+                                $currentEventType = old('event_type', $row->resolvedEventType());
+                                if ($currentEventType && ! isset($eventTypeChoices[$currentEventType])) {
+                                    $allEventTypes = \App\Models\Event::typeOptions(false);
+                                    $eventTypeChoices[$currentEventType] = $allEventTypes[$currentEventType] ?? $currentEventType;
+                                }
+                            @endphp
+                            @foreach($eventTypeChoices as $k => $label)
+                                <option value="{{ $k }}" @selected($currentEventType === $k)>{{ $label }}</option>
                             @endforeach
                         </select>
                     </div>

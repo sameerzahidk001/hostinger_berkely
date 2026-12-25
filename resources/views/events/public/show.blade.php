@@ -581,11 +581,7 @@
                     <a href="{{ route('events.topics.show', $primaryTopic->slug) }}" class="underline" style="{{ $goldStyle }}">{{ $primaryTopic->name }}</a>
                 @endif
                 <span style="opacity:.7" aria-hidden="true">|</span>
-                @if($row->resolvedEventType() === 'online_conference')
-                    <a href="{{ route('events.index', ['tab' => 'all', 'type' => 'online_conference']) }}" class="underline" style="{{ $goldStyle }}">{{ $row->eventTypeLabel() }}</a>
-                @else
-                    <span>{{ $row->eventTypeLabel() }}</span>
-                @endif
+                <a href="{{ route('events.index', ['tab' => 'all', 'type' => $row->resolvedEventType()]) }}" class="underline" style="{{ $goldStyle }}">{{ $row->eventTypeLabel() }}</a>
             </p>
             @php
                 $subtitle = trim((string) ($row->subtitle ?? ''));

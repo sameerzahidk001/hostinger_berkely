@@ -122,7 +122,7 @@ class LogAdminPanelActivity
 
         return (bool) preg_match('#/(create|edit|fees)(/|$|\?)#i', $path)
             || (bool) preg_match('#/(pages|course|courses|payments|seo|training-calendar|course-agendas|study-materials|class-schedules)/[^/]+$#i', $path)
-            || (bool) preg_match('#^(events/(dashboard|my-events|membership|profile|certificates|my-testimonials|history|tickets|checkout)|admin/events|admin/events-hub)(/|$)#i', $path);
+            || (bool) preg_match('#^(events/(dashboard|my-events|membership|profile|certificates|my-testimonials|history|tickets|checkout)|admin/events|admin/events-hub|journal/(dashboard|profile|manuscripts|my-subscriptions|reviews|editorial|history)|admin/journal|consulting/(dashboard|payments|history)|admin/consulting-hub)(/|$)#i', $path);
     }
 
     private function actionLabel(Request $request): string

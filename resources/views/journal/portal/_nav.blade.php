@@ -50,6 +50,7 @@
         <a href="{{ route('journal.manuscripts.index') }}" class="journal-portal-nav-link{{ str_starts_with($journalNavPath, 'journal/manuscripts') ? ' is-active' : '' }}">Manuscripts</a>
         <a href="{{ route('journal.subscriptions.index') }}" class="journal-portal-nav-link{{ str_starts_with($journalNavPath, 'journal/my-subscriptions') || str_contains($journalNavPath, 'journal/subscriptions/checkout') ? ' is-active' : '' }}">Subscriptions</a>
         <a href="{{ route('journal.articles.search') }}" class="journal-portal-nav-link{{ str_starts_with($journalNavPath, 'journal/articles') ? ' is-active' : '' }}">Browse articles</a>
+        <a href="{{ route('journal.history') }}" class="journal-portal-nav-link{{ str_starts_with($journalNavPath, 'journal/history') ? ' is-active' : '' }}">History</a>
         <a href="{{ route('journal.logout') }}" class="journal-portal-nav-link">Log Out</a>
         <span class="journal-portal-nav-switch">
             @include('layouts.partials.portal-dashboard-links', ['portalLinkClass' => 'journal-portal-nav-link', 'portalShow' => ['school', 'events'], 'portalNewTab' => true, 'portalSwitchLabel' => true, 'portalSwitchHeading' => 'Switch to', 'portalSwitchLabelStyle' => 'font-size:12px;color:#f0c36a;white-space:nowrap;'])

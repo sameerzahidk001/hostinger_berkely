@@ -161,7 +161,7 @@ class EventController extends Controller
             'summary' => 'nullable|string',
             'body' => 'nullable|string',
             'status' => 'required|in:draft,published,archived',
-            'event_type' => 'required|in:physical_conference,online_conference',
+            'event_type' => 'required|in:' . implode(',', array_keys(Event::typeOptions(false) ?: Event::TYPES)),
             'starts_at' => 'nullable|date',
             'ends_at' => 'nullable|date',
             'timezone' => 'nullable|timezone',
@@ -197,7 +197,7 @@ class EventController extends Controller
 
         unset($data['featured_image'], $data['remove_featured_image']);
 
-        $data['location_type'] = $data['event_type'] === 'online_conference' ? 'online' : 'venue';
+        $data['location_type'] = Event::locationModeForType($data['event_type']) === 'online' ? 'online' : 'venue';
         $data['attend_currency'] = $data['attend_currency'] ?? 'AED';
         $data['attend_amount'] = (float) ($data['attend_amount'] ?? 0);
         $data['award_currency'] = $data['award_currency'] ?? 'AED';
