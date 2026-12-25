@@ -6,7 +6,6 @@
 <div class="container mx-auto px-4 pb-16 max-w-3xl" style="padding-top:28px;">
     @if(session('status'))<div class="mb-4 p-3 bg-green-50 border border-green-200">{{ session('status') }}</div>@endif
 
-    <p class="text-sm mb-2"><a href="{{ route('journal.dashboard') }}" class="text-[#1c5fb8] underline">Dashboard</a> · <a href="{{ route('journal.manuscripts.index') }}" class="text-[#1c5fb8] underline">My manuscripts</a></p>
     <p class="text-sm text-gray-500 mb-1">Manuscript ID: {{ $row->publicCode() }}</p>
     <h1 class="text-2xl font-bold mb-2">{{ $row->title }}</h1>
     <p class="text-gray-600 mb-2">
