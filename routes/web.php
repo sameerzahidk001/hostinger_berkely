@@ -965,6 +965,7 @@ Route::prefix('events')->group(function () {
         Route::post('/membership/checkout/{id}', [\App\Http\Controllers\Event\MembershipController::class, 'pay'])->whereNumber('id')->name('events.membership.checkout.pay');
         Route::get('/membership/checkout/{id}/return', [\App\Http\Controllers\Event\MembershipController::class, 'returnFromGateway'])->whereNumber('id')->name('events.membership.checkout.return');
         Route::get('/profile', [\App\Http\Controllers\Event\ProfileController::class, 'edit'])->name('events.profile.edit');
+        Route::put('/profile/contact', [\App\Http\Controllers\Event\ProfileController::class, 'updateContact'])->name('events.profile.contact');
         Route::put('/profile', [\App\Http\Controllers\Event\ProfileController::class, 'update'])->name('events.profile.update');
         Route::get('/certificates', [\App\Http\Controllers\Event\CertificateController::class, 'index'])->name('events.certificates');
         Route::get('/certificates/{id}/download', [\App\Http\Controllers\Event\CertificateController::class, 'download'])->whereNumber('id')->name('events.certificates.download');
@@ -1018,6 +1019,8 @@ Route::prefix('journal')->group(function () {
 
     Route::middleware(['auth', 'journal.user'])->group(function () {
         Route::get('/dashboard', [\App\Http\Controllers\Journal\DashboardController::class, 'index'])->name('journal.dashboard');
+        Route::get('/profile', [\App\Http\Controllers\Journal\ProfileController::class, 'edit'])->name('journal.profile.edit');
+        Route::put('/profile', [\App\Http\Controllers\Journal\ProfileController::class, 'update'])->name('journal.profile.update');
 
         Route::get('/manuscripts', [\App\Http\Controllers\Journal\ManuscriptController::class, 'index'])->name('journal.manuscripts.index');
         Route::get('/manuscripts/create', [\App\Http\Controllers\Journal\ManuscriptController::class, 'create'])->name('journal.manuscripts.create');

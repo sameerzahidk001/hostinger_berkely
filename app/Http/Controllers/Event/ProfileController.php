@@ -37,14 +37,29 @@ class ProfileController extends Controller
         ]);
     }
 
+    public function updateContact(Request $request, \App\Services\UserAccountDetailsService $accounts)
+    {
+        $user = Auth::user();
+
+        try {
+            $user = $accounts->update($user, $request);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return back()->withErrors($e->errors())->withInput();
+        }
+
+        if ($accounts->lastIdentityChanged && method_exists($user, 'eventPublicProfileIsVisible') && $user->eventPublicProfileIsVisible()) {
+            $user->setEventPublicProfileStatus('pending');
+            $user->save();
+        }
+
+        return back()->with('success', 'Contact details updated.');
+    }
+
     public function update(Request $request)
     {
         $user = Auth::user();
 
         $validator = Validator::make($request->all(), [
-            'name' => 'required|string|max:255',
-            'email' => 'required|email|max:255|unique:users,email,' . $user->id,
-            'mobile_number' => 'required|string|max:20',
             'gender' => 'nullable|in:Male,Female,Other',
             'date_of_birth' => 'nullable|date|before_or_equal:today',
             'city' => 'required|string|max:100',
@@ -52,7 +67,6 @@ class ProfileController extends Controller
             'nationality' => 'nullable|string|max:255',
             'post_code' => 'nullable|string|max:20',
             'address' => 'nullable|string|max:255',
-            'image' => lms_profile_image_upload_rule(trim((string) $user->image) === '' ? 'required' : 'nullable'),
             'short_description' => 'required|string|max:20000',
             'long_description' => 'required|string|max:50000',
             'linkedin' => 'nullable|url|max:255',
@@ -110,9 +124,6 @@ class ProfileController extends Controller
 
         $data = $validator->validated();
 
-        $user->name = function_exists('display_person_name') ? display_person_name($data['name']) : $data['name'];
-        $user->email = $data['email'];
-        $user->mobile_number = $data['mobile_number'];
         $user->gender = $data['gender'] ?? $user->gender;
         $user->date_of_birth = $data['date_of_birth'] ?? $user->date_of_birth;
         $user->city = $data['city'] ?? $user->city;
@@ -134,69 +145,6 @@ class ProfileController extends Controller
 
         if (! empty($data['password'])) {
             $user->password = Hash::make($data['password']);
-        }
-
-        if ($request->hasFile('image')) {
-            $file = $request->file('image');
-            if (! $file || ! $file->isValid()) {
-                return back()->withErrors(['image' => 'The profile photo could not be uploaded. Please choose the file again.'])->withInput();
-            }
-            $ext = strtolower((string) ($file->getClientOriginalExtension() ?: $file->extension() ?: 'jpg'));
-            if (! in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true)) {
-                $ext = 'jpg';
-            }
-            $name = 'event-profile-' . $user->id . '-' . time() . '.' . $ext;
-            $dir = public_path('images/profiles');
-            if (! is_dir($dir)) {
-                @mkdir($dir, 0775, true);
-            }
-            $previousImage = trim((string) $user->image);
-            try {
-                public_upload_move($file, $dir, $name, lms_profile_image_max_kb());
-            } catch (\Throwable $e) {
-                return back()->withErrors(['image' => $e->getMessage() ?: 'The profile photo could not be uploaded. Please choose the file again.'])->withInput();
-            }
-            $saved = $dir . DIRECTORY_SEPARATOR . $name;
-            if (! is_file($saved)) {
-                if ($previousImage !== '') {
-                    $user->image = $previousImage;
-                }
-
-                return back()->withErrors(['image' => 'The profile photo was not saved. Please upload it again.'])->withInput();
-            }
-            $user->image = 'images/profiles/' . $name;
-        } else {
-            $currentImage = trim((string) $user->image);
-            if ($currentImage !== '' && function_exists('restore_public_upload_if_missing')) {
-                restore_public_upload_if_missing($currentImage);
-            }
-            if ($currentImage !== '' && str_starts_with(str_replace('\\', '/', $currentImage), 'uploads/profiles/') && function_exists('local_media_exists') && ! local_media_exists($currentImage)) {
-                $moved = 'images/profiles/' . basename($currentImage);
-                if (function_exists('restore_public_upload_if_missing')) {
-                    restore_public_upload_if_missing($moved);
-                }
-                if (local_media_exists($moved)) {
-                    $user->image = $moved;
-                    $currentImage = $moved;
-                }
-            }
-            if ($currentImage === '' || (function_exists('local_media_exists') && ! local_media_exists($currentImage))) {
-                EventSpeaker::ensureTable();
-                $linkedSpeaker = EventSpeaker::query()->where('user_id', $user->id)->orderByDesc('id')->first();
-                $speakerPhoto = trim((string) ($linkedSpeaker->photo ?? ''));
-                if ($speakerPhoto !== '') {
-                    if (function_exists('restore_public_upload_if_missing')) {
-                        restore_public_upload_if_missing($speakerPhoto);
-                    }
-                    if (! function_exists('local_media_exists') || local_media_exists($speakerPhoto)) {
-                        $user->image = $speakerPhoto;
-                        $currentImage = $speakerPhoto;
-                    }
-                }
-            }
-            if ($currentImage === '') {
-                return back()->withErrors(['image' => 'Profile photo is required.'])->withInput();
-            }
         }
 
         User::ensureEventProfileColumn();

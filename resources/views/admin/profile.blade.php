@@ -126,7 +126,7 @@
                             <div class="col-md-6 mb-3">
                                 <label for="email">Email</label>
                                 <input type="email" name="email" id="email" class="form-control"
-                                    value="{{ old('email', $user->email) }}" readonly>
+                                    value="{{ old('email', $user->email) }}">
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label for="mobile_number">Mobile Number</label>
@@ -171,9 +171,13 @@
                             <div class="col-md-4 mb-3">
                                 <label for="country">Country</label>
                                 <select class="form-control" name="country" id="country">
+                                    @php $selectedCountry = old('country', $user->country); @endphp
+                                    @if($selectedCountry && ! $countries->contains(fn ($country) => (string) $country->iso_code === (string) $selectedCountry || (string) $country->name === (string) $selectedCountry))
+                                        <option value="{{ $selectedCountry }}" selected>{{ $selectedCountry }}</option>
+                                    @endif
                                     @foreach($countries as $country)
                                         <option value="{{ $country->iso_code }}"
-                                            {{ $country->iso_code == old('country', $user->country) ? 'selected' : '' }}>
+                                            {{ $country->iso_code == $selectedCountry || $country->name == $selectedCountry ? 'selected' : '' }}>
                                             {{ $country->name }}
                                         </option>
                                     @endforeach

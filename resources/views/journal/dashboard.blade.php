@@ -20,6 +20,7 @@
             @if($isAuthor)
                 <a href="{{ route('journal.manuscripts.create') }}" class="bg-[#000435] text-white px-4 py-2 no-underline text-sm">Submit manuscript</a>
             @endif
+            <a href="{{ route('journal.profile.edit') }}" class="border border-[#000435] text-[#000435] px-4 py-2 no-underline text-sm">My profile</a>
             <a href="{{ route('journal.articles.search') }}" class="border border-[#000435] text-[#000435] px-4 py-2 no-underline text-sm">Browse articles</a>
             <a href="{{ url('/journal') }}" class="border border-gray-300 text-gray-700 px-4 py-2 no-underline text-sm">Public site</a>
         </div>
