@@ -68,6 +68,9 @@ class JournalResearchMethodology extends Model
         if (! Schema::hasTable('journal_research_methodologies') || self::query()->exists()) {
             return;
         }
+        if (is_file(database_path('data/berkeley-journal-methodologies.php'))) {
+            return;
+        }
 
         $defaults = [
             'Quantitative Research',
