@@ -43,5 +43,6 @@ class JournalSetupService
         JournalPeerReview::ensureTable();
         JournalSubscriptionType::ensureTable();
         JournalUserSubscription::ensureTable();
+        app(JournalTaxonomyImportService::class)->importOnce();
     }
 }
