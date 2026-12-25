@@ -3014,6 +3014,15 @@ if (!function_exists('portal_user_mailable')) {
             return new \App\Mail\EventMail($user, $subject, $body);
         }
 
+        $useJournal = function_exists('is_journal_user') && is_journal_user($user);
+        if (! $useJournal && function_exists('path_auth_prefix')) {
+            $useJournal = path_auth_prefix() === 'journal';
+        }
+
+        if ($useJournal && class_exists(\App\Mail\JournalMail::class)) {
+            return new \App\Mail\JournalMail($user, $subject, $body);
+        }
+
         return new \App\Mail\UserMail($user, $subject, $body);
     }
 }

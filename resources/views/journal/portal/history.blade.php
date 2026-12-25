@@ -1,7 +1,6 @@
 @extends('layouts.app')
 @section('title', 'Journal History')
 @section('content')
-@include('journal.portal._nav')
 <div class="container mx-auto px-4 pb-16" style="padding-top:24px;max-width:1100px;">
     <h1 class="text-3xl font-bold text-[#000435] mb-2">History</h1>
     <p class="text-gray-600 mb-4">Your Journal activity history.</p>

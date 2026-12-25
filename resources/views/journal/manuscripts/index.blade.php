@@ -2,7 +2,6 @@
 @section('title', 'My manuscripts')
 @section('content')
 @php use App\Services\JournalWorkflow; @endphp
-@include('journal.portal._nav')
 <div class="container mx-auto px-4 pb-16 max-w-6xl" style="padding-top:28px;">
     <div class="flex justify-between items-center mb-6">
         <h1 class="text-2xl font-bold">My manuscripts</h1>

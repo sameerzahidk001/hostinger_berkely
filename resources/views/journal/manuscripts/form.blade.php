@@ -1,7 +1,6 @@
 @extends('layouts.app')
 @section('title', $row->exists ? 'Edit manuscript' : 'Submit manuscript')
 @section('content')
-@include('journal.portal._nav')
 <div class="container mx-auto px-4 pb-16 max-w-3xl" style="padding-top:28px;">
     <h1 class="text-2xl font-bold mb-6">{{ $row->exists ? 'Edit manuscript' : 'Submit manuscript' }}</h1>
     @include('journal.public._form-card-styles')

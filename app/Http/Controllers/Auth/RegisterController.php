@@ -140,23 +140,27 @@ class RegisterController extends Controller
 
         $user->roles()->sync([$request->role]);
 
-        $emailTemplate = Email::where('name', 'user-registration')->first();
+        if ($pathPrefix === 'journal' && class_exists(\App\Services\JournalUserMailer::class)) {
+            \App\Services\JournalUserMailer::sendRegistration($user, (string) $request->password);
+        } else {
+            $emailTemplate = Email::where('name', 'user-registration')->first();
 
-        if ($emailTemplate) {
-            // Replace placeholders in the email body
-            $emailBody = str_replace(
-                ['{name}', '{email}', '{password}', '{role}'],
-                [$user->name, $user->email, $request->password, ucfirst($user->roles->first()->name)],
-                $emailTemplate->body
-            );
+            if ($emailTemplate) {
+                // Replace placeholders in the email body
+                $emailBody = str_replace(
+                    ['{name}', '{email}', '{password}', '{role}'],
+                    [$user->name, $user->email, $request->password, ucfirst($user->roles->first()->name)],
+                    $emailTemplate->body
+                );
 
-            $ccEmails = !empty($emailTemplate->cc) ? array_filter(array_map('trim', explode(',', $emailTemplate->cc))) : [];
-            $bccEmails = !empty($emailTemplate->bcc) ? array_filter(array_map('trim', explode(',', $emailTemplate->bcc))) : [];
+                $ccEmails = !empty($emailTemplate->cc) ? array_filter(array_map('trim', explode(',', $emailTemplate->cc))) : [];
+                $bccEmails = !empty($emailTemplate->bcc) ? array_filter(array_map('trim', explode(',', $emailTemplate->bcc))) : [];
 
-            Mail::to($user->email)
-                ->cc($ccEmails)
-                ->bcc($bccEmails)
-                ->send(portal_user_mailable($user, $emailTemplate->subject, $emailBody));
+                Mail::to($user->email)
+                    ->cc($ccEmails)
+                    ->bcc($bccEmails)
+                    ->send(portal_user_mailable($user, $emailTemplate->subject, $emailBody));
+            }
         }
 
         return $user;

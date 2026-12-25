@@ -4,7 +4,6 @@
 @php
     use App\Services\JournalWorkflow;
 @endphp
-@include('journal.portal._nav')
 <div class="container mx-auto px-4 pb-16 max-w-6xl" style="padding-top:28px;">
     <div class="mb-8">
         <h1 class="text-3xl font-bold text-[#000435] mb-1">Journal workspace</h1>

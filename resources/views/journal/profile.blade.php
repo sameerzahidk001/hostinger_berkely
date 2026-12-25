@@ -1,7 +1,6 @@
 @extends('layouts.app')
 @section('title', 'Journal profile')
 @section('content')
-@include('journal.portal._nav')
 @php
     \App\Models\User::ensureInstructorExtraColumns();
     \App\Models\User::ensureLatLngColumns();
