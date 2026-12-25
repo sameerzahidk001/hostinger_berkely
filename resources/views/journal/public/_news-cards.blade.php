@@ -5,6 +5,9 @@
     if (! in_array($type, ['news', 'event'], true)) {
         $type = '';
     }
+    $q = trim((string) ($q ?? request('q', '')));
+    $from = $from ?? request('from');
+    $to = $to ?? request('to');
     $rows = $rows ?? null;
     if ($rows === null) {
         $rows = collect();
@@ -14,6 +17,14 @@
                 $rows = \App\Models\JournalNewsItem::query()
                     ->where('is_published', true)
                     ->when($type !== '', fn ($query) => $query->where('type', $type))
+                    ->when($q !== '', function ($query) use ($q) {
+                        $query->where(function ($w) use ($q) {
+                            $w->where('title', 'like', '%' . $q . '%')
+                                ->orWhere('body', 'like', '%' . $q . '%');
+                        });
+                    })
+                    ->when($from, fn ($query) => $query->whereDate('published_at', '>=', $from))
+                    ->when($to, fn ($query) => $query->whereDate('published_at', '<=', $to))
                     ->orderByDesc('published_at')
                     ->orderByDesc('id')
                     ->paginate(12)
@@ -24,6 +35,7 @@
         }
     }
     $filterAction = $filterAction ?? url()->current();
+    $hasNewsFilter = $q !== '' || $type !== '' || ! empty($from) || ! empty($to);
 @endphp
 @include('journal.public._form-card-styles')
 <style>
@@ -62,16 +74,32 @@
     @endif
     <form method="GET" action="{{ $filterAction }}" class="journal-form-card">
         <h2 style="font-size:20px;">Search news &amp; events</h2>
-        <label for="journal-news-type">Filter</label>
-        <select id="journal-news-type" name="type">
-            <option value="">All</option>
-            <option value="news" @selected($type === 'news')>News</option>
-            <option value="event" @selected($type === 'event')>Events</option>
-        </select>
-        <button type="submit">Show</button>
+        <div class="journal-form-grid">
+            <div>
+                <label for="journal-news-q">Keyword</label>
+                <input id="journal-news-q" type="text" name="q" value="{{ $q }}" placeholder="Keyword / title">
+            </div>
+            <div>
+                <label for="journal-news-type">Type</label>
+                <select id="journal-news-type" name="type">
+                    <option value="">All</option>
+                    <option value="news" @selected($type === 'news')>News</option>
+                    <option value="event" @selected($type === 'event')>Events</option>
+                </select>
+            </div>
+            <div>
+                <label for="journal-news-from">From date</label>
+                <input id="journal-news-from" type="date" name="from" value="{{ $from }}">
+            </div>
+            <div>
+                <label for="journal-news-to">To date</label>
+                <input id="journal-news-to" type="date" name="to" value="{{ $to }}">
+            </div>
+        </div>
+        <button type="submit">Search</button>
     </form>
     @if($rows->isEmpty())
-        <p class="journal-form-note">{{ $type !== '' ? 'No published items match this filter.' : 'No published news or events yet.' }}</p>
+        <p class="journal-form-note">{{ $hasNewsFilter ? 'No published items match this search.' : 'No published news or events yet.' }}</p>
     @else
         <div class="journal-news-grid">
             @foreach($rows as $row)

@@ -148,10 +148,21 @@ class PublicHubController extends Controller
         if (! in_array($type, ['news', 'event'], true)) {
             $type = '';
         }
+        $q = trim((string) request('q', ''));
+        $from = request('from');
+        $to = request('to');
 
         $rows = JournalNewsItem::query()
             ->where('is_published', true)
             ->when($type !== '', fn ($query) => $query->where('type', $type))
+            ->when($q !== '', function ($query) use ($q) {
+                $query->where(function ($w) use ($q) {
+                    $w->where('title', 'like', '%' . $q . '%')
+                        ->orWhere('body', 'like', '%' . $q . '%');
+                });
+            })
+            ->when($from, fn ($query) => $query->whereDate('published_at', '>=', $from))
+            ->when($to, fn ($query) => $query->whereDate('published_at', '<=', $to))
             ->orderByDesc('published_at')
             ->orderByDesc('id')
             ->paginate(12)
@@ -162,7 +173,7 @@ class PublicHubController extends Controller
             return in_array($section->section_type ?? '', ['banner', 'hero-banner'], true);
         });
 
-        return view('journal.public.news-index', compact('rows', 'type', 'cmsSections', 'hasCmsBanner'));
+        return view('journal.public.news-index', compact('rows', 'type', 'q', 'from', 'to', 'cmsSections', 'hasCmsBanner'));
     }
 
     public function newsShow(string $slug)
