@@ -12,12 +12,13 @@ class JournalManuscriptType extends Model
     protected $table = 'journal_manuscript_types';
 
     protected $fillable = [
-        'name', 'slug', 'is_active', 'sort_order',
+        'name', 'slug', 'methodology_group_ids', 'is_active', 'sort_order',
     ];
 
     protected $casts = [
         'is_active' => 'boolean',
         'sort_order' => 'integer',
+        'methodology_group_ids' => 'array',
     ];
 
     public static function ensureTable(): bool
@@ -33,6 +34,7 @@ class JournalManuscriptType extends Model
                     $table->timestamps();
                 });
             }
+            self::ensureColumns();
             if (Schema::hasTable('journal_manuscript_types')) {
                 self::seedDefaults();
             }
@@ -40,6 +42,21 @@ class JournalManuscriptType extends Model
             return Schema::hasTable('journal_manuscript_types');
         } catch (\Throwable $e) {
             return Schema::hasTable('journal_manuscript_types');
+        }
+    }
+
+    public static function ensureColumns(): void
+    {
+        try {
+            if (! Schema::hasTable('journal_manuscript_types')) {
+                return;
+            }
+            if (! Schema::hasColumn('journal_manuscript_types', 'methodology_group_ids')) {
+                Schema::table('journal_manuscript_types', function (Blueprint $table) {
+                    $table->text('methodology_group_ids')->nullable();
+                });
+            }
+        } catch (\Throwable $e) {
         }
     }
 
