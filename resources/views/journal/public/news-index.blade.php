@@ -120,6 +120,9 @@
     @include('journal.public._news-cards', [
         'rows' => $rows,
         'type' => $type ?? '',
+        'q' => $q ?? '',
+        'from' => $from ?? '',
+        'to' => $to ?? '',
         'filterAction' => route('journal.news.index'),
         'cardConfig' => ['title' => 'News & events'],
     ])
