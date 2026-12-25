@@ -59,27 +59,32 @@
         </div>
     @endif
 
-    <form method="POST" action="{{ route('events.profile.update') }}" enctype="multipart/form-data" class="space-y-8 border border-gray-200 bg-white p-5" id="events-profile-form">
+    <form method="POST" action="{{ route('events.profile.contact') }}" enctype="multipart/form-data" class="space-y-6 border border-gray-200 bg-white p-5 mb-6">
         @csrf @method('PUT')
-
         <section>
             <h2 class="text-lg font-semibold text-[#000435] mb-3 border-b pb-2">Contact</h2>
+            <p class="text-sm text-gray-600 mb-4">Update your photo, name, email, and phone here. These details are shared across School, Events, and Journal.</p>
             <div class="events-profile-grid">
                 <div>
                     <label class="block text-sm mb-1">Full name *</label>
                     <input name="name" class="w-full border p-2" required value="{{ old('name', $user->name) }}">
+                    @error('name') <p class="text-xs text-red-700 mt-1 mb-0">{{ $message }}</p> @enderror
                 </div>
                 <div>
                     <label class="block text-sm mb-1">Email *</label>
                     <input type="email" name="email" class="w-full border p-2" required value="{{ old('email', $user->email) }}">
+                    @error('email') <p class="text-xs text-red-700 mt-1 mb-0">{{ $message }}</p> @enderror
                 </div>
                 <div>
                     <label class="block text-sm mb-1">Mobile *</label>
                     <input name="mobile_number" class="w-full border p-2" required value="{{ old('mobile_number', $user->mobile_number) }}">
+                    @error('mobile_number') <p class="text-xs text-red-700 mt-1 mb-0">{{ $message }}</p> @enderror
                 </div>
                 <div>
-                    <label class="block text-sm mb-1">Profile photo *</label>
-                    <input type="file" name="image" accept="image/jpeg,image/png,image/gif,image/webp" class="w-full border p-2" @required(trim((string) $user->image) === '')>
+                    <label class="block text-sm mb-1">Profile photo</label>
+                    <input type="hidden" name="current_image" value="{{ old('current_image', $user->image) }}">
+                    <input type="file" name="image" accept="image/jpeg,image/png,image/gif,image/webp" class="w-full border p-2">
+                    @error('image') <p class="text-xs text-red-700 mt-1 mb-0">{{ $message }}</p> @enderror
                     @php
                         $profilePhotoUrl = class_exists(\App\Models\EventSpeaker::class) ? \App\Models\EventSpeaker::resolvePhotoUrl($user->image ?? null) : null;
                     @endphp
@@ -90,6 +95,19 @@
                         <p class="text-xs text-gray-500 mt-1 mb-0">A photo is saved. Choose a file only to replace it.</p>
                     @endif
                 </div>
+            </div>
+            <div class="pt-4">
+                <button type="submit" class="bg-[#000435] text-white px-5 py-2">Save contact details</button>
+            </div>
+        </section>
+    </form>
+
+    <form method="POST" action="{{ route('events.profile.update') }}" enctype="multipart/form-data" class="space-y-8 border border-gray-200 bg-white p-5" id="events-profile-form">
+        @csrf @method('PUT')
+
+        <section>
+            <h2 class="text-lg font-semibold text-[#000435] mb-3 border-b pb-2">Location</h2>
+            <div class="events-profile-grid">
                 <div>
                     <label class="block text-sm mb-1">City *</label>
                     <input name="city" class="w-full border p-2" required value="{{ old('city', $user->city) }}">
@@ -98,8 +116,12 @@
                     <label class="block text-sm mb-1">Country *</label>
                     <select name="country" class="w-full border p-2" required>
                         <option value="">—</option>
+                        @php $selectedCountry = old('country', $user->country); @endphp
+                        @if($selectedCountry && ! $countries->contains(fn ($c) => (string) $c->iso_code === (string) $selectedCountry || (string) $c->name === (string) $selectedCountry))
+                            <option value="{{ $selectedCountry }}" selected>{{ $selectedCountry }}</option>
+                        @endif
                         @foreach($countries as $c)
-                            <option value="{{ $c->iso_code }}" @selected(old('country', $user->country) === $c->iso_code)>{{ $c->name }}</option>
+                            <option value="{{ $c->iso_code }}" @selected($selectedCountry === $c->iso_code || $selectedCountry === $c->name)>{{ $c->name }}</option>
                         @endforeach
                     </select>
                 </div>
