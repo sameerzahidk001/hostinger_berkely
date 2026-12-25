@@ -160,9 +160,18 @@ class ManuscriptController extends Controller
 
     private function validated(Request $request): array
     {
+        $plainMax = function (string $label, int $max) {
+            return function (string $attribute, $value, $fail) use ($label, $max) {
+                $text = html_entity_decode(strip_tags((string) $value), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                if (mb_strlen(trim($text)) > $max) {
+                    $fail($label . ' must be ' . $max . ' characters or fewer.');
+                }
+            };
+        };
+
         return $request->validate([
             'title' => 'required|string|max:500',
-            'abstract' => 'nullable|string',
+            'abstract' => ['nullable', 'string', $plainMax('Abstract', 5000)],
             'keywords' => 'nullable|string|max:500',
             'subject_id' => 'nullable|integer',
             'discipline_id' => 'nullable|integer',
@@ -170,10 +179,10 @@ class ManuscriptController extends Controller
             'corresponding_author_name' => 'nullable|string|max:180',
             'corresponding_author_email' => 'nullable|email|max:180',
             'orcid' => 'nullable|string|max:40',
-            'html_body' => 'nullable|string',
-            'references_text' => 'nullable|string',
-            'ai_disclosure' => 'nullable|string',
-            'conflict_of_interest' => 'nullable|string',
+            'html_body' => ['nullable', 'string', $plainMax('Manuscript body', 50000)],
+            'references_text' => ['nullable', 'string', $plainMax('References', 20000)],
+            'ai_disclosure' => ['nullable', 'string', $plainMax('AI disclosure', 2000)],
+            'conflict_of_interest' => ['nullable', 'string', $plainMax('Conflict of interest', 2000)],
             'ethics_confirmed' => 'nullable|boolean',
             'pdf_file' => 'nullable|file|mimes:pdf|max:20480',
         ]) + [
