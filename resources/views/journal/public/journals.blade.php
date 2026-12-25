@@ -6,6 +6,10 @@
     $journalExtraSections = collect(optional($page ?? null)->sections)->reject(function ($section) {
         return in_array($section->section_type ?? '', ['banner', 'hero-banner', 'journal-search', 'journal-cards'], true);
     })->values();
+    $journalCmsCardSections = collect(optional($page ?? null)->sections)->filter(function ($section) {
+        return ($section->section_type ?? '') === 'journal-cards';
+    })->values();
+    $journalHasCmsCards = $journalCmsCardSections->isNotEmpty();
     $cardQuery = array_filter([
         'q' => request('q'),
         'doi' => request('doi'),
@@ -127,6 +131,11 @@
         <div style="margin-top:18px;">{{ $recent->links() }}</div>
     @endif
 
+    @if(!empty($journalHasCmsCards))
+        @foreach($journalCmsCardSections as $journalCmsCardSection)
+            @include('journal.public._journal-cards', ['cardConfig' => is_array($journalCmsCardSection->data ?? null) ? $journalCmsCardSection->data : []])
+        @endforeach
+    @else
     <h2 class="text-2xl font-bold mb-4 text-[#000435]">Main Category</h2>
     <div class="journal-subject-grid">
         @forelse($disciplines as $discipline)
@@ -166,6 +175,7 @@
             @endforelse
         @endif
     </div>
+    @endif
 
 </section>
 @endsection
