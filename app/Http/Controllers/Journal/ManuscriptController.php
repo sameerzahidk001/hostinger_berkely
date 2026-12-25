@@ -7,6 +7,7 @@ use App\Models\JournalDiscipline;
 use App\Models\JournalManuscript;
 use App\Models\JournalManuscriptType;
 use App\Models\JournalResearchMethodology;
+use App\Models\JournalResearchMethodologyGroup;
 use App\Models\JournalSubject;
 use App\Models\JournalSubSubject;
 use App\Services\JournalSetupService;
@@ -297,11 +298,14 @@ class ManuscriptController extends Controller
         $manuscriptTypes = class_exists(JournalManuscriptType::class) && JournalManuscriptType::ensureTable()
             ? JournalManuscriptType::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get()
             : collect();
+        $methodologyGroups = class_exists(JournalResearchMethodologyGroup::class) && JournalResearchMethodologyGroup::ensureTable()
+            ? JournalResearchMethodologyGroup::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get()
+            : collect();
         $methodologies = class_exists(JournalResearchMethodology::class) && JournalResearchMethodology::ensureTable()
-            ? JournalResearchMethodology::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get()
+            ? JournalResearchMethodology::query()->with('group')->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get()
             : collect();
 
-        return compact('row', 'subjects', 'disciplines', 'subSubjects', 'manuscriptTypes', 'methodologies');
+        return compact('row', 'subjects', 'disciplines', 'subSubjects', 'manuscriptTypes', 'methodologies', 'methodologyGroups');
     }
 
     private function storePdf($file): string

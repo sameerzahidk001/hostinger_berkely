@@ -119,8 +119,17 @@ class JournalManuscript extends Model
             }
             if (! Schema::hasColumn('journal_manuscripts', 'research_methodologies')) {
                 Schema::table('journal_manuscripts', function (Blueprint $table) {
-                    $table->string('research_methodologies', 500)->nullable();
+                    $table->text('research_methodologies')->nullable();
                 });
+            } else {
+                try {
+                    $column = \Illuminate\Support\Facades\DB::select("SHOW COLUMNS FROM journal_manuscripts LIKE 'research_methodologies'");
+                    $type = strtolower((string) ($column[0]->Type ?? ''));
+                    if ($type !== '' && str_contains($type, 'varchar')) {
+                        \Illuminate\Support\Facades\DB::statement('ALTER TABLE journal_manuscripts MODIFY research_methodologies TEXT NULL');
+                    }
+                } catch (\Throwable $e) {
+                }
             }
         } catch (\Throwable $e) {
         }

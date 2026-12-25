@@ -12,12 +12,13 @@ class JournalResearchMethodology extends Model
     protected $table = 'journal_research_methodologies';
 
     protected $fillable = [
-        'name', 'slug', 'manuscript_type_ids', 'is_active', 'sort_order',
+        'name', 'slug', 'group_id', 'manuscript_type_ids', 'is_active', 'sort_order',
     ];
 
     protected $casts = [
         'is_active' => 'boolean',
         'sort_order' => 'integer',
+        'group_id' => 'integer',
         'manuscript_type_ids' => 'array',
     ];
 
@@ -29,12 +30,14 @@ class JournalResearchMethodology extends Model
                     $table->id();
                     $table->string('name', 180);
                     $table->string('slug', 180)->unique();
+                    $table->unsignedBigInteger('group_id')->nullable()->index();
                     $table->text('manuscript_type_ids')->nullable();
                     $table->boolean('is_active')->default(true);
                     $table->unsignedInteger('sort_order')->default(0);
                     $table->timestamps();
                 });
             }
+            self::ensureColumns();
             if (Schema::hasTable('journal_research_methodologies')) {
                 self::seedDefaults();
             }
@@ -42,6 +45,21 @@ class JournalResearchMethodology extends Model
             return Schema::hasTable('journal_research_methodologies');
         } catch (\Throwable $e) {
             return Schema::hasTable('journal_research_methodologies');
+        }
+    }
+
+    public static function ensureColumns(): void
+    {
+        try {
+            if (! Schema::hasTable('journal_research_methodologies')) {
+                return;
+            }
+            if (! Schema::hasColumn('journal_research_methodologies', 'group_id')) {
+                Schema::table('journal_research_methodologies', function (Blueprint $table) {
+                    $table->unsignedBigInteger('group_id')->nullable()->index();
+                });
+            }
+        } catch (\Throwable $e) {
         }
     }
 
@@ -73,14 +91,9 @@ class JournalResearchMethodology extends Model
         }
     }
 
-    public function appliesToType(?int $typeId): bool
+    public function group()
     {
-        $ids = array_values(array_filter(array_map('intval', (array) ($this->manuscript_type_ids ?? []))));
-        if ($ids === [] || ! $typeId) {
-            return true;
-        }
-
-        return in_array($typeId, $ids, true);
+        return $this->belongsTo(JournalResearchMethodologyGroup::class, 'group_id');
     }
 
     public static function makeSlug(string $name): string
