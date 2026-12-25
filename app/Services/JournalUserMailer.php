@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Email;
+use App\Models\JournalManuscript;
 use App\Models\User;
 use Illuminate\Support\Facades\Mail;
 
@@ -17,6 +18,37 @@ class JournalUserMailer
                     . '<p>Welcome to Berkeley Journal. Your {role} account is ready.</p>'
                     . '<p><strong>Email:</strong> {email}<br><strong>Password:</strong> {password}</p>'
                     . '<p><a href="{login_url}">Sign in to Berkeley Journal</a></p>'
+                    . '<p>Berkeley Journal</p>',
+            ],
+            'journal-manuscript-submitted' => [
+                'subject' => 'Manuscript submitted | {manuscript_id}',
+                'body' => '<p>Dear {name},</p>'
+                    . '<p>Your manuscript <strong>{title}</strong> ({manuscript_id}) has been submitted to Berkeley Journal.</p>'
+                    . '<p>The editorial office will screen the submission and contact you with the next step.</p>'
+                    . '<p><a href="{manuscript_url}">View manuscript</a></p>'
+                    . '<p>Berkeley Journal</p>',
+            ],
+            'journal-manuscript-revision' => [
+                'subject' => 'Revision requested | {manuscript_id}',
+                'body' => '<p>Dear {name},</p>'
+                    . '<p>The editor has requested a revision for <strong>{title}</strong> ({manuscript_id}).</p>'
+                    . '<p><strong>Editorial notes:</strong><br>{notes}</p>'
+                    . '<p><a href="{manuscript_url}">Open manuscript and resubmit</a></p>'
+                    . '<p>Berkeley Journal</p>',
+            ],
+            'journal-manuscript-accepted' => [
+                'subject' => 'Manuscript accepted | {manuscript_id}',
+                'body' => '<p>Dear {name},</p>'
+                    . '<p>Your manuscript <strong>{title}</strong> ({manuscript_id}) has been accepted.</p>'
+                    . '<p><strong>Editorial notes:</strong><br>{notes}</p>'
+                    . '<p><a href="{manuscript_url}">View manuscript</a></p>'
+                    . '<p>Berkeley Journal</p>',
+            ],
+            'journal-manuscript-published' => [
+                'subject' => 'Manuscript published | {manuscript_id}',
+                'body' => '<p>Dear {name},</p>'
+                    . '<p>Your manuscript <strong>{title}</strong> ({manuscript_id}) is now published.</p>'
+                    . '<p><a href="{article_url}">View published article</a></p>'
                     . '<p>Berkeley Journal</p>',
             ],
         ];
@@ -72,6 +104,65 @@ class JournalUserMailer
             ->cc($cc)
             ->bcc($bcc)
             ->send($mailable);
+    }
+
+    public static function sendManuscriptNotice(JournalManuscript $row, string $event): void
+    {
+        $map = [
+            'submitted' => 'journal-manuscript-submitted',
+            'revision' => 'journal-manuscript-revision',
+            'accepted' => 'journal-manuscript-accepted',
+            'published' => 'journal-manuscript-published',
+        ];
+        $templateName = $map[$event] ?? '';
+        if ($templateName === '') {
+            return;
+        }
+
+        self::ensureTemplates();
+        $template = Email::query()->where('name', $templateName)->first();
+        if (! $template) {
+            return;
+        }
+
+        $row->loadMissing('author');
+        $author = $row->author;
+        $to = trim((string) ($row->corresponding_author_email ?: optional($author)->email));
+        if ($to === '' || ! filter_var($to, FILTER_VALIDATE_EMAIL)) {
+            return;
+        }
+
+        $name = trim((string) ($row->corresponding_author_name ?: optional($author)->name ?: 'Author'));
+        $loginUrl = function_exists('path_login_url') ? path_login_url('journal') : url('/journal/login');
+        $manuscriptUrl = url('/journal/manuscripts/' . $row->id);
+        $articleUrl = $row->slug ? url('/journal/articles/' . $row->slug) : $manuscriptUrl;
+        $notes = trim((string) ($row->decision_notes ?: 'Please sign in to view the editorial notes.'));
+        $replacements = [
+            '{name}' => $name,
+            '{email}' => $to,
+            '{manuscript_id}' => method_exists($row, 'publicCode') ? $row->publicCode() : ('BJM-' . $row->id),
+            '{title}' => (string) $row->title,
+            '{status}' => class_exists(JournalWorkflow::class) ? JournalWorkflow::statusLabel((string) $row->status) : (string) $row->status,
+            '{notes}' => nl2br(e($notes)),
+            '{manuscript_url}' => $manuscriptUrl,
+            '{article_url}' => $articleUrl,
+            '{login_url}' => $loginUrl,
+        ];
+
+        $subject = self::journalize(str_replace(array_keys($replacements), array_values($replacements), (string) $template->subject));
+        $body = self::journalize(str_replace(array_keys($replacements), array_values($replacements), (string) $template->body));
+        $cc = ! empty($template->cc) ? array_filter(array_map('trim', explode(',', $template->cc))) : [];
+        $bcc = ! empty($template->bcc) ? array_filter(array_map('trim', explode(',', $template->bcc))) : [];
+
+        $mailable = $author && function_exists('portal_user_mailable')
+            ? portal_user_mailable($author, $subject, $body)
+            : new \App\Mail\JournalMail($author, $subject, $body);
+
+        try {
+            Mail::to($to)->cc($cc)->bcc($bcc)->send($mailable);
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     public static function journalize(string $text): string

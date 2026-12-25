@@ -49,25 +49,42 @@
         background: #fff;
         box-sizing: border-box;
     }
-    .journal-search-dates {
+    .journal-search-date-row {
         display: flex;
-        gap: 8px;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 10px;
+        grid-column: 1 / -1;
     }
-    .journal-search-dates input {
-        flex: 1;
+    .journal-search-date-field {
+        flex: 1 1 160px;
+        min-width: 140px;
     }
-    .journal-search-card button {
-        width: 100%;
+    .journal-search-date-field label {
+        display: block;
+        margin: 0 0 6px;
+        color: #000435;
+        font-size: 13px;
+        font-weight: 600;
+    }
+    .journal-search-date-row button,
+    .journal-search-reset {
+        width: auto;
+        min-width: 110px;
         background: #000435;
         color: #fff;
         border: 0;
         padding: 10px 16px;
         cursor: pointer;
+        text-decoration: none;
+        text-align: center;
+        box-sizing: border-box;
+        line-height: 1.2;
     }
-    @media (min-width: 768px) {
-        .journal-search-card button {
-            grid-column: 1 / -1;
-        }
+    .journal-search-reset {
+        background: #fff;
+        color: #000435;
+        border: 1px solid #000435;
     }
     .journal-search-toolbar {
         display: flex;
@@ -178,12 +195,19 @@
                     <option value="{{ $subSubject->id }}" data-subject="{{ $subSubject->subject_id }}" {{ (string) ($search['subSubjectId'] ?? '') === (string) $subSubject->id ? 'selected' : '' }}>{{ $subSubject->name }}</option>
                 @endforeach
             </select>
-            <div class="journal-search-dates">
-                <input type="date" name="from" value="{{ $search['from'] }}">
-                <input type="date" name="to" value="{{ $search['to'] }}">
+            <div class="journal-search-date-row">
+                <div class="journal-search-date-field">
+                    <label for="journal-search-from">From date</label>
+                    <input id="journal-search-from" type="date" name="from" value="{{ $search['from'] }}">
+                </div>
+                <div class="journal-search-date-field">
+                    <label for="journal-search-to">To date</label>
+                    <input id="journal-search-to" type="date" name="to" value="{{ $search['to'] }}">
+                </div>
+                <button type="submit">Search</button>
+                <a class="journal-search-reset" href="{{ $searchAction }}">Reset</a>
             </div>
             <input type="hidden" name="sort" value="{{ $search['sort'] }}">
-            <button type="submit">Search</button>
         </div>
     </form>
 
