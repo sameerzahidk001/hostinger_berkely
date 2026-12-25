@@ -14,7 +14,7 @@ class JournalManuscript extends Model
     protected $fillable = [
         'title', 'slug', 'abstract', 'keywords', 'status',
         'author_user_id', 'editor_user_id', 'subject_id', 'discipline_id', 'sub_subject_id',
-        'manuscript_type', 'research_methodology', 'language', 'access_mode', 'issue_id',
+        'manuscript_type', 'research_methodology', 'research_methodologies', 'sub_subject_ids', 'language', 'access_mode', 'issue_id',
         'corresponding_author_name', 'corresponding_author_email', 'orcid',
         'doi', 'html_body', 'pdf_path', 'references_text',
         'ai_disclosure', 'conflict_of_interest', 'ethics_confirmed',
@@ -28,6 +28,7 @@ class JournalManuscript extends Model
         'decision_at' => 'datetime',
         'published_at' => 'datetime',
         'view_count' => 'integer',
+        'sub_subject_ids' => 'array',
     ];
 
     public static function ensureTable(): bool
@@ -111,12 +112,32 @@ class JournalManuscript extends Model
                     $table->string('language', 80)->nullable();
                 });
             }
+            if (! Schema::hasColumn('journal_manuscripts', 'sub_subject_ids')) {
+                Schema::table('journal_manuscripts', function (Blueprint $table) {
+                    $table->text('sub_subject_ids')->nullable();
+                });
+            }
+            if (! Schema::hasColumn('journal_manuscripts', 'research_methodologies')) {
+                Schema::table('journal_manuscripts', function (Blueprint $table) {
+                    $table->string('research_methodologies', 500)->nullable();
+                });
+            }
         } catch (\Throwable $e) {
         }
     }
 
     public static function manuscriptTypes(): array
     {
+        try {
+            if (class_exists(JournalManuscriptType::class) && JournalManuscriptType::ensureTable()) {
+                $names = JournalManuscriptType::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->pluck('name')->all();
+                if ($names !== []) {
+                    return $names;
+                }
+            }
+        } catch (\Throwable $e) {
+        }
+
         return [
             'Original Research Article',
             'Review Article',
@@ -129,6 +150,16 @@ class JournalManuscript extends Model
 
     public static function researchMethodologies(): array
     {
+        try {
+            if (class_exists(JournalResearchMethodology::class) && JournalResearchMethodology::ensureTable()) {
+                $names = JournalResearchMethodology::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->pluck('name')->all();
+                if ($names !== []) {
+                    return $names;
+                }
+            }
+        } catch (\Throwable $e) {
+        }
+
         return [
             'Quantitative Research',
             'Qualitative Research',
@@ -137,6 +168,56 @@ class JournalManuscript extends Model
             'Case Study',
             'Systematic Review',
         ];
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    public function selectedSubSubjectIds(): array
+    {
+        $ids = array_values(array_filter(array_map('intval', (array) ($this->sub_subject_ids ?? []))));
+        if ($ids === [] && ! empty($this->sub_subject_id)) {
+            $ids = [(int) $this->sub_subject_id];
+        }
+
+        return $ids;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public function selectedMethodologies(): array
+    {
+        $raw = trim((string) ($this->research_methodologies ?: $this->research_methodology ?: ''));
+        if ($raw === '') {
+            return [];
+        }
+
+        return array_values(array_filter(array_map('trim', explode(',', $raw))));
+    }
+
+    public function subSubjectLabel(): string
+    {
+        $ids = $this->selectedSubSubjectIds();
+        if ($ids === []) {
+            return trim((string) optional($this->subSubject)->name);
+        }
+        try {
+            $names = JournalSubSubject::query()->whereIn('id', $ids)->orderBy('name')->pluck('name')->all();
+            if ($names !== []) {
+                return implode(', ', $names);
+            }
+        } catch (\Throwable $e) {
+        }
+
+        return trim((string) optional($this->subSubject)->name);
+    }
+
+    public function methodologyLabel(): string
+    {
+        $items = $this->selectedMethodologies();
+
+        return $items !== [] ? implode(', ', $items) : '';
     }
 
     public static function languages(): array
@@ -197,7 +278,7 @@ class JournalManuscript extends Model
     {
         $discipline = trim((string) optional($this->discipline ?: optional($this->subject)->discipline)->name);
         $subject = trim((string) optional($this->subject)->name);
-        $subSubject = trim((string) optional($this->subSubject)->name);
+        $subSubject = $this->subSubjectLabel();
         $bits = array_values(array_filter([$discipline, $subject, $subSubject], fn ($v) => $v !== ''));
 
         return $bits !== [] ? implode(' · ', $bits) : 'Research Article';

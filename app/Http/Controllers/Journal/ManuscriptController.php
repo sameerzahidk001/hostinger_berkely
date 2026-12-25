@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Journal;
 use App\Http\Controllers\Controller;
 use App\Models\JournalDiscipline;
 use App\Models\JournalManuscript;
+use App\Models\JournalManuscriptType;
+use App\Models\JournalResearchMethodology;
 use App\Models\JournalSubject;
 use App\Models\JournalSubSubject;
 use App\Services\JournalSetupService;
@@ -49,6 +51,9 @@ class ManuscriptController extends Controller
         $data['corresponding_author_email'] = trim((string) ($data['corresponding_author_email'] ?? '')) ?: Auth::user()->email;
 
         if ($request->boolean('submit_now')) {
+            if ($error = $this->submissionFieldError($data)) {
+                return back()->withInput()->withErrors(['submission' => $error]);
+            }
             if (! $request->boolean('ethics_confirmed')) {
                 return back()->withInput()->withErrors(['ethics_confirmed' => 'Confirm ethics before submitting.']);
             }
@@ -107,6 +112,9 @@ class ManuscriptController extends Controller
 
         $data = $this->withDiscipline($this->validated($request));
         if ($request->boolean('submit_now')) {
+            if ($error = $this->submissionFieldError($data)) {
+                return back()->withInput()->withErrors(['submission' => $error]);
+            }
             if (! $request->boolean('ethics_confirmed')) {
                 return back()->withInput()->withErrors(['ethics_confirmed' => 'Confirm ethics before submitting.']);
             }
@@ -167,8 +175,12 @@ class ManuscriptController extends Controller
             'subject_id' => 'nullable|integer',
             'discipline_id' => 'nullable|integer',
             'sub_subject_id' => 'nullable|integer',
+            'sub_subject_ids' => 'nullable|array',
+            'sub_subject_ids.*' => 'integer',
             'manuscript_type' => 'nullable|string|max:120',
             'research_methodology' => 'nullable|string|max:120',
+            'research_methodologies' => 'nullable|array',
+            'research_methodologies.*' => 'string|max:180',
             'language' => 'nullable|string|max:80',
             'access_mode' => 'nullable|in:open,locked',
             'corresponding_author_name' => 'nullable|string|max:180',
@@ -199,19 +211,77 @@ class ManuscriptController extends Controller
         if (! \Illuminate\Support\Facades\Schema::hasColumn('journal_manuscripts', 'access_mode')) {
             unset($data['access_mode']);
         }
-        foreach (['sub_subject_id', 'manuscript_type', 'research_methodology', 'language'] as $column) {
+        foreach (['sub_subject_id', 'sub_subject_ids', 'manuscript_type', 'research_methodology', 'research_methodologies', 'language'] as $column) {
             if (! \Illuminate\Support\Facades\Schema::hasColumn('journal_manuscripts', $column)) {
                 unset($data[$column]);
             }
         }
-        if (! empty($data['sub_subject_id']) && ! empty($data['subject_id']) && class_exists(JournalSubSubject::class)) {
-            $sub = JournalSubSubject::query()->find($data['sub_subject_id']);
-            if (! $sub || (int) $sub->subject_id !== (int) $data['subject_id']) {
-                $data['sub_subject_id'] = null;
+
+        $subjectId = (int) ($data['subject_id'] ?? 0);
+        $disciplineId = (int) ($data['discipline_id'] ?? 0);
+        if ($subjectId && $disciplineId) {
+            $subject = JournalSubject::query()->find($subjectId);
+            if (! $subject || (int) $subject->discipline_id !== $disciplineId) {
+                $data['subject_id'] = null;
+                $subjectId = 0;
             }
         }
 
+        $subIds = array_values(array_unique(array_filter(array_map('intval', (array) ($data['sub_subject_ids'] ?? [])))));
+        if ($subIds === [] && ! empty($data['sub_subject_id'])) {
+            $subIds = [(int) $data['sub_subject_id']];
+        }
+        if ($subIds !== [] && $subjectId && class_exists(JournalSubSubject::class)) {
+            $subIds = JournalSubSubject::query()
+                ->whereIn('id', $subIds)
+                ->where('subject_id', $subjectId)
+                ->pluck('id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+        } elseif ($subjectId === 0) {
+            $subIds = [];
+        }
+        if (array_key_exists('sub_subject_ids', $data) || \Illuminate\Support\Facades\Schema::hasColumn('journal_manuscripts', 'sub_subject_ids')) {
+            $data['sub_subject_ids'] = $subIds;
+        }
+        $data['sub_subject_id'] = $subIds[0] ?? null;
+
+        $methods = array_values(array_unique(array_filter(array_map('trim', (array) ($data['research_methodologies'] ?? [])))));
+        if ($methods === [] && ! empty($data['research_methodology'])) {
+            $methods = [trim((string) $data['research_methodology'])];
+        }
+        $joined = implode(', ', $methods);
+        if (\Illuminate\Support\Facades\Schema::hasColumn('journal_manuscripts', 'research_methodologies')) {
+            $data['research_methodologies'] = $joined !== '' ? $joined : null;
+        } else {
+            unset($data['research_methodologies']);
+        }
+        $data['research_methodology'] = $methods[0] ?? null;
+
         return $data;
+    }
+
+    private function submissionFieldError(array $data): ?string
+    {
+        if (empty($data['discipline_id'])) {
+            return 'Select a Main Category.';
+        }
+        if (empty($data['subject_id'])) {
+            return 'Select a Subject.';
+        }
+        $subIds = (array) ($data['sub_subject_ids'] ?? []);
+        if ($subIds === [] && empty($data['sub_subject_id'])) {
+            return 'Select at least one Sub-Subject.';
+        }
+        if (trim((string) ($data['manuscript_type'] ?? '')) === '') {
+            return 'Select a Manuscript Type.';
+        }
+        $methods = trim((string) ($data['research_methodologies'] ?? $data['research_methodology'] ?? ''));
+        if ($methods === '') {
+            return 'Select at least one Research Methodology.';
+        }
+
+        return null;
     }
 
     /**
@@ -224,8 +294,14 @@ class ManuscriptController extends Controller
         $subSubjects = class_exists(JournalSubSubject::class) && JournalSubSubject::ensureTable()
             ? JournalSubSubject::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get()
             : collect();
+        $manuscriptTypes = class_exists(JournalManuscriptType::class) && JournalManuscriptType::ensureTable()
+            ? JournalManuscriptType::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get()
+            : collect();
+        $methodologies = class_exists(JournalResearchMethodology::class) && JournalResearchMethodology::ensureTable()
+            ? JournalResearchMethodology::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get()
+            : collect();
 
-        return compact('row', 'subjects', 'disciplines', 'subSubjects');
+        return compact('row', 'subjects', 'disciplines', 'subSubjects', 'manuscriptTypes', 'methodologies');
     }
 
     private function storePdf($file): string

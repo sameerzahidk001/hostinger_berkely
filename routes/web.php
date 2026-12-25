@@ -505,6 +505,14 @@ Route::group(['middleware' => ['admin', 'restrict.delete', 'log.admin.activity']
             Route::post('/sub-subjects', [\App\Http\Controllers\Admin\Journal\SubSubjectController::class, 'store'])->name('sub-subjects.store');
             Route::put('/sub-subjects/{id}', [\App\Http\Controllers\Admin\Journal\SubSubjectController::class, 'update'])->name('sub-subjects.update');
             Route::delete('/sub-subjects/{id}', [\App\Http\Controllers\Admin\Journal\SubSubjectController::class, 'destroy'])->name('sub-subjects.destroy');
+            Route::get('/manuscript-types', [\App\Http\Controllers\Admin\Journal\ManuscriptTypeController::class, 'index'])->name('manuscript-types.index');
+            Route::post('/manuscript-types', [\App\Http\Controllers\Admin\Journal\ManuscriptTypeController::class, 'store'])->name('manuscript-types.store');
+            Route::put('/manuscript-types/{id}', [\App\Http\Controllers\Admin\Journal\ManuscriptTypeController::class, 'update'])->name('manuscript-types.update');
+            Route::delete('/manuscript-types/{id}', [\App\Http\Controllers\Admin\Journal\ManuscriptTypeController::class, 'destroy'])->name('manuscript-types.destroy');
+            Route::get('/methodologies', [\App\Http\Controllers\Admin\Journal\ResearchMethodologyController::class, 'index'])->name('methodologies.index');
+            Route::post('/methodologies', [\App\Http\Controllers\Admin\Journal\ResearchMethodologyController::class, 'store'])->name('methodologies.store');
+            Route::put('/methodologies/{id}', [\App\Http\Controllers\Admin\Journal\ResearchMethodologyController::class, 'update'])->name('methodologies.update');
+            Route::delete('/methodologies/{id}', [\App\Http\Controllers\Admin\Journal\ResearchMethodologyController::class, 'destroy'])->name('methodologies.destroy');
             Route::get('/policies', [\App\Http\Controllers\Admin\Journal\PolicyController::class, 'index'])->name('policies.index');
             Route::post('/policies', [\App\Http\Controllers\Admin\Journal\PolicyController::class, 'store'])->name('policies.store');
             Route::put('/policies/{id}', [\App\Http\Controllers\Admin\Journal\PolicyController::class, 'update'])->name('policies.update');

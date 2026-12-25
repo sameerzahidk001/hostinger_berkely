@@ -16,8 +16,8 @@
         @if($row->exists) @method('PUT') @endif
         <div>
             <label class="block text-sm font-medium mb-1">Main Category</label>
-            <select id="journal-ms-discipline" name="discipline_id" class="w-full border border-gray-300 p-2">
-                <option value="">Select discipline</option>
+            <select id="journal-ms-discipline" name="discipline_id" class="w-full border border-gray-300 p-2" required>
+                <option value="">Select Main Category</option>
                 @foreach(($disciplines ?? []) as $discipline)
                     <option value="{{ $discipline->id }}" {{ (string) old('discipline_id', $row->discipline_id) === (string) $discipline->id ? 'selected' : '' }}>{{ $discipline->name }}</option>
                 @endforeach
@@ -25,7 +25,7 @@
         </div>
         <div>
             <label class="block text-sm font-medium mb-1">Subject</label>
-            <select id="journal-ms-subject" name="subject_id" class="w-full border border-gray-300 p-2">
+            <select id="journal-ms-subject" name="subject_id" class="w-full border border-gray-300 p-2" required>
                 <option value="">Select subject</option>
                 @foreach($subjects as $s)
                     <option value="{{ $s->id }}" data-discipline="{{ $s->discipline_id }}" {{ (string) old('subject_id', $row->subject_id) === (string) $s->id ? 'selected' : '' }}>{{ $s->name }}</option>
@@ -34,12 +34,20 @@
         </div>
         <div>
             <label class="block text-sm font-medium mb-1">Sub-Subject</label>
-            <select id="journal-ms-sub-subject" name="sub_subject_id" class="w-full border border-gray-300 p-2">
-                <option value="">Select sub-subject</option>
-                @foreach(($subSubjects ?? []) as $sub)
-                    <option value="{{ $sub->id }}" data-subject="{{ $sub->subject_id }}" {{ (string) old('sub_subject_id', $row->sub_subject_id) === (string) $sub->id ? 'selected' : '' }}>{{ $sub->name }}</option>
-                @endforeach
-            </select>
+            @php
+                $selectedSubIds = array_map('strval', old('sub_subject_ids', $row->selectedSubSubjectIds()));
+            @endphp
+            <div id="journal-ms-sub-subject" class="journal-multi-box">
+                @forelse(($subSubjects ?? []) as $sub)
+                    <label class="journal-multi-option" data-subject="{{ $sub->subject_id }}">
+                        <input type="checkbox" name="sub_subject_ids[]" value="{{ $sub->id }}" {{ in_array((string) $sub->id, $selectedSubIds, true) ? 'checked' : '' }}>
+                        {{ $sub->name }}
+                    </label>
+                @empty
+                    <p class="journal-multi-empty">No sub-subjects yet. Add them in Admin → Sub-Subjects.</p>
+                @endforelse
+            </div>
+            <p class="journal-keyword-help">Select one or more sub-subjects for the chosen subject.</p>
         </div>
         <div>
             <label class="block text-sm font-medium mb-1">Research Title</label>
@@ -47,21 +55,30 @@
         </div>
         <div>
             <label class="block text-sm font-medium mb-1">Manuscript Type</label>
-            <select name="manuscript_type" class="w-full border border-gray-300 p-2">
+            <select id="journal-ms-type" name="manuscript_type" class="w-full border border-gray-300 p-2" required>
                 <option value="">Select manuscript type</option>
-                @foreach(\App\Models\JournalManuscript::manuscriptTypes() as $type)
-                    <option value="{{ $type }}" {{ old('manuscript_type', $row->manuscript_type) === $type ? 'selected' : '' }}>{{ $type }}</option>
+                @foreach(($manuscriptTypes ?? []) as $type)
+                    <option value="{{ $type->name }}" data-type-id="{{ $type->id }}" {{ old('manuscript_type', $row->manuscript_type) === $type->name ? 'selected' : '' }}>{{ $type->name }}</option>
                 @endforeach
             </select>
         </div>
         <div>
             <label class="block text-sm font-medium mb-1">Research Methodology</label>
-            <select name="research_methodology" class="w-full border border-gray-300 p-2">
-                <option value="">Select research methodology</option>
-                @foreach(\App\Models\JournalManuscript::researchMethodologies() as $method)
-                    <option value="{{ $method }}" {{ old('research_methodology', $row->research_methodology) === $method ? 'selected' : '' }}>{{ $method }}</option>
-                @endforeach
-            </select>
+            @php
+                $selectedMethods = old('research_methodologies', $row->selectedMethodologies());
+            @endphp
+            <input type="search" id="journal-ms-method-search" class="w-full border border-gray-300 p-2 mb-2" placeholder="Search research methodology">
+            <div id="journal-ms-methodology" class="journal-multi-box">
+                @forelse(($methodologies ?? []) as $method)
+                    <label class="journal-multi-option" data-name="{{ strtolower($method->name) }}" data-types="{{ implode(',', array_map('intval', (array) ($method->manuscript_type_ids ?? []))) }}">
+                        <input type="checkbox" name="research_methodologies[]" value="{{ $method->name }}" {{ in_array($method->name, (array) $selectedMethods, true) ? 'checked' : '' }}>
+                        {{ $method->name }}
+                    </label>
+                @empty
+                    <p class="journal-multi-empty">No methodologies yet. Add them in Admin → Research Methodologies.</p>
+                @endforelse
+            </div>
+            <p class="journal-keyword-help">Search and select one or more methodologies.</p>
         </div>
         <div>
             <label class="block text-sm font-medium mb-1">Keywords</label>
@@ -118,7 +135,7 @@
             I confirm this work complies with the journal ethics policy
         </label>
         <div class="flex gap-3 pt-2">
-            <button type="submit" class="bg-gray-200 px-4 py-2">Save draft</button>
+            <button type="submit" class="bg-gray-200 px-4 py-2" formnovalidate>Save draft</button>
             <button type="submit" name="submit_now" value="1" class="bg-[#000435] text-white px-4 py-2">Submit for review</button>
         </div>
     </form>
@@ -159,6 +176,21 @@
         padding: 4px 6px !important;
     }
     .journal-form-card .tags_clear { display: none !important; }
+    .journal-multi-box {
+        border: 1px solid #d1d5db;
+        background: #fff;
+        max-height: 180px;
+        overflow: auto;
+        padding: 8px 10px;
+    }
+    .journal-multi-option {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 6px;
+        font-weight: 400;
+    }
+    .journal-multi-empty { margin: 0; color: #6b7280; font-size: 13px; }
     .journal-form-card .tagsinput .journal-char-count,
     .journal-form-card .tagsinput .journal-char-warning { display: none !important; }
 </style>
@@ -269,7 +301,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
     var disciplineSelect = document.getElementById('journal-ms-discipline');
     var subjectSelect = document.getElementById('journal-ms-subject');
-    var subSubjectSelect = document.getElementById('journal-ms-sub-subject');
+    var subSubjectBox = document.getElementById('journal-ms-sub-subject');
+    var typeSelect = document.getElementById('journal-ms-type');
+    var methodSearch = document.getElementById('journal-ms-method-search');
+    var methodBox = document.getElementById('journal-ms-methodology');
     function filterHierarchy() {
         var disciplineId = disciplineSelect ? disciplineSelect.value : '';
         var subjectId = subjectSelect ? subjectSelect.value : '';
@@ -285,21 +320,38 @@ document.addEventListener('DOMContentLoaded', function () {
                 subjectId = '';
             }
         }
-        if (subSubjectSelect) {
-            Array.prototype.forEach.call(subSubjectSelect.options, function (option) {
-                if (!option.value) return;
-                var match = !subjectId || option.getAttribute('data-subject') === subjectId;
-                option.hidden = !match;
-                option.disabled = !match;
+        if (subSubjectBox) {
+            subSubjectBox.querySelectorAll('.journal-multi-option').forEach(function (option) {
+                var match = !!subjectId && option.getAttribute('data-subject') === subjectId;
+                option.style.display = match ? 'flex' : 'none';
+                var input = option.querySelector('input');
+                if (input && !match) input.checked = false;
             });
-            if (subSubjectSelect.selectedOptions[0] && subSubjectSelect.selectedOptions[0].disabled) {
-                subSubjectSelect.value = '';
-            }
         }
+    }
+    function filterMethodologies() {
+        var typeId = '';
+        if (typeSelect && typeSelect.selectedOptions[0]) {
+            typeId = typeSelect.selectedOptions[0].getAttribute('data-type-id') || '';
+        }
+        var query = methodSearch ? (methodSearch.value || '').toLowerCase().trim() : '';
+        if (!methodBox) return;
+        methodBox.querySelectorAll('.journal-multi-option').forEach(function (option) {
+            var types = (option.getAttribute('data-types') || '').split(',').filter(Boolean);
+            var typeMatch = !typeId || types.length === 0 || types.indexOf(typeId) !== -1;
+            var nameMatch = !query || (option.getAttribute('data-name') || '').indexOf(query) !== -1;
+            var match = typeMatch && nameMatch;
+            option.style.display = match ? 'flex' : 'none';
+            var input = option.querySelector('input');
+            if (input && !typeMatch) input.checked = false;
+        });
     }
     if (disciplineSelect) disciplineSelect.addEventListener('change', filterHierarchy);
     if (subjectSelect) subjectSelect.addEventListener('change', filterHierarchy);
+    if (typeSelect) typeSelect.addEventListener('change', filterMethodologies);
+    if (methodSearch) methodSearch.addEventListener('input', filterMethodologies);
     filterHierarchy();
+    filterMethodologies();
 
     var form = document.querySelector('.journal-form-card');
     if (form) {

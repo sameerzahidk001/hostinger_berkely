@@ -17,9 +17,9 @@
     <div class="mb-6 text-sm text-gray-700">
         <p class="mb-1"><strong>Main Category:</strong> {{ optional($row->discipline ?: optional($row->subject)->discipline)->name ?: '—' }}</p>
         <p class="mb-1"><strong>Subject:</strong> {{ optional($row->subject)->name ?: '—' }}</p>
-        <p class="mb-1"><strong>Sub-Subject:</strong> {{ optional($row->subSubject)->name ?: '—' }}</p>
+        <p class="mb-1"><strong>Sub-Subject:</strong> {{ $row->subSubjectLabel() ?: '—' }}</p>
         <p class="mb-1"><strong>Manuscript Type:</strong> {{ $row->manuscript_type ?: '—' }}</p>
-        <p class="mb-1"><strong>Research Methodology:</strong> {{ $row->research_methodology ?: '—' }}</p>
+        <p class="mb-1"><strong>Research Methodology:</strong> {{ $row->methodologyLabel() ?: '—' }}</p>
         <p class="mb-1"><strong>Keywords:</strong> {{ $row->keywords ?: '—' }}</p>
         <p class="mb-0"><strong>Language:</strong> {{ $row->language ?: '—' }}</p>
     </div>
