@@ -310,6 +310,16 @@
                                             data-section="journalCards">Journal Cards</button>
                                         <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
                                             data-section="journalSearch">Journal Search</button>
+                                        <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
+                                            data-section="journalNews">Journal News Search</button>
+                                        <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
+                                            data-section="journalLogin">Journal Login Form</button>
+                                        <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
+                                            data-section="journalRegister">Journal Register Form</button>
+                                        <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
+                                            data-section="journalContact">Journal Contact Form</button>
+                                        <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
+                                            data-section="journalPublish">Journal Publish Form</button>
                                     </div>
                                 </div>
                             </div>
@@ -3160,6 +3170,40 @@
                                         </div>
                                     </div>
                                 </div>
+                            @elseif (in_array($section['section_type'], ['journal-news', 'journal-login', 'journal-register', 'journal-contact', 'journal-publish'], true))
+                                @php
+                                    $journalFormMeta = [
+                                        'journal-news' => ['Journal News Search', 'News & events', 'Shows the news search card, then news and event cards.'],
+                                        'journal-login' => ['Journal Login Form', 'Journal sign in', 'Shows the journal sign-in form in a card.'],
+                                        'journal-register' => ['Journal Register Form', 'Journal register', 'Shows the journal registration form in a card.'],
+                                        'journal-contact' => ['Journal Contact Form', 'Contact Editorial Office', 'Shows the journal contact form in a card.'],
+                                        'journal-publish' => ['Journal Publish Form', 'Publish with us', 'Shows the manuscript submit card and published article cards.'],
+                                    ];
+                                    $journalFormCard = $journalFormMeta[$section['section_type']] ?? ['Journal card', 'Journal', ''];
+                                @endphp
+                                <div class="wrapper wrapper-content animated fadeInRight ibox-container" style="padding-bottom:0px;">
+                                    <div class="ibox float-e-margins" style="margin-bottom: 0;">
+                                        <div class="ibox-title">
+                                            <h5>{{ $journalFormCard[0] }}</h5>
+                                            <div class="ibox-tools">
+                                                <a class="collapse-link"><i class="fa fa-chevron-up"></i></a>
+                                                <a class="close-link"><i class="fa fa-times"></i></a>
+                                            </div>
+                                        </div>
+                                        <div class="ibox-content">
+                                            <input type="hidden" name="sections[{{ $i }}][section_id]"
+                                                value="{{ $page->sections[$i]->id }}">
+                                            <input type="hidden" name="sections[{{ $i }}][section_type]" value="{{ $section['section_type'] }}">
+                                            <div class="row">
+                                                <div class="col-md-6">
+                                                    <label class="form-label">Title:</label>
+                                                    <input type="text" name="sections[{{ $i }}][title]" value="{{ $section['title'] ?? $journalFormCard[1] }}" class="form-control">
+                                                </div>
+                                            </div>
+                                            <p class="text-muted" style="margin:8px 0 0;">{{ $journalFormCard[2] }}</p>
+                                        </div>
+                                    </div>
+                                </div>
                             @elseif ($section['section_type'] === "faq")
                                 @php
                                     $faqItems = array_values((array) ($section['faqs'] ?? []));
@@ -4149,6 +4193,26 @@
             if (section === "journalCards" || section === "journal-cards") {
                 sectionName = "Journal Cards";
                 section = "journalCards";
+            }
+            if (section === "journalNews" || section === "journal-news") {
+                sectionName = "Journal News Search";
+                section = "journalNews";
+            }
+            if (section === "journalLogin" || section === "journal-login") {
+                sectionName = "Journal Login Form";
+                section = "journalLogin";
+            }
+            if (section === "journalRegister" || section === "journal-register") {
+                sectionName = "Journal Register Form";
+                section = "journalRegister";
+            }
+            if (section === "journalContact" || section === "journal-contact") {
+                sectionName = "Journal Contact Form";
+                section = "journalContact";
+            }
+            if (section === "journalPublish" || section === "journal-publish") {
+                sectionName = "Journal Publish Form";
+                section = "journalPublish";
             }
             const existingSections = document.querySelectorAll(`.ibox-container`);
             const count = existingSections.length;
@@ -5973,6 +6037,44 @@
                                                                         <div class="col-md-6">
                                                                             <label class="form-label">Title:</label>
                                                                             <input type="text" name="sections[${count}][title]" class="form-control" value="Search published articles">
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    `;
+            } else if (section === "journalNews" || section === "journalLogin" || section === "journalRegister" || section === "journalContact" || section === "journalPublish") {
+                var journalFormType = "journal-news";
+                var journalFormTitle = "News & events";
+                if (section === "journalLogin") {
+                    journalFormType = "journal-login";
+                    journalFormTitle = "Journal sign in";
+                } else if (section === "journalRegister") {
+                    journalFormType = "journal-register";
+                    journalFormTitle = "Journal register";
+                } else if (section === "journalContact") {
+                    journalFormType = "journal-contact";
+                    journalFormTitle = "Contact Editorial Office";
+                } else if (section === "journalPublish") {
+                    journalFormType = "journal-publish";
+                    journalFormTitle = "Publish with us";
+                }
+                sectionHTML = `
+                                                        <div class="wrapper wrapper-content animated fadeInRight ibox-container" style="padding-bottom:0px;">
+                                                            <div class="ibox float-e-margins" style="margin-bottom: 0;">
+                                                                <div class="ibox-title">
+                                                                    <h5>${sectionName}</h5>
+                                                                    <div class="ibox-tools">
+                                                                        <a class="collapse-link"><i class="fa fa-chevron-up"></i></a>
+                                                                        <a class="close-link"><i class="fa fa-times"></i></a>
+                                                                    </div>
+                                                                </div>
+                                                                <div class="ibox-content">
+                                                                    <input type="hidden" name="sections[${count}][section_type]" value="${journalFormType}">
+                                                                    <div class="row">
+                                                                        <div class="col-md-6">
+                                                                            <label class="form-label">Title:</label>
+                                                                            <input type="text" name="sections[${count}][title]" class="form-control" value="${journalFormTitle}">
                                                                         </div>
                                                                     </div>
                                                                 </div>

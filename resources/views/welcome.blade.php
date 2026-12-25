@@ -427,15 +427,8 @@
             ])
         @elseif($section->section_type === 'faq')
             <x-faq-section :title="$section->data['title'] ?? ''" :faqs="$section->data['faqs'] ?? []" />
-        @elseif($section->section_type === 'journal-cards')
-            @include('journal.public._journal-cards', ['cardConfig' => $section->data ?? []])
-        @elseif($section->section_type === 'journal-search')
-            <div class="container mx-auto px-4 max-w-4xl">
-                @include('journal.public._search-card', [
-                    'cardConfig' => $section->data ?? [],
-                    'searchAction' => url()->current(),
-                ])
-            </div>
+        @elseif(in_array($section->section_type, ['journal-cards', 'journal-search', 'journal-news', 'journal-login', 'journal-register', 'journal-contact', 'journal-publish'], true))
+            @include('journal.public._cms-section', ['section' => $section])
         @endif
     @endforeach
 

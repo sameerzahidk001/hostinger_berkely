@@ -3,6 +3,7 @@
     $cardConfig = is_array($cardConfig ?? null) ? $cardConfig : [];
     $heading = trim((string) ($cardConfig['title'] ?? 'Search published articles'));
     $searchAction = $searchAction ?? url()->current();
+    $searchShowResults = $searchShowResults ?? true;
     $journals = $search['journals'];
     $articles = $search['articles'];
     $articleTotal = $articles->total();
@@ -93,8 +94,12 @@
         background: #fff;
     }
     .journal-result {
-        border-bottom: 1px solid #e5e7eb;
-        padding: 18px 0;
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 16px;
+        box-shadow: 0 8px 20px rgba(0, 4, 53, 0.08);
+        padding: 18px;
+        margin: 0 0 14px;
     }
     .journal-result-meta {
         color: #4b5563;
@@ -166,6 +171,7 @@
         </div>
     </form>
 
+    @if($searchShowResults)
     <div class="journal-search-toolbar">
         <div class="journal-search-count">
             @if($resultTotal === 0)
@@ -248,5 +254,6 @@
 
     @if($articles->hasPages())
         <div style="margin-top:18px;">{{ $articles->links() }}</div>
+    @endif
     @endif
 </div>
