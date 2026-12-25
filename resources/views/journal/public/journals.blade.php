@@ -115,15 +115,10 @@
         @endforelse
     </div>
 
-    <h2 class="text-xl font-bold mb-4 text-[#000435]">Most recent</h2>
+    <h2 class="text-xl font-bold mb-2 text-[#000435]">Most recent</h2>
+    <p style="color:#6b7280;font-style:italic;margin:0 0 8px;">Articles most recently published online.</p>
     @forelse($recent as $article)
-        <a href="{{ route('journal.articles.show', $article->slug) }}" class="block border-b border-gray-200 py-3 no-underline">
-            <span class="text-lg text-[#1c5fb8] font-semibold">{{ $article->title }}</span>
-            <span style="display:block;color:#4b5563;font-size:13px;margin-top:4px;">
-                {{ method_exists($article, 'categoryLabel') ? $article->categoryLabel() : '' }}
-                · {{ method_exists($article, 'accessLabel') ? $article->accessLabel() : 'Open access' }}
-            </span>
-        </a>
+        @include('journal.public._article-listing', ['article' => $article])
     @empty
         <p class="text-gray-500">Published articles will appear here.</p>
     @endforelse

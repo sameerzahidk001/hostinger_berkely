@@ -7,7 +7,7 @@
     try {
         if (class_exists(JournalManuscript::class)) {
             $recent = JournalManuscript::query()
-                ->with('subject')
+                ->with(['subject', 'author'])
                 ->where('status', 'published')
                 ->orderByDesc('published_at')
                 ->orderByDesc('id')
@@ -138,20 +138,16 @@
                         <li><a href="{{ $item['href'] }}">{{ $item['label'] }}</a></li>
                     @endforeach
                 </ul>
-                <p>Browse freely. PDF downloads require sign in / register.</p>
+                <p>Open Access articles can be read by everyone. Locked Access articles open after you subscribe.</p>
             </div>
         </div>
 
         <h2 class="jph-title">Most recent</h2>
         <div class="jph-list">
             @forelse($recent as $article)
-                <a href="{{ route('journal.articles.show', $article->slug) }}" class="jph-article">
-                    <div style="min-width:0;flex:1;">
-                        <h3>{{ $article->title }}</h3>
-                        <p class="meta">{{ optional($article->subject)->name ?: 'Berkeley Press' }}</p>
-                    </div>
-                    <div class="jph-article-thumb">Article</div>
-                </a>
+                <div class="jph-article" style="display:block;">
+                    @include('journal.public._article-listing', ['article' => $article])
+                </div>
             @empty
                 <div class="jph-empty">
                     Published articles will appear here. Until then, explore About and For Authors, or

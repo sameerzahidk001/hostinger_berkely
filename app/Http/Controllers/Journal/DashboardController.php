@@ -66,6 +66,7 @@ class DashboardController extends Controller
                 }
 
                 $recentPublished = JournalManuscript::query()
+                    ->with(['author'])
                     ->where('status', 'published')
                     ->orderByDesc('published_at')
                     ->orderByDesc('id')

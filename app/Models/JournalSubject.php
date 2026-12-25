@@ -77,7 +77,7 @@ class JournalSubject extends Model
 
     public function accessLabel(): string
     {
-        return $this->isLocked() ? 'Locked access' : 'Open access';
+        return $this->isLocked() ? 'Locked Access' : 'Open Access';
     }
 
     public static function makeSlug(string $name): string

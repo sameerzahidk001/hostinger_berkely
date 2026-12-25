@@ -37,7 +37,7 @@ class PublicHubController extends Controller
         $disciplines = \App\Models\JournalDiscipline::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get();
         $allSubjects = JournalSubject::query()->where('is_active', true)->orderBy('name')->get();
         $recent = JournalManuscript::query()
-            ->with(['subject.discipline', 'discipline'])
+            ->with(['subject.discipline', 'discipline', 'author'])
             ->where('status', 'published')
             ->orderByDesc('published_at')
             ->orderByDesc('id')
@@ -75,12 +75,8 @@ class PublicHubController extends Controller
             })
             ->firstOrFail();
 
-        if (function_exists('journal_can_open_locked') && ! journal_can_open_locked($journal)) {
-            return journal_locked_login_redirect();
-        }
-
         $articles = JournalManuscript::query()
-            ->with(['subject.discipline', 'discipline'])
+            ->with(['subject.discipline', 'discipline', 'author'])
             ->where('status', 'published')
             ->where('subject_id', $journal->id)
             ->orderByDesc('published_at')
@@ -97,6 +93,7 @@ class PublicHubController extends Controller
     public function publish()
     {
         $published = JournalManuscript::query()
+            ->with(['author'])
             ->where('status', 'published')
             ->orderByDesc('published_at')
             ->orderByDesc('id')

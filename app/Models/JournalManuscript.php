@@ -116,16 +116,17 @@ class JournalManuscript extends Model
 
     public function isLocked(): bool
     {
-        if (strtolower((string) ($this->access_mode ?? 'open')) === 'locked') {
-            return true;
-        }
-
-        return $this->subject && method_exists($this->subject, 'isLocked') && $this->subject->isLocked();
+        return strtolower((string) ($this->access_mode ?? 'open')) === 'locked';
     }
 
     public function accessLabel(): string
     {
-        return $this->isLocked() ? 'Locked access' : 'Open access';
+        return $this->isLocked() ? 'Locked Access' : 'Open Access';
+    }
+
+    public function articleTypeLabel(): string
+    {
+        return 'Research article';
     }
 
     public function categoryLabel(): string

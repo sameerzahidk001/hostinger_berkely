@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\JournalManuscript;
 use App\Services\JournalSetupService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 
 class PublicArticleController extends Controller
 {
@@ -28,11 +27,10 @@ class PublicArticleController extends Controller
             ->where('status', 'published')
             ->firstOrFail();
 
-        if (function_exists('journal_can_open_locked') && ! journal_can_open_locked($row)) {
-            return journal_locked_login_redirect();
+        $canRead = ! function_exists('journal_can_open_locked') || journal_can_open_locked($row);
+        if ($canRead) {
+            $row->increment('view_count');
         }
-
-        $row->increment('view_count');
 
         $banner = null;
         if (function_exists('resolve_public_page_by_path')) {
@@ -49,18 +47,12 @@ class PublicArticleController extends Controller
             }
         }
 
-        return view('journal.public.article', compact('row', 'banner'));
+        return view('journal.public.article', compact('row', 'banner', 'canRead'));
     }
 
     public function downloadPdf(string $slug)
     {
         remember_path_auth_prefix('journal');
-
-        if (! Auth::check()) {
-            return redirect()
-                ->guest(path_login_url('journal'))
-                ->with('status', 'Journals are free to browse. Sign in or register to download PDFs.');
-        }
 
         $row = JournalManuscript::query()
             ->with(['subject'])
