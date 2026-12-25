@@ -38,8 +38,8 @@
                         </datalist>
                     </div>
                     <div class="col-md-3 form-group">
-                        <label>Company name *</label>
-                        <input name="company_name" class="form-control" required>
+                        <label>Company name</label>
+                        <input name="company_name" class="form-control">
                     </div>
                     <div class="col-md-3 form-group">
                         <label>Website URL</label>
@@ -87,7 +87,7 @@
                         </div>
                         <div class="col-md-3 form-group">
                             <label>Company name</label>
-                            <input name="company_name" class="form-control" required value="{{ $partner->company_name }}">
+                            <input name="company_name" class="form-control" value="{{ $partner->company_name }}">
                         </div>
                         <div class="col-md-3 form-group">
                             <label>Website URL</label>

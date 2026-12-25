@@ -9,21 +9,24 @@
             @php
                 $href = $partner->websiteHref();
                 $bio = $partner->bioText();
+                $companyName = trim((string) $partner->company_name);
             @endphp
             <div class="event-company-box flex flex-col items-center text-center" style="{{ $companyBoxStyle }}">
                 @if($partner->logoUrl())
                     @if($href)
                         <a href="{{ $href }}" target="_blank" rel="noopener noreferrer" class="block mb-3 no-underline">
-                            <img src="{{ $partner->logoUrl() }}" alt="{{ $partner->company_name }}" class="max-h-16 max-w-full object-contain mx-auto">
+                            <img src="{{ $partner->logoUrl() }}" alt="{{ $companyName }}" class="max-h-16 max-w-full object-contain mx-auto">
                         </a>
                     @else
-                        <img src="{{ $partner->logoUrl() }}" alt="{{ $partner->company_name }}" class="max-h-16 max-w-full object-contain mx-auto mb-3">
+                        <img src="{{ $partner->logoUrl() }}" alt="{{ $companyName }}" class="max-h-16 max-w-full object-contain mx-auto mb-3">
                     @endif
                 @endif
-                @if($href)
-                    <a href="{{ $href }}" target="_blank" rel="noopener noreferrer" class="text-[#000435] font-medium underline text-sm">{{ $partner->company_name }}</a>
-                @else
-                    <span class="text-[#000435] font-medium text-sm">{{ $partner->company_name }}</span>
+                @if($companyName !== '')
+                    @if($href)
+                        <a href="{{ $href }}" target="_blank" rel="noopener noreferrer" class="text-[#000435] font-medium underline text-sm">{{ $companyName }}</a>
+                    @else
+                        <span class="text-[#000435] font-medium text-sm">{{ $companyName }}</span>
+                    @endif
                 @endif
                 @if($bio !== '')
                     <p class="text-gray-600 text-sm mt-2 mb-0 leading-snug">{{ $bio }}</p>
