@@ -4,7 +4,8 @@
 @php
     use App\Services\JournalWorkflow;
 @endphp
-<div class="container mx-auto px-4 pt-[100px] pb-16 max-w-6xl">
+@include('journal.portal._nav')
+<div class="container mx-auto px-4 pb-16 max-w-6xl" style="padding-top:28px;">
     <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-8">
         <div>
             <h1 class="text-3xl font-bold text-[#000435] mb-1">Journal workspace</h1>
@@ -31,6 +32,29 @@
     @if(session('status'))
         <div class="mb-6 p-3 bg-green-50 border border-green-200 text-green-800">{{ session('status') }}</div>
     @endif
+
+    <section class="mb-10">
+        <div class="flex items-center justify-between mb-3">
+            <h2 class="text-lg font-semibold text-[#000435] mb-0">Subscriptions</h2>
+            <a href="{{ route('journal.subscriptions.index') }}" class="text-sm text-[#1c5fb8] underline">All subscriptions</a>
+        </div>
+        @php
+            $activeSub = collect($userSubscriptions ?? [])->first(fn ($row) => method_exists($row, 'isActive') && $row->isActive());
+            $pendingSub = collect($userSubscriptions ?? [])->first(fn ($row) => ($row->status ?? '') === 'pending');
+        @endphp
+        <div class="border border-gray-200 bg-white p-4 mb-4">
+            @if($activeSub)
+                <div class="text-lg font-semibold text-[#000435]">{{ optional($activeSub->type)->name ?: 'Annual subscription' }}</div>
+                <div class="text-sm text-gray-600">Active until {{ optional($activeSub->ends_at)->format('d M Y') ?: '—' }}</div>
+            @elseif($pendingSub)
+                <div class="text-lg font-semibold text-[#000435]">{{ optional($pendingSub->type)->name ?: 'Annual subscription' }}</div>
+                <div class="text-sm text-gray-600">Request pending confirmation</div>
+            @else
+                <div class="text-sm text-gray-600">No active journal subscription yet.</div>
+            @endif
+        </div>
+        @include('journal.public._subscription-cards', ['cardConfig' => ['title' => '']])
+    </section>
 
     <section class="mb-10">
         <h2 class="text-lg font-semibold text-[#000435] mb-3">Publication pipeline</h2>

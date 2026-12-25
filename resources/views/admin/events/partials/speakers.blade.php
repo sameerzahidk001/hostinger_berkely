@@ -19,8 +19,8 @@
                     <div class="col-md-4 form-group"><label>Featured role</label><input name="featured_role" class="form-control" placeholder="host / guest_of_honour"></div>
                 </div>
                 <div class="form-group">
-                    <label>Bio / affiliations (one per line for agenda bullets)</label>
-                    <textarea name="bio" class="form-control" rows="4" placeholder="RAK Insurance Company – Board Member&#10;Emirates Sports &amp; Cultural Club – Board Member"></textarea>
+                    <label>Bio / affiliations</label>
+                    <textarea name="bio" class="form-control text-editor" rows="6" placeholder="Write the speaker bio in paragraphs or bullet points."></textarea>
                 </div>
                 <div class="row">
                     <div class="col-md-3 form-group"><label>Photo path</label><input name="photo" class="form-control" placeholder="events/speakers/name.jpg"></div>
@@ -55,8 +55,8 @@
                         <div class="col-md-6 form-group"><label>Featured role</label><input name="featured_role" class="form-control" value="{{ $speaker->featured_role }}"></div>
                     </div>
                     <div class="form-group">
-                        <label>Bio / affiliations (one per line for agenda bullets)</label>
-                        <textarea name="bio" class="form-control" rows="4">{{ $speaker->bio }}</textarea>
+                        <label>Bio / affiliations</label>
+                        <textarea name="bio" class="form-control text-editor" rows="6">{!! $speaker->bio !!}</textarea>
                     </div>
                     <div class="row">
                         <div class="col-md-3 form-group"><label>Photo path</label><input name="photo" class="form-control" value="{{ $speaker->photo }}"></div>

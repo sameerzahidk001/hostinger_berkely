@@ -23,10 +23,14 @@ class PublicArticleController extends Controller
     public function show(string $slug)
     {
         $row = JournalManuscript::query()
-            ->with(['subject', 'author', 'issue'])
+            ->with(['subject.discipline', 'discipline', 'author', 'issue'])
             ->where('slug', $slug)
             ->where('status', 'published')
             ->firstOrFail();
+
+        if (function_exists('journal_can_open_locked') && ! journal_can_open_locked($row)) {
+            return journal_locked_login_redirect();
+        }
 
         $row->increment('view_count');
 
@@ -59,9 +63,14 @@ class PublicArticleController extends Controller
         }
 
         $row = JournalManuscript::query()
+            ->with(['subject'])
             ->where('slug', $slug)
             ->where('status', 'published')
             ->firstOrFail();
+
+        if (function_exists('journal_can_open_locked') && ! journal_can_open_locked($row)) {
+            return journal_locked_login_redirect();
+        }
 
         $rel = ltrim(str_replace('\\', '/', (string) $row->pdf_path), '/');
         if ($rel === '') {

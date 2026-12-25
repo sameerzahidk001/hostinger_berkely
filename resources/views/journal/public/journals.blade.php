@@ -82,10 +82,34 @@
         'searchAction' => route('journal.articles.search'),
         'searchShowResults' => false,
     ])
+    <form method="GET" action="{{ route('journal.journals') }}" class="journal-search-card" style="margin-bottom:24px;">
+        <div style="display:grid;grid-template-columns:1fr;gap:10px;">
+            <select name="discipline_id" style="width:100%;border:1px solid #d1d5db;padding:8px 10px;background:#fff;">
+                <option value="">All disciplines</option>
+                @foreach(($disciplines ?? []) as $discipline)
+                    <option value="{{ $discipline->id }}" {{ (string) ($disciplineId ?? '') === (string) $discipline->id ? 'selected' : '' }}>{{ $discipline->name }}</option>
+                @endforeach
+            </select>
+            <select name="subject_id" style="width:100%;border:1px solid #d1d5db;padding:8px 10px;background:#fff;">
+                <option value="">All subjects</option>
+                @foreach(($allSubjects ?? $subjects) as $subjectOption)
+                    <option value="{{ $subjectOption->id }}" {{ (string) ($subjectId ?? '') === (string) $subjectOption->id ? 'selected' : '' }}>{{ $subjectOption->name }}</option>
+                @endforeach
+            </select>
+            <button type="submit" style="background:#000435;color:#fff;border:0;padding:10px 16px;">Filter journals</button>
+        </div>
+    </form>
     <h2 class="text-2xl font-bold mb-4 text-[#000435]">Research journals</h2>
     <div class="journal-subject-grid">
         @forelse($subjects as $subject)
-            <a href="{{ route('journal.journals.show', $subject->slug ?: $subject->id) }}" class="journal-subject-card">{{ $subject->name }}</a>
+            <a href="{{ route('journal.journals.show', $subject->slug ?: $subject->id) }}" class="journal-subject-card">
+                {{ $subject->name }}
+                <span style="display:block;margin-top:8px;color:#4b5563;font-size:13px;font-weight:500;">
+                    {{ optional($subject->discipline)->name ?: 'Discipline pending' }}
+                    · {{ $subject->name }}
+                    · {{ method_exists($subject, 'accessLabel') ? $subject->accessLabel() : 'Open access' }}
+                </span>
+            </a>
         @empty
             <a href="{{ route('journal.articles.search') }}" class="journal-subject-card">All articles</a>
         @endforelse
@@ -95,6 +119,10 @@
     @forelse($recent as $article)
         <a href="{{ route('journal.articles.show', $article->slug) }}" class="block border-b border-gray-200 py-3 no-underline">
             <span class="text-lg text-[#1c5fb8] font-semibold">{{ $article->title }}</span>
+            <span style="display:block;color:#4b5563;font-size:13px;margin-top:4px;">
+                {{ method_exists($article, 'categoryLabel') ? $article->categoryLabel() : '' }}
+                · {{ method_exists($article, 'accessLabel') ? $article->accessLabel() : 'Open access' }}
+            </span>
         </a>
     @empty
         <p class="text-gray-500">Published articles will appear here.</p>

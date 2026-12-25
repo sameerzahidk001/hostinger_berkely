@@ -446,7 +446,7 @@
 @endphp
 <body class="min-h-screen flex flex-col{{ $isJournalPathLayout ? ' journal-path-layout' : '' }}{{ $isEventsPathLayout ? ' events-path-layout' : '' }}">
     @if($isJournalPathLayout)
-    <link rel="stylesheet" href="{{ asset('css/journal-path-layout.css') }}?v=6">
+    <link rel="stylesheet" href="{{ asset('css/journal-path-layout.css') }}?v=7">
     @endif
     @if($isEventsPathLayout)
     <link rel="stylesheet" href="{{ asset('css/events-path-layout.css') }}?v=1">
@@ -505,9 +505,14 @@
                         @php
                             $parentHref = seo_menu_parent_href($menu);
                         @endphp
+                        @php
+                            $menuPath = trim((string) (parse_url($parentHref, PHP_URL_PATH) ?? ''), '/');
+                            $currentMenuPath = trim(request()->path(), '/');
+                            $menuIsActive = $menuPath !== '' && ($currentMenuPath === $menuPath || ($menuPath !== 'journal' && str_starts_with($currentMenuPath, $menuPath . '/')));
+                        @endphp
                         <a href="{{ $parentHref }}"
                             @if($menu->children->count() > 0) aria-haspopup="true" aria-label="{{ $menu->name }} menu" @endif
-                            class="active:underline decoration-crimson underline-offset-4">{{ $menu->name }}</a>
+                            class="active:underline decoration-crimson underline-offset-4{{ $menuIsActive ? ' is-active-menu' : '' }}">{{ $menu->name }}</a>
                         @if ($menu->children->count() > 0)
                             {{-- Classic dropdown panel under the parent item --}}
                             <div
@@ -668,7 +673,11 @@
                         $drawerFullName = trim((string) (auth()->user()->name ?? ''));
                         $drawerFirstName = $drawerFullName !== '' ? (preg_split('/\s+/', $drawerFullName)[0] ?? $drawerFullName) : 'Account';
                     @endphp
-                    <a href="{{ $myAccountHref }}" class="text-white py-1.5" title="{{ $drawerFullName !== '' ? $drawerFullName : 'Account' }}">{{ $drawerFirstName }}</a>
+                    <a href="{{ $myAccountHref }}" class="text-white py-1.5" title="{{ $drawerFullName !== '' ? $drawerFullName : 'Account' }}">{{ $pathRoot === 'journal' && $drawerFullName !== '' ? $drawerFullName : $drawerFirstName }}</a>
+                    @if($pathRoot === 'journal' && function_exists('journal_author_code'))
+                        <span class="text-white py-1.5">{{ journal_author_code(auth()->user()) }}</span>
+                        <a href="{{ route('journal.logout') }}" class="text-white py-1.5">Log out</a>
+                    @endif
                     @unless($isPathSite)
                     <a href="{{ route('cart.index') }}" class="text-white py-1.5">Cart ({{ cart_item_count() }})</a>
                     @endunless

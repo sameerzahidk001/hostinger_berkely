@@ -1,15 +1,26 @@
 @php
     $cardConfig = is_array($cardConfig ?? null) ? $cardConfig : [];
     $journalHeading = trim((string) ($cardConfig['title'] ?? 'Journals'));
+    $filterDisciplineId = $cardConfig['discipline_id'] ?? request('discipline_id');
+    $filterSubjectId = $cardConfig['subject_id'] ?? request('subject_id');
     $journalCards = collect();
     try {
         if (class_exists(\App\Models\JournalSubject::class)) {
             \App\Models\JournalSubject::ensureTable();
-            $journalCards = \App\Models\JournalSubject::query()
+            $query = \App\Models\JournalSubject::query()
                 ->where('is_active', true)
                 ->orderBy('sort_order')
-                ->orderBy('name')
-                ->get();
+                ->orderBy('name');
+            if (\Illuminate\Support\Facades\Schema::hasTable('journal_disciplines')) {
+                $query->with('discipline');
+            }
+            if ($filterDisciplineId && \Illuminate\Support\Facades\Schema::hasColumn('journal_subjects', 'discipline_id')) {
+                $query->where('discipline_id', (int) $filterDisciplineId);
+            }
+            if ($filterSubjectId) {
+                $query->where('id', (int) $filterSubjectId);
+            }
+            $journalCards = $query->get();
         }
     } catch (\Throwable $e) {
         $journalCards = collect();
@@ -44,6 +55,13 @@
             min-height:72px;
             box-shadow:0 8px 20px rgba(0,4,53,0.08);
         }
+        .journal-cards-meta {
+            display:block;
+            margin-top:8px;
+            color:#4b5563;
+            font-size:13px;
+            font-weight:500;
+        }
     </style>
     <div class="journal-cards-shell">
         @if($journalHeading !== '')
@@ -51,7 +69,14 @@
         @endif
         <div class="journal-cards-grid">
             @foreach($journalCards as $journalCard)
-                <a href="{{ route('journal.journals.show', $journalCard->slug ?: $journalCard->id) }}" class="journal-cards-item">{{ $journalCard->name }}</a>
+                <a href="{{ route('journal.journals.show', $journalCard->slug ?: $journalCard->id) }}" class="journal-cards-item">
+                    {{ $journalCard->name }}
+                    <span class="journal-cards-meta">
+                        {{ optional($journalCard->discipline)->name ?: 'Discipline pending' }}
+                        · {{ $journalCard->name }}
+                        · {{ method_exists($journalCard, 'accessLabel') ? $journalCard->accessLabel() : 'Open access' }}
+                    </span>
+                </a>
             @endforeach
         </div>
     </div>

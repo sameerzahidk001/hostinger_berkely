@@ -2,6 +2,9 @@
 @section('title', $row->title)
 @section('sage-body')
     <p style="color:#4b5563;">
+        {{ method_exists($row, 'categoryLabel') ? $row->categoryLabel() : (optional($row->subject)->name ?: 'Article') }}
+        · {{ method_exists($row, 'accessLabel') ? $row->accessLabel() : 'Open access' }}
+        <br>
         {{ $row->corresponding_author_name ?: optional($row->author)->name }}
         @if($row->orcid) · ORCID {{ $row->orcid }} @endif
         @if($row->doi) · DOI {{ $row->doi }} @endif
@@ -33,7 +36,7 @@
 @include('journal.public._sage-shell', [
     'banner' => $banner ?? null,
     'pageTitle' => $row->title,
-    'pageKicker' => optional($row->subject)->name ?: 'Article',
+    'pageKicker' => method_exists($row, 'categoryLabel') ? $row->categoryLabel() : (optional($row->subject)->name ?: 'Article'),
     'pageDate' => optional($row->published_at)->format('d M Y, H:i') ?: '—',
 ])
 @endsection

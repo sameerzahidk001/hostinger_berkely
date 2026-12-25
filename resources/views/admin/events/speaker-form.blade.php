@@ -47,8 +47,8 @@
                     <p class="help-block"><a href="{{ url('/events/speakers/' . $speaker->user_id) }}" target="_blank" rel="noopener">Open public profile</a></p>
                 @endif
                 <div class="form-group">
-                    <label>Bio / affiliations (one per line for agenda bullets)</label>
-                    <textarea name="bio" class="form-control" rows="5">{{ old('bio', $speaker->bio) }}</textarea>
+                    <label>Bio / affiliations</label>
+                    <textarea name="bio" class="form-control text-editor" rows="8">{!! old('bio', $speaker->bio) !!}</textarea>
                 </div>
                 <div class="row">
                     <div class="col-md-3 form-group"><label>Photo path</label><input name="photo" class="form-control" value="{{ old('photo', $speaker->photo) }}" placeholder="events/speakers/name.jpg"></div>

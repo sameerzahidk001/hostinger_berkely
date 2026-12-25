@@ -196,7 +196,10 @@ class EventSpeaker extends Model
                 }
             }
         }
-        $bio = trim(html_entity_decode(strip_tags((string) ($this->bio ?? '')), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        $bioHtml = (string) ($this->bio ?? '');
+        $bioHtml = preg_replace('/<\s*br\s*\/?\s*>/i', "\n", $bioHtml) ?? $bioHtml;
+        $bioHtml = preg_replace('/<\/\s*(p|div|li|h[1-6])\s*>/i', "\n", $bioHtml) ?? $bioHtml;
+        $bio = trim(html_entity_decode(strip_tags($bioHtml), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
         if ($bio !== '') {
             foreach (preg_split('/\r\n|\r|\n/', $bio) ?: [] as $line) {
                 $line = trim((string) $line);

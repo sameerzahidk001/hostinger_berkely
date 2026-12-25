@@ -1,7 +1,8 @@
 @extends('layouts.app')
 @section('title', 'Journal profile')
 @section('content')
-<div class="container mx-auto px-4 pt-[100px] pb-16 max-w-3xl">
+@include('journal.portal._nav')
+<div class="container mx-auto px-4 pb-16 max-w-3xl" style="padding-top:28px;">
     <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
             <h1 class="text-3xl font-bold text-[#000435] mb-1">My profile</h1>

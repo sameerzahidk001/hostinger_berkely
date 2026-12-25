@@ -21,8 +21,23 @@ class PublicHubController extends Controller
 
     public function journals()
     {
-        $subjects = JournalSubject::query()->where('is_active', true)->orderBy('name')->get();
+        $disciplineId = request('discipline_id');
+        $subjectId = request('subject_id');
+        $subjectsQuery = JournalSubject::query()->where('is_active', true)->orderBy('name');
+        if (\Illuminate\Support\Facades\Schema::hasTable('journal_disciplines')) {
+            $subjectsQuery->with('discipline');
+        }
+        if ($disciplineId && \Illuminate\Support\Facades\Schema::hasColumn('journal_subjects', 'discipline_id')) {
+            $subjectsQuery->where('discipline_id', (int) $disciplineId);
+        }
+        if ($subjectId) {
+            $subjectsQuery->where('id', (int) $subjectId);
+        }
+        $subjects = $subjectsQuery->get();
+        $disciplines = \App\Models\JournalDiscipline::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get();
+        $allSubjects = JournalSubject::query()->where('is_active', true)->orderBy('name')->get();
         $recent = JournalManuscript::query()
+            ->with(['subject.discipline', 'discipline'])
             ->where('status', 'published')
             ->orderByDesc('published_at')
             ->orderByDesc('id')
@@ -43,13 +58,14 @@ class PublicHubController extends Controller
             }
         }
 
-        return view('journal.public.journals', compact('subjects', 'recent', 'page'));
+        return view('journal.public.journals', compact('subjects', 'recent', 'page', 'disciplines', 'allSubjects', 'disciplineId', 'subjectId'));
     }
 
     public function journalShow(string $slug)
     {
         JournalSubject::ensureTable();
         $journal = JournalSubject::query()
+            ->with('discipline')
             ->where('is_active', true)
             ->where(function ($query) use ($slug) {
                 $query->where('slug', $slug);
@@ -59,7 +75,12 @@ class PublicHubController extends Controller
             })
             ->firstOrFail();
 
+        if (function_exists('journal_can_open_locked') && ! journal_can_open_locked($journal)) {
+            return journal_locked_login_redirect();
+        }
+
         $articles = JournalManuscript::query()
+            ->with(['subject.discipline', 'discipline'])
             ->where('status', 'published')
             ->where('subject_id', $journal->id)
             ->orderByDesc('published_at')

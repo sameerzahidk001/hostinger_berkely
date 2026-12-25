@@ -206,6 +206,8 @@ if (!function_exists('section_type_aliases')) {
             'journal-contact-form' => 'journal-contact',
             'journal-publish' => 'journal-publish',
             'journal-publish-form' => 'journal-publish',
+            'journal-subscriptions' => 'journal-subscriptions',
+            'journal-subscription-cards' => 'journal-subscriptions',
         ];
     }
 }
@@ -2670,6 +2672,57 @@ if (!function_exists('is_journal_role_name')) {
         }
 
         return in_array($key, journal_role_names(), true);
+    }
+}
+
+if (!function_exists('journal_author_code')) {
+    function journal_author_code($user = null): string
+    {
+        $user = $user ?: auth()->user();
+        $id = (int) ($user->id ?? 0);
+        if ($id <= 0) {
+            return '';
+        }
+
+        return 'BJA-' . str_pad((string) $id, 6, '0', STR_PAD_LEFT);
+    }
+}
+
+if (!function_exists('journal_item_is_locked')) {
+    function journal_item_is_locked($item): bool
+    {
+        if (! $item) {
+            return false;
+        }
+        if (method_exists($item, 'isLocked')) {
+            return (bool) $item->isLocked();
+        }
+
+        return strtolower((string) ($item->access_mode ?? 'open')) === 'locked';
+    }
+}
+
+if (!function_exists('journal_can_open_locked')) {
+    function journal_can_open_locked($item): bool
+    {
+        if (! journal_item_is_locked($item)) {
+            return true;
+        }
+
+        return auth()->check();
+    }
+}
+
+if (!function_exists('journal_locked_login_redirect')) {
+    function journal_locked_login_redirect()
+    {
+        if (function_exists('remember_path_auth_prefix')) {
+            remember_path_auth_prefix('journal');
+        }
+
+        return redirect()
+            ->guest(function_exists('path_login_url') ? path_login_url('journal') : route('login'))
+            ->with('status', 'This journal content is listed for everyone. Sign in to open locked access.');
     }
 }
 

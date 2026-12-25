@@ -156,8 +156,14 @@
         <div class="journal-search-grid">
             <input name="q" value="{{ $search['q'] }}" placeholder="Keyword / author / title">
             <input name="doi" value="{{ $search['doi'] }}" placeholder="DOI">
+            <select name="discipline_id">
+                <option value="">All disciplines</option>
+                @foreach(($search['disciplines'] ?? []) as $discipline)
+                    <option value="{{ $discipline->id }}" {{ (string) ($search['disciplineId'] ?? '') === (string) $discipline->id ? 'selected' : '' }}>{{ $discipline->name }}</option>
+                @endforeach
+            </select>
             <select name="subject_id">
-                <option value="">All journals</option>
+                <option value="">All subjects</option>
                 @foreach($search['subjects'] as $subject)
                     <option value="{{ $subject->id }}" {{ (string) $search['subjectId'] === (string) $subject->id ? 'selected' : '' }}>{{ $subject->name }}</option>
                 @endforeach
@@ -186,6 +192,7 @@
         <form method="GET" action="{{ $searchAction }}" class="journal-search-sort">
             <input type="hidden" name="q" value="{{ $search['q'] }}">
             <input type="hidden" name="doi" value="{{ $search['doi'] }}">
+            <input type="hidden" name="discipline_id" value="{{ $search['disciplineId'] ?? '' }}">
             <input type="hidden" name="subject_id" value="{{ $search['subjectId'] }}">
             <input type="hidden" name="from" value="{{ $search['from'] }}">
             <input type="hidden" name="to" value="{{ $search['to'] }}">
@@ -202,12 +209,20 @@
         <article class="journal-result">
             <p class="journal-result-meta">
                 Public journal
+                @if(optional($journal->discipline)->name)
+                    · {{ $journal->discipline->name }}
+                @endif
+                · {{ $journal->name }}
+                · {{ method_exists($journal, 'accessLabel') ? $journal->accessLabel() : 'Open access' }}
                 · Published {{ (int) $journal->published_count }} {{ (int) $journal->published_count === 1 ? 'article' : 'articles' }}
                 @if($journal->latest_published_at)
                     · Latest article published {{ $journal->latest_published_at->format('M d, Y') }}
                 @endif
             </p>
             <a class="journal-result-title" href="{{ route('journal.journals.show', $journal->slug ?: $journal->id) }}">{{ $journal->name }}</a>
+            @if(function_exists('journal_item_is_locked') && journal_item_is_locked($journal) && !auth()->check())
+                <p class="journal-result-meta" style="margin-top:8px;">Listed for everyone. Sign in to open this locked journal.</p>
+            @endif
         </article>
     @endforeach
 
@@ -217,9 +232,9 @@
             $published = optional($article->published_at)->format('M d, Y');
         @endphp
         <article class="journal-result">
-            <p class="journal-article-kicker">{{ optional($article->subject)->name ?: 'Research Article' }}</p>
+            <p class="journal-article-kicker">{{ method_exists($article, 'categoryLabel') ? $article->categoryLabel() : (optional($article->subject)->name ?: 'Research Article') }}</p>
             <p class="journal-article-tags">
-                Open Access
+                {{ method_exists($article, 'accessLabel') ? $article->accessLabel() : 'Open access' }}
                 · Research article
                 @if($published)
                     · First published {{ $published }}
@@ -229,6 +244,9 @@
                 @endif
             </p>
             <a class="journal-result-title" href="{{ route('journal.articles.show', $article->slug) }}">{{ $article->title }}</a>
+            @if(function_exists('journal_item_is_locked') && journal_item_is_locked($article) && !auth()->check())
+                <p class="journal-result-meta" style="margin-top:8px;">Listed for everyone. Sign in to open this locked article.</p>
+            @endif
             @if($author !== '')
                 <p class="journal-article-authors">{{ $author }}</p>
             @endif
