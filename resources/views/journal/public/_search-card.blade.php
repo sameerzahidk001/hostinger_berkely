@@ -22,59 +22,52 @@
         border: 1px solid #e5e7eb;
         border-radius: 16px;
         box-shadow: 0 10px 28px rgba(0, 4, 53, 0.08);
-        padding: 20px;
-        margin-bottom: 28px;
+        padding: 16px 18px;
+        margin-bottom: 22px;
     }
     .journal-search-card h2 {
-        margin: 0 0 14px;
+        margin: 0 0 12px;
         color: #000435;
-        font-size: 24px;
+        font-size: 22px;
         line-height: 1.2;
     }
-    .journal-search-grid {
-        display: grid;
-        grid-template-columns: 1fr;
-        gap: 10px;
-    }
-    @media (min-width: 768px) {
-        .journal-search-grid {
-            grid-template-columns: 1fr 1fr;
-        }
-    }
-    .journal-search-grid input,
-    .journal-search-grid select {
-        width: 100%;
-        border: 1px solid #d1d5db;
-        padding: 8px 10px;
-        background: #fff;
-        box-sizing: border-box;
-    }
-    .journal-search-date-row {
+    .journal-search-row {
         display: flex;
         flex-wrap: wrap;
         align-items: flex-end;
-        gap: 10px;
-        grid-column: 1 / -1;
+        gap: 8px;
     }
-    .journal-search-date-field {
-        flex: 1 1 160px;
-        min-width: 140px;
+    .journal-search-field {
+        flex: 1 1 120px;
+        min-width: 110px;
     }
-    .journal-search-date-field label {
+    .journal-search-field.is-wide {
+        flex: 1.4 1 150px;
+    }
+    .journal-search-field label {
         display: block;
-        margin: 0 0 6px;
+        margin: 0 0 5px;
         color: #000435;
-        font-size: 13px;
+        font-size: 12px;
         font-weight: 600;
     }
-    .journal-search-date-row button,
+    .journal-search-field input,
+    .journal-search-field select {
+        width: 100%;
+        border: 1px solid #d1d5db;
+        padding: 8px 8px;
+        background: #fff;
+        box-sizing: border-box;
+        margin: 0;
+    }
+    .journal-search-row button,
     .journal-search-reset {
         width: auto;
-        min-width: 110px;
+        min-width: 84px;
         background: #000435;
         color: #fff;
         border: 0;
-        padding: 10px 16px;
+        padding: 9px 14px;
         cursor: pointer;
         text-decoration: none;
         text-align: center;
@@ -174,39 +167,52 @@
         @if($searchIntro !== '')
             <div class="journal-search-intro" style="margin:0 0 14px;color:#4b5563;">{!! function_exists('render_cms_html') ? render_cms_html($searchIntro) : e($searchIntro) !!}</div>
         @endif
-        <div class="journal-search-grid">
-            <input name="q" value="{{ $search['q'] }}" placeholder="Keyword / author / title">
-            <input name="doi" value="{{ $search['doi'] }}" placeholder="DOI">
-            <select name="discipline_id" class="journal-search-discipline">
-                <option value="">All main categories</option>
-                @foreach(($search['disciplines'] ?? []) as $discipline)
-                    <option value="{{ $discipline->id }}" {{ (string) ($search['disciplineId'] ?? '') === (string) $discipline->id ? 'selected' : '' }}>{{ $discipline->name }}</option>
-                @endforeach
-            </select>
-            <select name="subject_id" class="journal-search-subject">
-                <option value="">All subjects</option>
-                @foreach($search['subjects'] as $subject)
-                    <option value="{{ $subject->id }}" data-discipline="{{ $subject->discipline_id }}" {{ (string) $search['subjectId'] === (string) $subject->id ? 'selected' : '' }}>{{ $subject->name }}</option>
-                @endforeach
-            </select>
-            <select name="sub_subject_id" class="journal-search-sub-subject" style="display:none;">
-                <option value="">All sub-subjects</option>
-                @foreach(($search['subSubjects'] ?? []) as $subSubject)
-                    <option value="{{ $subSubject->id }}" data-subject="{{ $subSubject->subject_id }}" {{ (string) ($search['subSubjectId'] ?? '') === (string) $subSubject->id ? 'selected' : '' }}>{{ $subSubject->name }}</option>
-                @endforeach
-            </select>
-            <div class="journal-search-date-row">
-                <div class="journal-search-date-field">
-                    <label for="journal-search-from">From date</label>
-                    <input id="journal-search-from" type="date" name="from" value="{{ $search['from'] }}">
-                </div>
-                <div class="journal-search-date-field">
-                    <label for="journal-search-to">To date</label>
-                    <input id="journal-search-to" type="date" name="to" value="{{ $search['to'] }}">
-                </div>
-                <button type="submit">Search</button>
-                <a class="journal-search-reset" href="{{ $searchAction }}">Reset</a>
+        <div class="journal-search-row">
+            <div class="journal-search-field is-wide">
+                <label for="journal-search-q">Keyword</label>
+                <input id="journal-search-q" name="q" value="{{ $search['q'] }}" placeholder="Keyword / author / title">
             </div>
+            <div class="journal-search-field">
+                <label for="journal-search-doi">DOI</label>
+                <input id="journal-search-doi" name="doi" value="{{ $search['doi'] }}" placeholder="DOI">
+            </div>
+            <div class="journal-search-field is-wide">
+                <label for="journal-search-discipline">Main category</label>
+                <select id="journal-search-discipline" name="discipline_id" class="journal-search-discipline">
+                    <option value="">All main categories</option>
+                    @foreach(($search['disciplines'] ?? []) as $discipline)
+                        <option value="{{ $discipline->id }}" {{ (string) ($search['disciplineId'] ?? '') === (string) $discipline->id ? 'selected' : '' }}>{{ $discipline->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="journal-search-field is-wide">
+                <label for="journal-search-subject">Subject</label>
+                <select id="journal-search-subject" name="subject_id" class="journal-search-subject">
+                    <option value="">All subjects</option>
+                    @foreach($search['subjects'] as $subject)
+                        <option value="{{ $subject->id }}" data-discipline="{{ $subject->discipline_id }}" {{ (string) $search['subjectId'] === (string) $subject->id ? 'selected' : '' }}>{{ $subject->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="journal-search-field is-wide journal-search-sub-subject-wrap" style="display:none;">
+                <label for="journal-search-sub-subject">Sub-subject</label>
+                <select id="journal-search-sub-subject" name="sub_subject_id" class="journal-search-sub-subject">
+                    <option value="">All sub-subjects</option>
+                    @foreach(($search['subSubjects'] ?? []) as $subSubject)
+                        <option value="{{ $subSubject->id }}" data-subject="{{ $subSubject->subject_id }}" {{ (string) ($search['subSubjectId'] ?? '') === (string) $subSubject->id ? 'selected' : '' }}>{{ $subSubject->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="journal-search-field">
+                <label for="journal-search-from">From date</label>
+                <input id="journal-search-from" type="date" name="from" value="{{ $search['from'] }}">
+            </div>
+            <div class="journal-search-field">
+                <label for="journal-search-to">To date</label>
+                <input id="journal-search-to" type="date" name="to" value="{{ $search['to'] }}">
+            </div>
+            <button type="submit">Search</button>
+            <a class="journal-search-reset" href="{{ $searchAction }}">Reset</a>
             <input type="hidden" name="sort" value="{{ $search['sort'] }}">
         </div>
     </form>
@@ -293,7 +299,8 @@ document.querySelectorAll('.journal-search-card').forEach(function (form) {
             }
         }
         if (subSubject) {
-            subSubject.style.display = subjectId ? 'block' : 'none';
+            var subWrap = form.querySelector('.journal-search-sub-subject-wrap');
+            if (subWrap) subWrap.style.display = subjectId ? 'block' : 'none';
             Array.prototype.forEach.call(subSubject.options, function (option) {
                 if (!option.value) return;
                 var match = !!subjectId && option.getAttribute('data-subject') === subjectId;
