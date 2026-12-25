@@ -293,7 +293,13 @@ class PublicEventController extends Controller
             ])
             ->where('slug', $slug)
             ->where('status', 'published')
-            ->firstOrFail();
+            ->first();
+
+        // CMS pages such as events/cfo-conferences share this slug route.
+        // If no published event matches, render the saved page instead of 404.
+        if (! $row) {
+            return app(\App\Http\Controllers\WelcomeController::class)->pages('events/' . $slug);
+        }
 
         $agendaByDay = $row->agendaSessions->groupBy(function ($session) {
             return optional($session->day_date)->format('Y-m-d') ?: 'undated';
