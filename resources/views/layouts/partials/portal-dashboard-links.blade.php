@@ -13,7 +13,7 @@
     if (! empty($portalItemLabels) && is_array($portalItemLabels)) {
         $portalLabels = array_merge($portalLabels, $portalItemLabels);
     }
-    $portalSwitchHeading = $portalSwitchHeading ?? ($portalSwitchLabel ? 'Switch to these dashboards' : '');
+    $portalSwitchHeading = $portalSwitchHeading ?? ($portalSwitchLabel ? 'Switch to' : '');
     $portalHeadingColor = $portalHeadingColor ?? '#a7b1c2';
     $portalHrefs = [
         'school' => route('user.home'),

@@ -59,20 +59,6 @@
         padding-left: 14px;
         border-left: 1px solid rgba(255,255,255,0.35);
     }
-    .events-portal-nav-role {
-        margin-left: auto;
-        color: #fff;
-        font-size: 13px;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-    }
-    .events-portal-nav-badge {
-        height: 22px;
-        width: 22px;
-        object-fit: contain;
-        display: block;
-    }
     .events-portal-identity {
         margin: 0;
         padding: 14px 1.5rem 0;
@@ -80,6 +66,20 @@
         font-size: 22px;
         font-weight: 700;
         line-height: 1.3;
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .events-portal-identity-badge {
+        height: 28px;
+        width: 28px;
+        object-fit: contain;
+        display: block;
+    }
+    .events-portal-identity-sep {
+        font-weight: 600;
+        opacity: 0.8;
     }
     @media (min-width: 1200px) {
         .events-portal-identity {
@@ -100,20 +100,24 @@
         <a href="{{ route('events.index') }}" class="{{ $navLink }}">Browse events</a>
         <a href="{{ route('events.logout') }}" class="{{ $navLink }}">Log Out</a>
         <span class="events-portal-nav-switch">
-            @include('layouts.partials.portal-dashboard-links', ['portalLinkClass' => $navLink, 'portalShow' => ['school', 'journal'], 'portalNewTab' => true, 'portalSwitchLabel' => true, 'portalSwitchLabelStyle' => 'font-size:12px;color:#f0c36a;white-space:nowrap;'])
+            @include('layouts.partials.portal-dashboard-links', ['portalLinkClass' => $navLink, 'portalShow' => ['school', 'journal'], 'portalNewTab' => true, 'portalSwitchLabel' => true, 'portalSwitchHeading' => 'Switch to', 'portalSwitchLabelStyle' => 'font-size:12px;color:#f0c36a;white-space:nowrap;'])
         </span>
-        @if($eventMembershipNumber !== '')
-            <span class="events-portal-nav-role">
-                @if($eventMembershipBadge)
-                    <img src="{{ $eventMembershipBadge }}" alt="" class="events-portal-nav-badge">
-                @endif
-                {{ $eventMembershipNumber }} · {{ $eventMembershipType }}
-            </span>
-        @endif
     </nav>
 </div>
 @if($eventUser)
-    <p class="events-portal-identity">{{ function_exists('display_person_name') ? display_person_name($eventUser->name) : $eventUser->name }}@if($eventMembershipNumber !== '') · {{ $eventMembershipNumber }}@endif</p>
+    @php
+        $eventIdentityName = function_exists('display_person_name') ? display_person_name($eventUser->name) : $eventUser->name;
+    @endphp
+    <p class="events-portal-identity">
+        @if($eventMembershipBadge)
+            <img src="{{ $eventMembershipBadge }}" alt="" class="events-portal-identity-badge">
+        @endif
+        @if($eventMembershipNumber !== '')
+            <span>{{ $eventMembershipNumber }}</span>
+            <span class="events-portal-identity-sep">|</span>
+        @endif
+        <span>{{ $eventIdentityName }}</span>
+    </p>
 @endif
 @if(!empty($eventMembershipRenew))
     <div class="events-membership-renew-banner">

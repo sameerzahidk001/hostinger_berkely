@@ -446,6 +446,7 @@
                         class="nav-label">History</span></a>
                </li>
                @include('layouts.partials.portal-dashboard-links', ['portalLinkStyle' => 'sidebar', 'portalShow' => ['events', 'journal'], 'portalNewTab' => true, 'portalSwitchLabel' => true, 'portalSwitchHeading' => 'SWITCH TO:', 'portalHeadingColor' => '#d4af37', 'portalItemLabels' => ['events' => 'Events', 'journal' => 'Journals']])
+               <li class="portal-logout-gap" style="height:18px;pointer-events:none;" aria-hidden="true"></li>
                <li>
                   <a href="{{ route('user.logout') }}"><i class="fa fa-sign-out"></i> <span
                         class="nav-label">Log out</span></a>

@@ -54,7 +54,7 @@ class EventPartnerController extends Controller
         $data = $request->validate([
             'display_area' => 'required|in:overview,sponsor,exhibitor',
             'section_label' => 'nullable|string|max:120',
-            'company_name' => 'required|string|max:180',
+            'company_name' => 'nullable|string|max:180',
             'website_url' => 'nullable|string|max:255',
             'bio' => 'nullable|string|max:2000',
             'logo_file' => function_exists('lms_image_upload_rule') ? lms_image_upload_rule('nullable', false) : 'nullable|image|max:5120',
@@ -74,6 +74,7 @@ class EventPartnerController extends Controller
             };
         }
         $data['section_label'] = $label;
+        $data['company_name'] = trim((string) ($data['company_name'] ?? ''));
         $data['bio'] = trim((string) ($data['bio'] ?? '')) ?: null;
 
         return $data;
