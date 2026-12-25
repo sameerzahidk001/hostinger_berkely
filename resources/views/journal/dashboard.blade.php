@@ -129,7 +129,7 @@
                 <table class="w-full text-sm border-collapse">
                     <thead>
                         <tr class="text-left text-gray-500 border-b">
-                            <th class="py-2 pr-3 font-medium">Title</th>
+                            <th class="py-2 pr-3 font-medium">Research Title</th>
                             <th class="py-2 pr-3 font-medium">Author</th>
                             <th class="py-2 pr-3 font-medium">Stage</th>
                             <th class="py-2 font-medium"></th>
