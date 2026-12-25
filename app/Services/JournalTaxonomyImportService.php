@@ -29,25 +29,25 @@ class JournalTaxonomyImportService
             return;
         }
 
-        if (DB::table('journal_taxonomy_imports')->where('import_key', $importKey)->exists()) {
-            return;
-        }
-
         JournalDiscipline::ensureTable();
         JournalSubject::ensureTable();
         JournalSubSubject::ensureTable();
 
-        try {
-            DB::transaction(function () use ($payload, $importKey) {
-                DB::table('journal_taxonomy_imports')->insert([
-                    'import_key' => $importKey,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-                $this->replaceTaxonomy($payload);
-            });
-        } catch (\Throwable $e) {
+        if (! DB::table('journal_taxonomy_imports')->where('import_key', $importKey)->exists()) {
+            try {
+                DB::transaction(function () use ($payload, $importKey) {
+                    DB::table('journal_taxonomy_imports')->insert([
+                        'import_key' => $importKey,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                    $this->replaceTaxonomy($payload);
+                });
+            } catch (\Throwable $e) {
+            }
         }
+
+        $this->repairSubjectSlugsOnce($importKey . '-slug-repair');
     }
 
     /**
@@ -120,7 +120,8 @@ class JournalTaxonomyImportService
                 continue;
             }
             $old = $oldSubjectByName[$this->normalize($name)] ?? null;
-            $slug = $old && ! empty($old->slug) && ! isset($usedSubjectSlugs[$old->slug])
+            $expectedSlug = Str::slug($name) ?: 'subject';
+            $slug = $old && (string) $old->slug === $expectedSlug && ! isset($usedSubjectSlugs[$old->slug])
                 ? (string) $old->slug
                 : $this->uniqueSlug($name, 'subject', $usedSubjectSlugs);
             $usedSubjectSlugs[$slug] = true;
@@ -213,6 +214,52 @@ class JournalTaxonomyImportService
                 $update['sub_subject_ids'] = null;
             }
             DB::table('journal_manuscripts')->where('id', $manuscript->id)->update($update);
+        }
+    }
+
+    private function repairSubjectSlugsOnce(string $repairKey): void
+    {
+        if (! Schema::hasTable('journal_subjects') || ! $this->ensureMarkerTable()) {
+            return;
+        }
+        if (DB::table('journal_taxonomy_imports')->where('import_key', $repairKey)->exists()) {
+            return;
+        }
+
+        try {
+            $rows = DB::table('journal_subjects')->orderBy('id')->get(['id', 'name', 'slug']);
+            $used = [];
+            foreach ($rows as $row) {
+                $slug = trim((string) $row->slug);
+                if ($slug !== '') {
+                    $used[$slug] = true;
+                }
+            }
+            foreach ($rows as $row) {
+                $name = trim((string) $row->name);
+                $expected = Str::slug($name) ?: 'subject';
+                $current = trim((string) $row->slug);
+                if ($name === '' || $current === $expected) {
+                    continue;
+                }
+                unset($used[$current]);
+                $slug = $expected;
+                $i = 2;
+                while (isset($used[$slug])) {
+                    $slug = $expected . '-' . $i++;
+                }
+                DB::table('journal_subjects')->where('id', $row->id)->update([
+                    'slug' => $slug,
+                    'updated_at' => now(),
+                ]);
+                $used[$slug] = true;
+            }
+            DB::table('journal_taxonomy_imports')->insert([
+                'import_key' => $repairKey,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        } catch (\Throwable $e) {
         }
     }
 
