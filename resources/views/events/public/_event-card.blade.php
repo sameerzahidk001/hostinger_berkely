@@ -10,7 +10,7 @@
         @endif
     </div>
     <div class="p-4 flex flex-col flex-1" style="padding:14px 16px 16px;display:flex;flex-direction:column;flex:1;background:#F5F3F1;">
-        <div class="text-xs uppercase tracking-wide text-gray-500 mb-1" style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#6b7280;margin:0 0 3px;">{{ $event->eventTypeLabel() }}</div>
+        <div class="text-xs uppercase tracking-wide mb-1" style="font-size:12px;letter-spacing:0.06em;text-transform:uppercase;color:#000435;font-weight:700;margin:0 0 4px;">{{ $event->eventTypeLabel() }}</div>
         <h2 class="text-base font-semibold text-[#000435] mb-2 leading-snug" style="margin:0 0 4px;color:#000435;font-family:Georgia,'Times New Roman',serif;font-size:18px;font-weight:700;line-height:1.2;">{{ $event->title }}</h2>
         @if($event->cpdCreditsLabel())
             <p class="text-sm text-gray-800 mb-1" style="margin:0 0 4px;color:#1f2937;font-size:14px;line-height:1.2;display:flex;align-items:center;gap:7px;">

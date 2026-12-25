@@ -713,9 +713,7 @@
                                                 <div class="col-md-4">
                                                     <label for="sections_{{ $i }}_default_type" class="form-label">Default type:</label>
                                                     <select id="sections_{{ $i }}_default_type" name="sections[{{ $i }}][default_type]" class="form-control">
-                                                        <option value="">All types</option>
-                                                        <option value="physical_conference" @selected(($section['default_type'] ?? '') === 'physical_conference')>Physical conference</option>
-                                                        <option value="online_conference" @selected(($section['default_type'] ?? '') === 'online_conference')>Online conference</option>
+                                                        @include('events.public._type-options', ['selectedType' => $section['default_type'] ?? ''])
                                                     </select>
                                                 </div>
                                                 <div class="col-md-4">
@@ -3398,6 +3396,17 @@
         @endphp
         window.eventCardTopicOptions = @json($eventCardTopicOptionsHtml);
         @php
+            $eventCardTypeOptionsHtml = '<option value="">All types</option>';
+            try {
+                foreach (\App\Models\Event::typeOptions(true) as $typeKey => $typeLabel) {
+                    $eventCardTypeOptionsHtml .= '<option value="' . e($typeKey) . '">' . e($typeLabel) . '</option>';
+                }
+            } catch (\Throwable $e) {
+                $eventCardTypeOptionsHtml = '<option value="">All types</option><option value="physical_conference">Physical conference</option><option value="online_conference">Online conference</option>';
+            }
+        @endphp
+        window.eventCardTypeOptions = @json($eventCardTypeOptionsHtml);
+        @php
             $eventSpeakerChoicesJson = [];
             $eventMemberChoicesJson = [];
             try {
@@ -5832,9 +5841,7 @@
                                                                         <div class="col-md-4">
                                                                             <label for="sections_${count}_default_type" class="form-label">Default type:</label>
                                                                             <select id="sections_${count}_default_type" name="sections[${count}][default_type]" class="form-control">
-                                                                                <option value="">All types</option>
-                                                                                <option value="physical_conference">Physical conference</option>
-                                                                                <option value="online_conference">Online conference</option>
+                                                                                ${window.eventCardTypeOptions || '<option value="">All types</option>'}
                                                                             </select>
                                                                         </div>
                                                                         <div class="col-md-4">

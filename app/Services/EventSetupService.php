@@ -16,6 +16,7 @@ use App\Models\EventMembershipType;
 use App\Models\EventTicketType;
 use App\Models\EventTestimonial;
 use App\Models\EventTopic;
+use App\Models\EventType;
 
 class EventSetupService
 {
@@ -32,6 +33,7 @@ class EventSetupService
         EventAgendaSession::ensureTable();
         EventApplication::ensureTable();
         EventTopic::ensureTable();
+        EventType::ensureTable();
         EventPackage::ensureTable();
         EventPartner::ensureTable();
         EventGalleryItem::ensureTable();

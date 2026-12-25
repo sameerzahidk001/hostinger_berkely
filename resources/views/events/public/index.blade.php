@@ -66,9 +66,7 @@
         <div class="min-w-[8.5rem] flex-1">
             <label class="block text-xs text-gray-500 mb-1">Type</label>
             <select name="type" class="w-full border p-2">
-                <option value="">All types</option>
-                <option value="physical_conference" @selected(($typeFilter ?? '')==='physical_conference')>Physical conference</option>
-                <option value="online_conference" @selected(($typeFilter ?? '')==='online_conference')>Online conference</option>
+                @include('events.public._type-options', ['selectedType' => $typeFilter ?? ''])
             </select>
         </div>
         <div class="min-w-[8.5rem] flex-1">

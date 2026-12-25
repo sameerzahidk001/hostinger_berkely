@@ -36,6 +36,7 @@
                     <h3>Public site</h3>
                     <p>Login, register, and the consulting pages.</p>
                     <a href="{{ url('/consulting') }}" target="_blank">Open /consulting</a>
+                    <p style="margin-top:8px;"><a href="{{ route('admin.consulting.history') }}">History</a></p>
                 </div>
             </div>
         </div>

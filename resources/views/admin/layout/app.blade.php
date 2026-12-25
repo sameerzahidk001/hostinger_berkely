@@ -429,6 +429,7 @@
                         <li><a href="{{ route('admin.journal.issues.index') }}">Issues</a></li>
                         <li><a href="{{ route('admin.journal.board.index') }}">Editorial Board</a></li>
                         <li><a href="{{ route('admin.journal.manuscripts.index') }}">Manuscripts</a></li>
+                        <li class="{{ request()->routeIs('admin.journal.history') ? 'active' : '' }}"><a href="{{ route('admin.journal.history') }}">History</a></li>
                         <li><a href="{{ url('/journal') }}" target="_blank">Public site</a></li>
                      </ul>
                   </li>
@@ -463,6 +464,7 @@
                         @endif
                         <li class="{{ request()->routeIs('admin.events.index') ? 'active' : '' }}"><a href="{{ route('admin.events.index') }}">All events</a></li>
                         <li class="{{ request()->routeIs('admin.events.create') ? 'active' : '' }}"><a href="{{ route('admin.events.create') }}">Create event</a></li>
+                        <li class="{{ request()->routeIs('admin.events.types.*') ? 'active' : '' }}"><a href="{{ route('admin.events.types.index') }}">Event types</a></li>
                         <li class="{{ request()->routeIs('admin.events.topics.*') ? 'active' : '' }}"><a href="{{ route('admin.events.topics.index') }}">Topics / subjects</a></li>
                         <li class="{{ request()->routeIs('admin.events.registrations') ? 'active' : '' }}"><a href="{{ route('admin.events.registrations') }}">Registrations</a></li>
                         <li class="{{ request()->routeIs('admin.events.membership-types.*') ? 'active' : '' }}"><a href="{{ route('admin.events.membership-types.index') }}">Membership types</a></li>
@@ -506,6 +508,7 @@
                         <li><a href="{{ route('menu.index', ['group' => 'consulting']) }}">Consulting Menu</a></li>
                         <li><a href="{{ route('admin.pages.disabled', ['section' => 'consulting']) }}">Disabled Pages</a></li>
                         @endif
+                        <li class="{{ request()->routeIs('admin.consulting.history') ? 'active' : '' }}"><a href="{{ route('admin.consulting.history') }}">History</a></li>
                         <li><a href="{{ url('/consulting') }}" target="_blank">Public site</a></li>
                      </ul>
                   </li>
