@@ -26,21 +26,39 @@
         return parseInt(field.getAttribute('data-maxlength') || field.getAttribute('maxlength') || '0', 10) || 0;
     }
 
+    function metaHost(field) {
+        var tags = field.closest ? field.closest('.tagsinput') : null;
+        if (tags && tags.parentNode) {
+            return tags.parentNode;
+        }
+        return field.parentNode;
+    }
+
     function metaFor(field) {
-        var wrap = field.parentNode;
-        var count = wrap.querySelector(':scope > .journal-char-count[data-for="' + (field.id || field.name) + '"]');
-        var warning = wrap.querySelector(':scope > .journal-char-warning[data-for="' + (field.id || field.name) + '"]');
+        var wrap = metaHost(field);
+        var key = field.id || field.name || '';
+        var count = wrap.querySelector(':scope > .journal-char-count[data-for="' + key + '"]');
+        var warning = wrap.querySelector(':scope > .journal-char-warning[data-for="' + key + '"]');
+        var anchor = field.closest ? (field.closest('.tagsinput') || field.closest('.ck-editor') || field) : field;
         if (!count) {
             count = document.createElement('div');
             count.className = 'journal-char-count';
-            count.setAttribute('data-for', field.id || field.name || '');
-            wrap.appendChild(count);
+            count.setAttribute('data-for', key);
+            if (anchor.nextSibling) {
+                wrap.insertBefore(count, anchor.nextSibling);
+            } else {
+                wrap.appendChild(count);
+            }
         }
         if (!warning) {
             warning = document.createElement('div');
             warning.className = 'journal-char-warning';
-            warning.setAttribute('data-for', field.id || field.name || '');
-            wrap.appendChild(warning);
+            warning.setAttribute('data-for', key);
+            if (count.nextSibling) {
+                wrap.insertBefore(warning, count.nextSibling);
+            } else {
+                wrap.appendChild(warning);
+            }
         }
         return { count: count, warning: warning };
     }
@@ -58,6 +76,7 @@
         if (!max || field._journalCharBound) return;
         if (field.type === 'file' || field.type === 'hidden' || field.type === 'checkbox' || field.type === 'radio' || field.tagName === 'SELECT') return;
         if (field.classList.contains('text-editor')) return;
+        if (field.closest && field.closest('.tagsinput')) return;
         field._journalCharBound = true;
         field.setAttribute('maxlength', String(max));
         var previous = field.value || '';
