@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\EventApplication;
+use App\Models\EventTicketType;
 use App\Services\EventRegistrationMailer;
 use App\Services\EventSetupService;
+use Illuminate\Support\Facades\Schema;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -68,8 +70,13 @@ class EventRegistrationsController extends Controller
             }
         });
 
+        $ticketTypes = collect();
+        if (EventTicketType::ensureTable()) {
+            $ticketTypes = EventTicketType::query()->orderBy('name')->get();
+        }
+
         return view('admin.events.registrations', compact(
-            'tab', 'events', 'eventId', 'type', 'payment', 'search', 'sort', 'dir', 'byType', 'byPayment', 'perEvent', 'list'
+            'tab', 'events', 'eventId', 'type', 'payment', 'search', 'sort', 'dir', 'byType', 'byPayment', 'perEvent', 'list', 'ticketTypes'
         ));
     }
 
@@ -218,11 +225,22 @@ class EventRegistrationsController extends Controller
         return back()->with('success', 'Payment status updated.');
     }
 
-    public function approve(string $id)
+    public function approve(Request $request, string $id)
     {
         $row = EventApplication::query()->with(['event', 'user'])->findOrFail($id);
         if (in_array((string) $row->status, ['withdrawn', 'rejected'], true)) {
             return back()->with('fail', 'This registration cannot be approved.');
+        }
+
+        $data = $request->validate([
+            'ticket_type_id' => 'nullable|integer',
+        ]);
+        $ticketTypeId = (int) ($data['ticket_type_id'] ?? 0);
+        if ($ticketTypeId > 0 && EventTicketType::ensureTable() && EventTicketType::query()->where('id', $ticketTypeId)->exists()) {
+            EventApplication::ensurePaymentColumns();
+            if (Schema::hasColumn('event_applications', 'ticket_type_id')) {
+                $row->ticket_type_id = $ticketTypeId;
+            }
         }
 
         $row->status = 'approved';
