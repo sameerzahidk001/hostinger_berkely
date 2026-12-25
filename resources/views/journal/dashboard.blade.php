@@ -16,7 +16,6 @@
             </p>
         </div>
         <div class="flex flex-wrap gap-2">
-            @include('layouts.partials.portal-dashboard-links', ['portalShow' => ['school', 'events'], 'portalNewTab' => true, 'portalSwitchLabel' => true, 'portalSwitchLabelStyle' => 'font-size:13px;color:#4b5563;align-self:center;', 'portalLinkInline' => 'border:1px solid #000435;color:#000435;padding:8px 16px;text-decoration:none;font-size:14px;'])
             @if($isAuthor)
                 <a href="{{ route('journal.manuscripts.create') }}" class="bg-[#000435] text-white px-4 py-2 no-underline text-sm">Submit manuscript</a>
             @endif
@@ -24,6 +23,9 @@
             <a href="{{ route('journal.articles.search') }}" class="border border-[#000435] text-[#000435] px-4 py-2 no-underline text-sm">Browse articles</a>
             <a href="{{ url('/journal') }}" class="border border-gray-300 text-gray-700 px-4 py-2 no-underline text-sm">Public site</a>
         </div>
+    </div>
+    <div class="flex flex-wrap items-center justify-end gap-2 mb-8 pt-3" style="border-top:1px solid #e5e7eb;">
+        @include('layouts.partials.portal-dashboard-links', ['portalShow' => ['school', 'events'], 'portalNewTab' => true, 'portalSwitchLabel' => true, 'portalSwitchHeading' => 'SWITCH TO:', 'portalSwitchLabelStyle' => 'font-size:12px;font-weight:700;letter-spacing:.06em;color:#b8860b;align-self:center;', 'portalItemLabels' => ['school' => 'School', 'events' => 'Events'], 'portalLinkInline' => 'border:1px solid #000435;color:#000435;padding:8px 16px;text-decoration:none;font-size:14px;'])
     </div>
 
     @if(session('status'))
