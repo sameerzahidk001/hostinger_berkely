@@ -129,12 +129,61 @@
         color: #171c26;
     }
 </style>
-@include('events.public._cms-sections', ['cmsSections' => $cmsSections ?? collect(), 'hasCmsBanner' => $hasCmsBanner ?? false])
+@php
+    $pageMembershipHeading = trim((string) ($membershipHeading ?? ''));
+    $pageMembershipIntro = (string) ($membershipIntro ?? '');
+    $membershipCardsRendered = false;
+@endphp
+@foreach(collect($cmsSections ?? []) as $section)
+    @if(($section->section_type ?? '') === 'event-memberships')
+        @php $membershipCardsRendered = true; @endphp
+        <div class="events-public-memberships{{ !empty($hasCmsBanner) ? ' has-banner' : '' }}">
+            <h1>{{ $pageMembershipHeading !== '' ? $pageMembershipHeading : 'Memberships' }}</h1>
+            @if(trim(strip_tags($pageMembershipIntro)) !== '')
+                <div class="intro">{!! function_exists('render_cms_html') ? render_cms_html($pageMembershipIntro) : $pageMembershipIntro !!}</div>
+            @endif
+            <div class="events-membership-upgrade-grid">
+                @forelse(($types ?? collect()) as $type)
+                    @php
+                        $typeToneKey = strtolower(trim(($type->slug ?? '') . ' ' . ($type->name ?? '')));
+                        $typeTone = 'default';
+                        if (str_contains($typeToneKey, 'platinum')) {
+                            $typeTone = 'platinum';
+                        } elseif (str_contains($typeToneKey, 'gold')) {
+                            $typeTone = 'gold';
+                        } elseif (str_contains($typeToneKey, 'silver')) {
+                            $typeTone = 'silver';
+                        } elseif (str_contains($typeToneKey, 'standard')) {
+                            $typeTone = 'standard';
+                        }
+                        $badgeUrl = method_exists($type, 'badgeUrl') ? $type->badgeUrl() : null;
+                    @endphp
+                    <div class="events-membership-upgrade-card{{ $typeTone !== 'default' ? ' is-' . $typeTone : '' }}">
+                        @if($badgeUrl)
+                            <img src="{{ $badgeUrl }}" alt="{{ $type->name }} badge" class="events-membership-upgrade-badge">
+                        @endif
+                        <h3>{{ $type->name }}</h3>
+                        <div class="fee">{{ \App\Services\EventMembershipService::feeLabel($type) }} / year</div>
+                        <div class="features">
+                            @if($type->features)
+                                {!! $type->features !!}
+                            @else
+                                <p class="mb-0">Benefits will appear here.</p>
+                            @endif
+                        </div>
+                        <a class="buy" href="{{ route('path.register', 'events') }}">Buy</a>
+                    </div>
+                @empty
+                    <p>No membership types are available yet.</p>
+                @endforelse
+            </div>
+        </div>
+    @else
+        @include('events.public._cms-sections', ['cmsSections' => collect([$section]), 'hasCmsBanner' => $hasCmsBanner ?? false])
+    @endif
+@endforeach
+@if(! $membershipCardsRendered)
 <div class="events-public-memberships{{ !empty($hasCmsBanner) ? ' has-banner' : '' }}">
-    @php
-        $pageMembershipHeading = trim((string) ($membershipHeading ?? ''));
-        $pageMembershipIntro = (string) ($membershipIntro ?? '');
-    @endphp
     <h1>{{ $pageMembershipHeading !== '' ? $pageMembershipHeading : 'Memberships' }}</h1>
     @if(trim(strip_tags($pageMembershipIntro)) !== '')
         <div class="intro">{!! function_exists('render_cms_html') ? render_cms_html($pageMembershipIntro) : $pageMembershipIntro !!}</div>
@@ -175,4 +224,5 @@
         @endforelse
     </div>
 </div>
+@endif
 @endsection

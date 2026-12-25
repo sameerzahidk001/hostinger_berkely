@@ -1,6 +1,7 @@
 @php
     $cardConfig = is_array($cardConfig ?? null) ? $cardConfig : [];
     $heading = trim((string) ($cardConfig['title'] ?? 'Journal subscriptions'));
+    $cardIntro = trim((string) ($cardConfig['description'] ?? ''));
     $types = collect();
     try {
         if (class_exists(\App\Models\JournalSubscriptionType::class)) {
@@ -63,6 +64,9 @@
 <div class="journal-sub-shell">
     @if($heading !== '')
         <h2 class="text-xl font-semibold text-[#000435] mb-4">{{ $heading }}</h2>
+    @endif
+    @if($cardIntro !== '')
+        <div class="mb-4 text-gray-600">{!! function_exists('render_cms_html') ? render_cms_html($cardIntro) : e($cardIntro) !!}</div>
     @endif
     <div class="journal-sub-grid">
         @forelse($types as $type)

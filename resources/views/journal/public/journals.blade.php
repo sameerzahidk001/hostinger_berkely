@@ -3,6 +3,9 @@
 @section('content')
 @php
     $journalBannerSections = collect(optional($page ?? null)->sections)->where('section_type', 'banner');
+    $journalExtraSections = collect(optional($page ?? null)->sections)->reject(function ($section) {
+        return in_array($section->section_type ?? '', ['banner', 'hero-banner', 'journal-search', 'journal-cards'], true);
+    })->values();
     $cardQuery = array_filter([
         'q' => request('q'),
         'doi' => request('doi'),
@@ -95,12 +98,34 @@
         outlineUrlTarget="1"
     />
 @endif
+@if($journalExtraSections->isNotEmpty())
+    @include('events.public._cms-sections', ['cmsSections' => $journalExtraSections, 'hasCmsBanner' => $journalBannerSections->isNotEmpty()])
+@endif
 <section class="journal-subject-shell" aria-label="Journal cards">
     @include('journal.public._search-card', [
         'cardConfig' => ['title' => 'Search journals and articles'],
         'searchAction' => route('journal.journals'),
         'searchShowResults' => false,
     ])
+
+    @if(!empty($hasArticleFilter))
+        <p style="margin:0 0 16px;"><a href="{{ route('journal.journals') }}" style="color:#1c5fb8;">Clear filters</a></p>
+        <h2 class="text-xl font-bold mb-2 text-[#000435]">Matching articles</h2>
+        <p style="color:#6b7280;font-style:italic;margin:0 0 16px;">Articles that match the selected search and cards.</p>
+    @else
+        <h2 class="text-xl font-bold mb-2 text-[#000435]">Most recent</h2>
+        <p style="color:#6b7280;font-style:italic;margin:0 0 16px;">Articles most recently published online.</p>
+    @endif
+    <div class="journal-subject-grid">
+        @forelse($recent as $article)
+            @include('journal.public._article-card', ['article' => $article])
+        @empty
+            <p class="text-gray-500">Published articles will appear here.</p>
+        @endforelse
+    </div>
+    @if(method_exists($recent, 'hasPages') && $recent->hasPages())
+        <div style="margin-top:18px;">{{ $recent->links() }}</div>
+    @endif
 
     <h2 class="text-2xl font-bold mb-4 text-[#000435]">Main Category</h2>
     <div class="journal-subject-grid">
@@ -142,21 +167,5 @@
         @endif
     </div>
 
-    @if(!empty($hasArticleFilter))
-        <p style="margin:0 0 16px;"><a href="{{ route('journal.journals') }}" style="color:#1c5fb8;">Clear filters</a></p>
-        <h2 class="text-xl font-bold mb-2 text-[#000435]">Matching articles</h2>
-        <p style="color:#6b7280;font-style:italic;margin:0 0 8px;">Articles that match the selected search and cards.</p>
-    @else
-        <h2 class="text-xl font-bold mb-2 text-[#000435]">Most recent</h2>
-        <p style="color:#6b7280;font-style:italic;margin:0 0 8px;">Articles most recently published online.</p>
-    @endif
-    @forelse($recent as $article)
-        @include('journal.public._article-listing', ['article' => $article])
-    @empty
-        <p class="text-gray-500">Published articles will appear here.</p>
-    @endforelse
-    @if(method_exists($recent, 'hasPages') && $recent->hasPages())
-        <div style="margin-top:18px;">{{ $recent->links() }}</div>
-    @endif
 </section>
 @endsection

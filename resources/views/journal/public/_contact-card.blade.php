@@ -1,6 +1,7 @@
 @php
     $cardConfig = is_array($cardConfig ?? null) ? $cardConfig : [];
     $heading = trim((string) ($cardConfig['title'] ?? 'Contact Editorial Office'));
+    $cardIntro = trim((string) ($cardConfig['description'] ?? 'Send a message to the journal editorial office.'));
 @endphp
 @include('journal.public._form-card-styles')
 <div class="journal-form-shell">
@@ -8,7 +9,9 @@
         @if($heading !== '')
             <h2>{{ $heading }}</h2>
         @endif
-        <p class="journal-form-note">Send a message to the journal editorial office.</p>
+        @if($cardIntro !== '')
+            <div class="journal-form-note">{!! function_exists('render_cms_html') ? render_cms_html($cardIntro) : e($cardIntro) !!}</div>
+        @endif
         <form method="POST" action="{{ route('zoho.contact-us') }}">
             @csrf
             <input type="hidden" name="Inquiry_Source" value="Journal Website">

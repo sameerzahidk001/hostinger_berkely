@@ -1,6 +1,7 @@
 @php
     $cardConfig = is_array($cardConfig ?? null) ? $cardConfig : [];
     $journalHeading = trim((string) ($cardConfig['title'] ?? 'Journals'));
+    $journalIntro = trim((string) ($cardConfig['description'] ?? ''));
     $filterDisciplineId = $cardConfig['discipline_id'] ?? request('discipline_id');
     $filterSubjectId = $cardConfig['subject_id'] ?? request('subject_id');
     $journalCards = collect();
@@ -66,6 +67,9 @@
     <div class="journal-cards-shell">
         @if($journalHeading !== '')
             <h2 class="text-xl font-semibold text-[#000435] mb-4">{{ $journalHeading }}</h2>
+        @endif
+        @if($journalIntro !== '')
+            <div class="mb-4 text-gray-600">{!! function_exists('render_cms_html') ? render_cms_html($journalIntro) : e($journalIntro) !!}</div>
         @endif
         <div class="journal-cards-grid">
             @foreach($journalCards as $journalCard)
