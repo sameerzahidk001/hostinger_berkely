@@ -212,8 +212,9 @@
                         <input name="banner_image" class="form-control" value="{{ old('banner_image', $row->banner_image) }}" placeholder="images/events/my-event.jpg">
                     </div>
                     <div class="col-md-3 form-group">
-                        <label>Capacity</label>
-                        <input type="number" name="capacity" class="form-control" min="1" value="{{ old('capacity', $row->capacity) }}">
+                        <label>Participants</label>
+                        <input type="number" name="capacity" class="form-control" min="1" value="{{ old('capacity', $row->capacity) }}" placeholder="e.g. 100">
+                        <p class="help-block">Shown on the public event card as <strong>100 Participants</strong>.</p>
                     </div>
                 </div>
                 <hr>

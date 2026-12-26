@@ -169,6 +169,9 @@
                                 @endif
                                 <p class="text-sm text-gray-800 mb-1"><strong>Date:</strong> {{ $event->listingDateLabel() }}</p>
                                 <p class="text-sm text-gray-800 mb-1"><strong>Time:</strong> {{ $event->listingTimeLabel() }}</p>
+                                @if(method_exists($event, 'participantsLabel') && $event->participantsLabel())
+                                    <p class="text-sm text-gray-800 mb-1"><strong>Participants:</strong> {{ $event->participantsCount() }}</p>
+                                @endif
                                 @if($event->isPhysical())
                                     <p class="text-sm text-gray-800 mb-1"><strong>Venue:</strong> {{ $event->venueDisplayLabel() !== '' ? $event->venueDisplayLabel() : $event->locationLabel() }}</p>
                                 @endif
@@ -200,6 +203,9 @@
                             @endif
                             <p class="text-sm text-gray-800 mb-1"><strong>Date:</strong> {{ $event->listingDateLabel() }}</p>
                             <p class="text-sm text-gray-800 mb-1"><strong>Time:</strong> {{ $event->listingTimeLabel() }}</p>
+                            @if(method_exists($event, 'participantsLabel') && $event->participantsLabel())
+                                <p class="text-sm text-gray-800 mb-1"><strong>Participants:</strong> {{ $event->participantsCount() }}</p>
+                            @endif
                             @if($event->isPhysical())
                                 <p class="text-sm text-gray-800 mb-1"><strong>Venue:</strong> {{ $event->venueDisplayLabel() !== '' ? $event->venueDisplayLabel() : $event->locationLabel() }}</p>
                             @endif

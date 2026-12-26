@@ -168,6 +168,9 @@
             <p class="events-apply-meta"><strong>Type:</strong> {{ $event->eventTypeLabel() }}</p>
             <p class="events-apply-meta"><strong>Date:</strong> {{ $event->listingDateLabel() }}</p>
             <p class="events-apply-meta"><strong>Time:</strong> {{ $event->listingTimeLabel() }}</p>
+            @if(method_exists($event, 'participantsLabel') && $event->participantsLabel())
+                <p class="events-apply-meta"><strong>Participants:</strong> {{ $event->participantsCount() }}</p>
+            @endif
             @if($event->isPhysical())
                 <p class="events-apply-meta"><strong>Venue:</strong> {{ $event->venueDisplayLabel() !== '' ? $event->venueDisplayLabel() : $event->locationLabel() }}</p>
             @endif

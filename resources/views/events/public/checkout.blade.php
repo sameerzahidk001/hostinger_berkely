@@ -158,7 +158,10 @@
             @if($event)
                 <p class="text-gray-700 mb-1"><strong>Type:</strong> {{ $event->eventTypeLabel() }}</p>
                 <p class="text-gray-700 mb-1"><strong>Date:</strong> {{ $event->listingDateLabel() }}</p>
-                <p class="text-gray-700 {{ $event->isPhysical() ? 'mb-1' : 'mb-3' }}"><strong>Time:</strong> {{ $event->listingTimeLabel() }}</p>
+                <p class="text-gray-700 mb-1"><strong>Time:</strong> {{ $event->listingTimeLabel() }}</p>
+                @if(method_exists($event, 'participantsLabel') && $event->participantsLabel())
+                    <p class="text-gray-700 {{ $event->isPhysical() ? 'mb-1' : 'mb-3' }}"><strong>Participants:</strong> {{ $event->participantsCount() }}</p>
+                @endif
                 @if($event->isPhysical())
                     <p class="text-gray-700 mb-3"><strong>Venue:</strong> {{ $event->venueDisplayLabel() !== '' ? $event->venueDisplayLabel() : $event->locationLabel() }}</p>
                 @endif
