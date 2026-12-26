@@ -34,7 +34,7 @@
                     </div>
                     <div class="col-md-4 form-group">
                         <label>Type</label>
-                        <select name="type" class="form-control">
+                        <select name="type" class="form-control js-type-find">
                             <option value="news" @selected(old('type', $row->type ?: 'news') === 'news')>News</option>
                             <option value="event" @selected(old('type', $row->type) === 'event')>Event</option>
                         </select>
@@ -60,7 +60,7 @@
                     </div>
                     <div class="col-md-4 form-group">
                         <label>Time zone</label>
-                        <select name="published_timezone" class="form-control" required>
+                        <select name="published_timezone" class="form-control js-type-find" required data-placeholder="Type to find timezone">
                             @foreach($timezoneGroups as $region => $timezoneIds)
                                 <optgroup label="{{ $region }}">
                                     @foreach($timezoneIds as $timezoneId)
@@ -93,4 +93,5 @@
         </div>
     </div>
 </div>
+@include('admin.partials.type-find-selects')
 @endsection

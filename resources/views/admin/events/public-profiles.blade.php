@@ -77,7 +77,7 @@
                                 @csrf @method('PUT')
                                 <div class="form-group">
                                     <label>Public visibility</label>
-                                    <select name="public_status" class="form-control">
+                                    <select name="public_status" class="form-control js-type-find">
                                         <option value="pending" @selected($status === 'pending')>Pending</option>
                                         <option value="approved" @selected($status === 'approved')>Approved (public)</option>
                                         <option value="hidden" @selected($status === 'hidden')>Hidden</option>
@@ -94,4 +94,5 @@
         </div>
     </div>
 </div>
+@include('admin.partials.type-find-selects')
 @endsection

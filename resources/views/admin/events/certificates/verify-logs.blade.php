@@ -24,7 +24,7 @@
                         <input type="search" name="search" class="form-control" value="{{ $filters['search'] }}" placeholder="Certification ID">
                     </div>
                     <div class="col-sm-3">
-                        <select name="result" class="form-control">
+                        <select name="result" class="form-control js-type-find">
                             <option value="">All results</option>
                             <option value="valid" @selected($filters['result'] === 'valid')>Valid</option>
                             <option value="revoked" @selected($filters['result'] === 'revoked')>Revoked</option>
@@ -73,4 +73,5 @@
         </div>
     </div>
 </div>
+@include('admin.partials.type-find-selects')
 @endsection

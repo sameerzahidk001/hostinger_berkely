@@ -45,7 +45,7 @@
                                 $currencyChoices[] = $selectedCurrency;
                             }
                         @endphp
-                        <select name="currency" class="form-control">
+                        <select name="currency" class="form-control js-type-find">
                             @foreach($currencyChoices as $currencyChoice)
                                 <option value="{{ $currencyChoice }}" @selected($selectedCurrency === $currencyChoice)>{{ $currencyChoice }}</option>
                             @endforeach
@@ -60,7 +60,7 @@
                 </div>
                 <div class="form-group">
                     <label>Ticket type</label>
-                    <select name="ticket_type_id" class="form-control">
+                    <select name="ticket_type_id" class="form-control js-type-find">
                         <option value="">Select ticket type</option>
                         @foreach(($ticketTypes ?? []) as $ticketType)
                             <option value="{{ $ticketType->id }}" @selected((string) old('ticket_type_id', $row->ticket_type_id ?? '') === (string) $ticketType->id)>{{ $ticketType->name }}</option>
@@ -106,6 +106,7 @@
         </div>
     </div>
 </div>
+@include('admin.partials.type-find-selects')
 @endsection
 @push('script')
 <script>

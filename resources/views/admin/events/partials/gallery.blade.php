@@ -7,7 +7,7 @@
             <div class="row">
                 <div class="col-md-2 form-group">
                     <label>Type</label>
-                    <select name="media_type" class="form-control"><option value="image">Image</option><option value="video">Video</option></select>
+                    <select name="media_type" class="form-control js-type-find"><option value="image">Image</option><option value="video">Video</option></select>
                 </div>
                 <div class="col-md-3 form-group"><label>Title</label><input name="title" class="form-control"></div>
                 <div class="col-md-5 form-group"><label>Source / WorkDrive URL *</label><input name="source_url" class="form-control" required placeholder="https://workdrive.zoho.com/..."></div>
@@ -29,7 +29,7 @@
                     <div class="row">
                         <div class="col-md-2 form-group">
                             <label>Type</label>
-                            <select name="media_type" class="form-control">
+                            <select name="media_type" class="form-control js-type-find">
                                 <option value="image" @selected($item->media_type==='image')>Image</option>
                                 <option value="video" @selected($item->media_type==='video')>Video</option>
                             </select>

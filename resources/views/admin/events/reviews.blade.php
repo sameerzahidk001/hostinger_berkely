@@ -15,7 +15,7 @@
     <div class="ibox">
         <div class="ibox-content">
             <form method="GET" class="form-inline" style="margin-bottom:12px;">
-                <select name="published" class="form-control">
+                <select name="published" class="form-control js-type-find">
                     <option value="">All</option>
                     <option value="0" @selected((string) $published === '0')>Pending</option>
                     <option value="1" @selected((string) $published === '1')>Approved</option>
@@ -68,4 +68,5 @@
         </div>
     </div>
 </div>
+@include('admin.partials.type-find-selects')
 @endsection

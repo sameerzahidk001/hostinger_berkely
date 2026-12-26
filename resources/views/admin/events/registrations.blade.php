@@ -96,19 +96,19 @@
             <div class="ibox-content">
                 <form method="GET" class="form-inline">
                     <input type="search" name="q" class="form-control" placeholder="Search name, phone, email, member type, payment, ticket type, ticket ID" value="{{ $search }}" style="min-width:320px;">
-                    <select name="event_id" class="form-control" style="margin-left:8px;">
+                    <select name="event_id" class="form-control js-type-find" style="margin-left:8px;">
                         <option value="">All events</option>
                         @foreach($events as $ev)
                             <option value="{{ $ev->id }}" @selected((string)$eventId === (string)$ev->id)>{{ $ev->title }}</option>
                         @endforeach
                     </select>
-                    <select name="type" class="form-control" style="margin-left:8px;">
+                    <select name="type" class="form-control js-type-find" style="margin-left:8px;">
                         <option value="">All types</option>
                         @foreach(\App\Models\EventApplication::TYPES as $t)
                             <option value="{{ $t }}" @selected($type===$t)>{{ \App\Models\EventApplication::typeLabel($t) }}</option>
                         @endforeach
                     </select>
-                    <select name="payment" class="form-control" style="margin-left:8px;">
+                    <select name="payment" class="form-control js-type-find" style="margin-left:8px;">
                         <option value="">All payments</option>
                         @foreach(\App\Models\EventApplication::PAYMENT_STATUSES as $p)
                             <option value="{{ $p }}" @selected($payment===$p)>{{ ucfirst($p) }}</option>
@@ -201,7 +201,7 @@
                             <td>
                                 <form method="POST" action="{{ route('admin.events.registrations.payment', $row->id) }}" class="form-inline">
                                     @csrf @method('PUT')
-                                    <select name="payment_status" class="form-control input-sm" onchange="this.form.submit()">
+                                    <select name="payment_status" class="form-control input-sm js-type-find" onchange="this.form.submit()">
                                         @foreach(\App\Models\EventApplication::PAYMENT_STATUSES as $p)
                                             <option value="{{ $p }}" @selected(($row->payment_status ?: 'pending')===$p)>{{ ucfirst($p) }}</option>
                                         @endforeach
@@ -280,7 +280,7 @@
                     <p style="margin-bottom:12px;"><strong id="approveTicketCurrent">—</strong></p>
                     <div class="form-group" style="margin-bottom:0;">
                         <label for="approveTicketTypeSelect">Ticket type</label>
-                        <select name="ticket_type_id" id="approveTicketTypeSelect" class="form-control">
+                        <select name="ticket_type_id" id="approveTicketTypeSelect" class="form-control js-type-find">
                             <option value="">Keep current ticket type</option>
                             @foreach(($ticketTypes ?? []) as $ticketType)
                                 <option value="{{ $ticketType->id }}">{{ $ticketType->name }}</option>
@@ -320,10 +320,12 @@
                     selectEl.value = '';
                 }
                 if (window.jQuery) {
+                    window.jQuery(selectEl).val(selectEl.value).trigger('change');
                     window.jQuery('#approveTicketModal').modal('show');
                 }
             });
         });
     })();
 </script>
+@include('admin.partials.type-find-selects')
 @endsection

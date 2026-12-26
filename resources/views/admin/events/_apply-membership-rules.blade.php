@@ -52,7 +52,7 @@
             <div class="row event-apply-fixed-fee" @if($feeMode !== 'fixed') style="display:none;" @endif>
                 <div class="col-md-3 form-group">
                     <label>Currency</label>
-                    <select name="apply_rules[{{ $applyKey }}][fixed_currency]" class="form-control" @if($applyKey === 'attend') data-sync-attend-currency @elseif($applyKey === 'award') data-sync-award-currency @endif>
+                    <select name="apply_rules[{{ $applyKey }}][fixed_currency]" class="form-control js-type-find" @if($applyKey === 'attend') data-sync-attend-currency @elseif($applyKey === 'award') data-sync-award-currency @endif>
                         @foreach(\App\Models\Event::CURRENCIES as $cur)
                             <option value="{{ $cur }}" @selected($fixedCurrency === $cur)>{{ $cur }}</option>
                         @endforeach
@@ -96,7 +96,7 @@
                                     <input type="checkbox" name="apply_rules[{{ $applyKey }}][types][{{ $membershipType->id }}][allowed]" value="1" {{ $typeAllowed ? 'checked' : '' }}>
                                 </td>
                                 <td class="event-apply-fee-col" @if($feeMode !== 'membership') style="display:none;" @endif>
-                                    <select name="apply_rules[{{ $applyKey }}][types][{{ $membershipType->id }}][currency]" class="form-control">
+                                    <select name="apply_rules[{{ $applyKey }}][types][{{ $membershipType->id }}][currency]" class="form-control js-type-find">
                                         @foreach(\App\Models\Event::CURRENCIES as $cur)
                                             <option value="{{ $cur }}" @selected($typeCurrency === $cur)>{{ $cur }}</option>
                                         @endforeach
