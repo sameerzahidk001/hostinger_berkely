@@ -114,6 +114,12 @@ class NewsController extends Controller
         $data['published_timezone'] = in_array($data['published_timezone'], timezone_identifiers_list(), true)
             ? $data['published_timezone']
             : (string) config('app.timezone', 'Asia/Dubai');
+        $plainBody = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags((string) ($data['body'] ?? '')), ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?? '');
+        if (mb_strlen($plainBody) > 10000) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'body' => 'Body cannot be longer than 10000 characters.',
+            ]);
+        }
 
         return $data;
     }
