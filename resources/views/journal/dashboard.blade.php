@@ -104,17 +104,14 @@
                             <div class="jd-item-meta">
                                 <span class="jd-badge {{ $statusBadge($ms->status) }}">{{ JournalWorkflow::statusLabel($ms->status) }}</span>
                                 @if(method_exists($ms, 'feePayLabel'))
-                                    <span class="jd-badge {{ $ms->isSubmissionFeePaid() ? 'jd-badge-green' : 'jd-badge-amber' }}">Submission {{ $ms->feePayLabel('submission') }}</span>
-                                    <span class="jd-badge {{ $ms->isProcessingFeePaid() ? 'jd-badge-green' : 'jd-badge-amber' }}">Processing {{ $ms->feePayLabel('processing') }}</span>
+                                    <span>Submission @include('journal.manuscripts._fee-status', ['feeRow' => $ms, 'feeStage' => 'submission', 'showPayLink' => true, 'payButton' => true])</span>
+                                    <span>Processing @include('journal.manuscripts._fee-status', ['feeRow' => $ms, 'feeStage' => 'processing', 'showPayLink' => true, 'payButton' => true])</span>
                                 @endif
                             </div>
                         </div>
                         <div class="jd-actions" style="margin:0;">
                             @if(method_exists($ms, 'canChoosePublishingPackage') && $ms->canChoosePublishingPackage())
                                 <button type="button" class="jd-btn jd-btn-gold jd-btn-sm js-choose-package" data-id="{{ $ms->id }}" data-title="{{ $ms->title }}" data-package="{{ method_exists($ms, 'packageLabel') ? $ms->packageLabel() : '' }}">Choose package</button>
-                            @endif
-                            @if(method_exists($ms, 'duePaymentStage') && $ms->duePaymentStage())
-                                <a href="{{ route('journal.manuscripts.checkout', $ms->id) }}" class="jd-btn jd-btn-gold jd-btn-sm">Pay now</a>
                             @endif
                             @if(in_array($ms->status, ['draft', 'revision'], true))
                                 <a href="{{ route('journal.manuscripts.edit', $ms->id) }}" class="jd-link">Edit</a>

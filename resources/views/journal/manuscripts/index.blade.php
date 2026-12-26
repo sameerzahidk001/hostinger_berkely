@@ -67,8 +67,8 @@
                                 </div>
                             @endif
                         </td>
-                        <td>@include('journal.manuscripts._fee-status', ['feeRow' => $row, 'feeStage' => 'submission', 'showPayLink' => true])</td>
-                        <td>@include('journal.manuscripts._fee-status', ['feeRow' => $row, 'feeStage' => 'processing', 'showPayLink' => true])</td>
+                        <td>@include('journal.manuscripts._fee-status', ['feeRow' => $row, 'feeStage' => 'submission', 'showPayLink' => true, 'payButton' => true])</td>
+                        <td>@include('journal.manuscripts._fee-status', ['feeRow' => $row, 'feeStage' => 'processing', 'showPayLink' => true, 'payButton' => true])</td>
                         <td><span class="jd-badge {{ $statusBadge($row->status) }}">{{ JournalWorkflow::statusLabel($row->status) }}</span></td>
                         <td><a href="{{ route('journal.manuscripts.show', $row->id) }}" class="jd-link">View</a></td>
                     </tr>
