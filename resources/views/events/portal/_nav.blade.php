@@ -100,7 +100,7 @@
         <a href="{{ route('events.index') }}" class="{{ $navLink }}">Browse events</a>
         <a href="{{ route('events.logout') }}" class="{{ $navLink }}">Log Out</a>
         <span class="events-portal-nav-switch">
-            @include('layouts.partials.portal-dashboard-links', ['portalLinkClass' => $navLink, 'portalShow' => ['school', 'journal'], 'portalNewTab' => true, 'portalSwitchLabel' => true, 'portalSwitchHeading' => 'Switch to', 'portalSwitchLabelStyle' => 'font-size:12px;color:#f0c36a;white-space:nowrap;'])
+            @include('layouts.partials.portal-dashboard-links', ['portalLinkClass' => $navLink, 'portalShow' => ['school', 'journal', 'consulting'], 'portalNewTab' => true, 'portalSwitchLabel' => true, 'portalSwitchHeading' => 'Switch to', 'portalSwitchLabelStyle' => 'font-size:12px;color:#f0c36a;white-space:nowrap;'])
         </span>
     </nav>
 </div>

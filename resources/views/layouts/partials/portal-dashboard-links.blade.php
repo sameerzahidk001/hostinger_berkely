@@ -1,6 +1,6 @@
 @php
     $portalLinkStyle = $portalLinkStyle ?? 'inline';
-    $portalShow = $portalShow ?? ['school', 'events', 'journal'];
+    $portalShow = $portalShow ?? ['school', 'events', 'journal', 'consulting'];
     $portalNewTab = ! empty($portalNewTab);
     $portalSwitchLabel = ! empty($portalSwitchLabel);
     $portalTarget = $portalNewTab ? '_blank' : null;
@@ -9,6 +9,7 @@
         'school' => $portalSwitchLabel ? 'Switch to School Dashboard' : 'School Dashboard',
         'events' => $portalSwitchLabel ? 'Switch to Events Dashboard' : 'Events Dashboard',
         'journal' => $portalSwitchLabel ? 'Switch to Journal Dashboard' : 'Journal Dashboard',
+        'consulting' => $portalSwitchLabel ? 'Switch to Consulting Dashboard' : 'Consulting Dashboard',
     ];
     if (! empty($portalItemLabels) && is_array($portalItemLabels)) {
         $portalLabels = array_merge($portalLabels, $portalItemLabels);
@@ -19,6 +20,7 @@
         'school' => route('user.home'),
         'events' => route('events.dashboard'),
         'journal' => route('journal.dashboard'),
+        'consulting' => route('consulting.dashboard'),
     ];
 @endphp
 @if($portalLinkStyle === 'sidebar')

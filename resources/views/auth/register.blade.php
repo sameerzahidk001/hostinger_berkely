@@ -334,10 +334,7 @@
             <img src="{{ ($authBrand['logo_url'] ?? null) ?: asset('frontend/images/pngs/header-logo.png') }}" alt="{{ optional($authBrand['branding'] ?? null)->name ?: 'Berkeley Journal' }}">
           </a>
         </div>
-        <div class="journal-register-intro" style="margin:0 0 16px;color:#111827;font-size:15px;line-height:1.5;">
-          <p style="margin:0 0 8px;font-weight:700;">Already registered with <a href="{{ url('/') }}" target="_blank" rel="noopener">Berkeley School of Business</a> or <a href="{{ url('/events') }}" target="_blank" rel="noopener">Berkeley Events</a>?</p>
-          <p style="margin:0;">You can <a href="{{ $loginUrl ?? url('/journal/login') }}">Sign In</a> to Berkeley Journal using your existing login credentials. Otherwise, please sign up below to create a new account.</p>
-        </div>
+        @include('auth._cross-path-note', ['crossPath' => 'journal'])
         <h1 class="auth-heading">Sign up</h1>
         {{-- Journal author role is assigned automatically — no role picker on public signup. --}}
         @if(($roles ?? collect())->isNotEmpty())
@@ -495,6 +492,7 @@
                 </a>
               </div>
               <div class="row px-3">
+                @include('auth._cross-path-note', ['crossPath' => $pathPrefix ?? 'school'])
                 <h1 class="auth-heading">Sign up</h1>
                 @if(!empty($isEventsRegister))
                   <p class="text-muted" style="font-size:14px;margin-top:4px;">Create your Events account. You can attend, speak, sponsor, or exhibit later — per event.</p>

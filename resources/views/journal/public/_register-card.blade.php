@@ -26,10 +26,7 @@
 @include('journal.public._form-card-styles')
 <div class="journal-form-shell">
     <div class="journal-form-card">
-        <div class="journal-form-note" style="margin-bottom:14px;">
-            <p style="margin:0 0 8px;font-weight:700;">Already registered with <a href="{{ url('/') }}" target="_blank" rel="noopener">Berkeley School of Business</a> or <a href="{{ url('/events') }}" target="_blank" rel="noopener">Berkeley Events</a>?</p>
-            <p style="margin:0;">You can <a href="{{ $loginUrl }}">Sign In</a> to Berkeley Journal using your existing login credentials. Otherwise, please sign up below to create a new account.</p>
-        </div>
+        @include('auth._cross-path-note', ['crossPath' => 'journal'])
         @if($heading !== '')
             <h2>{{ $heading }}</h2>
         @endif

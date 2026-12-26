@@ -62,7 +62,7 @@
         <a href="{{ route('journal.history') }}" class="journal-portal-nav-link{{ str_starts_with($journalNavPath, 'journal/history') ? ' is-active' : '' }}">History</a>
         <a href="{{ route('journal.logout') }}" class="journal-portal-nav-link">Log Out</a>
         <span class="journal-portal-nav-switch">
-            @include('layouts.partials.portal-dashboard-links', ['portalLinkClass' => 'journal-portal-nav-link', 'portalShow' => ['school', 'events'], 'portalNewTab' => true, 'portalSwitchLabel' => true, 'portalSwitchHeading' => 'Switch to', 'portalSwitchLabelStyle' => 'font-size:12px;color:#f0c36a;white-space:nowrap;'])
+            @include('layouts.partials.portal-dashboard-links', ['portalLinkClass' => 'journal-portal-nav-link', 'portalShow' => ['school', 'events', 'consulting'], 'portalNewTab' => true, 'portalSwitchLabel' => true, 'portalSwitchHeading' => 'Switch to', 'portalSwitchLabelStyle' => 'font-size:12px;color:#f0c36a;white-space:nowrap;'])
         </span>
     </nav>
 </div>
