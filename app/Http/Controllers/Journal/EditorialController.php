@@ -93,7 +93,9 @@ class EditorialController extends Controller
         }
 
         if ($action === 'remind_payment') {
-            if (! method_exists($row, 'isPaymentPending') || ! $row->isPaymentPending()) {
+            $needsPay = (method_exists($row, 'needsPublishingPayment') && $row->needsPublishingPayment())
+                || (method_exists($row, 'isPaymentPending') && $row->isPaymentPending());
+            if (! $needsPay) {
                 return back()->with('fail', 'Payment reminder is only for submitted manuscripts with payment pending.');
             }
             if (class_exists(\App\Services\JournalUserMailer::class)) {

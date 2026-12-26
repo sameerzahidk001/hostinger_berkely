@@ -140,6 +140,9 @@ class DashboardController extends Controller
             'recentPublished' => $recentPublished,
             'subscriptionTypes' => $subscriptionTypes,
             'userSubscriptions' => $userSubscriptions,
+            'publishingPackages' => class_exists(\App\Services\JournalPublishingPaymentService::class)
+                ? \App\Services\JournalPublishingPaymentService::activePackages()
+                : collect(),
         ]);
     }
 }

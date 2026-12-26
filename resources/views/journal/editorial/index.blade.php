@@ -52,7 +52,7 @@
                 <td class="border p-2 text-center">{{ optional($row->editor)->name ?: 'Unassigned' }}</td>
                 <td class="border p-2 text-center">{{ $reviewerNames !== '' ? $reviewerNames : 'Unassigned' }}</td>
                 <td class="border p-2">{{ method_exists($row, 'packageLabel') ? $row->packageLabel() : '—' }}</td>
-                <td class="border p-2">{{ method_exists($row, 'paymentDetailsLabel') ? $row->paymentDetailsLabel() : '—' }}</td>
+                <td class="border p-2">{{ method_exists($row, 'paymentStatusLabel') ? $row->paymentStatusLabel() : '—' }}@if(method_exists($row, 'paymentDetailsLabel') && $row->isPaid())<div class="text-xs text-gray-500">{{ $row->paymentDetailsLabel() }}</div>@endif</td>
                 <td class="border p-2 text-center">{{ JournalWorkflow::statusLabel($row->status) }}</td>
                 <td class="border p-2 text-center"><a href="{{ route('journal.editorial.show', $row->id) }}" class="text-[#1c5fb8] underline">Manage</a></td>
             </tr>
