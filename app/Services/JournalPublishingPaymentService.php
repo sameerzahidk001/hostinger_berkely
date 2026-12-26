@@ -49,7 +49,13 @@ class JournalPublishingPaymentService
             $row->publishing_pace = $package->pace;
         }
         if (Schema::hasColumn('journal_manuscripts', 'publishing_days')) {
-            $row->publishing_days = (int) $package->publishing_days;
+            $row->publishing_days = (int) $package->targetReviewMax();
+        }
+        if (Schema::hasColumn('journal_manuscripts', 'target_review_min')) {
+            $row->target_review_min = (int) $package->targetReviewMin();
+        }
+        if (Schema::hasColumn('journal_manuscripts', 'target_review_max')) {
+            $row->target_review_max = (int) $package->targetReviewMax();
         }
         if (Schema::hasColumn('journal_manuscripts', 'processing_fee')) {
             $row->processing_fee = (float) $package->processing_fee;

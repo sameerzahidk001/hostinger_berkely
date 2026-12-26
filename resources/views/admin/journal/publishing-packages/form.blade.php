@@ -35,7 +35,12 @@
                     </div>
                     <div class="col-md-3 form-group">
                         <label>Target Review *</label>
-                        <input type="number" min="1" name="publishing_days" class="form-control" required value="{{ old('publishing_days', $row->publishing_days ?? 56) }}">
+                        <div style="display:flex;align-items:center;gap:6px;">
+                            <input type="number" min="1" name="target_review_min" class="form-control" required value="{{ old('target_review_min', $row->targetReviewMin() ?: 7) }}" placeholder="7">
+                            <span>to</span>
+                            <input type="number" min="1" name="target_review_max" class="form-control" required value="{{ old('target_review_max', $row->targetReviewMax() ?: 14) }}" placeholder="14">
+                            <span>days</span>
+                        </div>
                     </div>
                 </div>
                 <div class="row">
@@ -44,7 +49,7 @@
                         <input type="number" step="0.01" min="0" name="processing_fee" class="form-control" value="{{ old('processing_fee', $row->processing_fee ?? 0) }}">
                     </div>
                     <div class="col-md-3 form-group">
-                        <label>Publishing fee</label>
+                        <label>Processing fee</label>
                         <input type="number" step="0.01" min="0" name="publishing_fee" class="form-control" value="{{ old('publishing_fee', $row->publishing_fee ?? 0) }}">
                     </div>
                     <div class="col-md-2 form-group">

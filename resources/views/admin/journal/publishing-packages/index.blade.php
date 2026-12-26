@@ -23,7 +23,7 @@
                         <th>Pace</th>
                         <th>Target Review</th>
                         <th>Submission fee</th>
-                        <th>Publishing fee</th>
+                        <th>Processing fee</th>
                         <th>Total</th>
                         <th>Currency</th>
                         <th>Order</th>
@@ -37,7 +37,7 @@
                             <td>{{ $row->id }}</td>
                             <td>{{ $row->name }}</td>
                             <td>{{ $row->paceLabel() }}</td>
-                            <td>{{ (int) $row->publishing_days }}</td>
+                            <td>{{ $row->targetReviewLabel() }}</td>
                             <td>{{ number_format((float) $row->processing_fee, 2) }}</td>
                             <td>{{ number_format((float) $row->publishing_fee, 2) }}</td>
                             <td>{{ number_format($row->totalAmount(), 2) }}</td>

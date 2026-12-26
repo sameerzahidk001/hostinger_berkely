@@ -12,12 +12,15 @@ class JournalPublishingPackage extends Model
     protected $table = 'journal_publishing_packages';
 
     protected $fillable = [
-        'name', 'slug', 'pace', 'publishing_days', 'processing_fee', 'publishing_fee',
+        'name', 'slug', 'pace', 'publishing_days', 'target_review_min', 'target_review_max',
+        'processing_fee', 'publishing_fee',
         'currency', 'description', 'is_active', 'sort_order',
     ];
 
     protected $casts = [
         'publishing_days' => 'integer',
+        'target_review_min' => 'integer',
+        'target_review_max' => 'integer',
         'processing_fee' => 'float',
         'publishing_fee' => 'float',
         'is_active' => 'boolean',
@@ -34,6 +37,8 @@ class JournalPublishingPackage extends Model
                     $table->string('slug', 200)->unique();
                     $table->string('pace', 20)->default('slow');
                     $table->unsignedInteger('publishing_days')->default(56);
+                    $table->unsignedInteger('target_review_min')->nullable();
+                    $table->unsignedInteger('target_review_max')->nullable();
                     $table->decimal('processing_fee', 10, 2)->default(0);
                     $table->decimal('publishing_fee', 10, 2)->default(0);
                     $table->string('currency', 8)->default('GBP');
@@ -42,6 +47,19 @@ class JournalPublishingPackage extends Model
                     $table->unsignedInteger('sort_order')->default(0);
                     $table->timestamps();
                 });
+            }
+
+            if (Schema::hasTable('journal_publishing_packages')) {
+                if (! Schema::hasColumn('journal_publishing_packages', 'target_review_min')) {
+                    Schema::table('journal_publishing_packages', function (Blueprint $table) {
+                        $table->unsignedInteger('target_review_min')->nullable();
+                    });
+                }
+                if (! Schema::hasColumn('journal_publishing_packages', 'target_review_max')) {
+                    Schema::table('journal_publishing_packages', function (Blueprint $table) {
+                        $table->unsignedInteger('target_review_max')->nullable();
+                    });
+                }
             }
 
             return Schema::hasTable('journal_publishing_packages');
@@ -65,6 +83,40 @@ class JournalPublishingPackage extends Model
     public function paceLabel(): string
     {
         return strtolower((string) $this->pace) === 'fast' ? 'Fast publishing' : 'Slow publishing';
+    }
+
+    public function targetReviewMin(): int
+    {
+        $min = (int) ($this->target_review_min ?: 0);
+        if ($min > 0) {
+            return $min;
+        }
+
+        return (int) ($this->publishing_days ?: 0);
+    }
+
+    public function targetReviewMax(): int
+    {
+        $max = (int) ($this->target_review_max ?: 0);
+        if ($max > 0) {
+            return $max;
+        }
+
+        return (int) ($this->publishing_days ?: $this->targetReviewMin());
+    }
+
+    public function targetReviewLabel(): string
+    {
+        $min = $this->targetReviewMin();
+        $max = $this->targetReviewMax();
+        if ($min <= 0 && $max <= 0) {
+            return '—';
+        }
+        if ($min > 0 && $max > 0 && $min !== $max) {
+            return $min . '-' . $max . ' days';
+        }
+
+        return max($min, $max) . ' days';
     }
 
     public function totalAmount(): float

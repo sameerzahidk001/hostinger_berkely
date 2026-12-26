@@ -332,7 +332,7 @@ class PublishingPaymentController extends Controller
                     'currency' => strtolower($payCurrency),
                     'unit_amount' => $cents,
                     'product_data' => [
-                        'name' => $package->name . ' (' . $package->paceLabel() . ', ' . (int) $package->publishing_days . ' days)',
+                        'name' => $package->name . ' (' . $package->paceLabel() . ', ' . $package->targetReviewLabel() . ')',
                     ],
                 ],
             ]],
