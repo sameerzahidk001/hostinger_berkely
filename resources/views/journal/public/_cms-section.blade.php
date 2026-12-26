@@ -34,6 +34,9 @@
     <div class="container mx-auto px-4 max-w-4xl">
         @include('journal.public._publish-card', ['cardConfig' => $journalCardConfig])
     </div>
+    <div class="container mx-auto px-4 max-w-6xl">
+        @include('journal.public._publishing-package-cards')
+    </div>
 @elseif ($journalSectionType === 'journal-subscriptions')
     <div class="container mx-auto px-4 max-w-5xl">
         @include('journal.public._subscription-cards', ['cardConfig' => $journalCardConfig])
