@@ -6,7 +6,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Artesaos\SEOTools\Facades\SEOTools;
-use App\Models\{Page, Course, SiteSettings, PagesSEO};
+use App\Models\{Page, Course, SiteSettings, PagesSEO, Event};
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Str;
 
@@ -30,6 +30,23 @@ class SetSEO
             SEOTools::metatags()->addMeta('robots', 'noindex, follow');
 
             return $next($request);
+        }
+
+        $event = $this->resolvePublicEvent($currentUrl);
+        if ($event) {
+            $this->applyEventSeo($event, $canonical);
+            $response = $next($request);
+            if (method_exists($response, 'getContent') && method_exists($response, 'setContent')) {
+                $type = (string) $response->headers->get('Content-Type', '');
+                if ($type === '' || str_contains($type, 'html')) {
+                    $html = $response->getContent();
+                    if (is_string($html) && $html !== '') {
+                        $response->setContent(seo_sanitize_public_html($html));
+                    }
+                }
+            }
+
+            return $response;
         }
 
         if (Str::startsWith($currentUrl, 'course/')) {
@@ -361,6 +378,126 @@ class SetSEO
             $twitter->setImage($imageUrl);
             $twitter->addValue('image:alt', $imageAlt);
         }
+    }
+
+    private function resolvePublicEvent(string $path): ?Event
+    {
+        if (! class_exists(Event::class) || ! str_starts_with($path, 'events/')) {
+            return null;
+        }
+        $slug = substr($path, strlen('events/'));
+        if ($slug === '' || str_contains($slug, '/')) {
+            return null;
+        }
+        $reserved = ['login', 'register', 'about', 'upcoming', 'past', 'contact', 'dashboard', 'my-events', 'membership', 'memberships', 'members', 'profile', 'speakers', 'topics', 'checkout', 'tickets', 'ticket', 'logout', 'testimonials', 'my-testimonials', 'certificates', 'history'];
+        if (in_array($slug, $reserved, true)) {
+            return null;
+        }
+
+        try {
+            Event::ensureTable();
+            Event::ensureFeatureColumns();
+
+            return Event::query()->where('slug', $slug)->where('status', 'published')->first();
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
+    private function applyEventSeo(Event $event, string $canonical): void
+    {
+        $title = $event->seoTitle();
+        $description = $event->seoDescription();
+        $keywords = $event->seoKeywords();
+        $imageUrl = (string) ($event->bannerUrl() ?: '');
+        $imageAlt = $event->seoImageAlt();
+        $pageUrl = $canonical !== '' ? $canonical : rtrim((string) config('app.url'), '/') . '/events/' . $event->slug;
+
+        SEOTools::setTitle($title);
+        SEOTools::setDescription($description);
+        SEOTools::setCanonical($pageUrl);
+        SEOTools::metatags()->addMeta('robots', $event->seoRobots());
+        if ($keywords !== '') {
+            SEOTools::metatags()->setKeywords($keywords);
+        }
+
+        SEOTools::opengraph()->setTitle($title);
+        SEOTools::opengraph()->setDescription($description);
+        SEOTools::opengraph()->setUrl($pageUrl);
+        if ($imageUrl !== '') {
+            SEOTools::opengraph()->addImage($imageUrl);
+        }
+        SEOTools::opengraph()->addProperty('type', 'article');
+
+        $this->applyTwitterMeta($title, $description, $imageUrl, $imageAlt);
+        SEOTools::metatags()->addMeta('pinterest-rich-pin', 'true');
+        SEOTools::opengraph()->addProperty('whatsapp-share-url', 'https://wa.me/?text=' . urlencode($title . ' - ' . $pageUrl));
+
+        View::share('seoDocLang', seo_document_language('events/' . $event->slug, $title));
+        View::share('seoHreflangLinks', seo_hreflang_alternates('events/' . $event->slug, $title));
+
+        $this->applyOrganizationSchema();
+        $this->applyWebPageSchema($title, $description, $pageUrl);
+        $this->applyEventSchema($event, $title, $description, $pageUrl, $imageUrl);
+        $this->applyBreadcrumbSchema([
+            ['title' => 'Home', 'url' => route('welcome')],
+            ['title' => 'Events', 'url' => url('/events')],
+            ['title' => (string) $event->title, 'url' => $pageUrl],
+        ]);
+    }
+
+    private function applyEventSchema(Event $event, string $title, string $description, string $pageUrl, string $imageUrl): void
+    {
+        $tz = $event->resolvedTimezone();
+        $graph = [
+            '@type' => 'Event',
+            'name' => $title,
+            'url' => $pageUrl,
+            'eventStatus' => 'https://schema.org/EventScheduled',
+            'organizer' => [
+                '@type' => 'Organization',
+                'name' => seo_organization_name(),
+                'url' => rtrim((string) config('app.url'), '/'),
+            ],
+        ];
+        if ($description !== '') {
+            $graph['description'] = $description;
+        }
+        if ($imageUrl !== '') {
+            $graph['image'] = $imageUrl;
+        }
+        if ($event->starts_at) {
+            $graph['startDate'] = $event->starts_at->copy()->timezone($tz)->toIso8601String();
+        }
+        if ($event->ends_at) {
+            $graph['endDate'] = $event->ends_at->copy()->timezone($tz)->toIso8601String();
+        }
+        if ($event->isPhysical()) {
+            $graph['eventAttendanceMode'] = 'https://schema.org/OfflineEventAttendanceMode';
+            $place = [
+                '@type' => 'Place',
+                'name' => trim((string) ($event->venue ?: $event->locationLabel())),
+            ];
+            $addressParts = array_filter([
+                trim((string) ($event->venue_address ?? '')),
+                trim((string) ($event->city ?? '')),
+                trim((string) ($event->country ?? '')),
+            ]);
+            if ($addressParts !== []) {
+                $place['address'] = implode(', ', $addressParts);
+            }
+            $graph['location'] = $place;
+        } else {
+            $graph['eventAttendanceMode'] = 'https://schema.org/OnlineEventAttendanceMode';
+            $graph['location'] = [
+                '@type' => 'VirtualLocation',
+                'url' => $pageUrl,
+            ];
+        }
+
+        $this->pushJsonLd($graph);
     }
 
     private function resolvePageSeo(string $path): ?Page

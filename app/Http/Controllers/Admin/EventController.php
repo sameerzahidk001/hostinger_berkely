@@ -196,6 +196,13 @@ class EventController extends Controller
             'contact_member_ids.*' => 'integer',
             'contact_speaker_ids' => 'nullable|array',
             'contact_speaker_ids.*' => 'integer',
+            'seo_title' => 'nullable|string|max:' . (function_exists('seo_field_limits') ? seo_field_limits()['title_max'] : 60),
+            'meta_description' => 'nullable|string|max:' . (function_exists('seo_field_limits') ? seo_field_limits()['meta_description_max'] : 160),
+            'focus_keyword' => 'nullable|string|max:' . (function_exists('seo_field_limits') ? seo_field_limits()['focus_keyword_max'] : 80),
+            'keywords' => 'nullable|string|max:' . (function_exists('seo_field_limits') ? seo_field_limits()['priority_keywords_max_total'] : 400),
+            'thumbnail_alt' => 'nullable|string|max:125',
+            'robots_index' => 'nullable|in:index,noindex',
+            'robots_follow' => 'nullable|in:follow,nofollow',
         ]);
 
         unset($data['featured_image'], $data['remove_featured_image']);
@@ -265,6 +272,27 @@ class EventController extends Controller
             if (array_key_exists($dateField, $data)) {
                 $data[$dateField] = Event::storageDatetimeFromEventLocal($data[$dateField] ?? null, $eventTimezone);
             }
+        }
+
+        Event::ensureFeatureColumns();
+        foreach (['seo_title', 'meta_description', 'focus_keyword', 'keywords', 'thumbnail_alt'] as $seoField) {
+            if (! Schema::hasColumn('events', $seoField)) {
+                unset($data[$seoField]);
+                continue;
+            }
+            if (array_key_exists($seoField, $data)) {
+                $data[$seoField] = trim((string) ($data[$seoField] ?? '')) ?: null;
+            }
+        }
+        foreach (['robots_index' => 'index', 'robots_follow' => 'follow'] as $seoField => $default) {
+            if (! Schema::hasColumn('events', $seoField)) {
+                unset($data[$seoField]);
+                continue;
+            }
+            $value = (string) ($data[$seoField] ?? $default);
+            $data[$seoField] = in_array($value, $seoField === 'robots_index' ? ['index', 'noindex'] : ['follow', 'nofollow'], true)
+                ? $value
+                : $default;
         }
 
         return $data;
