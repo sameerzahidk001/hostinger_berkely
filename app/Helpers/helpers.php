@@ -2684,6 +2684,65 @@ if (!function_exists('is_journal_role_name')) {
     }
 }
 
+if (!function_exists('attach_journal_role')) {
+    function attach_journal_role($user, string $roleName): bool
+    {
+        if (! $user || ! is_journal_role_name($roleName)) {
+            return false;
+        }
+        try {
+            if (function_exists('ensure_journal_roles')) {
+                ensure_journal_roles();
+            }
+            $role = \App\Models\Role::query()->where('name', $roleName)->first();
+            if (! $role) {
+                return false;
+            }
+            if (! $user->roles()->where('roles.id', $role->id)->exists()) {
+                $user->roles()->attach($role->id);
+            }
+
+            return true;
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+}
+
+if (!function_exists('sync_journal_author_extra_roles')) {
+    /**
+     * Keep the author role and add or remove Editor / Reviewer on the same person.
+     *
+     * @param  list<string>  $wanted
+     */
+    function sync_journal_author_extra_roles($user, array $wanted): void
+    {
+        if (! $user) {
+            return;
+        }
+        $allowed = ['journal_editor', 'journal_reviewer'];
+        $wanted = array_values(array_intersect($allowed, array_map('strval', $wanted)));
+        foreach ($allowed as $roleName) {
+            if (in_array($roleName, $wanted, true)) {
+                attach_journal_role($user, $roleName);
+                continue;
+            }
+            try {
+                $role = \App\Models\Role::query()->where('name', $roleName)->first();
+                if ($role) {
+                    $user->roles()->detach($role->id);
+                }
+            } catch (\Throwable $e) {
+                // Keep the current roles if a detach cannot run.
+            }
+        }
+        if (! $user->roles()->where('name', 'journal_author')->exists()
+            && $user->roles()->whereIn('name', ['journal_editor', 'journal_reviewer'])->exists()) {
+            attach_journal_role($user, 'journal_author');
+        }
+    }
+}
+
 if (!function_exists('journal_author_code')) {
     function journal_author_code($user = null): string
     {

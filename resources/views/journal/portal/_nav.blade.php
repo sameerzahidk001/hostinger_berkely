@@ -3,9 +3,11 @@
     $journalManuscriptsHref = route('journal.manuscripts.index');
     $journalUser = auth()->user();
     if ($journalUser && class_exists(\App\Services\JournalWorkflow::class)) {
-        if (\App\Services\JournalWorkflow::isEditor($journalUser) || \App\Services\JournalWorkflow::isStaff($journalUser)) {
+        if (\App\Services\JournalWorkflow::isAuthor($journalUser)) {
+            $journalManuscriptsHref = route('journal.manuscripts.index');
+        } elseif (\App\Services\JournalWorkflow::isEditor($journalUser) || \App\Services\JournalWorkflow::isStaff($journalUser)) {
             $journalManuscriptsHref = route('journal.editorial.index');
-        } elseif (\App\Services\JournalWorkflow::isReviewer($journalUser) && ! \App\Services\JournalWorkflow::isAuthor($journalUser)) {
+        } elseif (\App\Services\JournalWorkflow::isReviewer($journalUser)) {
             $journalManuscriptsHref = route('journal.reviews.index');
         }
     }
@@ -57,6 +59,12 @@
         <a href="{{ route('journal.dashboard') }}" class="journal-portal-nav-link{{ $journalNavPath === 'journal/dashboard' ? ' is-active' : '' }}">Journal Dashboard</a>
         <a href="{{ route('journal.profile.edit') }}" class="journal-portal-nav-link{{ str_starts_with($journalNavPath, 'journal/profile') ? ' is-active' : '' }}">My profile</a>
         <a href="{{ $journalManuscriptsHref }}" class="journal-portal-nav-link{{ str_starts_with($journalNavPath, 'journal/manuscripts') || str_starts_with($journalNavPath, 'journal/editorial') || str_starts_with($journalNavPath, 'journal/reviews') ? ' is-active' : '' }}">Manuscripts</a>
+        @if($journalUser && class_exists(\App\Services\JournalWorkflow::class) && \App\Services\JournalWorkflow::isAuthor($journalUser) && (\App\Services\JournalWorkflow::isEditor($journalUser) || \App\Services\JournalWorkflow::isStaff($journalUser)))
+            <a href="{{ route('journal.editorial.index') }}" class="journal-portal-nav-link{{ str_starts_with($journalNavPath, 'journal/editorial') ? ' is-active' : '' }}">Editorial</a>
+        @endif
+        @if($journalUser && class_exists(\App\Services\JournalWorkflow::class) && \App\Services\JournalWorkflow::isReviewer($journalUser) && \App\Services\JournalWorkflow::isAuthor($journalUser))
+            <a href="{{ route('journal.reviews.index') }}" class="journal-portal-nav-link{{ str_starts_with($journalNavPath, 'journal/reviews') ? ' is-active' : '' }}">Reviews</a>
+        @endif
         <a href="{{ route('journal.subscriptions.index') }}" class="journal-portal-nav-link{{ str_starts_with($journalNavPath, 'journal/my-subscriptions') || str_contains($journalNavPath, 'journal/subscriptions/checkout') ? ' is-active' : '' }}">Subscriptions</a>
         <a href="{{ route('journal.articles.search') }}" class="journal-portal-nav-link{{ str_starts_with($journalNavPath, 'journal/articles') ? ' is-active' : '' }}">Browse articles</a>
         <a href="{{ route('journal.history') }}" class="journal-portal-nav-link{{ str_starts_with($journalNavPath, 'journal/history') ? ' is-active' : '' }}">History</a>

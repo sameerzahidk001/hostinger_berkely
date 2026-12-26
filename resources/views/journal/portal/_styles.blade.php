@@ -1,5 +1,9 @@
 <style>
     .jd-shell { max-width: 1180px; margin: 0 auto; padding: 28px 16px 64px; box-sizing: border-box; }
+    .jd-shell.jd-shell-wide { max-width: none; width: 100%; padding-left: 24px; padding-right: 24px; }
+    @media (min-width: 1200px) {
+        .jd-shell.jd-shell-wide { padding-left: 36px; padding-right: 36px; }
+    }
     .jd-hero {
         background: linear-gradient(135deg, #000435 0%, #1c2d6b 100%);
         color: #fff;
@@ -98,6 +102,7 @@
     .jd-badge-red { background: #fdecec; color: #b91c1c; }
     .jd-badge-gray { background: #f3f4f6; color: #4b5563; }
     .jd-table-wrap { overflow-x: auto; }
+    .jd-table-wrap.jd-table-fit { overflow-x: visible; }
     .jd-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     .jd-table th {
         background: #000435;
@@ -108,6 +113,15 @@
         white-space: nowrap;
     }
     .jd-table td { padding: 10px; border-bottom: 1px solid #eef2f7; vertical-align: top; color: #1f2937; }
+    .jd-table-fit .jd-table { table-layout: fixed; }
+    .jd-table-fit .jd-table th,
+    .jd-table-fit .jd-table td {
+        white-space: normal;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+        padding: 8px 7px;
+        font-size: 12px;
+    }
     .jd-table tr:nth-child(even) td { background: #f8fafc; }
     .jd-btn {
         display: inline-block;

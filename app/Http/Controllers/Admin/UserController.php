@@ -483,6 +483,14 @@ class UserController extends Controller
             }
             $user->save();
 
+            if (Auth::guard('admin')->check() && $request->exists('journal_roles') && function_exists('sync_journal_author_extra_roles')) {
+                $journalRoles = array_values(array_filter((array) $request->input('journal_roles', [])));
+                if (in_array('journal_author', $journalRoles, true) || $user->roles()->where('name', 'journal_author')->exists()) {
+                    attach_journal_role($user, 'journal_author');
+                }
+                sync_journal_author_extra_roles($user, $journalRoles);
+            }
+
             $emailTemplate = Email::where('name', 'admin-user-update')->first();
             $placeholders = ['{name}', '{email}'];
             $values = [$user->name, $user->email];
