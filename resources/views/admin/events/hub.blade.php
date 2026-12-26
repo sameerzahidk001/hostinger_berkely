@@ -110,6 +110,17 @@
         </div>
         <div class="col-md-4">
             <div class="ibox">
+                <div class="ibox-title"><h5>Companies</h5></div>
+                <div class="ibox-content">
+                    <p class="text-muted">Add sponsor, exhibitor, and partner companies once, then choose them on each event.</p>
+                    <p>
+                        <a class="btn btn-primary btn-sm" href="{{ route('admin.events.companies.index') }}">Company list</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="ibox">
                 <div class="ibox-title"><h5>Packages &amp; fees</h5></div>
                 <div class="ibox-content">
                     <p class="text-muted">Create sponsor and exhibitor packages once, then choose them on each event.</p>

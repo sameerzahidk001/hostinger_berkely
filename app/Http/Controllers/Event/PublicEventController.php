@@ -275,6 +275,9 @@ class PublicEventController extends Controller
     public function show(string $slug)
     {
         \App\Models\EventPartner::ensureTable();
+        if (class_exists(\App\Models\EventCompany::class)) {
+            \App\Models\EventCompany::ensureTable();
+        }
         \App\Models\EventLivestream::ensureTable();
         Event::ensureFeatureColumns();
         $row = Event::query()

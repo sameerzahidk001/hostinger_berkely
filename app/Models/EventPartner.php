@@ -18,11 +18,12 @@ class EventPartner extends Model
     ];
 
     protected $fillable = [
-        'event_id', 'display_area', 'section_label', 'company_name', 'website_url', 'logo', 'bio', 'sort_order',
+        'event_id', 'company_id', 'display_area', 'section_label', 'company_name', 'website_url', 'logo', 'bio', 'sort_order',
     ];
 
     protected $casts = [
         'sort_order' => 'integer',
+        'company_id' => 'integer',
     ];
 
     public static function ensureTable(): bool
@@ -54,6 +55,11 @@ class EventPartner extends Model
                         $table->text('bio')->nullable()->after('logo');
                     });
                 }
+                if (! Schema::hasColumn('event_partners', 'company_id')) {
+                    Schema::table('event_partners', function (Blueprint $table) {
+                        $table->unsignedBigInteger('company_id')->nullable()->index()->after('event_id');
+                    });
+                }
             }
 
             return Schema::hasTable('event_partners');
@@ -65,6 +71,62 @@ class EventPartner extends Model
     public function event()
     {
         return $this->belongsTo(Event::class, 'event_id');
+    }
+
+    public function company()
+    {
+        return $this->belongsTo(EventCompany::class, 'company_id');
+    }
+
+    public function libraryCompany(): ?EventCompany
+    {
+        if (! $this->company_id || ! class_exists(EventCompany::class)) {
+            return null;
+        }
+        if ($this->relationLoaded('company')) {
+            return $this->company;
+        }
+        try {
+            return $this->company;
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    public function getCompanyNameAttribute($value)
+    {
+        $company = $this->libraryCompany();
+        $name = trim((string) optional($company)->company_name);
+
+        return $name !== '' ? $name : $value;
+    }
+
+    public function getWebsiteUrlAttribute($value)
+    {
+        $company = $this->libraryCompany();
+        if ($company) {
+            return $company->website_url;
+        }
+
+        return $value;
+    }
+
+    public function getLogoAttribute($value)
+    {
+        $company = $this->libraryCompany();
+        $logo = trim((string) optional($company)->logo);
+
+        return $logo !== '' ? $logo : $value;
+    }
+
+    public function getBioAttribute($value)
+    {
+        $company = $this->libraryCompany();
+        if ($company) {
+            return $company->bio;
+        }
+
+        return $value;
     }
 
     public function displayArea(): string
