@@ -65,12 +65,12 @@
                     @endif
                 </div>
                 <div class="form-group">
-                    <label>Short summary (listing card)</label>
-                    <textarea name="summary" class="form-control" rows="2">{{ old('summary', $row->summary) }}</textarea>
+                    <label>Short summary</label>
+                    <textarea name="summary" class="form-control text-editor" rows="4">{!! old('summary', $row->summary) !!}</textarea>
                 </div>
                 <div class="form-group">
                     <label>Overview body</label>
-                    <textarea name="body" class="form-control text-editor" rows="8">{{ old('body', $row->body) }}</textarea>
+                    <textarea name="body" class="form-control text-editor" rows="8">{!! old('body', $row->body) !!}</textarea>
                 </div>
                 @php
                     $selectedTimezone = old('timezone', $row->timezone ?: config('app.timezone'));
