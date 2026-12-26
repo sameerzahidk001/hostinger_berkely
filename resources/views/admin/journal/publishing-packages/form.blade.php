@@ -34,7 +34,7 @@
                         </select>
                     </div>
                     <div class="col-md-3 form-group">
-                        <label>Publishing days *</label>
+                        <label>Target Review *</label>
                         <input type="number" min="1" name="publishing_days" class="form-control" required value="{{ old('publishing_days', $row->publishing_days ?? 56) }}">
                     </div>
                 </div>
