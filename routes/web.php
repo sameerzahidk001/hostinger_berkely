@@ -1079,6 +1079,8 @@ Route::prefix('journal')->group(function () {
         Route::get('/manuscripts', [\App\Http\Controllers\Journal\ManuscriptController::class, 'index'])->name('journal.manuscripts.index');
         Route::get('/manuscripts/create', [\App\Http\Controllers\Journal\ManuscriptController::class, 'create'])->name('journal.manuscripts.create');
         Route::post('/manuscripts', [\App\Http\Controllers\Journal\ManuscriptController::class, 'store'])->name('journal.manuscripts.store');
+        Route::get('/manuscripts/{id}/file', [\App\Http\Controllers\Journal\ManuscriptController::class, 'file'])->whereNumber('id')->name('journal.manuscripts.file');
+        Route::get('/manuscripts/{id}/file/download', [\App\Http\Controllers\Journal\ManuscriptController::class, 'downloadFile'])->whereNumber('id')->name('journal.manuscripts.file.download');
         Route::get('/manuscripts/{id}', [\App\Http\Controllers\Journal\ManuscriptController::class, 'show'])->name('journal.manuscripts.show');
         Route::get('/manuscripts/{id}/edit', [\App\Http\Controllers\Journal\ManuscriptController::class, 'edit'])->name('journal.manuscripts.edit');
         Route::put('/manuscripts/{id}', [\App\Http\Controllers\Journal\ManuscriptController::class, 'update'])->name('journal.manuscripts.update');

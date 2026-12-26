@@ -8,6 +8,8 @@
     <p class="text-gray-600 mb-4">Review status: <strong>{{ ucfirst(str_replace('_', ' ', $row->status)) }}</strong>
         @if(optional($row->manuscript)->subject) · {{ $row->manuscript->subject->name }} @endif
     </p>
+    @include('journal.manuscripts._file-actions', ['manuscript' => $row->manuscript])
+
     <h2 class="font-semibold mb-2">Abstract</h2>
     <div class="mb-6">{!! function_exists('journal_rich_html') ? journal_rich_html(optional($row->manuscript)->abstract) : e(optional($row->manuscript)->abstract) !!}</div>
 

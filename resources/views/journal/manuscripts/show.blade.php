@@ -48,6 +48,8 @@
         </div>
     </section>
 
+    @include('journal.manuscripts._file-actions', ['manuscript' => $row])
+
     <div class="jd-timeline">
         @foreach($timeline as $step)
             <span class="jd-step {{ !empty($step['current']) ? 'is-current' : (!empty($step['done']) ? 'is-done' : '') }}">{{ $step['label'] }}</span>
