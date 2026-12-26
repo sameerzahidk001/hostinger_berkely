@@ -114,8 +114,20 @@ class PublicHubController extends Controller
         $banner = $this->withJournalBannerImage($this->journalPageSections('journal'))->first(function ($section) {
             return in_array($section->section_type ?? '', ['banner', 'hero-banner'], true);
         });
+        $subSubjects = collect();
+        try {
+            JournalSubSubject::ensureTable();
+            $subSubjects = JournalSubSubject::query()
+                ->where('subject_id', $journal->id)
+                ->where('is_active', true)
+                ->orderBy('sort_order')
+                ->orderBy('name')
+                ->get();
+        } catch (\Throwable $e) {
+            $subSubjects = collect();
+        }
 
-        return view('journal.public.journal-show', compact('journal', 'articles', 'banner'));
+        return view('journal.public.journal-show', compact('journal', 'articles', 'banner', 'subSubjects'));
     }
 
     public function issueShow(string $id)

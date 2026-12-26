@@ -138,7 +138,9 @@
                         <li><a href="{{ $item['href'] }}">{{ $item['label'] }}</a></li>
                     @endforeach
                 </ul>
-                <p>Open Access articles can be read by everyone. Locked Access articles open after you subscribe.</p>
+                @if(! (function_exists('journal_user_has_active_subscription') && journal_user_has_active_subscription()))
+                    <p>Open Access articles can be read by everyone. Locked Access articles open after you subscribe.</p>
+                @endif
             </div>
         </div>
 
