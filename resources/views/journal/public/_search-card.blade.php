@@ -259,7 +259,7 @@
                 @endif
             </p>
             <a class="journal-result-title" href="{{ route('journal.journals.show', $journal->slug ?: $journal->id) }}">{{ $journal->name }}</a>
-            @if(function_exists('journal_item_is_locked') && journal_item_is_locked($journal))
+            @if(function_exists('journal_item_is_locked') && journal_item_is_locked($journal) && ! (function_exists('journal_user_has_active_subscription') && journal_user_has_active_subscription()))
                 <p class="journal-result-meta" style="margin-top:8px;">This journal is listed for everyone. Locked Access articles open after you subscribe.</p>
             @endif
         </article>

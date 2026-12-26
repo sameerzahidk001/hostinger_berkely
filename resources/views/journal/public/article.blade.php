@@ -10,8 +10,7 @@
             · {{ $row->view_count }} views
         </p>
         <p style="color:#4b5563;font-size:14px;">
-            {{ $row->categoryLabel() }}
-            @if($row->manuscript_type) · {{ $row->manuscript_type }} @endif
+            @if($row->manuscript_type){{ $row->manuscript_type }}@endif
             @if($row->methodologyLabel()) · {{ $row->methodologyLabel() }} @endif
             @if($row->language) · {{ $row->language }} @endif
         </p>
@@ -45,6 +44,11 @@
     'banner' => $banner ?? null,
     'pageTitle' => $row->title,
     'pageKicker' => method_exists($row, 'accessLabel') ? $row->accessLabel() : 'Open Access',
+    'bannerDescription' => trim(implode(' · ', array_filter([
+        method_exists($row, 'categoryLabel') ? $row->categoryLabel() : '',
+        optional($row->published_at)->format('d M Y'),
+    ]))),
     'pageDate' => optional($row->published_at)->format('d M Y') ?: '—',
+    'hideBodyHeading' => true,
 ])
 @endsection

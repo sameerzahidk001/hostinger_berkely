@@ -15,7 +15,7 @@
     </p>
     @if(trim((string) $issue->description) !== '')
         <p>{{ $issue->description }}</p>
-    @else
+    @elseif(! (function_exists('journal_user_has_active_subscription') && journal_user_has_active_subscription()))
         <p>Browse published articles in this issue. Locked Access articles open after you subscribe.</p>
     @endif
     <h2 style="margin:28px 0 12px;color:#000435;font-size:22px;">Published articles</h2>
