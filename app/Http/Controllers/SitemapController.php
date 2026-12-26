@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Course;
+use App\Models\Event;
 use App\Models\Page;
 use App\Models\SiteSettings;
 use Illuminate\Http\Response;
@@ -196,6 +197,36 @@ class SitemapController extends Controller
             }
         });
 
+        if (class_exists(Event::class) && Schema::hasTable('events')) {
+            try {
+                Event::ensureTable();
+                Event::ensureFeatureColumns();
+                Event::query()
+                    ->where('status', 'published')
+                    ->orderBy('id')
+                    ->chunkById(100, function ($events) use (&$urls) {
+                        foreach ($events as $event) {
+                            try {
+                                if (empty($event->slug) || (method_exists($event, 'seoIsNoIndex') && $event->seoIsNoIndex())) {
+                                    continue;
+                                }
+                                $urls[] = [
+                                    'loc' => $this->siteUrl('events/' . $event->slug),
+                                    'lastmod' => optional($event->updated_at)?->toAtomString(),
+                                    'changefreq' => 'weekly',
+                                    'priority' => '0.7',
+                                    'images' => $this->imagesForEvent($event),
+                                ];
+                            } catch (\Throwable $e) {
+                                report($e);
+                            }
+                        }
+                    });
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
         return $urls;
     }
 
@@ -266,6 +297,15 @@ class SitemapController extends Controller
         ];
 
         return $this->uniqueImageEntries($paths, $title, $alt);
+    }
+
+    private function imagesForEvent(Event $event): array
+    {
+        $title = method_exists($event, 'seoTitle') ? $event->seoTitle() : trim((string) ($event->title ?? ''));
+        $alt = method_exists($event, 'seoImageAlt') ? $event->seoImageAlt() : $title;
+        $banner = method_exists($event, 'bannerUrl') ? $event->bannerUrl() : null;
+
+        return $this->uniqueImageEntries([$banner, $event->banner_image ?? null], $title, $alt);
     }
 
     private function imagesForSeo($seo, ?string $fallbackTitle = null): array

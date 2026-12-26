@@ -50,6 +50,7 @@ class Event extends Model
         'allow_apply_attend', 'allow_apply_speak', 'allow_apply_sponsor', 'allow_apply_exhibit', 'allow_apply_award',
         'attend_currency', 'attend_amount', 'award_currency', 'award_amount', 'membership_apply_rules', 'special_tickets',
         'contact_name', 'contact_email', 'contact_phone', 'contact_whatsapp', 'contact_notes', 'contact_member_ids', 'contact_speaker_ids',
+        'seo_title', 'meta_description', 'focus_keyword', 'keywords', 'thumbnail_alt', 'robots_index', 'robots_follow',
     ];
 
     protected $casts = [
@@ -156,6 +157,13 @@ class Event extends Model
             'contact_speaker_ids' => fn (Blueprint $table) => $table->text('contact_speaker_ids')->nullable()->after('contact_member_ids'),
             'membership_apply_rules' => fn (Blueprint $table) => $table->text('membership_apply_rules')->nullable()->after('contact_speaker_ids'),
             'special_tickets' => fn (Blueprint $table) => $table->text('special_tickets')->nullable()->after('membership_apply_rules'),
+            'seo_title' => fn (Blueprint $table) => $table->string('seo_title', 120)->nullable()->after('special_tickets'),
+            'meta_description' => fn (Blueprint $table) => $table->string('meta_description', 320)->nullable()->after('seo_title'),
+            'focus_keyword' => fn (Blueprint $table) => $table->string('focus_keyword', 80)->nullable()->after('meta_description'),
+            'keywords' => fn (Blueprint $table) => $table->string('keywords', 400)->nullable()->after('focus_keyword'),
+            'thumbnail_alt' => fn (Blueprint $table) => $table->string('thumbnail_alt', 125)->nullable()->after('keywords'),
+            'robots_index' => fn (Blueprint $table) => $table->string('robots_index', 20)->nullable()->after('thumbnail_alt'),
+            'robots_follow' => fn (Blueprint $table) => $table->string('robots_follow', 20)->nullable()->after('robots_index'),
         ];
 
         foreach ($columns as $name => $adder) {
@@ -931,6 +939,74 @@ class Event extends Model
         }
 
         return asset(ltrim($banner, '/'));
+    }
+
+    public function seoTitle(): string
+    {
+        self::ensureFeatureColumns();
+        $custom = Schema::hasColumn('events', 'seo_title') ? trim((string) ($this->seo_title ?? '')) : '';
+        if ($custom !== '') {
+            return $custom;
+        }
+
+        return trim((string) ($this->title ?? '')) ?: (string) config('app.name');
+    }
+
+    public function seoDescription(): string
+    {
+        self::ensureFeatureColumns();
+        $custom = Schema::hasColumn('events', 'meta_description') ? trim((string) ($this->meta_description ?? '')) : '';
+        if ($custom !== '') {
+            return $custom;
+        }
+        $summary = trim(preg_replace('/\s+/', ' ', strip_tags((string) ($this->summary ?? ''))) ?? '');
+        if ($summary !== '') {
+            return \Illuminate\Support\Str::limit($summary, 160, '');
+        }
+        $subtitle = trim((string) ($this->subtitle ?? ''));
+        if ($subtitle !== '') {
+            return $subtitle;
+        }
+
+        return trim((string) ($this->title ?? ''));
+    }
+
+    public function seoKeywords(): string
+    {
+        self::ensureFeatureColumns();
+        if (! Schema::hasColumn('events', 'keywords')) {
+            return '';
+        }
+
+        return trim((string) ($this->keywords ?? ''));
+    }
+
+    public function seoImageAlt(): string
+    {
+        self::ensureFeatureColumns();
+        $alt = Schema::hasColumn('events', 'thumbnail_alt') ? trim((string) ($this->thumbnail_alt ?? '')) : '';
+
+        return $alt !== '' ? $alt : $this->seoTitle();
+    }
+
+    public function seoRobots(): string
+    {
+        self::ensureFeatureColumns();
+        $indexRaw = Schema::hasColumn('events', 'robots_index')
+            ? strtolower(preg_replace('/[^a-z]/', '', (string) ($this->robots_index ?? 'index')) ?? 'index')
+            : 'index';
+        $followRaw = Schema::hasColumn('events', 'robots_follow')
+            ? strtolower(preg_replace('/[^a-z]/', '', (string) ($this->robots_follow ?? 'follow')) ?? 'follow')
+            : 'follow';
+        $index = str_contains($indexRaw, 'noindex') ? 'noindex' : 'index';
+        $follow = str_contains($followRaw, 'nofollow') ? 'nofollow' : 'follow';
+
+        return $index . ', ' . $follow;
+    }
+
+    public function seoIsNoIndex(): bool
+    {
+        return str_starts_with($this->seoRobots(), 'noindex');
     }
 
     public function locationLabel(): string
