@@ -428,6 +428,7 @@
                         <li><a href="{{ route('admin.journal.methodology-groups.index') }}">Research Methodology Groups</a></li>
                         <li><a href="{{ route('admin.journal.methodologies.index') }}">Research Methodologies</a></li>
                         <li><a href="{{ route('admin.journal.subscriptions.index') }}">Subscriptions</a></li>
+                        <li><a href="{{ route('admin.journal.publishing-packages.index') }}">Publishing Packages</a></li>
                         <li><a href="{{ route('admin.journal.policies.index') }}">Policies</a></li>
                         <li><a href="{{ route('admin.journal.news.index') }}">News &amp; events</a></li>
                         <li><a href="{{ route('admin.journal.issues.index') }}">Issues</a></li>

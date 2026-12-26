@@ -58,6 +58,14 @@ class JournalUserMailer
                     . '<p><a href="{review_url}">Open the review assignment</a></p>'
                     . '<p>Berkeley Journal</p>',
             ],
+            'journal-payment-reminder' => [
+                'subject' => 'Payment pending | {manuscript_id}',
+                'body' => '<p>Dear {name},</p>'
+                    . '<p>Your manuscript <strong>{title}</strong> ({manuscript_id}) is submitted, and the publishing package payment is still pending.</p>'
+                    . '<p>Package: {package}<br>Amount: {amount}</p>'
+                    . '<p><a href="{payment_url}">Complete payment</a></p>'
+                    . '<p>Berkeley Journal</p>',
+            ],
         ];
 
         foreach ($defaults as $name => $data) {
@@ -204,6 +212,50 @@ class JournalUserMailer
         $mailable = $reviewer && function_exists('portal_user_mailable')
             ? portal_user_mailable($reviewer, $subject, $body)
             : new \App\Mail\JournalMail($reviewer, $subject, $body);
+
+        try {
+            Mail::to($to)->cc($cc)->bcc($bcc)->send($mailable);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
+    public static function sendPaymentReminder(JournalManuscript $row): void
+    {
+        self::ensureTemplates();
+        $template = Email::query()->where('name', 'journal-payment-reminder')->first();
+        if (! $template) {
+            return;
+        }
+
+        $row->loadMissing('author');
+        $author = $row->author;
+        $to = trim((string) ($row->corresponding_author_email ?: optional($author)->email));
+        if ($to === '' || ! filter_var($to, FILTER_VALIDATE_EMAIL)) {
+            return;
+        }
+
+        $name = trim((string) ($row->corresponding_author_name ?: optional($author)->name ?: 'Author'));
+        $loginUrl = function_exists('path_login_url') ? path_login_url('journal') : url('/journal/login');
+        $replacements = [
+            '{name}' => $name,
+            '{email}' => $to,
+            '{manuscript_id}' => method_exists($row, 'publicCode') ? $row->publicCode() : ('BJM-' . $row->id),
+            '{title}' => (string) $row->title,
+            '{package}' => method_exists($row, 'packageLabel') ? $row->packageLabel() : 'Publishing package',
+            '{amount}' => method_exists($row, 'paymentDetailsLabel') ? $row->paymentDetailsLabel() : 'Payment pending',
+            '{payment_url}' => url('/journal/manuscripts/' . $row->id . '/checkout'),
+            '{manuscript_url}' => url('/journal/manuscripts/' . $row->id),
+            '{login_url}' => $loginUrl,
+        ];
+
+        $subject = self::journalize(str_replace(array_keys($replacements), array_values($replacements), (string) $template->subject));
+        $body = self::journalize(str_replace(array_keys($replacements), array_values($replacements), (string) $template->body));
+        $cc = ! empty($template->cc) ? array_filter(array_map('trim', explode(',', $template->cc))) : [];
+        $bcc = ! empty($template->bcc) ? array_filter(array_map('trim', explode(',', $template->bcc))) : [];
+        $mailable = $author && function_exists('portal_user_mailable')
+            ? portal_user_mailable($author, $subject, $body)
+            : new \App\Mail\JournalMail($author, $subject, $body);
 
         try {
             Mail::to($to)->cc($cc)->bcc($bcc)->send($mailable);

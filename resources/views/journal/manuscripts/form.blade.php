@@ -164,6 +164,33 @@
             <input type="checkbox" name="ethics_confirmed" value="1" {{ old('ethics_confirmed', $row->ethics_confirmed) ? 'checked' : '' }}>
             I confirm this work complies with the journal ethics policy
         </label>
+        @if(($publishingPackages ?? collect())->isNotEmpty() && ! (method_exists($row, 'isPaid') && $row->isPaid()))
+            <div>
+                <label class="block text-sm font-medium mb-2">Publishing package</label>
+                <p class="text-sm text-gray-600 mb-3">Choose slow or fast publishing. Processing fee and publishing fee are paid after you submit.</p>
+                <div class="grid gap-3">
+                    @foreach($publishingPackages as $package)
+                        <label class="block border border-gray-200 p-3 cursor-pointer">
+                            <div class="flex items-start gap-2">
+                                <input type="radio" name="publishing_package_id" value="{{ $package->id }}" {{ (string) old('publishing_package_id', $row->publishing_package_id) === (string) $package->id ? 'checked' : '' }}>
+                                <div>
+                                    <div class="font-semibold text-[#000435]">{{ $package->name }}</div>
+                                    <div class="text-sm text-gray-600">{{ $package->paceLabel() }} · {{ (int) $package->publishing_days }} days</div>
+                                    <div class="text-sm mt-1">Processing fee: {{ $package->currencyCode() }} {{ number_format((float) $package->processing_fee, 2) }}</div>
+                                    <div class="text-sm">Publishing fee: {{ $package->currencyCode() }} {{ number_format((float) $package->publishing_fee, 2) }}</div>
+                                    <div class="text-sm font-semibold mt-1">Total: {{ $package->feeLabel() }}</div>
+                                </div>
+                            </div>
+                        </label>
+                    @endforeach
+                </div>
+            </div>
+        @elseif(method_exists($row, 'isPaid') && $row->isPaid())
+            <div class="text-sm text-gray-700">
+                <strong>Publishing package:</strong> {{ $row->packageLabel() }}<br>
+                <strong>Payment:</strong> {{ $row->paymentDetailsLabel() }}
+            </div>
+        @endif
         <div class="flex gap-3 pt-2">
             <button type="submit" class="bg-gray-200 px-4 py-2" formnovalidate>Save draft</button>
             <button type="submit" name="submit_now" value="1" class="bg-[#000435] text-white px-4 py-2">Submit for review</button>

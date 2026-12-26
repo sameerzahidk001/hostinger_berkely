@@ -83,7 +83,7 @@
                     <li class="py-3 flex gap-3 justify-between items-start">
                         <div class="min-w-0">
                             <a href="{{ route('journal.manuscripts.show', $ms->id) }}" class="font-medium text-[#000435] hover:underline">{{ $ms->title }}</a>
-                            <div class="text-xs text-gray-500 mt-1">{{ JournalWorkflow::statusLabel($ms->status) }}</div>
+                            <div class="text-xs text-gray-500 mt-1">{{ JournalWorkflow::statusLabel($ms->status) }}@if(method_exists($ms, 'paymentStatusLabel') && $ms->paymentStatusLabel() !== '—') · {{ $ms->paymentStatusLabel() }}@endif</div>
                         </div>
                         @if(in_array($ms->status, ['draft', 'revision'], true))
                             <a href="{{ route('journal.manuscripts.edit', $ms->id) }}" class="text-sm text-[#1c5fb8] shrink-0">Edit</a>
@@ -136,6 +136,8 @@
                             <th class="py-2 pr-3 font-medium">Author</th>
                             <th class="py-2 pr-3 font-medium">Editor</th>
                             <th class="py-2 pr-3 font-medium">Reviewer</th>
+                            <th class="py-2 pr-3 font-medium">Package</th>
+                            <th class="py-2 pr-3 font-medium">Payment</th>
                             <th class="py-2 pr-3 font-medium">Stage</th>
                             <th class="py-2 font-medium"></th>
                         </tr>
@@ -159,11 +161,13 @@
                             <td class="py-2.5 pr-3">{{ optional($row->author)->name ?: '—' }}</td>
                             <td class="py-2.5 pr-3">{{ optional($row->editor)->name ?: 'Unassigned' }}</td>
                             <td class="py-2.5 pr-3">{{ $reviewerNames !== '' ? $reviewerNames : 'Unassigned' }}</td>
+                            <td class="py-2.5 pr-3">{{ method_exists($row, 'packageLabel') ? $row->packageLabel() : '—' }}</td>
+                            <td class="py-2.5 pr-3">{{ method_exists($row, 'paymentDetailsLabel') ? $row->paymentDetailsLabel() : '—' }}</td>
                             <td class="py-2.5 pr-3">{{ JournalWorkflow::statusLabel($row->status) }}</td>
                             <td class="py-2.5"><a href="{{ route('journal.editorial.show', $row->id) }}" class="text-[#1c5fb8] underline">Manage</a></td>
                         </tr>
                     @empty
-                        <tr><td colspan="10" class="py-4 text-gray-500">No manuscripts in the editorial queue.</td></tr>
+                        <tr><td colspan="12" class="py-4 text-gray-500">No manuscripts in the editorial queue.</td></tr>
                     @endforelse
                     </tbody>
                 </table>

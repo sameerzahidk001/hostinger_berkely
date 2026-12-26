@@ -19,6 +19,7 @@
             ['Disciplines', $counts['disciplines'] ?? 0, 'admin.journal.disciplines.index'],
             ['Subjects', $counts['subjects'], 'admin.journal.subjects.index'],
             ['Subscriptions', $counts['subscriptions'] ?? 0, 'admin.journal.subscriptions.index'],
+            ['Publishing packages', $counts['publishing_packages'] ?? 0, 'admin.journal.publishing-packages.index'],
             ['Policies', $counts['policies'], 'admin.journal.policies.index'],
             ['Issues', $counts['issues'], 'admin.journal.issues.index'],
             ['Editorial board', $counts['board'], 'admin.journal.board.index'],

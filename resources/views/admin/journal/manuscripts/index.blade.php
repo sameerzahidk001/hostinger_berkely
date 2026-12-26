@@ -15,7 +15,7 @@
     </p>
     <div class="ibox"><div class="ibox-content table-responsive">
         <table class="table table-bordered">
-            <thead><tr><th>ID</th><th>Research Title</th><th>Author</th><th>Discipline / subject</th><th>Access</th><th>Status</th><th>Submitted</th><th></th></tr></thead>
+            <thead><tr><th>ID</th><th>Research Title</th><th>Author</th><th>Discipline / subject</th><th>Package</th><th>Payment</th><th>Access</th><th>Status</th><th>Submitted</th><th></th></tr></thead>
             <tbody>
             @foreach($rows as $row)
                 <tr>
@@ -23,6 +23,8 @@
                     <td>{{ $row->title }}</td>
                     <td>{{ optional($row->author)->name ?: $row->corresponding_author_name }}</td>
                     <td>{{ method_exists($row, 'categoryLabel') ? $row->categoryLabel() : (optional($row->subject)->name ?: '—') }}</td>
+                    <td>{{ method_exists($row, 'packageLabel') ? $row->packageLabel() : '—' }}</td>
+                    <td>{{ method_exists($row, 'paymentDetailsLabel') ? $row->paymentDetailsLabel() : '—' }}</td>
                     <td>
                         <form method="POST" action="{{ route('admin.journal.manuscripts.access', $row->id) }}">
                             @csrf @method('PUT')

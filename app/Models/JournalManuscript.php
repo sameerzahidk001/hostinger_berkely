@@ -20,6 +20,9 @@ class JournalManuscript extends Model
         'ai_disclosure', 'conflict_of_interest', 'ethics_confirmed',
         'submitted_at', 'decision_at', 'published_at', 'view_count',
         'decision_notes',
+        'publishing_package_id', 'publishing_package_name', 'publishing_pace', 'publishing_days',
+        'processing_fee', 'publishing_fee', 'payment_status', 'payment_amount', 'payment_currency',
+        'payment_reference', 'paid_at',
     ];
 
     protected $casts = [
@@ -29,6 +32,12 @@ class JournalManuscript extends Model
         'published_at' => 'datetime',
         'view_count' => 'integer',
         'sub_subject_ids' => 'array',
+        'publishing_package_id' => 'integer',
+        'publishing_days' => 'integer',
+        'processing_fee' => 'float',
+        'publishing_fee' => 'float',
+        'payment_amount' => 'float',
+        'paid_at' => 'datetime',
     ];
 
     public static function ensureTable(): bool
@@ -121,7 +130,26 @@ class JournalManuscript extends Model
                 Schema::table('journal_manuscripts', function (Blueprint $table) {
                     $table->text('research_methodologies')->nullable();
                 });
-            } else {
+            }
+            $paymentColumns = [
+                'publishing_package_id' => fn (Blueprint $table) => $table->unsignedBigInteger('publishing_package_id')->nullable()->index(),
+                'publishing_package_name' => fn (Blueprint $table) => $table->string('publishing_package_name', 180)->nullable(),
+                'publishing_pace' => fn (Blueprint $table) => $table->string('publishing_pace', 20)->nullable(),
+                'publishing_days' => fn (Blueprint $table) => $table->unsignedInteger('publishing_days')->nullable(),
+                'processing_fee' => fn (Blueprint $table) => $table->decimal('processing_fee', 10, 2)->nullable(),
+                'publishing_fee' => fn (Blueprint $table) => $table->decimal('publishing_fee', 10, 2)->nullable(),
+                'payment_status' => fn (Blueprint $table) => $table->string('payment_status', 20)->nullable(),
+                'payment_amount' => fn (Blueprint $table) => $table->decimal('payment_amount', 10, 2)->nullable(),
+                'payment_currency' => fn (Blueprint $table) => $table->string('payment_currency', 8)->nullable(),
+                'payment_reference' => fn (Blueprint $table) => $table->string('payment_reference', 120)->nullable(),
+                'paid_at' => fn (Blueprint $table) => $table->timestamp('paid_at')->nullable(),
+            ];
+            foreach ($paymentColumns as $column => $callback) {
+                if (! Schema::hasColumn('journal_manuscripts', $column)) {
+                    Schema::table('journal_manuscripts', $callback);
+                }
+            }
+            if (Schema::hasColumn('journal_manuscripts', 'research_methodologies')) {
                 try {
                     $column = \Illuminate\Support\Facades\DB::select("SHOW COLUMNS FROM journal_manuscripts LIKE 'research_methodologies'");
                     $type = strtolower((string) ($column[0]->Type ?? ''));
@@ -296,6 +324,73 @@ class JournalManuscript extends Model
         $bits = array_values(array_filter([$discipline, $subject, $subSubject], fn ($v) => $v !== ''));
 
         return $bits !== [] ? implode(' · ', $bits) : 'Research Article';
+    }
+
+    public function publishingPackage()
+    {
+        return $this->belongsTo(JournalPublishingPackage::class, 'publishing_package_id');
+    }
+
+    public function isPaid(): bool
+    {
+        return strtolower((string) ($this->payment_status ?? '')) === 'paid';
+    }
+
+    public function isPaymentPending(): bool
+    {
+        return strtolower((string) ($this->payment_status ?? '')) === 'pending';
+    }
+
+    public function paymentStatusLabel(): string
+    {
+        if ($this->isPaid()) {
+            return 'Paid';
+        }
+        if ($this->isPaymentPending()) {
+            return 'Payment pending';
+        }
+
+        return '—';
+    }
+
+    public function packageLabel(): string
+    {
+        $name = trim((string) ($this->publishing_package_name ?: optional($this->publishingPackage)->name));
+        if ($name === '') {
+            return '—';
+        }
+        $pace = strtolower((string) ($this->publishing_pace ?: optional($this->publishingPackage)->pace));
+        $days = (int) ($this->publishing_days ?: optional($this->publishingPackage)->publishing_days);
+        $bits = [$name];
+        if ($pace === 'fast' || $pace === 'slow') {
+            $bits[] = $pace === 'fast' ? 'Fast publishing' : 'Slow publishing';
+        }
+        if ($days > 0) {
+            $bits[] = $days . ' days';
+        }
+
+        return implode(' · ', $bits);
+    }
+
+    public function paymentDetailsLabel(): string
+    {
+        if (! $this->isPaid() && ! $this->isPaymentPending()) {
+            return '—';
+        }
+        $currency = strtoupper(trim((string) ($this->payment_currency ?: '')));
+        $amount = $this->payment_amount;
+        $bits = [$this->paymentStatusLabel()];
+        if ($amount !== null && $amount !== '') {
+            $bits[] = trim($currency . ' ' . number_format((float) $amount, 2));
+        }
+        if ($this->isPaid() && $this->paid_at) {
+            $bits[] = $this->paid_at->format('Y-m-d');
+        }
+        if ($this->isPaid() && trim((string) $this->payment_reference) !== '') {
+            $bits[] = (string) $this->payment_reference;
+        }
+
+        return implode(' · ', $bits);
     }
 
     public function issue()

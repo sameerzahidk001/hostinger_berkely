@@ -21,6 +21,7 @@ class Email extends Model
             'journal-manuscript-accepted' => 'Journal Manuscript Accepted',
             'journal-manuscript-published' => 'Journal Manuscript Published',
             'journal-reviewer-invited' => 'Journal Reviewer Invited',
+            'journal-payment-reminder' => 'Journal Payment Reminder',
             'email-verification' => 'Email Verification',
             'user-suspend' => 'User Suspend',
             'user-active' => 'User Active',
@@ -74,6 +75,8 @@ class Email extends Model
                 return 'Journal manuscript: <strong>{name}</strong> <strong>{email}</strong> <strong>{manuscript_id}</strong> <strong>{title}</strong> <strong>{status}</strong> <strong>{notes}</strong> <strong>{manuscript_url}</strong> <strong>{article_url}</strong> <strong>{login_url}</strong>';
             case 'journal-reviewer-invited':
                 return 'Journal reviewer invite: <strong>{name}</strong> <strong>{email}</strong> <strong>{manuscript_id}</strong> <strong>{title}</strong> <strong>{review_url}</strong> <strong>{login_url}</strong>';
+            case 'journal-payment-reminder':
+                return 'Journal payment reminder: <strong>{name}</strong> <strong>{email}</strong> <strong>{manuscript_id}</strong> <strong>{title}</strong> <strong>{package}</strong> <strong>{amount}</strong> <strong>{payment_url}</strong> <strong>{manuscript_url}</strong> <strong>{login_url}</strong>';
             case 'email-verification':
                 return 'You can use: <strong>{name}</strong> <strong>{email}</strong> <strong>{email-verification}</strong>';
             case 'user-suspend':

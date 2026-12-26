@@ -26,7 +26,7 @@ class EditorialController extends Controller
 
         $status = trim((string) $request->query('status', ''));
         $query = JournalManuscript::query()
-            ->with(['author', 'subject.discipline', 'discipline', 'editor', 'reviews.reviewer'])
+            ->with(['author', 'subject.discipline', 'discipline', 'editor', 'reviews.reviewer', 'publishingPackage'])
             ->whereIn('status', ['submitted', 'under_review', 'revision', 'accepted']);
 
         if ($status !== '' && in_array($status, ['submitted', 'under_review', 'revision', 'accepted'], true)) {
@@ -46,7 +46,7 @@ class EditorialController extends Controller
         $this->requireEditor();
 
         $row = JournalManuscript::query()
-            ->with(['author', 'subject.discipline', 'discipline', 'subSubject', 'reviews.reviewer', 'issue', 'editor'])
+            ->with(['author', 'subject.discipline', 'discipline', 'subSubject', 'reviews.reviewer', 'issue', 'editor', 'publishingPackage'])
             ->findOrFail($id);
 
         $reviewerRoleIds = Role::query()->where('name', 'journal_reviewer')->pluck('id');
@@ -90,6 +90,17 @@ class EditorialController extends Controller
             $row->save();
 
             return back()->with('status', 'Manuscript desk-rejected.');
+        }
+
+        if ($action === 'remind_payment') {
+            if (! method_exists($row, 'isPaymentPending') || ! $row->isPaymentPending()) {
+                return back()->with('fail', 'Payment reminder is only for submitted manuscripts with payment pending.');
+            }
+            if (class_exists(\App\Services\JournalUserMailer::class)) {
+                \App\Services\JournalUserMailer::sendPaymentReminder($row);
+            }
+
+            return back()->with('status', 'Payment reminder emailed to the author.');
         }
 
         if ($action === 'invite_reviewer') {

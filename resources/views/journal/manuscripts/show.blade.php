@@ -9,6 +9,9 @@
     <h1 class="text-2xl font-bold mb-2">{{ $row->title }}</h1>
     <p class="text-gray-600 mb-2">
         <strong>{{ JournalWorkflow::statusLabel($row->status) }}</strong>
+        @if(method_exists($row, 'paymentStatusLabel') && $row->paymentStatusLabel() !== '—')
+            · <strong>{{ $row->paymentStatusLabel() }}</strong>
+        @endif
         @if($row->doi) · DOI {{ $row->doi }} @endif
         @if($row->published_at) · Published {{ $row->published_at->format('Y-m-d') }} @endif
     </p>
@@ -20,8 +23,15 @@
         <p class="mb-1"><strong>Manuscript Type:</strong> {{ $row->manuscript_type ?: '—' }}</p>
         <p class="mb-1"><strong>Research Methodology:</strong> {{ $row->methodologyLabel() ?: '—' }}</p>
         <p class="mb-1"><strong>Keywords:</strong> {{ $row->keywords ?: '—' }}</p>
-        <p class="mb-0"><strong>Language:</strong> {{ $row->language ?: '—' }}</p>
+        <p class="mb-1"><strong>Language:</strong> {{ $row->language ?: '—' }}</p>
+        <p class="mb-1"><strong>Publishing package:</strong> {{ method_exists($row, 'packageLabel') ? $row->packageLabel() : '—' }}</p>
+        <p class="mb-1"><strong>Processing fee:</strong> {{ $row->processing_fee !== null ? (strtoupper((string) ($row->payment_currency ?: '')) . ' ' . number_format((float) $row->processing_fee, 2)) : '—' }}</p>
+        <p class="mb-1"><strong>Publishing fee:</strong> {{ $row->publishing_fee !== null ? (strtoupper((string) ($row->payment_currency ?: '')) . ' ' . number_format((float) $row->publishing_fee, 2)) : '—' }}</p>
+        <p class="mb-0"><strong>Payment:</strong> {{ method_exists($row, 'paymentDetailsLabel') ? $row->paymentDetailsLabel() : '—' }}</p>
     </div>
+    @if($isOwner && method_exists($row, 'isPaymentPending') && $row->isPaymentPending())
+        <p class="mb-6"><a href="{{ route('journal.manuscripts.checkout', $row->id) }}" class="inline-block bg-[#000435] text-white px-4 py-2 no-underline">Pay publishing package</a></p>
+    @endif
 
     <div class="flex flex-wrap gap-2 mb-8">
         @foreach($timeline as $step)

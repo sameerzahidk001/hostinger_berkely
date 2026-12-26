@@ -172,6 +172,11 @@ class NoonCheckoutService
         return 'JSUB-' . $typeId . '-' . Str::lower(Str::random(8));
     }
 
+    public function makeJournalPublishingReference(int $manuscriptId): string
+    {
+        return 'JPUB-' . $manuscriptId . '-' . Str::lower(Str::random(8));
+    }
+
     /**
      * @param  array<string, mixed>  $pending
      * @return array{order_id: string, reference: string, checkout_url: string, currency: string}
@@ -278,7 +283,7 @@ class NoonCheckoutService
     {
         $kind = (string) ($pending['kind'] ?? '');
 
-        return in_array($kind, ['event_application', 'membership', 'journal_subscription'], true);
+        return in_array($kind, ['event_application', 'membership', 'journal_subscription', 'journal_publishing'], true);
     }
 
     public function fetchOrder(string $orderId): ?array
@@ -577,6 +582,26 @@ class NoonCheckoutService
                     'reference' => $orderId,
                 ]);
             }
+        } elseif ($kind === 'journal_publishing') {
+            $manuscriptId = (int) ($pending['journal_manuscript_id'] ?? 0);
+            $memberId = $userId > 0 ? $userId : (int) Auth::id();
+            $row = \App\Models\JournalManuscript::query()->find($manuscriptId);
+            if (! $row) {
+                return null;
+            }
+            if ($requireAuthenticatedUser && (int) $row->author_user_id !== (int) Auth::id()) {
+                return null;
+            }
+            if ($memberId > 0 && (int) $row->author_user_id !== $memberId) {
+                return null;
+            }
+            if (! $row->isPaid()) {
+                \App\Services\JournalPublishingPaymentService::markPaid($row, [
+                    'amount' => (float) ($pending['amount'] ?? ($row->payment_amount ?? 0)),
+                    'currency' => 'AED',
+                    'reference' => $orderId,
+                ]);
+            }
         } else {
             return null;
         }
@@ -622,6 +647,18 @@ class NoonCheckoutService
                 'kind' => 'journal_subscription',
                 'journal_subscription_type_id' => (int) $matches[1],
                 'user_id' => (int) Auth::id(),
+                'order_id' => $orderId,
+                'reference' => $reference,
+            ];
+        }
+
+        if (preg_match('/^JPUB-(\d+)-/i', $reference, $matches)) {
+            $manuscript = \App\Models\JournalManuscript::query()->find((int) $matches[1]);
+
+            return [
+                'kind' => 'journal_publishing',
+                'journal_manuscript_id' => (int) $matches[1],
+                'user_id' => (int) ($manuscript->author_user_id ?? Auth::id()),
                 'order_id' => $orderId,
                 'reference' => $reference,
             ];

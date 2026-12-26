@@ -538,6 +538,12 @@ Route::group(['middleware' => ['admin', 'restrict.delete', 'log.admin.activity']
             Route::get('/history', [\App\Http\Controllers\Admin\JournalHistoryController::class, 'index'])->name('history');
             Route::get('/manuscripts', [\App\Http\Controllers\Admin\Journal\ManuscriptAdminController::class, 'index'])->name('manuscripts.index');
             Route::put('/manuscripts/{id}/access', [\App\Http\Controllers\Admin\Journal\ManuscriptAdminController::class, 'updateAccess'])->name('manuscripts.access');
+            Route::get('/publishing-packages', [\App\Http\Controllers\Admin\Journal\PublishingPackageController::class, 'index'])->name('publishing-packages.index');
+            Route::get('/publishing-packages/create', [\App\Http\Controllers\Admin\Journal\PublishingPackageController::class, 'create'])->name('publishing-packages.create');
+            Route::post('/publishing-packages', [\App\Http\Controllers\Admin\Journal\PublishingPackageController::class, 'store'])->name('publishing-packages.store');
+            Route::get('/publishing-packages/{id}/edit', [\App\Http\Controllers\Admin\Journal\PublishingPackageController::class, 'edit'])->whereNumber('id')->name('publishing-packages.edit');
+            Route::put('/publishing-packages/{id}', [\App\Http\Controllers\Admin\Journal\PublishingPackageController::class, 'update'])->whereNumber('id')->name('publishing-packages.update');
+            Route::delete('/publishing-packages/{id}', [\App\Http\Controllers\Admin\Journal\PublishingPackageController::class, 'destroy'])->whereNumber('id')->name('publishing-packages.destroy');
             Route::get('/subscriptions', [\App\Http\Controllers\Admin\Journal\SubscriptionTypeController::class, 'index'])->name('subscriptions.index');
             Route::get('/subscriptions/create', [\App\Http\Controllers\Admin\Journal\SubscriptionTypeController::class, 'create'])->name('subscriptions.create');
             Route::post('/subscriptions', [\App\Http\Controllers\Admin\Journal\SubscriptionTypeController::class, 'store'])->name('subscriptions.store');
@@ -1077,6 +1083,10 @@ Route::prefix('journal')->group(function () {
         Route::get('/manuscripts/{id}/edit', [\App\Http\Controllers\Journal\ManuscriptController::class, 'edit'])->name('journal.manuscripts.edit');
         Route::put('/manuscripts/{id}', [\App\Http\Controllers\Journal\ManuscriptController::class, 'update'])->name('journal.manuscripts.update');
         Route::post('/manuscripts/{id}/withdraw', [\App\Http\Controllers\Journal\ManuscriptController::class, 'withdraw'])->name('journal.manuscripts.withdraw');
+        Route::get('/manuscripts/{id}/checkout', [\App\Http\Controllers\Journal\PublishingPaymentController::class, 'checkout'])->whereNumber('id')->name('journal.manuscripts.checkout');
+        Route::post('/manuscripts/{id}/checkout', [\App\Http\Controllers\Journal\PublishingPaymentController::class, 'pay'])->whereNumber('id')->name('journal.manuscripts.checkout.pay');
+        Route::get('/manuscripts/{id}/checkout/return', [\App\Http\Controllers\Journal\PublishingPaymentController::class, 'returnFromGateway'])->whereNumber('id')->name('journal.manuscripts.checkout.return');
+        Route::get('/manuscripts/{id}/noon-return', [\App\Http\Controllers\Journal\PublishingPaymentController::class, 'returnFromNoon'])->whereNumber('id')->name('journal.manuscripts.noon.return');
 
         Route::get('/reviews', [\App\Http\Controllers\Journal\ReviewController::class, 'index'])->name('journal.reviews.index');
         Route::get('/reviews/{id}', [\App\Http\Controllers\Journal\ReviewController::class, 'show'])->name('journal.reviews.show');

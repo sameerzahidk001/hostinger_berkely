@@ -79,6 +79,10 @@ class ManuscriptController extends Controller
         }
 
         $row = JournalManuscript::create($data);
+        $packageRedirect = $this->applyPublishingPackage($request, $row, $request->boolean('submit_now'));
+        if ($packageRedirect) {
+            return $packageRedirect;
+        }
 
         if ($row->status === 'submitted' && class_exists(\App\Services\JournalUserMailer::class)) {
             \App\Services\JournalUserMailer::sendManuscriptNotice($row, 'submitted');
@@ -93,7 +97,7 @@ class ManuscriptController extends Controller
     public function show(string $id)
     {
         $row = JournalManuscript::query()
-            ->with(['subject.discipline', 'discipline', 'subSubject', 'reviews' => fn ($q) => $q->where('status', 'completed'), 'issue'])
+            ->with(['subject.discipline', 'discipline', 'subSubject', 'publishingPackage', 'reviews' => fn ($q) => $q->where('status', 'completed'), 'issue'])
             ->findOrFail($id);
 
         $user = Auth::user();
@@ -143,6 +147,10 @@ class ManuscriptController extends Controller
         }
 
         $row->fill($data)->save();
+        $packageRedirect = $this->applyPublishingPackage($request, $row, $request->boolean('submit_now'));
+        if ($packageRedirect) {
+            return $packageRedirect;
+        }
 
         if ($request->boolean('submit_now') && class_exists(\App\Services\JournalUserMailer::class)) {
             \App\Services\JournalUserMailer::sendManuscriptNotice($row, 'submitted');
@@ -306,6 +314,53 @@ class ManuscriptController extends Controller
         if (! $hasPdf) {
             return 'Upload the manuscript PDF.';
         }
+        if ($this->packagesRequired() && ! ($row && method_exists($row, 'isPaid') && $row->isPaid())) {
+            $packageId = (int) $request->input('publishing_package_id', $row->publishing_package_id ?? 0);
+            $packageOk = $packageId > 0 && \App\Models\JournalPublishingPackage::query()->where('is_active', true)->where('id', $packageId)->exists();
+            if (! $packageOk) {
+                return 'Select a publishing package.';
+            }
+        }
+
+        return null;
+    }
+
+    private function packagesRequired(): bool
+    {
+        return class_exists(\App\Services\JournalPublishingPaymentService::class)
+            && \App\Services\JournalPublishingPaymentService::activePackages()->isNotEmpty();
+    }
+
+    private function applyPublishingPackage(Request $request, JournalManuscript $row, bool $submitNow)
+    {
+        if (! class_exists(\App\Services\JournalPublishingPaymentService::class)) {
+            return null;
+        }
+        if ($row->isPaid()) {
+            return null;
+        }
+
+        $packageId = (int) $request->input('publishing_package_id', $row->publishing_package_id ?? 0);
+        if ($packageId <= 0) {
+            return null;
+        }
+
+        $package = \App\Models\JournalPublishingPackage::query()->where('is_active', true)->find($packageId);
+        if (! $package) {
+            return null;
+        }
+
+        \App\Services\JournalPublishingPaymentService::applyPackage($row, $package);
+        $row->refresh();
+
+        if ($submitNow && $row->isPaymentPending()) {
+            if (class_exists(\App\Services\JournalUserMailer::class)) {
+                \App\Services\JournalUserMailer::sendManuscriptNotice($row, 'submitted');
+            }
+
+            return redirect()->route('journal.manuscripts.checkout', $row->id)
+                ->with('status', 'Manuscript submitted. Complete the publishing package payment.');
+        }
 
         return null;
     }
@@ -329,8 +384,11 @@ class ManuscriptController extends Controller
         $methodologies = class_exists(JournalResearchMethodology::class) && JournalResearchMethodology::ensureTable()
             ? JournalResearchMethodology::query()->with('group')->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get()
             : collect();
+        $publishingPackages = class_exists(\App\Services\JournalPublishingPaymentService::class)
+            ? \App\Services\JournalPublishingPaymentService::activePackages()
+            : collect();
 
-        return compact('row', 'subjects', 'disciplines', 'subSubjects', 'manuscriptTypes', 'methodologies', 'methodologyGroups');
+        return compact('row', 'subjects', 'disciplines', 'subSubjects', 'manuscriptTypes', 'methodologies', 'methodologyGroups', 'publishingPackages');
     }
 
     private function storePdf($file): string

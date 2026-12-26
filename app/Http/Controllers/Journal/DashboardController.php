@@ -57,7 +57,7 @@ class DashboardController extends Controller
 
                 if ($isEditor || $isStaff) {
                     $editorialQueue = JournalManuscript::query()
-                        ->with(['author', 'subject.discipline', 'discipline', 'editor', 'reviews.reviewer'])
+                        ->with(['author', 'subject.discipline', 'discipline', 'editor', 'reviews.reviewer', 'publishingPackage'])
                         ->whereIn('status', ['submitted', 'under_review', 'revision', 'accepted'])
                         ->orderByRaw("CASE status WHEN 'submitted' THEN 1 WHEN 'under_review' THEN 2 WHEN 'revision' THEN 3 WHEN 'accepted' THEN 4 ELSE 5 END")
                         ->orderByDesc('id')
