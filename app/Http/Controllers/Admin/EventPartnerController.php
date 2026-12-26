@@ -19,10 +19,13 @@ class EventPartnerController extends Controller
     public function store(Request $request, string $eventId)
     {
         $event = Event::query()->findOrFail($eventId);
-        $data = $this->validated($request);
+        $data = $this->validated($request, true);
         $data['event_id'] = $event->id;
         $data['sort_order'] = (int) ($data['sort_order'] ?? 0);
         $data['logo'] = $this->storeLogo($request, null);
+        if (trim((string) ($data['logo'] ?? '')) === '') {
+            return back()->withErrors(['logo_file' => 'Logo upload is required.'])->withInput();
+        }
         EventPartner::query()->create($data);
 
         return back()->with('success', 'Company credit added.');
@@ -31,11 +34,12 @@ class EventPartnerController extends Controller
     public function update(Request $request, string $eventId, string $id)
     {
         $row = EventPartner::query()->where('event_id', $eventId)->findOrFail($id);
-        $data = $this->validated($request);
+        $logoRequired = trim((string) ($row->logo ?? '')) === '';
+        $data = $this->validated($request, $logoRequired);
         $data['sort_order'] = (int) ($data['sort_order'] ?? 0);
         $data['logo'] = $this->storeLogo($request, $row->logo);
-        if ($request->boolean('remove_logo') && ! $request->hasFile('logo_file')) {
-            $data['logo'] = null;
+        if (trim((string) ($data['logo'] ?? '')) === '') {
+            return back()->withErrors(['logo_file' => 'Logo upload is required.'])->withInput();
         }
         $row->fill($data)->save();
 
@@ -49,20 +53,20 @@ class EventPartnerController extends Controller
         return back()->with('success', 'Company credit removed.');
     }
 
-    private function validated(Request $request): array
+    private function validated(Request $request, bool $logoRequired = false): array
     {
+        $logoRule = $logoRequired ? 'required' : 'nullable';
         $data = $request->validate([
             'display_area' => 'required|in:overview,sponsor,exhibitor,event_by',
             'section_label' => 'nullable|string|max:120',
             'company_name' => 'nullable|string|max:180',
             'website_url' => 'nullable|string|max:255',
             'bio' => 'nullable|string|max:2000',
-            'logo_file' => function_exists('lms_image_upload_rule') ? lms_image_upload_rule('nullable', false) : 'nullable|image|max:5120',
+            'logo_file' => function_exists('lms_image_upload_rule') ? lms_image_upload_rule($logoRule, false) : $logoRule . '|image|max:5120',
             'logo' => 'nullable|string|max:255',
             'sort_order' => 'nullable|integer|min:0',
-            'remove_logo' => 'nullable|boolean',
         ]);
-        unset($data['logo_file'], $data['remove_logo']);
+        unset($data['logo_file']);
 
         $area = $data['display_area'];
         $label = trim((string) ($data['section_label'] ?? ''));
