@@ -7,6 +7,11 @@
         ? (method_exists($feeRow, 'isProcessingFeePaid') && $feeRow->isProcessingFeePaid())
         : (method_exists($feeRow, 'isSubmissionFeePaid') && $feeRow->isSubmissionFeePaid());
     $due = method_exists($feeRow, 'duePaymentStage') && $feeRow->duePaymentStage() === $feeStage;
+    if ($feeStage === 'processing' && $feeRow) {
+        $due = method_exists($feeRow, 'isSubmissionFeePaid') && $feeRow->isSubmissionFeePaid()
+            && method_exists($feeRow, 'isAcceptedForProcessingFee') && $feeRow->isAcceptedForProcessingFee()
+            && method_exists($feeRow, 'isProcessingFeePaid') && ! $feeRow->isProcessingFeePaid();
+    }
     $label = method_exists($feeRow, 'feePayLabel') ? $feeRow->feePayLabel($feeStage) : '—';
 @endphp
 <span class="jd-fee-line">

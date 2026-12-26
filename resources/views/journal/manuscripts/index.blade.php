@@ -50,6 +50,7 @@
                 @forelse($rows as $row)
                     @php
                         $canChoose = method_exists($row, 'canChoosePublishingPackage') && $row->canChoosePublishingPackage();
+                        $canChange = method_exists($row, 'canChangePublishingPackage') && $row->canChangePublishingPackage();
                     @endphp
                     <tr>
                         <td>{{ optional($row->submitted_at ?: $row->created_at)->format('Y-m-d') ?: '—' }}</td>
@@ -61,7 +62,11 @@
                         <td>{{ $row->manuscript_type ?: '—' }}</td>
                         <td>
                             {{ method_exists($row, 'packageLabel') ? $row->packageLabel() : '—' }}
-                            @if($canChoose)
+                            @if($canChange)
+                                <div style="margin-top:6px;">
+                                    <button type="button" class="jd-btn jd-btn-gold jd-btn-sm js-choose-package" data-id="{{ $row->id }}" data-title="{{ $row->title }}" data-package="{{ method_exists($row, 'packageLabel') ? $row->packageLabel() : '' }}">Change Package</button>
+                                </div>
+                            @elseif($canChoose)
                                 <div style="margin-top:6px;">
                                     <button type="button" class="jd-btn jd-btn-gold jd-btn-sm js-choose-package" data-id="{{ $row->id }}" data-title="{{ $row->title }}" data-package="{{ method_exists($row, 'packageLabel') ? $row->packageLabel() : '' }}">Choose package</button>
                                 </div>

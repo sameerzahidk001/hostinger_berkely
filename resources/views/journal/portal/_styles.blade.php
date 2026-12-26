@@ -151,7 +151,7 @@
     .jd-meta strong { color: #000435; font-size: 14px; font-weight: 700; }
     .jd-fee-line { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .jd-meta .jd-fee-line,
-    .jd-meta .jd-fee-line .jd-badge { display: inline-flex; }
+    .jd-meta strong.jd-fee-line { display: inline-flex; }
     .jd-meta .jd-fee-line .jd-badge { display: inline-block; }
     .jd-timeline { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
     .jd-step {

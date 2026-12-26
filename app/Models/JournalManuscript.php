@@ -409,8 +409,13 @@ class JournalManuscript extends Model
         }
 
         return (int) ($this->publishing_package_id ?? 0) > 0
-            && in_array((string) $this->status, ['accepted', 'published'], true)
+            && $this->isAcceptedForProcessingFee()
             && $this->processingFeeAmount() <= 0;
+    }
+
+    public function isAcceptedForProcessingFee(): bool
+    {
+        return in_array((string) $this->status, ['accepted', 'published'], true);
     }
 
     public function isPaid(): bool
@@ -434,7 +439,7 @@ class JournalManuscript extends Model
         if (! $this->isSubmissionFeePaid()) {
             return 'submission';
         }
-        if (in_array((string) $this->status, ['accepted', 'published'], true) && ! $this->isProcessingFeePaid()) {
+        if ($this->isAcceptedForProcessingFee() && ! $this->isProcessingFeePaid()) {
             return 'processing';
         }
 
@@ -503,8 +508,11 @@ class JournalManuscript extends Model
         if ($paid) {
             return 'Paid · ' . $money;
         }
-        if ($isProcessing && ! in_array((string) $this->status, ['accepted', 'published'], true)) {
+        if ($isProcessing && ! $this->isAcceptedForProcessingFee()) {
             return 'After acceptance · ' . $money;
+        }
+        if ($isProcessing && $this->isSubmissionFeePaid() && $this->isAcceptedForProcessingFee() && ! $this->isProcessingFeePaid()) {
+            return 'Pay · ' . $money;
         }
         if ($this->duePaymentStage() === ($isProcessing ? 'processing' : 'submission')) {
             return 'Pay · ' . $money;
@@ -550,9 +558,23 @@ class JournalManuscript extends Model
         return $code . '-' . $base;
     }
 
+    public function hasChosenPublishingPackage(): bool
+    {
+        return (int) ($this->publishing_package_id ?? 0) > 0
+            || trim((string) ($this->publishing_package_name ?? '')) !== '';
+    }
+
     public function canChoosePublishingPackage(): bool
     {
-        return ! $this->isSubmissionFeePaid()
+        return ! $this->hasChosenPublishingPackage()
+            && ! $this->isSubmissionFeePaid()
+            && ! in_array((string) $this->status, ['rejected', 'withdrawn'], true);
+    }
+
+    public function canChangePublishingPackage(): bool
+    {
+        return $this->hasChosenPublishingPackage()
+            && ! $this->isSubmissionFeePaid()
             && ! in_array((string) $this->status, ['rejected', 'withdrawn'], true);
     }
 
