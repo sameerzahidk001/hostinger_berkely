@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Journal;
 use App\Http\Controllers\Controller;
 use App\Models\JournalDiscipline;
 use App\Models\JournalManuscript;
+use App\Models\JournalPeerReview;
 use App\Models\JournalManuscriptType;
 use App\Models\JournalResearchMethodology;
 use App\Models\JournalResearchMethodologyGroup;
@@ -115,6 +116,16 @@ class ManuscriptController extends Controller
             : collect();
 
         return view('journal.manuscripts.show', compact('row', 'isOwner', 'timeline', 'publishingPackages'));
+    }
+
+    public function file(string $id)
+    {
+        return $this->servePdf($id, false);
+    }
+
+    public function downloadFile(string $id)
+    {
+        return $this->servePdf($id, true);
     }
 
     public function edit(string $id)
@@ -395,6 +406,52 @@ class ManuscriptController extends Controller
             : collect();
 
         return compact('row', 'subjects', 'disciplines', 'subSubjects', 'manuscriptTypes', 'methodologies', 'methodologyGroups', 'publishingPackages');
+    }
+
+    private function servePdf(string $id, bool $download)
+    {
+        $row = JournalManuscript::query()->findOrFail($id);
+        if (! $this->canAccessPdf($row)) {
+            abort(403, 'You cannot open this manuscript file.');
+        }
+
+        $full = method_exists($row, 'pdfAbsolutePath') ? $row->pdfAbsolutePath() : null;
+        if (! $full) {
+            abort(404, 'Manuscript file is not available.');
+        }
+
+        $name = method_exists($row, 'pdfDownloadName') ? $row->pdfDownloadName() : basename($full);
+        if ($download) {
+            return response()->download($full, $name, ['Content-Type' => 'application/pdf']);
+        }
+
+        return response()->file($full, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="' . str_replace('"', '', $name) . '"',
+        ]);
+    }
+
+    private function canAccessPdf(JournalManuscript $row): bool
+    {
+        $user = Auth::user();
+        if (! $user) {
+            return false;
+        }
+        if ((int) $row->author_user_id === (int) $user->id) {
+            return true;
+        }
+        if (JournalWorkflow::isEditor($user) || JournalWorkflow::isStaff($user)) {
+            return true;
+        }
+        if (! JournalWorkflow::isReviewer($user) || ! class_exists(JournalPeerReview::class)) {
+            return false;
+        }
+
+        return JournalPeerReview::query()
+            ->where('manuscript_id', $row->id)
+            ->where('reviewer_user_id', $user->id)
+            ->where('status', '!=', 'declined')
+            ->exists();
     }
 
     private function storePdf($file): string

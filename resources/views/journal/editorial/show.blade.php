@@ -52,6 +52,8 @@
         </div>
     </section>
 
+    @include('journal.manuscripts._file-actions', ['manuscript' => $row])
+
     @if((method_exists($row, 'needsPublishingPayment') && $row->needsPublishingPayment()) || (method_exists($row, 'isPaymentPending') && $row->isPaymentPending()))
         <form method="POST" action="{{ route('journal.editorial.update', $row->id) }}" class="jd-actions">
             @csrf @method('PUT')

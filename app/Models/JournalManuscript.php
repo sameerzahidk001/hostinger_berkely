@@ -353,6 +353,43 @@ class JournalManuscript extends Model
         return 'Package not selected';
     }
 
+    public function pdfRelativePath(): string
+    {
+        $rel = ltrim(str_replace('\\', '/', (string) $this->pdf_path), '/');
+        if ($rel === '' || str_contains($rel, '..')) {
+            return '';
+        }
+
+        return $rel;
+    }
+
+    public function pdfAbsolutePath(): ?string
+    {
+        $rel = $this->pdfRelativePath();
+        if ($rel === '') {
+            return null;
+        }
+        if (function_exists('restore_public_upload_if_missing')) {
+            restore_public_upload_if_missing($rel);
+        }
+        $full = public_path($rel);
+
+        return is_file($full) ? $full : null;
+    }
+
+    public function hasPdfFile(): bool
+    {
+        return $this->pdfAbsolutePath() !== null;
+    }
+
+    public function pdfDownloadName(): string
+    {
+        $base = basename($this->pdfRelativePath() ?: 'manuscript.pdf');
+        $code = method_exists($this, 'publicCode') ? $this->publicCode() : ('manuscript-' . $this->id);
+
+        return $code . '-' . $base;
+    }
+
     public function canChoosePublishingPackage(): bool
     {
         return ! $this->isPaid() && ! in_array((string) $this->status, ['rejected', 'withdrawn'], true);
