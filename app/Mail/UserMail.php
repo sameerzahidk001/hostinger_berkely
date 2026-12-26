@@ -23,11 +23,20 @@ class UserMail extends Mailable
 
     public function build()
     {
-        return $this->subject($this->subject)
+        $mail = $this->subject($this->subject)
             ->view('emails.layout')
             ->with([
                 'subject' => $this->subject,
                 'body' => $this->body
                     ]);
+
+        if (function_exists('path_auth_prefix') && path_auth_prefix() === 'consulting' && function_exists('portal_mail_from')) {
+            $from = portal_mail_from('consulting');
+            if (! empty($from['address'])) {
+                $mail->from($from['address'], $from['name'] ?? 'Berkeley Consulting');
+            }
+        }
+
+        return $mail;
     }
 }

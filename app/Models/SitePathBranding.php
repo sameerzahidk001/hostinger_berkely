@@ -18,6 +18,8 @@ class SitePathBranding extends Model
         'login_hero',
         'menu_group',
         'home_url',
+        'mail_from_address',
+        'mail_from_name',
         'is_active',
         'custom_footer',
         'footer_menu_group',
@@ -62,6 +64,7 @@ class SitePathBranding extends Model
             self::ensureFooterColumns();
             self::ensureLoginHeroColumn();
             self::ensureFooterLogoColumn();
+            self::ensureMailColumns();
 
             $ready = Schema::hasTable('site_path_brandings');
 
@@ -234,6 +237,28 @@ class SitePathBranding extends Model
         $prefix = self::normalizePrefix($this->path_prefix);
 
         return $prefix !== '' ? url('/' . $prefix) : url('/');
+    }
+
+    public static function ensureMailColumns(): void
+    {
+        if (! Schema::hasTable('site_path_brandings')) {
+            return;
+        }
+
+        try {
+            if (! Schema::hasColumn('site_path_brandings', 'mail_from_address')) {
+                Schema::table('site_path_brandings', function (Blueprint $table) {
+                    $table->string('mail_from_address', 180)->nullable();
+                });
+            }
+            if (! Schema::hasColumn('site_path_brandings', 'mail_from_name')) {
+                Schema::table('site_path_brandings', function (Blueprint $table) {
+                    $table->string('mail_from_name', 180)->nullable();
+                });
+            }
+        } catch (\Throwable $e) {
+            // keep additive & safe on partial schemas
+        }
     }
 
     public static function ensureFooterLogoColumn(): void

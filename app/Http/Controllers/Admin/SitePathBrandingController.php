@@ -57,6 +57,7 @@ class SitePathBrandingController extends Controller
 
         SitePathBranding::ensureLoginHeroColumn();
         SitePathBranding::ensureFooterLogoColumn();
+        SitePathBranding::ensureMailColumns();
         if ($logo = $this->receivedUpload($request, 'logo_file')) {
             $data['logo'] = $this->storeLogo($logo);
         }
@@ -106,6 +107,7 @@ class SitePathBrandingController extends Controller
 
         SitePathBranding::ensureLoginHeroColumn();
         SitePathBranding::ensureFooterLogoColumn();
+        SitePathBranding::ensureMailColumns();
         if ($logo = $this->receivedUpload($request, 'logo_file')) {
             $data['logo'] = $this->storeLogo($logo);
         }
@@ -155,12 +157,15 @@ class SitePathBrandingController extends Controller
         SitePathBranding::ensureFooterColumns();
         SitePathBranding::ensureLoginHeroColumn();
         SitePathBranding::ensureFooterLogoColumn();
+        SitePathBranding::ensureMailColumns();
 
         $validator = Validator::make($request->all(), [
             'name' => 'required|string|max:120',
             'path_prefix' => 'required|string|max:120',
             'menu_group' => 'nullable|string|max:120',
             'home_url' => 'nullable|string|max:255',
+            'mail_from_address' => 'nullable|email|max:180',
+            'mail_from_name' => 'nullable|string|max:180',
             'is_active' => 'nullable|boolean',
             'logo_file' => 'nullable|file|mimes:jpeg,png,jpg,webp,svg|max:300',
             'footer_logo_file' => 'nullable|file|mimes:jpeg,png,jpg,webp,svg|max:300',
@@ -192,6 +197,11 @@ class SitePathBrandingController extends Controller
         $data['custom_footer'] = $request->boolean('custom_footer');
         $data['menu_group'] = trim((string) ($data['menu_group'] ?? '')) ?: null;
         $data['home_url'] = trim((string) ($data['home_url'] ?? '')) ?: null;
+        $data['mail_from_address'] = trim((string) ($data['mail_from_address'] ?? '')) ?: null;
+        $data['mail_from_name'] = trim((string) ($data['mail_from_name'] ?? '')) ?: null;
+        if (! \Illuminate\Support\Facades\Schema::hasColumn('site_path_brandings', 'mail_from_address')) {
+            unset($data['mail_from_address'], $data['mail_from_name']);
+        }
         $data['footer_menu_group'] = trim((string) ($data['footer_menu_group'] ?? '')) ?: null;
         $data['footer_copyright'] = trim((string) ($data['footer_copyright'] ?? '')) ?: null;
         $data['footer_bg'] = trim((string) ($data['footer_bg'] ?? '')) ?: null;

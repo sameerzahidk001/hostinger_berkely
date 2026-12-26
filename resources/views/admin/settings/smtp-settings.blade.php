@@ -118,7 +118,22 @@
                                     <p class="text-danger text-xs italic">{{ $message }}</p>
                                 @enderror
                             </div>
+                            <div class="col-md-6" style="margin-bottom: 15px;">
+                                <label>Consulting From Email:</label>
+                                <input type="text" class="form-control" name="MAIL_CONSULTING_FROM_ADDRESS" value="{{ $smtp['MAIL_CONSULTING_FROM_ADDRESS'] }}" required>
+                                @error('MAIL_CONSULTING_FROM_ADDRESS')
+                                    <p class="text-danger text-xs italic">{{ $message }}</p>
+                                @enderror
+                            </div>
+                            <div class="col-md-6" style="margin-bottom: 15px;">
+                                <label>Consulting From Name:</label>
+                                <input type="text" class="form-control" name="MAIL_CONSULTING_FROM_NAME" value="{{ $smtp['MAIL_CONSULTING_FROM_NAME'] }}" required>
+                                @error('MAIL_CONSULTING_FROM_NAME')
+                                    <p class="text-danger text-xs italic">{{ $message }}</p>
+                                @enderror
+                            </div>
                         </div>
+                        <p class="text-muted">You can also set the sending email for each path under Settings → Path Branding. A Path Branding address is used first when it is filled in.</p>
                         <div class="row">
                             <div class="col-lg-12" style="margin-top: 16px;text-align:right;"> 
                                 <button class="btn btn-primary " type="submit"><i class="fa fa-check"></i>&nbsp;Submit</button>

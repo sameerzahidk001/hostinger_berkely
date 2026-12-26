@@ -56,15 +56,19 @@
                     $branding = function_exists('resolve_site_path_branding')
                         ? resolve_site_path_branding('journal')
                         : null;
-                    $logo = trim((string) ($branding->logo ?? ''));
-                    $candidates = [
-                        public_path('images/journal/berkeley-journal-logo-wht.png'),
-                    ];
-                    if ($logo !== '') {
+                    $candidates = [];
+                    foreach ([
+                        trim((string) ($branding->footer_logo ?? '')),
+                        trim((string) ($branding->logo ?? '')),
+                    ] as $logo) {
+                        if ($logo === '') {
+                            continue;
+                        }
                         $candidates[] = str_contains($logo, '/')
                             ? public_path(ltrim($logo, '/'))
                             : public_path('images/' . ltrim($logo, '/'));
                     }
+                    $candidates[] = public_path('images/journal/berkeley-journal-logo-wht.png');
                     foreach ($candidates as $logoPath) {
                         if (is_string($logoPath) && is_file($logoPath) && filesize($logoPath) > 32) {
                             $emailLogo = $logoPath;

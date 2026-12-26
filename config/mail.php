@@ -112,6 +112,11 @@ return [
         'name' => env('MAIL_JOURNAL_FROM_NAME', 'Berkeley Journal'),
     ],
 
+    'consulting_from' => [
+        'address' => env('MAIL_CONSULTING_FROM_ADDRESS', 'consulting@eduberkeley.com'),
+        'name' => env('MAIL_CONSULTING_FROM_NAME', 'Berkeley Consulting'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Markdown Mail Settings
