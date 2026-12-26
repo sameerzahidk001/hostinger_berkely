@@ -961,7 +961,7 @@ class Event extends Model
         }
         $summary = trim(preg_replace('/\s+/', ' ', strip_tags((string) ($this->summary ?? ''))) ?? '');
         if ($summary !== '') {
-            return \Illuminate\Support\Str::limit($summary, 160, '');
+            return \Illuminate\Support\Str::limit($summary, 157);
         }
         $subtitle = trim((string) ($this->subtitle ?? ''));
         if ($subtitle !== '') {
