@@ -50,9 +50,9 @@
 <div class="consulting-portal-nav-wrap">
     <nav class="consulting-portal-nav">
         <a href="{{ route('consulting.dashboard') }}" class="{{ $consultingNavLink }}{{ request()->routeIs('consulting.dashboard') ? ' is-active' : '' }}">Consulting Dashboard</a>
+        <a href="{{ route('consulting.profile.edit') }}" class="{{ $consultingNavLink }}{{ request()->routeIs('consulting.profile.*') ? ' is-active' : '' }}">My Profile</a>
         <a href="{{ route('consulting.payments') }}" class="{{ $consultingNavLink }}{{ request()->routeIs('consulting.payments') ? ' is-active' : '' }}">Payments</a>
         <a href="{{ route('consulting.history') }}" class="{{ $consultingNavLink }}{{ request()->routeIs('consulting.history') ? ' is-active' : '' }}">History</a>
-        <a href="{{ url('/consulting') }}" class="{{ $consultingNavLink }}">Consulting home</a>
         <form method="POST" action="{{ route('logout') }}" class="m-0">
             @csrf
             <button type="submit" class="{{ $consultingNavLink }}" style="background:transparent;border:0;cursor:pointer;">Log Out</button>

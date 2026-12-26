@@ -32,6 +32,11 @@
     </div>
 @endif
 @if(empty($hasPublishCard))
+<div class="container mx-auto px-4 pb-8 max-w-6xl">
+    @include('journal.public._publishing-package-cards')
+</div>
+@endif
+@if(empty($hasPublishCard))
 <div class="container mx-auto px-4 pb-16 max-w-6xl">
     <h2 class="text-2xl font-bold mb-4 text-[#000435]">Published articles</h2>
     <div class="journal-subject-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;">

@@ -958,6 +958,8 @@ Route::post('/{pathPrefix}/register', [\App\Http\Controllers\Auth\RegisterContro
 
 Route::prefix('consulting')->middleware(['auth', 'consulting.user', 'log.admin.activity'])->group(function () {
     Route::get('/dashboard', [\App\Http\Controllers\Consulting\DashboardController::class, 'index'])->name('consulting.dashboard');
+    Route::get('/profile', [\App\Http\Controllers\Consulting\ProfileController::class, 'edit'])->name('consulting.profile.edit');
+    Route::put('/profile', [\App\Http\Controllers\Consulting\ProfileController::class, 'update'])->name('consulting.profile.update');
     Route::get('/payments', [\App\Http\Controllers\Consulting\DashboardController::class, 'payments'])->name('consulting.payments');
     Route::get('/history', [\App\Http\Controllers\Consulting\HistoryController::class, 'index'])->name('consulting.history');
 });
