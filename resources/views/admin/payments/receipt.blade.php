@@ -90,12 +90,19 @@
                 <div id="receipt-content" class="receipt-box">
                     <div style="display: table; width: 100%; margin-bottom: 36px;">
                         <div style="display: table-cell; width: 55%; vertical-align: top;">
-                            <img src="{{ asset('frontend/images/pngs/logo-color.png') }}" alt="Logo"
-                                style="width: 170px; height: auto; margin: 0 0 4px;">
-                            <p style="margin: 0 0 2px;"><strong>Berkeley School of Business, Arts & Sciences</strong></p>
-                            <p style="margin: 0 0 2px;">Berkeley Square, Mayfair, London, W1J, UK</p>
-                            <p style="margin: 0 0 2px;">Mob: +44 7306 279111</p>
-                            <p style="margin: 0;">Email: {{ invoice_header_email() }}</p>
+                            @php $invoiceBrand = invoice_document_branding($installment->payment); @endphp
+                            @if($invoiceBrand['logo_src'] !== '')
+                                <img src="{{ $invoiceBrand['logo_src'] }}" alt="Logo"
+                                    style="width: 170px; height: auto; margin: 0 0 4px;">
+                            @endif
+                            <p style="margin: 0 0 2px;"><strong>{{ $invoiceBrand['company'] }}</strong></p>
+                            @if($invoiceBrand['address'] !== '')
+                                <p style="margin: 0 0 2px;">{{ $invoiceBrand['address'] }}</p>
+                            @endif
+                            @if($invoiceBrand['phone'] !== '')
+                                <p style="margin: 0 0 2px;">Mob: {{ $invoiceBrand['phone'] }}</p>
+                            @endif
+                            <p style="margin: 0;">Email: {{ $invoiceBrand['email'] }}</p>
                         </div>
                         <div style="display: table-cell; width: 45%; vertical-align: top; text-align: right;">
                             <h1 style="margin: 0 0 4px; font-size: 28px; line-height: 1.1;">Receipt</h1>

@@ -52,9 +52,26 @@ class PageFeeController extends Controller
             ->where('page_id', $page->id)
             ->orderBy('sort_order')
             ->get();
-        $invoiceTermsTemplates = \App\Models\InvoiceTermsTemplate::optionsForSelect(false);
+        $pageSection = function_exists('cms_page_section') ? cms_page_section($page) : 'school';
+        $invoiceTermsTemplates = \App\Models\InvoiceTermsTemplate::optionsForSelect(
+            false,
+            $pageSection === 'consulting' ? 'consulting' : 'school'
+        );
+        $selectedIds = $services->flatMap(fn ($service) => $service->categories)
+            ->flatMap(fn ($category) => $category->packages)
+            ->pluck('invoice_terms_template_id')
+            ->filter()
+            ->unique()
+            ->values();
+        if ($selectedIds->isNotEmpty()) {
+            $missing = \App\Models\InvoiceTermsTemplate::query()
+                ->whereIn('id', $selectedIds)
+                ->whereNotIn('id', $invoiceTermsTemplates->pluck('id'))
+                ->get();
+            $invoiceTermsTemplates = $invoiceTermsTemplates->concat($missing)->values();
+        }
 
-        return view('admin.pages.fees.edit', compact('page', 'services', 'invoiceTermsTemplates'));
+        return view('admin.pages.fees.edit', compact('page', 'services', 'invoiceTermsTemplates', 'pageSection'));
     }
 
     public function updateHeading(Request $request, string $pageId)
@@ -168,7 +185,7 @@ class PageFeeController extends Controller
     public function storePackage(Request $request, string $categoryId)
     {
         $category = PageFeeCategory::with('service.page')->findOrFail($categoryId);
-        $payload = $this->packagePayload($request);
+        $payload = $this->packagePayload($request, $category->service?->page);
         $payload['category_id'] = $category->id;
         PageFeePackage::create($payload);
 
@@ -190,7 +207,7 @@ class PageFeeController extends Controller
     public function updatePackage(Request $request, string $packageId)
     {
         $package = PageFeePackage::with('category.service.page')->findOrFail($packageId);
-        $payload = $this->packagePayload($request);
+        $payload = $this->packagePayload($request, $package->category?->service?->page);
         $package->update($payload);
 
         $pageId = $package->category?->service?->page_id;
@@ -355,7 +372,7 @@ class PageFeeController extends Controller
         ]);
     }
 
-    private function packagePayload(Request $request): array
+    private function packagePayload(Request $request, $page = null): array
     {
         $data = $request->validate([
             'package_name' => 'required|string|max:255',
@@ -394,13 +411,24 @@ class PageFeeController extends Controller
 
         if (\Illuminate\Support\Facades\Schema::hasColumn('page_fee_packages', 'invoice_terms_template_id')) {
             $payload['invoice_terms_template_id'] = $data['invoice_terms_template_id'] ?? null;
+            $pageSection = ($page && function_exists('cms_page_section')) ? cms_page_section($page) : 'school';
+            if ($pageSection === 'consulting' && empty($payload['invoice_terms_template_id'])) {
+                $consultingTemplate = \App\Models\InvoiceTermsTemplate::optionsForSelect(true, 'consulting')->first();
+                $payload['invoice_terms_template_id'] = $consultingTemplate?->id;
+            }
             if (! empty($payload['invoice_terms_template_id'])) {
-                $body = \App\Models\InvoiceTermsTemplate::query()
-                    ->whereKey($payload['invoice_terms_template_id'])
-                    ->value('body');
+                $template = \App\Models\InvoiceTermsTemplate::query()->find($payload['invoice_terms_template_id']);
+                if ($pageSection === 'consulting' && $template && $template->sectionKey() !== 'consulting') {
+                    $consultingTemplate = \App\Models\InvoiceTermsTemplate::optionsForSelect(true, 'consulting')->first();
+                    $template = $consultingTemplate;
+                    $payload['invoice_terms_template_id'] = $consultingTemplate?->id;
+                }
+                $body = $template?->body;
                 if (\Illuminate\Support\Facades\Schema::hasColumn('page_fee_packages', 'terms_conditions')) {
                     $payload['terms_conditions'] = $body;
                 }
+            } elseif ($pageSection === 'consulting' && \Illuminate\Support\Facades\Schema::hasColumn('page_fee_packages', 'terms_conditions')) {
+                $payload['terms_conditions'] = null;
             }
         }
 

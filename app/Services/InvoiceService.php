@@ -40,7 +40,7 @@ class InvoiceService
             'page',
             'pageFeeService',
             'pageFeeCategory',
-            'pageFeePackage',
+            'pageFeePackage.invoiceTermsTemplate',
             'installments',
         ]);
 
@@ -70,7 +70,7 @@ class InvoiceService
 
         $filename = $invoiceNo . '.pdf';
 
-        $emailTemplate = $this->resolveInvoiceEmailTemplate();
+        $emailTemplate = $this->resolveInvoiceEmailTemplate($payment);
 
         $emailBody = str_replace(
             ['{name}', '{email}', '{password}', '{role}', '{invoice_no}'],
@@ -88,7 +88,10 @@ class InvoiceService
         $bccEmails = !empty($emailTemplate->bcc) ? array_filter(array_map('trim', explode(',', $emailTemplate->bcc))) : [];
 
         try {
-            $mailable = (new UserMail($user, $emailSubject, $emailBody))
+            $fromPortal = function_exists('invoice_payment_section') && invoice_payment_section($payment) === 'consulting'
+                ? 'consulting'
+                : null;
+            $mailable = (new UserMail($user, $emailSubject, $emailBody, $fromPortal))
                 ->attachData($pdf->output(), $filename, ['mime' => 'application/pdf']);
 
             $mail = Mail::to($user->email);
@@ -108,7 +111,7 @@ class InvoiceService
         return true;
     }
 
-    private function resolveInvoiceEmailTemplate(): Email
+    private function resolveInvoiceEmailTemplate(?Payment $payment = null): Email
     {
         $template = Email::query()
             ->whereIn('name', ['send-invoice', 'Send Invoice', 'send_invoice'])
@@ -134,7 +137,10 @@ class InvoiceService
 
         $fallback = new Email();
         $fallback->subject = 'Invoice {invoice_no}';
-        $fallback->body = '<p>Dear {name},</p><p>Please find attached your invoice <strong>{invoice_no}</strong>.</p><p>Regards,<br>Berkeley School of Business, Arts &amp; Sciences</p>';
+        $company = (function_exists('invoice_payment_section') && invoice_payment_section($payment) === 'consulting')
+            ? (invoice_document_branding($payment)['company'] ?? 'Berkeley Consulting')
+            : 'Berkeley School of Business, Arts &amp; Sciences';
+        $fallback->body = '<p>Dear {name},</p><p>Please find attached your invoice <strong>{invoice_no}</strong>.</p><p>Regards,<br>' . e($company) . '</p>';
 
         return $fallback;
     }

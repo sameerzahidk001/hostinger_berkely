@@ -238,15 +238,19 @@
         <div class="clearfix mb-15">
             <div class="left" style="width:55%;">
                 {{-- Use public_path so DomPDF can find the image without remote HTTP --}}
-                @php $logoPath = public_path('frontend/images/pngs/logo-color.png'); @endphp
-                @if (file_exists($logoPath))
-                    <img class="logo mb-10" src="{{ $logoPath }}" alt="Logo">
+                @php $invoiceBrand = invoice_document_branding($payments, true); @endphp
+                @if (!empty($invoiceBrand['logo_path']))
+                    <img class="logo mb-10" src="{{ $invoiceBrand['logo_path'] }}" alt="Logo">
                 @endif
                 <div class="muted">
-                    <div class="mb-0">Berkeley School of Business, Arts & Sciences</div>
-                    <div class="mb-0">Berkeley Square, Mayfair, London, W1J, UK</div>
-                    <div class="mb-0">Mob: +44 7306 279111</div>
-                    <div class="mb-0">Email: {{ invoice_header_email() }}</div>
+                    <div class="mb-0">{{ $invoiceBrand['company'] }}</div>
+                    @if($invoiceBrand['address'] !== '')
+                        <div class="mb-0">{{ $invoiceBrand['address'] }}</div>
+                    @endif
+                    @if($invoiceBrand['phone'] !== '')
+                        <div class="mb-0">Mob: {{ $invoiceBrand['phone'] }}</div>
+                    @endif
+                    <div class="mb-0">Email: {{ $invoiceBrand['email'] }}</div>
                 </div>
             </div>
             <div class="right text-right" style="width:45%;">
@@ -259,7 +263,7 @@
         {{-- Student / Bill-to --}}
         <div class="clearfix mb-20">
             <div class="left" style="width:55%;">
-                <h4>Student Details</h4>
+                <h4>{{ $invoiceBrand['party_label'] ?? 'Student Details' }}</h4>
                 <div class="mb-0"><strong>Name:</strong> {{ $user->name }}</div>
                 <div class="mb-0">Nationality: {{ $user->displayNationality() }}</div>
                 <div class="mb-0">Country, City: {{ $user->displayCountryName() }}, {{ trim((string) $user->city) !== '' ? trim((string) $user->city) : '—' }}</div>
@@ -368,9 +372,10 @@
         @endif
 
         {{-- Payment instructions / terms (keep heading + bank details together) --}}
-        @if(!empty($payments->terms_conditions))
+        @php $invoiceTerms = invoice_terms_html($payments); @endphp
+        @if(trim(strip_tags($invoiceTerms)) !== '')
             <div class="payment-terms">
-                {!! $payments->terms_conditions !!}
+                {!! $invoiceTerms !!}
             </div>
         @endif
 

@@ -170,6 +170,25 @@ class Payment extends Model
                 $fromPackage = null;
             }
 
+            $isConsulting = false;
+            try {
+                if (! empty($payment->page_id) && function_exists('cms_page_section') && class_exists(\App\Models\Page::class)) {
+                    $page = \App\Models\Page::query()->find($payment->page_id);
+                    $isConsulting = $page && cms_page_section($page) === 'consulting';
+                }
+            } catch (\Throwable $e) {
+                $isConsulting = false;
+            }
+
+            if ($isConsulting) {
+                $consultingTerms = function_exists('invoice_consulting_terms_html')
+                    ? invoice_consulting_terms_html($payment)
+                    : '';
+                $payment->terms_conditions = $consultingTerms;
+
+                return;
+            }
+
             $payment->terms_conditions = (is_string($fromPackage) && trim($fromPackage) !== '')
                 ? $fromPackage
                 : (Payment::latest('id')->value('terms_conditions') ?? 'Default Terms and Conditions');

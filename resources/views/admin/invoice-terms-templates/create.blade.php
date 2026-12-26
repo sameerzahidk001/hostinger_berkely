@@ -31,6 +31,16 @@
                     <input type="text" name="name" class="form-control" value="{{ old('name') }}" placeholder="e.g. UK Bank Payment Instructions" required>
                 </div>
                 <div class="form-group">
+                    <label>Used for</label>
+                    <select name="section" class="form-control">
+                        <option value="school" @selected(old('section', 'school') === 'school')>School</option>
+                        <option value="journal" @selected(old('section') === 'journal')>Journal</option>
+                        <option value="events" @selected(old('section') === 'events')>Events</option>
+                        <option value="consulting" @selected(old('section') === 'consulting')>Consulting</option>
+                    </select>
+                    <p class="help-block">Consulting page-fee invoices use a Consulting template.</p>
+                </div>
+                <div class="form-group">
                     <label>Status</label>
                     <select name="is_active" class="form-control">
                         <option value="1" @selected(old('is_active', '1') === '1')>Active</option>

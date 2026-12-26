@@ -6128,3 +6128,131 @@ if (!function_exists('payment_type_options')) {
         ];
     }
 }
+
+if (! function_exists('invoice_payment_section')) {
+    function invoice_payment_section($payment): string
+    {
+        if (! $payment) {
+            return 'school';
+        }
+
+        $page = $payment->page ?? null;
+        if (! $page && ! empty($payment->page_id) && class_exists(\App\Models\Page::class)) {
+            $page = \App\Models\Page::query()->find($payment->page_id);
+        }
+
+        if ($page && function_exists('cms_page_section')) {
+            return cms_page_section($page);
+        }
+
+        return 'school';
+    }
+}
+
+if (! function_exists('invoice_consulting_terms_html')) {
+    function invoice_consulting_terms_html($payment = null): string
+    {
+        $package = null;
+        if ($payment && method_exists($payment, 'pageFeePackage')) {
+            $package = $payment->pageFeePackage;
+        }
+
+        $template = $package?->invoiceTermsTemplate;
+        $section = strtolower(trim((string) ($template->section ?? '')));
+        if ($template && ($section === 'consulting' || $section === '')) {
+            $body = trim((string) ($template->body ?? ''));
+            if ($body !== '' && $section === 'consulting') {
+                return $body;
+            }
+        }
+
+        if (class_exists(\App\Models\InvoiceTermsTemplate::class)) {
+            \App\Models\InvoiceTermsTemplate::ensureTable();
+            $query = \App\Models\InvoiceTermsTemplate::query()->where('is_active', true)->orderBy('id');
+            if (\Illuminate\Support\Facades\Schema::hasColumn('invoice_terms_templates', 'section')) {
+                $query->where('section', 'consulting');
+            } else {
+                return '';
+            }
+            $consulting = $query->first();
+            $body = trim((string) ($consulting->body ?? ''));
+            if ($body !== '') {
+                return $body;
+            }
+        }
+
+        return '';
+    }
+}
+
+if (! function_exists('invoice_terms_html')) {
+    function invoice_terms_html($payment): string
+    {
+        if (invoice_payment_section($payment) === 'consulting') {
+            return invoice_consulting_terms_html($payment);
+        }
+
+        return (string) ($payment->terms_conditions ?? '');
+    }
+}
+
+if (! function_exists('invoice_document_branding')) {
+    /**
+     * @return array{section:string,logo_src:string,logo_path:?string,company:string,address:string,phone:string,email:string,website:string,party_label:string,footer:array<string,string>}
+     */
+    function invoice_document_branding($payment = null, bool $forPdf = false): array
+    {
+        $section = invoice_payment_section($payment);
+        $schoolLogoPath = public_path('frontend/images/pngs/logo-color.png');
+        $school = [
+            'section' => 'school',
+            'logo_src' => $forPdf ? $schoolLogoPath : asset('frontend/images/pngs/logo-color.png'),
+            'logo_path' => is_file($schoolLogoPath) ? $schoolLogoPath : null,
+            'company' => 'Berkeley School of Business, Arts & Sciences',
+            'address' => 'Berkeley Square, Mayfair, London, W1J, UK',
+            'phone' => '+44 7306 279111',
+            'email' => invoice_header_email(),
+            'website' => 'www.eduberkeley.com',
+            'party_label' => 'Student Details',
+            'footer' => invoice_footer_settings(),
+        ];
+
+        if ($section !== 'consulting') {
+            return $school;
+        }
+
+        $branding = function_exists('resolve_site_path_branding') ? resolve_site_path_branding('consulting') : null;
+        $logoPath = $branding && method_exists($branding, 'logoLocalPath') ? $branding->logoLocalPath() : null;
+        $logoUrl = $branding && method_exists($branding, 'logoUrl') ? (string) $branding->logoUrl() : '';
+        $company = trim((string) ($branding->invoice_company_name ?? ''));
+        if ($company === '') {
+            $company = trim((string) ($branding->name ?? '')) ?: 'Berkeley Consulting';
+        }
+        $email = trim((string) ($branding->invoice_email ?? ''));
+        if ($email === '') {
+            $email = trim((string) ($branding->mail_from_address ?? '')) ?: 'consulting@eduberkeley.com';
+        }
+        $website = trim((string) ($branding->invoice_website ?? '')) ?: 'www.eduberkeley.com/consulting';
+        $footerLine = trim((string) ($branding->invoice_footer ?? ''));
+
+        return [
+            'section' => 'consulting',
+            'logo_src' => $forPdf ? (string) ($logoPath ?: '') : ($logoUrl !== '' ? $logoUrl : ''),
+            'logo_path' => $logoPath,
+            'company' => $company,
+            'address' => trim((string) ($branding->invoice_address ?? '')),
+            'phone' => trim((string) ($branding->invoice_phone ?? '')),
+            'email' => $email,
+            'website' => $website,
+            'party_label' => 'Client Details',
+            'footer' => [
+                'usa' => '',
+                'uk' => '',
+                'middle_east' => $footerLine,
+                'email' => $email,
+                'website' => $website,
+                'presence' => '',
+            ],
+        ];
+    }
+}

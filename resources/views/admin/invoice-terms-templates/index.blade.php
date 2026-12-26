@@ -28,6 +28,7 @@
                         <tr>
                             <th>ID</th>
                             <th>Name</th>
+                            <th>Used for</th>
                             <th>Status</th>
                             <th>Created Date</th>
                             <th>Created By</th>
@@ -41,6 +42,7 @@
                             <tr>
                                 <td><strong>{{ $row->displayCode() }}</strong></td>
                                 <td>{{ $row->name }}</td>
+                                <td>{{ ucfirst($row->sectionKey()) }}</td>
                                 <td>
                                     @if($row->is_active)
                                         <span class="text-navy">Active</span>
@@ -59,7 +61,7 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="8" class="text-center text-muted">No templates yet. Create PAYTC1 first.</td></tr>
+                            <tr><td colspan="9" class="text-center text-muted">No templates yet. Create PAYTC1 first.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
