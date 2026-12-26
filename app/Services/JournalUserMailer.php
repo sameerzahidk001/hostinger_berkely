@@ -51,6 +51,13 @@ class JournalUserMailer
                     . '<p><a href="{article_url}">View published article</a></p>'
                     . '<p>Berkeley Journal</p>',
             ],
+            'journal-reviewer-invited' => [
+                'subject' => 'Peer review invitation | {manuscript_id}',
+                'body' => '<p>Dear {name},</p>'
+                    . '<p>You have been invited to review <strong>{title}</strong> ({manuscript_id}).</p>'
+                    . '<p><a href="{review_url}">Open the review assignment</a></p>'
+                    . '<p>Berkeley Journal</p>',
+            ],
         ];
 
         foreach ($defaults as $name => $data) {
@@ -157,6 +164,46 @@ class JournalUserMailer
         $mailable = $author && function_exists('portal_user_mailable')
             ? portal_user_mailable($author, $subject, $body)
             : new \App\Mail\JournalMail($author, $subject, $body);
+
+        try {
+            Mail::to($to)->cc($cc)->bcc($bcc)->send($mailable);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
+    public static function sendReviewerInvite(JournalManuscript $row, \App\Models\JournalPeerReview $review): void
+    {
+        self::ensureTemplates();
+        $template = Email::query()->where('name', 'journal-reviewer-invited')->first();
+        if (! $template) {
+            return;
+        }
+
+        $review->loadMissing('reviewer');
+        $reviewer = $review->reviewer;
+        $to = trim((string) optional($reviewer)->email);
+        if ($to === '' || ! filter_var($to, FILTER_VALIDATE_EMAIL)) {
+            return;
+        }
+
+        $loginUrl = function_exists('path_login_url') ? path_login_url('journal') : url('/journal/login');
+        $replacements = [
+            '{name}' => (string) (optional($reviewer)->name ?: 'Reviewer'),
+            '{email}' => $to,
+            '{manuscript_id}' => method_exists($row, 'publicCode') ? $row->publicCode() : ('BJM-' . $row->id),
+            '{title}' => (string) $row->title,
+            '{review_url}' => url('/journal/reviews/' . $review->id),
+            '{login_url}' => $loginUrl,
+        ];
+
+        $subject = self::journalize(str_replace(array_keys($replacements), array_values($replacements), (string) $template->subject));
+        $body = self::journalize(str_replace(array_keys($replacements), array_values($replacements), (string) $template->body));
+        $cc = ! empty($template->cc) ? array_filter(array_map('trim', explode(',', $template->cc))) : [];
+        $bcc = ! empty($template->bcc) ? array_filter(array_map('trim', explode(',', $template->bcc))) : [];
+        $mailable = $reviewer && function_exists('portal_user_mailable')
+            ? portal_user_mailable($reviewer, $subject, $body)
+            : new \App\Mail\JournalMail($reviewer, $subject, $body);
 
         try {
             Mail::to($to)->cc($cc)->bcc($bcc)->send($mailable);
