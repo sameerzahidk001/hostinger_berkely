@@ -75,7 +75,6 @@
                 <p class="journal-sub-price">
                     {{ strtoupper((string) ($type->currency ?: 'GBP')) }}
                     {{ number_format((float) $type->price, 2) }}
-                    · {{ (int) ($type->duration_days ?: 365) }} days
                 </p>
                 @if(trim((string) $type->features) !== '')
                     <div style="color:#374151;margin-bottom:14px;">{!! $type->features !!}</div>

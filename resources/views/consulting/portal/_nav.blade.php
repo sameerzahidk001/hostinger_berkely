@@ -7,4 +7,7 @@
         @csrf
         <button type="submit" class="bg-transparent border-0 p-0 text-[#1c5fb8] cursor-pointer underline">Log out</button>
     </form>
+    <span style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-left:8px;padding-left:14px;border-left:1px solid #d1d5db;">
+        @include('layouts.partials.portal-dashboard-links', ['portalShow' => ['school', 'events', 'journal'], 'portalNewTab' => true, 'portalSwitchLabel' => true, 'portalSwitchHeading' => 'Switch to', 'portalSwitchLabelStyle' => 'font-size:12px;color:#c9a227;white-space:nowrap;', 'portalLinkInline' => 'color:#1c5fb8;text-decoration:none;'])
+    </span>
 </nav>
