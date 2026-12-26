@@ -1101,6 +1101,26 @@ class Event extends Model
         return $value !== '' ? $value : null;
     }
 
+    public function participantsCount(): ?int
+    {
+        if (! Schema::hasColumn('events', 'capacity')) {
+            return null;
+        }
+        $count = (int) ($this->capacity ?? 0);
+
+        return $count > 0 ? $count : null;
+    }
+
+    public function participantsLabel(): ?string
+    {
+        $count = $this->participantsCount();
+        if ($count === null) {
+            return null;
+        }
+
+        return $count . ' ' . ($count === 1 ? 'Participant' : 'Participants');
+    }
+
     public function contactName(): string
     {
         return Schema::hasColumn('events', 'contact_name')

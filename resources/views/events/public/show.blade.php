@@ -602,6 +602,10 @@
                 <span><strong class="font-semibold">Date:</strong> {{ $row->listingDateLabel() }}</span>
                 <span style="{{ $goldStyle }}" aria-hidden="true">|</span>
                 <span><strong class="font-semibold">Time:</strong> {{ $row->listingTimeLabel() }}</span>
+                @if(method_exists($row, 'participantsLabel') && $row->participantsLabel())
+                    <span style="{{ $goldStyle }}" aria-hidden="true">|</span>
+                    <span><strong class="font-semibold">Participants:</strong> {{ $row->participantsCount() }}</span>
+                @endif
                 @if($row->isPhysical())
                     <span style="{{ $goldStyle }}" aria-hidden="true">|</span>
                     <span>

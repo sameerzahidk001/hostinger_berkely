@@ -26,6 +26,12 @@
             <img src="{{ asset('images/events/icon-time.svg') }}" alt="Time" width="18" height="18" style="width:18px;height:18px;object-fit:contain;flex:0 0 18px;">
             <span>{{ $event->listingTimeLabel() }}</span>
         </p>
+        @if(method_exists($event, 'participantsLabel') && $event->participantsLabel())
+            <p class="text-sm text-gray-800 mb-1" style="margin:0 0 4px;color:#1f2937;font-size:14px;line-height:1.2;display:flex;align-items:center;gap:7px;">
+                <img src="{{ asset('images/events/icon-people.svg') }}" alt="Participants" width="18" height="18" style="width:18px;height:18px;object-fit:contain;flex:0 0 18px;">
+                <span>{{ $event->participantsLabel() }}</span>
+            </p>
+        @endif
         @if($event->isPhysical() && $event->venueDisplayLabel() !== '')
             <p class="text-sm text-gray-900 mb-1" style="margin:0 0 4px;color:#111827;font-size:14px;line-height:1.2;display:flex;align-items:flex-start;gap:7px;">
                 <img src="{{ asset('images/events/icon-location.svg') }}" alt="Venue" width="18" height="18" style="width:18px;height:18px;object-fit:contain;flex:0 0 18px;margin-top:1px;">
