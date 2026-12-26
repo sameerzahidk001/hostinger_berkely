@@ -25,6 +25,7 @@ class EventController extends Controller
     public function index(Request $request)
     {
         $status = trim((string) $request->query('status', ''));
+        $search = trim((string) $request->query('q', ''));
         $with = ['topics'];
         if (function_exists('ensure_seo_event_id_column_exists') && ensure_seo_event_id_column_exists()) {
             $with[] = 'seo';
@@ -32,6 +33,42 @@ class EventController extends Controller
         $query = Event::query()->with($with)->orderByDesc('starts_at')->orderByDesc('id');
         if (in_array($status, ['draft', 'published', 'archived'], true)) {
             $query->where('status', $status);
+        }
+        if ($search !== '') {
+            $like = '%' . str_replace(['%', '_'], ['\\%', '\\_'], $search) . '%';
+            $query->where(function ($inner) use ($search, $like) {
+                $inner->where('title', 'like', $like)
+                    ->orWhere('slug', 'like', $like)
+                    ->orWhere('status', 'like', $like)
+                    ->orWhere('event_type', 'like', $like);
+                if (ctype_digit($search)) {
+                    $inner->orWhere('id', (int) $search);
+                }
+                foreach (['city', 'country', 'venue', 'venue_address'] as $column) {
+                    if (Schema::hasColumn('events', $column)) {
+                        $inner->orWhere($column, 'like', $like);
+                    }
+                }
+                $matchedTypes = [];
+                foreach (Event::typeRecords() as $slug => $record) {
+                    $name = (string) ($record['name'] ?? '');
+                    if ($name !== '' && stripos($name, $search) !== false) {
+                        $matchedTypes[] = $slug;
+                    }
+                }
+                foreach (Event::TYPES as $slug => $label) {
+                    if (stripos((string) $label, $search) !== false) {
+                        $matchedTypes[] = $slug;
+                    }
+                }
+                $matchedTypes = array_values(array_unique($matchedTypes));
+                if ($matchedTypes !== []) {
+                    $inner->orWhereIn('event_type', $matchedTypes);
+                }
+                $inner->orWhereHas('topics', function ($topics) use ($like) {
+                    $topics->where('name', 'like', $like);
+                });
+            });
         }
         $rows = $query->paginate(30)->withQueryString();
         $analyzer = app(\App\Services\SeoAnalyzerService::class);
@@ -41,7 +78,7 @@ class EventController extends Controller
             $row->seo_record = $seo;
         });
 
-        return view('admin.events.index', compact('rows', 'status'));
+        return view('admin.events.index', compact('rows', 'status', 'search'));
     }
 
     public function create()
