@@ -48,7 +48,7 @@
     <div class="jd-pkg-modal" role="dialog" aria-modal="true" aria-labelledby="jd-package-title">
         <div class="jd-pkg-head">
             <h2 id="jd-package-title">Choose publishing package</h2>
-            <p id="jd-package-copy">Select slow or fast publishing. You will pay the submission fee next. The processing fee is due after acceptance.</p>
+            <p id="jd-package-copy">Select a publishing package. You will pay the submission fee next. The processing fee is due after acceptance.</p>
         </div>
         <form method="POST" id="jd-package-form" action="#">
             @csrf
@@ -59,7 +59,7 @@
                             <input type="radio" name="publishing_package_id" value="{{ $package->id }}" required>
                             <div>
                                 <strong>{{ $package->name }}</strong>
-                                <span>{{ $package->paceLabel() }} · Target Review {{ $package->targetReviewLabel() }}</span>
+                                <span>Target Review {{ $package->targetReviewLabel() }}</span>
                                 <span>Submission fee: {{ $package->currencyCode() }} {{ number_format((float) $package->processing_fee, 2) }}</span>
                                 <span>Processing fee: {{ $package->currencyCode() }} {{ number_format((float) $package->publishing_fee, 2) }}</span>
                                 <span><strong>Total: {{ $package->feeLabel() }}</strong></span>
@@ -95,7 +95,7 @@
         form.action = actionTemplate.replace('__ID__', String(id));
         copy.textContent = (title ? title + '. ' : '') + (currentPackage && currentPackage !== '—'
             ? 'Current package: ' + currentPackage + '. Choose a package to continue.'
-            : 'Select slow or fast publishing for this manuscript.');
+            : 'Select a publishing package for this manuscript.');
         overlay.hidden = false;
         overlay.classList.add('is-open');
     }

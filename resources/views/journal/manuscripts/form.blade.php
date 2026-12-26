@@ -167,7 +167,7 @@
         @if(($publishingPackages ?? collect())->isNotEmpty() && ! (method_exists($row, 'isSubmissionFeePaid') && $row->isSubmissionFeePaid()))
             <div>
                 <label class="block text-sm font-medium mb-2">Publishing package</label>
-                <p class="text-sm text-gray-600 mb-3">Choose slow or fast publishing. After you submit, you will pay the submission fee. The processing fee is due after acceptance.</p>
+                <p class="text-sm text-gray-600 mb-3">Choose a publishing package. After you submit, you will pay the submission fee. The processing fee is due after acceptance.</p>
                 <div class="grid gap-3">
                     @foreach($publishingPackages as $package)
                         <label class="block border border-gray-200 p-3 cursor-pointer">
@@ -175,7 +175,7 @@
                                 <input type="radio" name="publishing_package_id" value="{{ $package->id }}" {{ (string) old('publishing_package_id', $row->publishing_package_id) === (string) $package->id ? 'checked' : '' }}>
                                 <div>
                                     <div class="font-semibold text-[#000435]">{{ $package->name }}</div>
-                                    <div class="text-sm text-gray-600">{{ $package->paceLabel() }} · Target Review {{ $package->targetReviewLabel() }}</div>
+                                    <div class="text-sm text-gray-600">Target Review {{ $package->targetReviewLabel() }}</div>
                                     <div class="text-sm mt-1">Submission fee: {{ $package->currencyCode() }} {{ number_format((float) $package->processing_fee, 2) }}</div>
                                     <div class="text-sm">Processing fee: {{ $package->currencyCode() }} {{ number_format((float) $package->publishing_fee, 2) }}</div>
                                     <div class="text-sm font-semibold mt-1">Total: {{ $package->feeLabel() }}</div>

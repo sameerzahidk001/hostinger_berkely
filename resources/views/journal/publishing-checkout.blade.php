@@ -41,7 +41,7 @@
         <section class="journal-checkout-left">
             <p class="journal-checkout-kicker">{{ $dueName }}</p>
             <h1>{{ $package->name }}</h1>
-            <p class="journal-checkout-listed">{{ $package->paceLabel() }} · Target Review {{ $days }}</p>
+            <p class="journal-checkout-listed">Target Review {{ $days }}</p>
             <p class="mb-1"><strong>Research Title:</strong> {{ $row->title }}</p>
             <p class="mb-1"><strong>Manuscript ID:</strong> {{ $row->publicCode() }}</p>
             <p class="mb-1"><strong>Submission fee:</strong> {{ method_exists($row, 'feePayLabel') ? $row->feePayLabel('submission') : ($package->currencyCode() . ' ' . number_format((float) $package->processing_fee, 2)) }}</p>

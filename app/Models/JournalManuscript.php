@@ -566,11 +566,7 @@ class JournalManuscript extends Model
         if ($name === '') {
             return '—';
         }
-        $pace = strtolower((string) ($this->publishing_pace ?: optional($this->publishingPackage)->pace));
         $bits = [$name];
-        if ($pace === 'fast' || $pace === 'slow') {
-            $bits[] = $pace === 'fast' ? 'Fast publishing' : 'Slow publishing';
-        }
         $review = $this->targetReviewLabel();
         if ($review !== '—') {
             $bits[] = $review;
