@@ -35,7 +35,7 @@
                             @csrf @method('PUT')
                             <div class="form-group">
                                 <label>Status</label>
-                                <select name="status" class="form-control">
+                                <select name="status" class="form-control js-type-find">
                                     @foreach(\App\Models\EventApplication::STATUSES as $st)
                                         <option value="{{ $st }}" @selected($app->status === $st)>{{ ucfirst($st) }}</option>
                                     @endforeach
@@ -43,7 +43,7 @@
                             </div>
                             <div class="form-group">
                                 <label>Payment</label>
-                                <select name="payment_status" class="form-control">
+                                <select name="payment_status" class="form-control js-type-find">
                                     @foreach(\App\Models\EventApplication::PAYMENT_STATUSES as $st)
                                         <option value="{{ $st }}" @selected(($app->payment_status ?: 'pending') === $st)>{{ ucfirst($st) }}</option>
                                     @endforeach

@@ -44,7 +44,7 @@
                             </td>
                             <td>{{ $ticketType->name }}</td>
                             <td>
-                                <select name="special_tickets[{{ $ticketType->id }}][currency]" class="form-control">
+                                <select name="special_tickets[{{ $ticketType->id }}][currency]" class="form-control js-type-find">
                                     @foreach(\App\Models\Event::CURRENCIES as $cur)
                                         <option value="{{ $cur }}" @selected($currency === $cur)>{{ $cur }}</option>
                                     @endforeach

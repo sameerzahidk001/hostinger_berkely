@@ -27,7 +27,7 @@
                 <div class="row">
                     <div class="col-sm-4 col-md-3">
                         <label>User</label>
-                        <select name="user_id" class="form-control">
+                        <select name="user_id" class="form-control js-type-find">
                             <option value="">All users</option>
                             @foreach($filterUsers ?? [] as $u)
                                 <option value="{{ $u->id }}" @selected((string) request('user_id') === (string) $u->id)>
@@ -106,4 +106,5 @@
         </div>
     </div>
 </div>
+@include('admin.partials.type-find-selects')
 @endsection

@@ -29,7 +29,7 @@
                     </div>
                     <div class="col-md-4 form-group">
                         <label>Status</label>
-                        <select name="status" class="form-control">
+                        <select name="status" class="form-control js-type-find">
                             @foreach(['draft','published','archived'] as $st)
                                 <option value="{{ $st }}" @selected(old('status', $row->status ?: 'published') === $st)>{{ ucfirst($st) }}</option>
                             @endforeach
@@ -107,7 +107,7 @@
                     </div>
                     <div class="col-md-4 form-group">
                         <label>Timezone</label>
-                        <select name="timezone" class="form-control" id="event-timezone">
+                        <select name="timezone" class="form-control js-type-find" id="event-timezone" data-placeholder="Type to find timezone">
                             @foreach ($timezoneGroups as $region => $timezoneIds)
                                 <optgroup label="{{ $region }}">
                                     @foreach ($timezoneIds as $timezoneId)
@@ -145,7 +145,7 @@
                 <div class="row">
                     <div class="col-md-4 form-group">
                         <label>Event type *</label>
-                        <select name="event_type" class="form-control" required>
+                        <select name="event_type" class="form-control js-type-find" required>
                             @php
                                 $eventTypeChoices = \App\Models\Event::typeOptions(true);
                                 $currentEventType = old('event_type', $row->resolvedEventType());
@@ -326,7 +326,11 @@
         });
     };
     tzSelect.addEventListener('change', syncTimezoneLabels);
+    if (window.jQuery) {
+        window.jQuery(tzSelect).on('change', syncTimezoneLabels);
+    }
     syncTimezoneLabels();
 })();
 </script>
+@include('admin.partials.type-find-selects')
 @endsection

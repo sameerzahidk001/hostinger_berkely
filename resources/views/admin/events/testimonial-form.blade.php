@@ -35,7 +35,7 @@
                     </div>
                     <div class="col-md-6 form-group">
                         <label>Event *</label>
-                        <select name="event_id" class="form-control" required>
+                        <select name="event_id" class="form-control js-type-find" required>
                             <option value="">Select event</option>
                             @foreach($events as $event)
                                 <option value="{{ $event->id }}" @selected((string) old('event_id', $row->event_id) === (string) $event->id)>{{ $event->title }}</option>
@@ -54,7 +54,7 @@
                         @if($countries->isEmpty())
                             <input name="country" class="form-control" required maxlength="120" value="{{ $selectedCountry }}">
                         @else
-                            <select name="country" class="form-control" required>
+                            <select name="country" class="form-control js-type-find" required>
                                 <option value="">Select country</option>
                                 @if($selectedCountry && ! $countries->contains('name', $selectedCountry))
                                     <option value="{{ $selectedCountry }}" selected>{{ $selectedCountry }}</option>
@@ -73,7 +73,7 @@
                 <div class="row">
                     <div class="col-md-4 form-group">
                         <label>Rating *</label>
-                        <select name="rating" class="form-control" required>
+                        <select name="rating" class="form-control js-type-find" required>
                             @for($i = 5; $i >= 1; $i--)
                                 <option value="{{ $i }}" @selected((string) old('rating', $row->rating ?: 5) === (string) $i)>{{ $i }} star{{ $i > 1 ? 's' : '' }}</option>
                             @endfor
@@ -81,7 +81,7 @@
                     </div>
                     <div class="col-md-4 form-group">
                         <label>Status *</label>
-                        <select name="status" class="form-control" required>
+                        <select name="status" class="form-control js-type-find" required>
                             <option value="show" @selected(old('status', $row->status ?: 'show') === 'show')>Show on website</option>
                             <option value="hide" @selected(old('status', $row->status) === 'hide')>Hidden</option>
                         </select>
@@ -115,4 +115,5 @@
         </div>
     </div>
 </div>
+@include('admin.partials.type-find-selects')
 @endsection

@@ -20,7 +20,7 @@
     @if(session('fail'))<div class="alert alert-danger">{{ session('fail') }}</div>@endif
     <div class="ibox"><div class="ibox-content">
         <form method="GET" class="form-inline" style="margin-bottom:12px;">
-            <select name="event_id" class="form-control">
+            <select name="event_id" class="form-control js-type-find">
                 <option value="">All events</option>
                 @foreach(($events ?? []) as $event)
                     <option value="{{ $event->id }}" @selected((int) ($eventId ?? 0) === (int) $event->id)>{{ $event->title }}</option>
@@ -56,4 +56,5 @@
         </div>
     </div></div>
 </div>
+@include('admin.partials.type-find-selects')
 @endsection

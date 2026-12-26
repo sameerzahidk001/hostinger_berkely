@@ -35,7 +35,7 @@
                 </div>
                 <div class="col-md-3 form-group">
                     <label>Orientation</label>
-                    <select name="orientation" class="form-control">
+                    <select name="orientation" class="form-control js-type-find">
                         <option value="portrait" @selected(old('orientation', $template->orientation ?: 'portrait')==='portrait')>Portrait</option>
                         <option value="landscape" @selected(old('orientation', $template->orientation)==='landscape')>Landscape</option>
                     </select>
@@ -83,4 +83,5 @@
         </form>
     </div></div>
 </div>
+@include('admin.partials.type-find-selects')
 @endsection

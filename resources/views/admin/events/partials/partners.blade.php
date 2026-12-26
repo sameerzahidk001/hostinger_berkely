@@ -33,7 +33,7 @@
                     <div class="row">
                         <div class="col-md-4 form-group">
                             <label>Company *</label>
-                            <select name="company_id" class="form-control" required>
+                            <select name="company_id" class="form-control js-type-find" required data-placeholder="Type to find company">
                                 <option value="">Select company</option>
                                 @foreach($companyChoices as $company)
                                     <option value="{{ $company->id }}">{{ $company->company_name }}</option>
@@ -42,7 +42,7 @@
                         </div>
                         <div class="col-md-3 form-group">
                             <label>Show on *</label>
-                            <select name="display_area" class="form-control" required>
+                            <select name="display_area" class="form-control js-type-find" required>
                                 @foreach(\App\Models\EventPartner::AREAS as $value => $label)
                                     <option value="{{ $value }}">{{ $label }}</option>
                                 @endforeach
@@ -70,7 +70,7 @@
                     <div class="row">
                         <div class="col-md-4 form-group">
                             <label>Company</label>
-                            <select name="company_id" class="form-control" required>
+                            <select name="company_id" class="form-control js-type-find" required data-placeholder="Type to find company">
                                 <option value="">Select company</option>
                                 @foreach($companyChoices as $company)
                                     <option value="{{ $company->id }}" @selected((int) $partner->company_id === (int) $company->id)>{{ $company->company_name }}</option>
@@ -84,7 +84,7 @@
                         </div>
                         <div class="col-md-3 form-group">
                             <label>Show on</label>
-                            <select name="display_area" class="form-control" required>
+                            <select name="display_area" class="form-control js-type-find" required>
                                 @foreach(\App\Models\EventPartner::AREAS as $value => $label)
                                     <option value="{{ $value }}" @selected($partner->displayArea() === $value)>{{ $label }}</option>
                                 @endforeach

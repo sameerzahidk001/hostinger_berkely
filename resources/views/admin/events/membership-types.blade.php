@@ -111,7 +111,7 @@
                             <td>
                                 <form method="POST" action="{{ route('admin.events.membership-types.assign', $member->id) }}" class="form-inline">
                                     @csrf
-                                    <select name="membership_type" class="form-control input-sm" onchange="this.form.submit()">
+                                    <select name="membership_type" class="form-control input-sm js-type-find" onchange="this.form.submit()">
                                         @foreach($rows->where('is_active', true) as $type)
                                             <option value="{{ $type->slug }}" @selected($member->eventMembershipTypeSlug() === $type->slug)>{{ $type->name }}</option>
                                         @endforeach
@@ -129,4 +129,5 @@
         </div>
     </div>
 </div>
+@include('admin.partials.type-find-selects')
 @endsection

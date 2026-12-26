@@ -25,12 +25,12 @@
                 <div class="row">
                     <div class="col-md-2 form-group">
                         <label>Kind</label>
-                        <select name="kind" class="form-control"><option value="sponsor">Sponsorship</option><option value="exhibitor">Exhibitor</option></select>
+                        <select name="kind" class="form-control js-type-find"><option value="sponsor">Sponsorship</option><option value="exhibitor">Exhibitor</option></select>
                     </div>
                     <div class="col-md-3 form-group"><label>Name</label><input name="name" class="form-control" required></div>
                     <div class="col-md-2 form-group">
                         <label>Currency</label>
-                        <select name="currency" class="form-control">@foreach(\App\Models\Event::CURRENCIES as $c)<option>{{ $c }}</option>@endforeach</select>
+                        <select name="currency" class="form-control js-type-find">@foreach(\App\Models\Event::CURRENCIES as $c)<option>{{ $c }}</option>@endforeach</select>
                     </div>
                     <div class="col-md-2 form-group"><label>Amount</label><input type="number" step="0.01" min="0" name="amount" class="form-control" value="0"></div>
                 </div>
@@ -78,6 +78,7 @@
         </div>
     </div>
 </div>
+@include('admin.partials.type-find-selects')
 @endsection
 @push('script')
 <script>

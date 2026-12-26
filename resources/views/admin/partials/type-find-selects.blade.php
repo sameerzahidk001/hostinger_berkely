@@ -22,6 +22,10 @@
     border-color: #1ab394;
     color: #fff;
 }
+.form-inline .select2-container { width: auto !important; min-width: 180px; margin-left: 8px; vertical-align: middle; }
+.modal .select2-container { width: 100% !important; margin-left: 0; }
+.select2-container--open { z-index: 2060 !important; }
+.select2-dropdown { z-index: 2070 !important; }
 </style>
 @endpush
 @push('script')
@@ -35,12 +39,17 @@ window.initTypeFindSelects = function (root) {
             $el.select2('destroy');
         }
         var multiple = !!$el.prop('multiple');
-        $el.select2({
-            placeholder: $el.data('placeholder') || (multiple ? 'Type to find…' : 'Type to find…'),
+        var $modal = $el.closest('.modal');
+        var options = {
+            placeholder: $el.data('placeholder') || 'Type to find…',
             allowClear: !multiple && !$el.prop('required'),
             width: '100%',
             closeOnSelect: !multiple
-        });
+        };
+        if ($modal.length) {
+            options.dropdownParent = $modal;
+        }
+        $el.select2(options);
     });
 };
 $(function () {

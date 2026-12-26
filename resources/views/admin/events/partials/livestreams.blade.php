@@ -21,7 +21,7 @@
                 <div class="row">
                     <div class="col-md-2 form-group">
                         <label>Platform *</label>
-                        <select name="platform" class="form-control" required>
+                        <select name="platform" class="form-control js-type-find" required>
                             @foreach(\App\Models\EventLivestream::PLATFORMS as $value => $label)
                                 <option value="{{ $value }}">{{ $label }}</option>
                             @endforeach
@@ -60,7 +60,7 @@
                     <div class="row">
                         <div class="col-md-2 form-group">
                             <label>Platform</label>
-                            <select name="platform" class="form-control" required>
+                            <select name="platform" class="form-control js-type-find" required>
                                 @foreach(\App\Models\EventLivestream::PLATFORMS as $value => $label)
                                     <option value="{{ $value }}" @selected($item->platform === $value)>{{ $label }}</option>
                                 @endforeach

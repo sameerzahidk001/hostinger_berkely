@@ -23,7 +23,7 @@
                 <div class="row">
                     <div class="col-md-2 form-group">
                         <label>Kind</label>
-                        <select name="kind" class="form-control">
+                        <select name="kind" class="form-control js-type-find">
                             <option value="sponsor" @selected(old('kind', $template->kind) === 'sponsor')>Sponsorship</option>
                             <option value="exhibitor" @selected(old('kind', $template->kind) === 'exhibitor')>Exhibitor</option>
                         </select>
@@ -31,7 +31,7 @@
                     <div class="col-md-4 form-group"><label>Name</label><input name="name" class="form-control" required value="{{ old('name', $template->name) }}"></div>
                     <div class="col-md-2 form-group">
                         <label>Currency</label>
-                        <select name="currency" class="form-control">
+                        <select name="currency" class="form-control js-type-find">
                             @foreach(\App\Models\Event::CURRENCIES as $c)
                                 <option @selected(old('currency', $template->currency) === $c)>{{ $c }}</option>
                             @endforeach
@@ -49,6 +49,7 @@
         </div>
     </div>
 </div>
+@include('admin.partials.type-find-selects')
 @endsection
 @push('script')
 <script>

@@ -28,7 +28,7 @@
                     </div>
                     <div class="col-md-3 form-group">
                         <label>Location *</label>
-                        <select name="location_mode" class="form-control" required>
+                        <select name="location_mode" class="form-control js-type-find" required>
                             <option value="venue" @selected(old('location_mode', $row->location_mode ?: 'venue') === 'venue')>Venue</option>
                             <option value="online" @selected(old('location_mode', $row->location_mode) === 'online')>Online</option>
                         </select>
@@ -52,4 +52,5 @@
         </div>
     </div>
 </div>
+@include('admin.partials.type-find-selects')
 @endsection
