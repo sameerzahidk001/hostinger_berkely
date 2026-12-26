@@ -21,7 +21,7 @@
                         <th>ID</th>
                         <th>Name</th>
                         <th>Pace</th>
-                        <th>Days</th>
+                        <th>Target Review</th>
                         <th>Processing fee</th>
                         <th>Publishing fee</th>
                         <th>Total</th>
