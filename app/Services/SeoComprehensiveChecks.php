@@ -170,7 +170,7 @@ class SeoComprehensiveChecks
             $this->check($description !== '', 'Meta description is set.'),
             $this->check($title === '' || (strlen($title) >= 30 && strlen($title) <= 60), 'SEO title length is ' . strlen($title) . ' characters (ideal 30–60).'),
             $this->check($description === '' || (strlen($description) >= 120 && strlen($description) <= 160), 'Meta description length is ' . strlen($description) . ' characters (ideal 120–160).'),
-            $this->check($seo->course_id !== null || $seo->page_id !== null, 'SEO record linked to a page or course.'),
+            $this->check(function_exists('seo_record_is_linked') ? seo_record_is_linked($seo) : ($seo->course_id !== null || $seo->page_id !== null), 'SEO record linked to a page, course, or event.'),
         ];
 
         $checks = array_merge($keywordChecks, $titleMetaChecks);
@@ -406,7 +406,7 @@ class SeoComprehensiveChecks
     {
         if (! $includeLive || $live === null) {
             return [
-                $this->check($seo->course_id !== null || $seo->page_id !== null, 'Schema checks run on live page (open SEO Edit).'),
+                $this->check(function_exists('seo_record_is_linked') ? seo_record_is_linked($seo) : ($seo->course_id !== null || $seo->page_id !== null), 'Schema checks run on live page (open SEO Edit).'),
             ];
         }
 

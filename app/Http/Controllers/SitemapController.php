@@ -201,9 +201,11 @@ class SitemapController extends Controller
             try {
                 Event::ensureTable();
                 Event::ensureFeatureColumns();
-                Event::query()
-                    ->where('status', 'published')
-                    ->orderBy('id')
+                $eventQuery = Event::query()->where('status', 'published')->orderBy('id');
+                if (function_exists('ensure_seo_event_id_column_exists') && ensure_seo_event_id_column_exists()) {
+                    $eventQuery->with('seo');
+                }
+                $eventQuery
                     ->chunkById(100, function ($events) use (&$urls) {
                         foreach ($events as $event) {
                             try {

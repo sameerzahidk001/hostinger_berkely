@@ -14,6 +14,7 @@ class PagesSEO extends Model
     protected $fillable = [
         'page_id',
         'course_id',
+        'event_id',
         'title',
         'meta_description',
         'focus_keyword',
@@ -33,5 +34,10 @@ class PagesSEO extends Model
     public function course()
     {
         return $this->belongsTo(Course::class, 'course_id', 'id');
+    }
+
+    public function event()
+    {
+        return $this->belongsTo(Event::class, 'event_id', 'id');
     }
 }

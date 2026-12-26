@@ -18,6 +18,9 @@ class SeoController extends Controller
         $this->middleware(function ($request, $next) {
             ensure_seo_focus_keyword_column_exists();
             ensure_seo_thumbnail_alt_column_exists();
+            if (function_exists('ensure_seo_event_id_column_exists')) {
+                ensure_seo_event_id_column_exists();
+            }
 
             return $next($request);
         });
@@ -28,15 +31,18 @@ class SeoController extends Controller
      */
     public function index(Request $request)
     {
-        $query = PagesSEO::query()
-            ->with([
-                'page:id,page_name,url,parent_id,category_id',
-                'page.parent:id,url',
-                'course.dynamicLabel',
-                'course.courseFaq',
-                'createdBy:id,username,email',
-                'updatedBy:id,username,email',
-            ]);
+        $with = [
+            'page:id,page_name,url,parent_id,category_id',
+            'page.parent:id,url',
+            'course.dynamicLabel',
+            'course.courseFaq',
+            'createdBy:id,username,email',
+            'updatedBy:id,username,email',
+        ];
+        if (function_exists('ensure_seo_event_id_column_exists') && ensure_seo_event_id_column_exists()) {
+            $with[] = 'event:id,title,slug,status';
+        }
+        $query = PagesSEO::query()->with($with);
 
         if ($request->filled('name')) {
             $query->where('title', 'LIKE', '%' . $request->name . '%');
@@ -47,6 +53,8 @@ class SeoController extends Controller
                 $query->whereNotNull('page_id');
             } elseif ($request->type === 'course') {
                 $query->whereNotNull('course_id');
+            } elseif ($request->type === 'event') {
+                $query->whereNotNull('event_id');
             }
         }
 
@@ -94,6 +102,10 @@ class SeoController extends Controller
         } elseif ($request->has('page_id')) {
             $data['page_id'] = $request->input('page_id');
             $data['course_id'] = NULL;
+        } elseif ($request->has('event_id')) {
+            $data['event_id'] = $request->input('event_id');
+            $data['page_id'] = NULL;
+            $data['course_id'] = NULL;
         }
         if ($request->hasFile('thumbnail')) {
 
@@ -109,9 +121,18 @@ class SeoController extends Controller
         $pages_seo = PagesSEO::create($data);
 
         if ($pages_seo) {
+            if ($pages_seo->event_id) {
+                $event = \App\Models\Event::query()->find($pages_seo->event_id);
+                if ($event) {
+                    $event->syncSeoFromRecord($pages_seo);
+                }
+            }
             touch_content_audit($pages_seo);
             log_panel_seo_activity($pages_seo, 'SEO Created');
             session()->flash('sucess', 'Record Added successfullly!');
+            if ($pages_seo->event_id) {
+                return redirect()->route('admin.events.index');
+            }
             return redirect()->route('courses-pages-seo.index');
         }else{
             session()->flash('sucess', 'Failed to insert Record!');
@@ -132,14 +153,14 @@ class SeoController extends Controller
      */
     public function edit(string $id)
     {
-        $data['page_seo'] = PagesSEO::with(['page.sections', 'course.dynamicLabel', 'course.courseFaq'])->findOrFail($id);
+        $data['page_seo'] = PagesSEO::with(['page.sections', 'course.dynamicLabel', 'course.courseFaq', 'event'])->findOrFail($id);
         $data['seo_analysis'] = app(SeoAnalyzerService::class)->analyzeForEdit($data['page_seo']);
         return view('admin.seo.edit')->with($data);
     }
 
     public function analyzePreview(Request $request, string $id)
     {
-        $seo = PagesSEO::with(['page.sections', 'course.dynamicLabel', 'course.courseFaq'])->findOrFail($id);
+        $seo = PagesSEO::with(['page.sections', 'course.dynamicLabel', 'course.courseFaq', 'event'])->findOrFail($id);
 
         $seo->fill($request->only(['title', 'meta_description', 'focus_keyword', 'keywords', 'thumbnail_alt']));
 
@@ -204,6 +225,15 @@ class SeoController extends Controller
             session()->flash('sucess', 'Record updated successfully!');
         } else {
             session()->flash('failed', 'Failed to update record!');
+        }
+
+        if ($page_seo->event_id) {
+            $event = \App\Models\Event::query()->find($page_seo->event_id);
+            if ($event) {
+                $event->syncSeoFromRecord($page_seo);
+            }
+
+            return redirect()->route('admin.events.index');
         }
 
         if ($page_seo->course_id) {

@@ -25,11 +25,21 @@ class EventController extends Controller
     public function index(Request $request)
     {
         $status = trim((string) $request->query('status', ''));
-        $query = Event::query()->with('topics')->orderByDesc('starts_at')->orderByDesc('id');
+        $with = ['topics'];
+        if (function_exists('ensure_seo_event_id_column_exists') && ensure_seo_event_id_column_exists()) {
+            $with[] = 'seo';
+        }
+        $query = Event::query()->with($with)->orderByDesc('starts_at')->orderByDesc('id');
         if (in_array($status, ['draft', 'published', 'archived'], true)) {
             $query->where('status', $status);
         }
         $rows = $query->paginate(30)->withQueryString();
+        $analyzer = app(\App\Services\SeoAnalyzerService::class);
+        $rows->getCollection()->each(function (Event $row) use ($analyzer) {
+            $seo = $row->seoPreviewRecord();
+            $row->seo_analysis = $analyzer->analyzeForTables($seo);
+            $row->seo_record = $seo;
+        });
 
         return view('admin.events.index', compact('rows', 'status'));
     }
@@ -77,6 +87,20 @@ class EventController extends Controller
         return redirect()
             ->route('admin.events.edit', $row->id)
             ->with('success', 'Event created. Add the agenda and choose speakers for each time slot.');
+    }
+
+    public function seo(string $id)
+    {
+        Event::ensureFeatureColumns();
+        $row = Event::query()->findOrFail($id);
+        $seo = $row->ensureSeoRecord();
+        if (! $seo) {
+            return redirect()
+                ->route('admin.events.edit', $row->id)
+                ->with('success', 'SEO storage is not ready yet. Try again after the next page load.');
+        }
+
+        return redirect()->route('courses-pages-seo.edit', $seo->id);
     }
 
     public function edit(string $id)
@@ -187,6 +211,14 @@ class EventController extends Controller
                 $streamCopy->save();
             }
         }
+        $sourceSeo = $source->seoRecord();
+        if ($sourceSeo && function_exists('ensure_seo_event_id_column_exists') && ensure_seo_event_id_column_exists()) {
+            $seoCopy = $sourceSeo->replicate();
+            $seoCopy->event_id = $copy->id;
+            $seoCopy->page_id = null;
+            $seoCopy->course_id = null;
+            $seoCopy->save();
+        }
 
         return redirect()
             ->route('admin.events.edit', $copy->id)
@@ -255,13 +287,6 @@ class EventController extends Controller
             'contact_member_ids.*' => 'integer',
             'contact_speaker_ids' => 'nullable|array',
             'contact_speaker_ids.*' => 'integer',
-            'seo_title' => 'nullable|string|max:' . (function_exists('seo_field_limits') ? seo_field_limits()['title_max'] : 60),
-            'meta_description' => 'nullable|string|max:' . (function_exists('seo_field_limits') ? seo_field_limits()['meta_description_max'] : 160),
-            'focus_keyword' => 'nullable|string|max:' . (function_exists('seo_field_limits') ? seo_field_limits()['focus_keyword_max'] : 80),
-            'keywords' => 'nullable|string|max:' . (function_exists('seo_field_limits') ? seo_field_limits()['priority_keywords_max_total'] : 400),
-            'thumbnail_alt' => 'nullable|string|max:125',
-            'robots_index' => 'nullable|in:index,noindex',
-            'robots_follow' => 'nullable|in:follow,nofollow',
         ]);
 
         unset($data['featured_image'], $data['remove_featured_image']);
@@ -333,25 +358,8 @@ class EventController extends Controller
             }
         }
 
-        Event::ensureFeatureColumns();
-        foreach (['seo_title', 'meta_description', 'focus_keyword', 'keywords', 'thumbnail_alt'] as $seoField) {
-            if (! Schema::hasColumn('events', $seoField)) {
-                unset($data[$seoField]);
-                continue;
-            }
-            if (array_key_exists($seoField, $data)) {
-                $data[$seoField] = trim((string) ($data[$seoField] ?? '')) ?: null;
-            }
-        }
-        foreach (['robots_index' => 'index', 'robots_follow' => 'follow'] as $seoField => $default) {
-            if (! Schema::hasColumn('events', $seoField)) {
-                unset($data[$seoField]);
-                continue;
-            }
-            $value = (string) ($data[$seoField] ?? $default);
-            $data[$seoField] = in_array($value, $seoField === 'robots_index' ? ['index', 'noindex'] : ['follow', 'nofollow'], true)
-                ? $value
-                : $default;
+        foreach (['seo_title', 'meta_description', 'focus_keyword', 'keywords', 'thumbnail_alt', 'robots_index', 'robots_follow'] as $seoField) {
+            unset($data[$seoField]);
         }
 
         return $data;

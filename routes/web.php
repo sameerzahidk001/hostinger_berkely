@@ -632,6 +632,7 @@ Route::group(['middleware' => ['admin', 'restrict.delete', 'log.admin.activity']
             Route::put('/packages/{id}', [\App\Http\Controllers\Admin\EventPackageController::class, 'updateTemplate'])->name('packages.templates.update');
             Route::post('/packages/{id}/toggle', [\App\Http\Controllers\Admin\EventPackageController::class, 'toggleTemplate'])->name('packages.templates.toggle');
             Route::post('/packages/{id}/copy', [\App\Http\Controllers\Admin\EventPackageController::class, 'copyToEvent'])->name('packages.copy');
+            Route::get('/{id}/seo', [\App\Http\Controllers\Admin\EventController::class, 'seo'])->whereNumber('id')->name('seo');
             Route::get('/{id}/edit', [\App\Http\Controllers\Admin\EventController::class, 'edit'])->name('edit');
             Route::post('/{id}/copy', [\App\Http\Controllers\Admin\EventController::class, 'copy'])->whereNumber('id')->name('copy');
             Route::get('/{id}/agenda', [\App\Http\Controllers\Admin\EventController::class, 'agenda'])->name('agenda.edit');

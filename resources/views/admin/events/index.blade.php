@@ -1,5 +1,21 @@
 @extends('admin.layout.app')
 @section('title', 'Events')
+@push('style')
+    <style>
+        .seo-score-pill {
+            display: inline-block;
+            min-width: 58px;
+            text-align: center;
+            font-weight: 700;
+            padding: 4px 8px;
+            border-radius: 4px;
+            color: #fff;
+        }
+        .seo-score-pill.excellent { background: #1ab394; }
+        .seo-score-pill.good { background: #f8ac59; }
+        .seo-score-pill.poor { background: #ed5565; }
+    </style>
+@endpush
 @section('content')
 <div class="row wrapper border-bottom white-bg page-heading">
     <div class="col-lg-8">
@@ -35,6 +51,7 @@
                     <th>Location</th>
                     <th>Apply options</th>
                     <th>Status</th>
+                    <th>SEO</th>
                     <th></th>
                 </tr>
             </thead>
@@ -51,6 +68,18 @@
                         {{ collect($row->enabledApplyOptions())->keys()->map(fn ($k) => \App\Models\EventApplication::typeLabel($k))->implode(', ') ?: '—' }}
                     </td>
                     <td>{{ ucfirst($row->status) }}</td>
+                    @php
+                        $seoRecord = $row->seo_record ?? $row->seo ?? null;
+                        $seoEditUrl = ($row->seo && $row->seo->id)
+                            ? route('courses-pages-seo.edit', $row->seo->id)
+                            : route('admin.events.seo', $row->id);
+                    @endphp
+                    @include('admin.seo.partials.list-seo-cell', [
+                        'seo' => $seoRecord,
+                        'analysis' => $row->seo_analysis ?? null,
+                        'editUrl' => $seoEditUrl,
+                        'createUrl' => route('admin.events.seo', $row->id),
+                    ])
                     <td>
                         <a href="{{ route('admin.events.edit', $row->id) }}">Edit</a>
                         ·
@@ -64,7 +93,7 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="9" class="text-center text-muted">No events yet. Click + Add event.</td></tr>
+                <tr><td colspan="10" class="text-center text-muted">No events yet. Click + Add event.</td></tr>
             @endforelse
             </tbody>
         </table>
