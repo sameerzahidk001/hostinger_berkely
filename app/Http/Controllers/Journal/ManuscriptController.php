@@ -24,6 +24,14 @@ class ManuscriptController extends Controller
 
     public function index()
     {
+        $user = Auth::user();
+        if (JournalWorkflow::isEditor($user) || JournalWorkflow::isStaff($user)) {
+            return redirect()->route('journal.editorial.index');
+        }
+        if (JournalWorkflow::isReviewer($user) && ! JournalWorkflow::isAuthor($user)) {
+            return redirect()->route('journal.reviews.index');
+        }
+
         $this->requireAuthor();
 
         $rows = JournalManuscript::query()

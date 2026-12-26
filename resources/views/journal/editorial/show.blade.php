@@ -33,7 +33,7 @@
     </div>
 
     <h2 class="font-semibold mb-2">Abstract</h2>
-    <p class="mb-6 whitespace-pre-wrap">{{ $row->abstract }}</p>
+    <div class="mb-6">{!! function_exists('journal_rich_html') ? journal_rich_html($row->abstract) : e($row->abstract) !!}</div>
 
     @include('journal.public._form-card-styles')
     <div class="journal-form-card flex flex-wrap gap-3 mb-8">

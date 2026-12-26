@@ -77,16 +77,44 @@
                                 @enderror
                             </div>
                             <div class="col-md-6" style="margin-bottom: 15px;">
-                                <label>From Email:</label>
+                                <label>School From Email:</label>
                                 <input type="text" class="form-control" name="MAIL_FROM_ADDRESS" value="{{ $smtp['MAIL_FROM_ADDRESS'] }}" required>
                                 @error('MAIL_FROM_ADDRESS')
                                     <p class="text-danger text-xs italic">{{ $message }}</p>
                                 @enderror
                             </div>
                             <div class="col-md-6" style="margin-bottom: 15px;">
-                                <label>From Name:</label>
+                                <label>School From Name:</label>
                                 <input type="text" class="form-control" name="MAIL_FROM_NAME" value="{{ $smtp['MAIL_FROM_NAME'] }}" required>
                                 @error('MAIL_FROM_NAME')
+                                    <p class="text-danger text-xs italic">{{ $message }}</p>
+                                @enderror
+                            </div>
+                            <div class="col-md-6" style="margin-bottom: 15px;">
+                                <label>Events From Email:</label>
+                                <input type="text" class="form-control" name="MAIL_EVENTS_FROM_ADDRESS" value="{{ $smtp['MAIL_EVENTS_FROM_ADDRESS'] }}" required>
+                                @error('MAIL_EVENTS_FROM_ADDRESS')
+                                    <p class="text-danger text-xs italic">{{ $message }}</p>
+                                @enderror
+                            </div>
+                            <div class="col-md-6" style="margin-bottom: 15px;">
+                                <label>Events From Name:</label>
+                                <input type="text" class="form-control" name="MAIL_EVENTS_FROM_NAME" value="{{ $smtp['MAIL_EVENTS_FROM_NAME'] }}" required>
+                                @error('MAIL_EVENTS_FROM_NAME')
+                                    <p class="text-danger text-xs italic">{{ $message }}</p>
+                                @enderror
+                            </div>
+                            <div class="col-md-6" style="margin-bottom: 15px;">
+                                <label>Journal From Email:</label>
+                                <input type="text" class="form-control" name="MAIL_JOURNAL_FROM_ADDRESS" value="{{ $smtp['MAIL_JOURNAL_FROM_ADDRESS'] }}" required>
+                                @error('MAIL_JOURNAL_FROM_ADDRESS')
+                                    <p class="text-danger text-xs italic">{{ $message }}</p>
+                                @enderror
+                            </div>
+                            <div class="col-md-6" style="margin-bottom: 15px;">
+                                <label>Journal From Name:</label>
+                                <input type="text" class="form-control" name="MAIL_JOURNAL_FROM_NAME" value="{{ $smtp['MAIL_JOURNAL_FROM_NAME'] }}" required>
+                                @error('MAIL_JOURNAL_FROM_NAME')
                                     <p class="text-danger text-xs italic">{{ $message }}</p>
                                 @enderror
                             </div>

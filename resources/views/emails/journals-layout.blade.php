@@ -57,7 +57,9 @@
                         ? resolve_site_path_branding('journal')
                         : null;
                     $logo = trim((string) ($branding->logo ?? ''));
-                    $candidates = [];
+                    $candidates = [
+                        public_path('images/journal/berkeley-journal-logo-wht.png'),
+                    ];
                     if ($logo !== '') {
                         $candidates[] = str_contains($logo, '/')
                             ? public_path(ltrim($logo, '/'))

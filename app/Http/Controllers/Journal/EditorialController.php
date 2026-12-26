@@ -26,7 +26,7 @@ class EditorialController extends Controller
 
         $status = trim((string) $request->query('status', ''));
         $query = JournalManuscript::query()
-            ->with(['author', 'subject', 'editor'])
+            ->with(['author', 'subject.discipline', 'discipline', 'editor', 'reviews.reviewer'])
             ->whereIn('status', ['submitted', 'under_review', 'revision', 'accepted']);
 
         if ($status !== '' && in_array($status, ['submitted', 'under_review', 'revision', 'accepted'], true)) {
@@ -96,7 +96,7 @@ class EditorialController extends Controller
             $data = $request->validate([
                 'reviewer_user_id' => 'required|integer|exists:users,id',
             ]);
-            JournalPeerReview::query()->firstOrCreate(
+            $review = JournalPeerReview::query()->firstOrCreate(
                 [
                     'manuscript_id' => $row->id,
                     'reviewer_user_id' => $data['reviewer_user_id'],
@@ -111,6 +111,10 @@ class EditorialController extends Controller
             }
             $row->editor_user_id = $row->editor_user_id ?: Auth::id();
             $row->save();
+
+            if ($review->wasRecentlyCreated && class_exists(\App\Services\JournalUserMailer::class)) {
+                \App\Services\JournalUserMailer::sendReviewerInvite($row, $review);
+            }
 
             return back()->with('status', 'Reviewer invited. Manuscript is under peer review.');
         }

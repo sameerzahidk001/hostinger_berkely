@@ -25,6 +25,10 @@ class SettingController extends Controller
             'MAIL_ENCRYPTION' => env('MAIL_ENCRYPTION'),
             'MAIL_FROM_ADDRESS' => env('MAIL_FROM_ADDRESS'),
             'MAIL_FROM_NAME' => env('MAIL_FROM_NAME'),
+            'MAIL_EVENTS_FROM_ADDRESS' => env('MAIL_EVENTS_FROM_ADDRESS', 'events@eduberkeley.com'),
+            'MAIL_EVENTS_FROM_NAME' => env('MAIL_EVENTS_FROM_NAME', 'Berkeley Events'),
+            'MAIL_JOURNAL_FROM_ADDRESS' => env('MAIL_JOURNAL_FROM_ADDRESS', 'journals@eduberkeley.com'),
+            'MAIL_JOURNAL_FROM_NAME' => env('MAIL_JOURNAL_FROM_NAME', 'Berkeley Journal'),
         ];
 
         return view('admin.settings.smtp-settings', compact('smtp'));
@@ -40,6 +44,10 @@ class SettingController extends Controller
             'MAIL_ENCRYPTION' => 'nullable|string',
             'MAIL_FROM_ADDRESS' => 'required|email',
             'MAIL_FROM_NAME' => 'required|string',
+            'MAIL_EVENTS_FROM_ADDRESS' => 'required|email',
+            'MAIL_EVENTS_FROM_NAME' => 'required|string',
+            'MAIL_JOURNAL_FROM_ADDRESS' => 'required|email',
+            'MAIL_JOURNAL_FROM_NAME' => 'required|string',
         ]);
 
         if ($validator->fails()) {
@@ -54,6 +62,10 @@ class SettingController extends Controller
             'MAIL_ENCRYPTION' => $request->MAIL_ENCRYPTION,
             'MAIL_FROM_ADDRESS' => $request->MAIL_FROM_ADDRESS,
             'MAIL_FROM_NAME' => $request->MAIL_FROM_NAME,
+            'MAIL_EVENTS_FROM_ADDRESS' => $request->MAIL_EVENTS_FROM_ADDRESS,
+            'MAIL_EVENTS_FROM_NAME' => $request->MAIL_EVENTS_FROM_NAME,
+            'MAIL_JOURNAL_FROM_ADDRESS' => $request->MAIL_JOURNAL_FROM_ADDRESS,
+            'MAIL_JOURNAL_FROM_NAME' => $request->MAIL_JOURNAL_FROM_NAME,
         ]);
 
         // Clear config cache
@@ -82,7 +94,11 @@ class SettingController extends Controller
                     $replacement = "{$key}={$value}";
                 }
 
-                $env = preg_replace($keyPattern, $replacement, $env);
+                if (preg_match($keyPattern, $env)) {
+                    $env = preg_replace($keyPattern, $replacement, $env);
+                } else {
+                    $env = rtrim($env) . PHP_EOL . $replacement . PHP_EOL;
+                }
             }
 
             File::put($envPath, $env);

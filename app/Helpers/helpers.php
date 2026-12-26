@@ -3002,6 +3002,33 @@ if (!function_exists('is_event_user')) {
     }
 }
 
+if (!function_exists('portal_mail_from')) {
+    /**
+     * @return array{address:string,name:string}
+     */
+    function portal_mail_from(string $portal): array
+    {
+        $portal = strtolower(trim($portal));
+        if ($portal === 'events') {
+            return [
+                'address' => (string) (config('mail.events_from.address') ?: env('MAIL_EVENTS_FROM_ADDRESS') ?: 'events@eduberkeley.com'),
+                'name' => (string) (config('mail.events_from.name') ?: env('MAIL_EVENTS_FROM_NAME') ?: 'Berkeley Events'),
+            ];
+        }
+        if ($portal === 'journal') {
+            return [
+                'address' => (string) (config('mail.journal_from.address') ?: env('MAIL_JOURNAL_FROM_ADDRESS') ?: 'journals@eduberkeley.com'),
+                'name' => (string) (config('mail.journal_from.name') ?: env('MAIL_JOURNAL_FROM_NAME') ?: 'Berkeley Journal'),
+            ];
+        }
+
+        return [
+            'address' => (string) (config('mail.from.address') ?: env('MAIL_FROM_ADDRESS') ?: ''),
+            'name' => (string) (config('mail.from.name') ?: env('MAIL_FROM_NAME') ?: config('app.name')),
+        ];
+    }
+}
+
 if (!function_exists('portal_user_mailable')) {
     function portal_user_mailable($user, $subject, $body)
     {

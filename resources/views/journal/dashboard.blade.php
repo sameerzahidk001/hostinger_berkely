@@ -128,22 +128,42 @@
                 <table class="w-full text-sm border-collapse">
                     <thead>
                         <tr class="text-left text-gray-500 border-b">
+                            <th class="py-2 pr-3 font-medium">Date</th>
+                            <th class="py-2 pr-3 font-medium">Manuscript ID</th>
                             <th class="py-2 pr-3 font-medium">Research Title</th>
+                            <th class="py-2 pr-3 font-medium">Main Category</th>
+                            <th class="py-2 pr-3 font-medium">Subject</th>
                             <th class="py-2 pr-3 font-medium">Author</th>
+                            <th class="py-2 pr-3 font-medium">Editor</th>
+                            <th class="py-2 pr-3 font-medium">Reviewer</th>
                             <th class="py-2 pr-3 font-medium">Stage</th>
                             <th class="py-2 font-medium"></th>
                         </tr>
                     </thead>
                     <tbody>
                     @forelse($editorialQueue as $row)
+                        @php
+                            $reviewerNames = collect($row->reviews ?? [])
+                                ->reject(fn ($rev) => ($rev->status ?? '') === 'declined')
+                                ->map(fn ($rev) => trim((string) optional($rev->reviewer)->name))
+                                ->filter()
+                                ->unique()
+                                ->implode(', ');
+                        @endphp
                         <tr class="border-b border-gray-100">
+                            <td class="py-2.5 pr-3 whitespace-nowrap">{{ optional($row->submitted_at ?: $row->created_at)->format('Y-m-d') ?: '—' }}</td>
+                            <td class="py-2.5 pr-3 whitespace-nowrap">{{ method_exists($row, 'publicCode') ? $row->publicCode() : $row->id }}</td>
                             <td class="py-2.5 pr-3">{{ $row->title }}</td>
+                            <td class="py-2.5 pr-3">{{ optional($row->discipline ?: optional($row->subject)->discipline)->name ?: '—' }}</td>
+                            <td class="py-2.5 pr-3">{{ optional($row->subject)->name ?: '—' }}</td>
                             <td class="py-2.5 pr-3">{{ optional($row->author)->name ?: '—' }}</td>
+                            <td class="py-2.5 pr-3">{{ optional($row->editor)->name ?: 'Unassigned' }}</td>
+                            <td class="py-2.5 pr-3">{{ $reviewerNames !== '' ? $reviewerNames : 'Unassigned' }}</td>
                             <td class="py-2.5 pr-3">{{ JournalWorkflow::statusLabel($row->status) }}</td>
                             <td class="py-2.5"><a href="{{ route('journal.editorial.show', $row->id) }}" class="text-[#1c5fb8] underline">Manage</a></td>
                         </tr>
                     @empty
-                        <tr><td colspan="4" class="py-4 text-gray-500">No manuscripts in the editorial queue.</td></tr>
+                        <tr><td colspan="10" class="py-4 text-gray-500">No manuscripts in the editorial queue.</td></tr>
                     @endforelse
                     </tbody>
                 </table>

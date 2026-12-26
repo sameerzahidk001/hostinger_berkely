@@ -102,6 +102,16 @@ return [
         'name' => env('MAIL_FROM_NAME', 'Example'),
     ],
 
+    'events_from' => [
+        'address' => env('MAIL_EVENTS_FROM_ADDRESS', 'events@eduberkeley.com'),
+        'name' => env('MAIL_EVENTS_FROM_NAME', 'Berkeley Events'),
+    ],
+
+    'journal_from' => [
+        'address' => env('MAIL_JOURNAL_FROM_ADDRESS', 'journals@eduberkeley.com'),
+        'name' => env('MAIL_JOURNAL_FROM_NAME', 'Berkeley Journal'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Markdown Mail Settings

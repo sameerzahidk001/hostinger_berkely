@@ -9,7 +9,7 @@
         @if(optional($row->manuscript)->subject) · {{ $row->manuscript->subject->name }} @endif
     </p>
     <h2 class="font-semibold mb-2">Abstract</h2>
-    <p class="mb-6 whitespace-pre-wrap">{{ optional($row->manuscript)->abstract }}</p>
+    <div class="mb-6">{!! function_exists('journal_rich_html') ? journal_rich_html(optional($row->manuscript)->abstract) : e(optional($row->manuscript)->abstract) !!}</div>
 
     @if($row->status === 'invited')
         @include('journal.public._form-card-styles')
