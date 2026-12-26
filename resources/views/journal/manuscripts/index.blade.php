@@ -19,6 +19,8 @@
                 <th class="border p-2 text-left">Subject</th>
                 <th class="border p-2 text-left">Sub-Subject</th>
                 <th class="border p-2 text-left">Manuscript Type</th>
+                <th class="border p-2 text-left">Package</th>
+                <th class="border p-2 text-left">Payment</th>
                 <th class="border p-2 text-left">Stage</th>
                 <th class="border p-2"></th>
             </tr>
@@ -33,11 +35,13 @@
                 <td class="border p-2">{{ optional($row->subject)->name ?: '—' }}</td>
                 <td class="border p-2">{{ $row->subSubjectLabel() ?: '—' }}</td>
                 <td class="border p-2">{{ $row->manuscript_type ?: '—' }}</td>
+                <td class="border p-2">{{ method_exists($row, 'packageLabel') ? $row->packageLabel() : '—' }}</td>
+                <td class="border p-2">{{ method_exists($row, 'paymentDetailsLabel') ? $row->paymentDetailsLabel() : '—' }}</td>
                 <td class="border p-2">{{ JournalWorkflow::statusLabel($row->status) }}</td>
                 <td class="border p-2 text-center"><a href="{{ route('journal.manuscripts.show', $row->id) }}" class="text-[#1c5fb8] underline">View</a></td>
             </tr>
         @empty
-            <tr><td colspan="9" class="border p-4 text-center text-gray-500">No manuscripts yet.</td></tr>
+            <tr><td colspan="11" class="border p-4 text-center text-gray-500">No manuscripts yet.</td></tr>
         @endforelse
         </tbody>
     </table>

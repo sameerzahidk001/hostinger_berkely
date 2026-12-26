@@ -26,6 +26,8 @@
                 <th class="border p-2">Author</th>
                 <th class="border p-2">Editor</th>
                 <th class="border p-2">Reviewer</th>
+                <th class="border p-2">Package</th>
+                <th class="border p-2">Payment</th>
                 <th class="border p-2">Stage</th>
                 <th class="border p-2"></th>
             </tr>
@@ -49,11 +51,13 @@
                 <td class="border p-2 text-center">{{ optional($row->author)->name }}</td>
                 <td class="border p-2 text-center">{{ optional($row->editor)->name ?: 'Unassigned' }}</td>
                 <td class="border p-2 text-center">{{ $reviewerNames !== '' ? $reviewerNames : 'Unassigned' }}</td>
+                <td class="border p-2">{{ method_exists($row, 'packageLabel') ? $row->packageLabel() : '—' }}</td>
+                <td class="border p-2">{{ method_exists($row, 'paymentDetailsLabel') ? $row->paymentDetailsLabel() : '—' }}</td>
                 <td class="border p-2 text-center">{{ JournalWorkflow::statusLabel($row->status) }}</td>
                 <td class="border p-2 text-center"><a href="{{ route('journal.editorial.show', $row->id) }}" class="text-[#1c5fb8] underline">Manage</a></td>
             </tr>
         @empty
-            <tr><td colspan="10" class="border p-4 text-center text-gray-500">Queue empty for this filter.</td></tr>
+            <tr><td colspan="12" class="border p-4 text-center text-gray-500">Queue empty for this filter.</td></tr>
         @endforelse
         </tbody>
     </table>

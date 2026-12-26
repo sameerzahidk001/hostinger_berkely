@@ -1,0 +1,95 @@
+<?php
+
+namespace App\Http\Controllers\Admin\Journal;
+
+use App\Http\Controllers\Controller;
+use App\Models\Event;
+use App\Models\JournalPublishingPackage;
+use App\Services\JournalSetupService;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+class PublishingPackageController extends Controller
+{
+    public function __construct()
+    {
+        app(JournalSetupService::class)->ensureAll();
+    }
+
+    public function index()
+    {
+        $rows = JournalPublishingPackage::query()->orderBy('sort_order')->orderBy('name')->get();
+
+        return view('admin.journal.publishing-packages.index', compact('rows'));
+    }
+
+    public function create()
+    {
+        $row = new JournalPublishingPackage([
+            'pace' => 'slow',
+            'publishing_days' => 56,
+            'processing_fee' => 0,
+            'publishing_fee' => 0,
+            'currency' => 'GBP',
+            'is_active' => true,
+            'sort_order' => 0,
+        ]);
+
+        return view('admin.journal.publishing-packages.form', compact('row'));
+    }
+
+    public function store(Request $request)
+    {
+        $data = $this->validated($request);
+        $data['slug'] = JournalPublishingPackage::makeSlug($data['name']);
+        $data['is_active'] = $request->boolean('is_active', true);
+        JournalPublishingPackage::create($data);
+
+        return redirect()->route('admin.journal.publishing-packages.index')->with('success', 'Publishing package added.');
+    }
+
+    public function edit(string $id)
+    {
+        $row = JournalPublishingPackage::query()->findOrFail($id);
+
+        return view('admin.journal.publishing-packages.form', compact('row'));
+    }
+
+    public function update(Request $request, string $id)
+    {
+        $row = JournalPublishingPackage::query()->findOrFail($id);
+        $data = $this->validated($request);
+        $row->fill($data);
+        $row->is_active = $request->boolean('is_active');
+        $row->save();
+
+        return redirect()->route('admin.journal.publishing-packages.index')->with('success', 'Publishing package updated.');
+    }
+
+    public function destroy(string $id)
+    {
+        JournalPublishingPackage::query()->findOrFail($id)->delete();
+
+        return redirect()->route('admin.journal.publishing-packages.index')->with('success', 'Publishing package removed.');
+    }
+
+    private function validated(Request $request): array
+    {
+        $data = $request->validate([
+            'name' => 'required|string|max:180',
+            'pace' => 'required|in:slow,fast',
+            'publishing_days' => 'required|integer|min:1',
+            'processing_fee' => 'nullable|numeric|min:0',
+            'publishing_fee' => 'nullable|numeric|min:0',
+            'currency' => ['required', 'string', Rule::in(Event::CURRENCIES)],
+            'description' => 'nullable|string',
+            'sort_order' => 'nullable|integer|min:0',
+        ]);
+        $data['currency'] = strtoupper((string) $data['currency']);
+        $data['processing_fee'] = $data['processing_fee'] ?? 0;
+        $data['publishing_fee'] = $data['publishing_fee'] ?? 0;
+        $data['sort_order'] = $data['sort_order'] ?? 0;
+
+        return $data;
+    }
+}
