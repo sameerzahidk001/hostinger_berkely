@@ -3,143 +3,166 @@
 @section('content')
 @php
     use App\Services\JournalWorkflow;
+    $statusBadge = function ($status) {
+        return match ((string) $status) {
+            'published', 'accepted' => 'jd-badge-green',
+            'submitted', 'under_review' => 'jd-badge-blue',
+            'revision' => 'jd-badge-amber',
+            'rejected', 'withdrawn' => 'jd-badge-red',
+            default => 'jd-badge-gray',
+        };
+    };
 @endphp
-<div class="container mx-auto px-4 pb-16 max-w-6xl" style="padding-top:28px;">
-    <div class="mb-8">
-        <h1 class="text-3xl font-bold text-[#000435] mb-1">Journal workspace</h1>
+@include('journal.portal._styles')
+<div class="jd-shell">
+    <section class="jd-hero">
+        <p class="jd-kicker">Berkeley Journal</p>
+        <h1>Journal workspace</h1>
+        <p>Track submissions, reviews, subscriptions, and published research from one place.</p>
         @if(!empty($roleNames))
-            <p class="text-gray-600 mb-0">{{ collect($roleNames)->map(fn ($r) => role_display_name($r))->implode(', ') }}</p>
+            <div class="jd-roles">
+                @foreach($roleNames as $roleName)
+                    <span class="jd-role">{{ role_display_name($roleName) }}</span>
+                @endforeach
+            </div>
         @endif
-    </div>
-
-    @if(session('status'))
-        <div class="mb-6 p-3 bg-green-50 border border-green-200 text-green-800">{{ session('status') }}</div>
-    @endif
-
-    <section class="mb-10">
-        <div class="flex items-center justify-between mb-3">
-            <h2 class="text-lg font-semibold text-[#000435] mb-0">Subscriptions</h2>
-            <a href="{{ route('journal.subscriptions.index') }}" class="text-sm text-[#1c5fb8] underline">All subscriptions</a>
-        </div>
-        @php
-            $activeSub = collect($userSubscriptions ?? [])->first(fn ($row) => method_exists($row, 'isActive') && $row->isActive());
-            $pendingSub = collect($userSubscriptions ?? [])->first(fn ($row) => ($row->status ?? '') === 'pending');
-        @endphp
-        <div class="border border-gray-200 bg-white p-4 mb-4">
-            @if($activeSub)
-                <div class="text-lg font-semibold text-[#000435]">{{ optional($activeSub->type)->name ?: 'Annual subscription' }}</div>
-                <div class="text-sm text-gray-600">Active until {{ optional($activeSub->ends_at)->format('d M Y') ?: '—' }}</div>
-            @elseif($pendingSub)
-                <div class="text-lg font-semibold text-[#000435]">{{ optional($pendingSub->type)->name ?: 'Annual subscription' }}</div>
-                <div class="text-sm text-gray-600">Payment pending. Choose the package below to pay.</div>
-            @else
-                <div class="text-sm text-gray-600">No active journal subscription yet.</div>
-            @endif
-        </div>
-        @include('journal.public._subscription-cards', ['cardConfig' => ['title' => '']])
     </section>
 
-    <section class="mb-10">
-        <h2 class="text-lg font-semibold text-[#000435] mb-3">Publication pipeline</h2>
-        <p class="text-sm text-gray-500 mb-4">Standard journal flow: draft → submit → editor screen → peer review → revision / accept / reject → publish.</p>
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+    @if(session('status'))
+        <div class="jd-alert jd-alert-ok">{{ session('status') }}</div>
+    @endif
+
+    <div class="jd-stats">
+        <div class="jd-stat">
+            <div class="jd-stat-num">{{ $stats['my_manuscripts'] }}</div>
+            <div class="jd-stat-label">My submissions</div>
+        </div>
+        <div class="jd-stat">
+            <div class="jd-stat-num">{{ $stats['pending_reviews'] }}</div>
+            <div class="jd-stat-label">Reviews to do</div>
+        </div>
+        <div class="jd-stat">
+            <div class="jd-stat-num">{{ $stats['editorial_queue'] }}</div>
+            <div class="jd-stat-label">Editorial queue</div>
+        </div>
+        <div class="jd-stat">
+            <div class="jd-stat-num">{{ $stats['published'] }}</div>
+            <div class="jd-stat-label">Published articles</div>
+        </div>
+    </div>
+
+    <section class="jd-card">
+        <div class="jd-card-head">
+            <h2>Publication pipeline</h2>
+        </div>
+        <p class="jd-muted" style="margin-bottom:14px;">Draft, submit, editor screen, peer review, revision or accept, then publish.</p>
+        <div class="jd-pipeline">
             @foreach(\App\Services\JournalWorkflow::PIPELINE as $status)
-                <div class="border border-gray-200 bg-white p-3">
-                    <div class="text-2xl font-bold text-[#000435]">{{ $pipeline[$status] ?? 0 }}</div>
-                    <div class="text-xs text-gray-600 leading-snug">{{ JournalWorkflow::statusLabel($status) }}</div>
+                <div class="jd-pipe">
+                    <div class="jd-pipe-num">{{ $pipeline[$status] ?? 0 }}</div>
+                    <div class="jd-pipe-label">{{ JournalWorkflow::statusLabel($status) }}</div>
                 </div>
             @endforeach
         </div>
     </section>
 
-    <div class="grid md:grid-cols-2 xl:grid-cols-4 gap-4 mb-10">
-        <div class="border border-gray-200 p-4 bg-white">
-            <div class="text-2xl font-semibold">{{ $stats['my_manuscripts'] }}</div>
-            <div class="text-sm text-gray-600">My submissions</div>
+    <section class="jd-card">
+        <div class="jd-card-head">
+            <h2>Subscriptions</h2>
+            <a href="{{ route('journal.subscriptions.index') }}" class="jd-link">All subscriptions</a>
         </div>
-        <div class="border border-gray-200 p-4 bg-white">
-            <div class="text-2xl font-semibold">{{ $stats['pending_reviews'] }}</div>
-            <div class="text-sm text-gray-600">Reviews to do</div>
+        @php
+            $activeSub = collect($userSubscriptions ?? [])->first(fn ($row) => method_exists($row, 'isActive') && $row->isActive());
+            $pendingSub = collect($userSubscriptions ?? [])->first(fn ($row) => ($row->status ?? '') === 'pending');
+        @endphp
+        <div class="jd-sub-status">
+            @if($activeSub)
+                <strong>{{ optional($activeSub->type)->name ?: 'Annual subscription' }}</strong>
+                <div class="jd-muted">Active until {{ optional($activeSub->ends_at)->format('d M Y') ?: '—' }}</div>
+            @elseif($pendingSub)
+                <strong>{{ optional($pendingSub->type)->name ?: 'Annual subscription' }}</strong>
+                <div class="jd-muted">Payment pending. Choose the package below to pay.</div>
+            @else
+                <div class="jd-muted">No active journal subscription yet.</div>
+            @endif
         </div>
-        <div class="border border-gray-200 p-4 bg-white">
-            <div class="text-2xl font-semibold">{{ $stats['editorial_queue'] }}</div>
-            <div class="text-sm text-gray-600">Editorial queue</div>
-        </div>
-        <div class="border border-gray-200 p-4 bg-white">
-            <div class="text-2xl font-semibold">{{ $stats['published'] }}</div>
-            <div class="text-sm text-gray-600">Published articles</div>
-        </div>
-    </div>
+        @include('journal.public._subscription-cards', ['cardConfig' => ['title' => '']])
+    </section>
 
-    <div class="grid lg:grid-cols-2 gap-8">
+    <div class="jd-grid">
         @if($isAuthor)
-        <section class="border border-gray-200 bg-white p-5">
-            <div class="flex items-center justify-between mb-4">
-                <h2 class="text-xl font-semibold text-[#000435] mb-0">Author — my manuscripts</h2>
-                <a href="{{ route('journal.manuscripts.index') }}" class="text-sm text-[#1c5fb8] underline">All</a>
+        <section class="jd-card">
+            <div class="jd-card-head">
+                <h2>My manuscripts</h2>
+                <a href="{{ route('journal.manuscripts.index') }}" class="jd-link">All</a>
             </div>
-            <ul class="m-0 p-0 list-none divide-y divide-gray-100">
+            <ul class="jd-list">
                 @forelse($myManuscripts as $ms)
-                    <li class="py-3 flex gap-3 justify-between items-start">
-                        <div class="min-w-0">
-                            <a href="{{ route('journal.manuscripts.show', $ms->id) }}" class="font-medium text-[#000435] hover:underline">{{ $ms->title }}</a>
-                            <div class="text-xs text-gray-500 mt-1">{{ JournalWorkflow::statusLabel($ms->status) }}@if(method_exists($ms, 'paymentStatusLabel') && $ms->paymentStatusLabel() !== '—') · {{ $ms->paymentStatusLabel() }}@endif</div>
+                    <li>
+                        <div class="jd-item-copy">
+                            <a href="{{ route('journal.manuscripts.show', $ms->id) }}" class="jd-item-title">{{ $ms->title }}</a>
+                            <div class="jd-item-meta">
+                                <span class="jd-badge {{ $statusBadge($ms->status) }}">{{ JournalWorkflow::statusLabel($ms->status) }}</span>
+                                @if(method_exists($ms, 'paymentStatusLabel') && $ms->paymentStatusLabel() !== '—')
+                                    <span class="jd-badge {{ $ms->isPaid() ? 'jd-badge-green' : 'jd-badge-amber' }}">{{ $ms->paymentStatusLabel() }}</span>
+                                @endif
+                            </div>
                         </div>
                         @if(in_array($ms->status, ['draft', 'revision'], true))
-                            <a href="{{ route('journal.manuscripts.edit', $ms->id) }}" class="text-sm text-[#1c5fb8] shrink-0">Edit</a>
+                            <a href="{{ route('journal.manuscripts.edit', $ms->id) }}" class="jd-link">Edit</a>
                         @endif
                     </li>
                 @empty
-                    <li class="py-4 text-gray-500 text-sm">No submissions yet. Start with Submit manuscript.</li>
+                    <li class="jd-muted">No submissions yet.</li>
                 @endforelse
             </ul>
         </section>
         @endif
 
         @if($isReviewer)
-        <section class="border border-gray-200 bg-white p-5">
-            <div class="flex items-center justify-between mb-4">
-                <h2 class="text-xl font-semibold text-[#000435] mb-0">Reviewer — assignments</h2>
-                <a href="{{ route('journal.reviews.index') }}" class="text-sm text-[#1c5fb8] underline">All</a>
+        <section class="jd-card">
+            <div class="jd-card-head">
+                <h2>Review assignments</h2>
+                <a href="{{ route('journal.reviews.index') }}" class="jd-link">All</a>
             </div>
-            <ul class="m-0 p-0 list-none divide-y divide-gray-100">
+            <ul class="jd-list">
                 @forelse($pendingReviews as $rev)
-                    <li class="py-3 flex gap-3 justify-between items-start">
-                        <div class="min-w-0">
-                            <a href="{{ route('journal.reviews.show', $rev->id) }}" class="font-medium text-[#000435] hover:underline">{{ optional($rev->manuscript)->title ?: 'Manuscript' }}</a>
-                            <div class="text-xs text-gray-500 mt-1">{{ ucfirst(str_replace('_', ' ', $rev->status)) }}</div>
+                    <li>
+                        <div class="jd-item-copy">
+                            <a href="{{ route('journal.reviews.show', $rev->id) }}" class="jd-item-title">{{ optional($rev->manuscript)->title ?: 'Manuscript' }}</a>
+                            <div class="jd-item-meta"><span class="jd-badge jd-badge-blue">{{ ucfirst(str_replace('_', ' ', $rev->status)) }}</span></div>
                         </div>
-                        <a href="{{ route('journal.reviews.show', $rev->id) }}" class="text-sm text-[#1c5fb8] shrink-0">Open</a>
+                        <a href="{{ route('journal.reviews.show', $rev->id) }}" class="jd-link">Open</a>
                     </li>
                 @empty
-                    <li class="py-4 text-gray-500 text-sm">No pending review invitations.</li>
+                    <li class="jd-muted">No pending review invitations.</li>
                 @endforelse
             </ul>
         </section>
         @endif
 
         @if($isEditor || $isStaff)
-        <section class="border border-gray-200 bg-white p-5 lg:col-span-2">
-            <div class="flex items-center justify-between mb-4">
-                <h2 class="text-xl font-semibold text-[#000435] mb-0">Editorial — active queue</h2>
-                <a href="{{ route('journal.editorial.index') }}" class="text-sm text-[#1c5fb8] underline">Full queue</a>
+        <section class="jd-card jd-span-2">
+            <div class="jd-card-head">
+                <h2>Editorial queue</h2>
+                <a href="{{ route('journal.editorial.index') }}" class="jd-link">Full queue</a>
             </div>
-            <div class="overflow-x-auto">
-                <table class="w-full text-sm border-collapse">
+            <div class="jd-table-wrap">
+                <table class="jd-table">
                     <thead>
-                        <tr class="text-left text-gray-500 border-b">
-                            <th class="py-2 pr-3 font-medium">Date</th>
-                            <th class="py-2 pr-3 font-medium">Manuscript ID</th>
-                            <th class="py-2 pr-3 font-medium">Research Title</th>
-                            <th class="py-2 pr-3 font-medium">Main Category</th>
-                            <th class="py-2 pr-3 font-medium">Subject</th>
-                            <th class="py-2 pr-3 font-medium">Author</th>
-                            <th class="py-2 pr-3 font-medium">Editor</th>
-                            <th class="py-2 pr-3 font-medium">Reviewer</th>
-                            <th class="py-2 pr-3 font-medium">Package</th>
-                            <th class="py-2 pr-3 font-medium">Payment</th>
-                            <th class="py-2 pr-3 font-medium">Stage</th>
-                            <th class="py-2 font-medium"></th>
+                        <tr>
+                            <th>Date</th>
+                            <th>Manuscript ID</th>
+                            <th>Research Title</th>
+                            <th>Main Category</th>
+                            <th>Subject</th>
+                            <th>Author</th>
+                            <th>Editor</th>
+                            <th>Reviewer</th>
+                            <th>Package</th>
+                            <th>Payment</th>
+                            <th>Stage</th>
+                            <th></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -152,22 +175,22 @@
                                 ->unique()
                                 ->implode(', ');
                         @endphp
-                        <tr class="border-b border-gray-100">
-                            <td class="py-2.5 pr-3 whitespace-nowrap">{{ optional($row->submitted_at ?: $row->created_at)->format('Y-m-d') ?: '—' }}</td>
-                            <td class="py-2.5 pr-3 whitespace-nowrap">{{ method_exists($row, 'publicCode') ? $row->publicCode() : $row->id }}</td>
-                            <td class="py-2.5 pr-3">{{ $row->title }}</td>
-                            <td class="py-2.5 pr-3">{{ optional($row->discipline ?: optional($row->subject)->discipline)->name ?: '—' }}</td>
-                            <td class="py-2.5 pr-3">{{ optional($row->subject)->name ?: '—' }}</td>
-                            <td class="py-2.5 pr-3">{{ optional($row->author)->name ?: '—' }}</td>
-                            <td class="py-2.5 pr-3">{{ optional($row->editor)->name ?: 'Unassigned' }}</td>
-                            <td class="py-2.5 pr-3">{{ $reviewerNames !== '' ? $reviewerNames : 'Unassigned' }}</td>
-                            <td class="py-2.5 pr-3">{{ method_exists($row, 'packageLabel') ? $row->packageLabel() : '—' }}</td>
-                            <td class="py-2.5 pr-3">{{ method_exists($row, 'paymentDetailsLabel') ? $row->paymentDetailsLabel() : '—' }}</td>
-                            <td class="py-2.5 pr-3">{{ JournalWorkflow::statusLabel($row->status) }}</td>
-                            <td class="py-2.5"><a href="{{ route('journal.editorial.show', $row->id) }}" class="text-[#1c5fb8] underline">Manage</a></td>
+                        <tr>
+                            <td>{{ optional($row->submitted_at ?: $row->created_at)->format('Y-m-d') ?: '—' }}</td>
+                            <td>{{ method_exists($row, 'publicCode') ? $row->publicCode() : $row->id }}</td>
+                            <td>{{ $row->title }}</td>
+                            <td>{{ optional($row->discipline ?: optional($row->subject)->discipline)->name ?: '—' }}</td>
+                            <td>{{ optional($row->subject)->name ?: '—' }}</td>
+                            <td>{{ optional($row->author)->name ?: '—' }}</td>
+                            <td>{{ optional($row->editor)->name ?: 'Unassigned' }}</td>
+                            <td>{{ $reviewerNames !== '' ? $reviewerNames : 'Unassigned' }}</td>
+                            <td>{{ method_exists($row, 'packageLabel') ? $row->packageLabel() : '—' }}</td>
+                            <td>{{ method_exists($row, 'paymentDetailsLabel') ? $row->paymentDetailsLabel() : '—' }}</td>
+                            <td><span class="jd-badge {{ $statusBadge($row->status) }}">{{ JournalWorkflow::statusLabel($row->status) }}</span></td>
+                            <td><a href="{{ route('journal.editorial.show', $row->id) }}" class="jd-link">Manage</a></td>
                         </tr>
                     @empty
-                        <tr><td colspan="12" class="py-4 text-gray-500">No manuscripts in the editorial queue.</td></tr>
+                        <tr><td colspan="12" class="jd-muted">No manuscripts in the editorial queue.</td></tr>
                     @endforelse
                     </tbody>
                 </table>
@@ -175,25 +198,25 @@
         </section>
         @endif
 
-        <section class="border border-gray-200 bg-white p-5 {{ ($isEditor || $isStaff) ? '' : 'lg:col-span-2' }}">
-            <div class="flex items-center justify-between mb-4">
-                <h2 class="text-xl font-semibold text-[#000435] mb-0">Published articles</h2>
-                <a href="{{ route('journal.articles.search') }}" class="text-sm text-[#1c5fb8] underline">Search</a>
+        <section class="jd-card {{ ($isEditor || $isStaff) ? 'jd-span-2' : '' }}">
+            <div class="jd-card-head">
+                <h2>Published articles</h2>
+                <a href="{{ route('journal.articles.search') }}" class="jd-link">Search</a>
             </div>
-            <ul class="m-0 p-0 list-none divide-y divide-gray-100">
+            <ul class="jd-list">
                 @forelse($recentPublished as $article)
-                    <li class="py-3">
+                    <li>
                         @include('journal.public._article-listing', ['article' => $article])
                     </li>
                 @empty
-                    <li class="py-4 text-gray-500 text-sm">No published articles yet.</li>
+                    <li class="jd-muted">No published articles yet.</li>
                 @endforelse
             </ul>
             @if($isStaff)
-                <div class="mt-4 pt-4 border-t border-gray-100 text-sm text-gray-600 flex flex-wrap gap-4">
-                    <a href="{{ route('journal.policies') }}" class="text-[#1c5fb8] underline">Policies ({{ $stats['policies_published'] }})</a>
-                    <a href="{{ route('journal.news.index') }}" class="text-[#1c5fb8] underline">News &amp; events ({{ $stats['news_published'] }})</a>
-                    <a href="{{ route('journal.publish') }}" class="text-[#1c5fb8] underline">Publish page</a>
+                <div class="jd-actions" style="margin:14px 0 0;">
+                    <a href="{{ route('journal.policies') }}" class="jd-link">Policies ({{ $stats['policies_published'] }})</a>
+                    <a href="{{ route('journal.news.index') }}" class="jd-link">News &amp; events ({{ $stats['news_published'] }})</a>
+                    <a href="{{ route('journal.publish') }}" class="jd-link">Publish page</a>
                 </div>
             @endif
         </section>
