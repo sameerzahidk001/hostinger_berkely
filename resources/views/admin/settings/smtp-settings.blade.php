@@ -56,14 +56,14 @@
                                 @enderror
                             </div>
                             <div class="col-md-6" style="margin-bottom: 15px;">
-                                <label>Username:</label>
+                                <label>School Username:</label>
                                 <input type="text" class="form-control" name="MAIL_USERNAME" value="{{ $smtp['MAIL_USERNAME'] }}" required>
                                 @error('MAIL_USERNAME')
                                     <p class="text-danger text-xs italic">{{ $message }}</p>
                                 @enderror
                             </div>
                             <div class="col-md-6" style="margin-bottom: 15px;">
-                                <label>Password:</label>
+                                <label>School Password:</label>
                                 <input type="text" class="form-control" name="MAIL_PASSWORD" value="{{ $smtp['MAIL_PASSWORD'] }}" required>
                                 @error('MAIL_PASSWORD')
                                     <p class="text-danger text-xs italic">{{ $message }}</p>
@@ -105,6 +105,20 @@
                                 @enderror
                             </div>
                             <div class="col-md-6" style="margin-bottom: 15px;">
+                                <label>Events Username:</label>
+                                <input type="text" class="form-control" name="MAIL_EVENTS_USERNAME" value="{{ $smtp['MAIL_EVENTS_USERNAME'] }}" placeholder="events@eduberkeley.com">
+                                @error('MAIL_EVENTS_USERNAME')
+                                    <p class="text-danger text-xs italic">{{ $message }}</p>
+                                @enderror
+                            </div>
+                            <div class="col-md-6" style="margin-bottom: 15px;">
+                                <label>Events Password:</label>
+                                <input type="text" class="form-control" name="MAIL_EVENTS_PASSWORD" value="{{ $smtp['MAIL_EVENTS_PASSWORD'] }}">
+                                @error('MAIL_EVENTS_PASSWORD')
+                                    <p class="text-danger text-xs italic">{{ $message }}</p>
+                                @enderror
+                            </div>
+                            <div class="col-md-6" style="margin-bottom: 15px;">
                                 <label>Journal From Email:</label>
                                 <input type="text" class="form-control" name="MAIL_JOURNAL_FROM_ADDRESS" value="{{ $smtp['MAIL_JOURNAL_FROM_ADDRESS'] }}" required>
                                 @error('MAIL_JOURNAL_FROM_ADDRESS')
@@ -115,6 +129,20 @@
                                 <label>Journal From Name:</label>
                                 <input type="text" class="form-control" name="MAIL_JOURNAL_FROM_NAME" value="{{ $smtp['MAIL_JOURNAL_FROM_NAME'] }}" required>
                                 @error('MAIL_JOURNAL_FROM_NAME')
+                                    <p class="text-danger text-xs italic">{{ $message }}</p>
+                                @enderror
+                            </div>
+                            <div class="col-md-6" style="margin-bottom: 15px;">
+                                <label>Journal Username:</label>
+                                <input type="text" class="form-control" name="MAIL_JOURNAL_USERNAME" value="{{ $smtp['MAIL_JOURNAL_USERNAME'] }}" placeholder="journals@eduberkeley.com">
+                                @error('MAIL_JOURNAL_USERNAME')
+                                    <p class="text-danger text-xs italic">{{ $message }}</p>
+                                @enderror
+                            </div>
+                            <div class="col-md-6" style="margin-bottom: 15px;">
+                                <label>Journal Password:</label>
+                                <input type="text" class="form-control" name="MAIL_JOURNAL_PASSWORD" value="{{ $smtp['MAIL_JOURNAL_PASSWORD'] }}">
+                                @error('MAIL_JOURNAL_PASSWORD')
                                     <p class="text-danger text-xs italic">{{ $message }}</p>
                                 @enderror
                             </div>
@@ -132,8 +160,22 @@
                                     <p class="text-danger text-xs italic">{{ $message }}</p>
                                 @enderror
                             </div>
+                            <div class="col-md-6" style="margin-bottom: 15px;">
+                                <label>Consulting Username:</label>
+                                <input type="text" class="form-control" name="MAIL_CONSULTING_USERNAME" value="{{ $smtp['MAIL_CONSULTING_USERNAME'] }}" placeholder="consulting@eduberkeley.com">
+                                @error('MAIL_CONSULTING_USERNAME')
+                                    <p class="text-danger text-xs italic">{{ $message }}</p>
+                                @enderror
+                            </div>
+                            <div class="col-md-6" style="margin-bottom: 15px;">
+                                <label>Consulting Password:</label>
+                                <input type="text" class="form-control" name="MAIL_CONSULTING_PASSWORD" value="{{ $smtp['MAIL_CONSULTING_PASSWORD'] }}">
+                                @error('MAIL_CONSULTING_PASSWORD')
+                                    <p class="text-danger text-xs italic">{{ $message }}</p>
+                                @enderror
+                            </div>
                         </div>
-                        <p class="text-muted">You can also set the sending email for each path under Settings → Path Branding. A Path Branding address is used first when it is filled in.</p>
+                        <p class="text-muted">Each brand uses its own sending email, username, and password. Leave a brand username or password empty to use the School SMTP login until that brand mailbox is ready. You can also set the sending email for each path under Settings → Path Branding. A Path Branding address is used first when it is filled in.</p>
                         <div class="row">
                             <div class="col-lg-12" style="margin-top: 16px;text-align:right;"> 
                                 <button class="btn btn-primary " type="submit"><i class="fa fa-check"></i>&nbsp;Submit</button>

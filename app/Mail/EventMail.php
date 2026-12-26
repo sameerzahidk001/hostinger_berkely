@@ -31,7 +31,8 @@ class EventMail extends Mailable
             ? portal_mail_from('events')
             : ['address' => 'events@eduberkeley.com', 'name' => 'Berkeley Events'];
 
-        $mail = $this->from($from['address'], $from['name'])
+        $mail = $this->mailer(function_exists('portal_mailer') ? portal_mailer('events') : 'smtp_events')
+            ->from($from['address'], $from['name'])
             ->subject($this->subject)
             ->view('emails.events-layout')
             ->with([
