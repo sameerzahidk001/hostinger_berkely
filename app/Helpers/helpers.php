@@ -3005,6 +3005,26 @@ if (!function_exists('is_event_user')) {
     }
 }
 
+if (!function_exists('portal_mailer')) {
+    function portal_mailer(string $portal): string
+    {
+        $portal = strtolower(trim($portal));
+
+        $mailer = match ($portal) {
+            'events' => 'smtp_events',
+            'journal' => 'smtp_journal',
+            'consulting' => 'smtp_consulting',
+            default => (string) (config('mail.default') ?: 'smtp'),
+        };
+
+        if ($mailer !== 'smtp' && ! is_array(config('mail.mailers.' . $mailer))) {
+            return (string) (config('mail.default') ?: 'smtp');
+        }
+
+        return $mailer;
+    }
+}
+
 if (!function_exists('portal_mail_from')) {
     /**
      * @return array{address:string,name:string}

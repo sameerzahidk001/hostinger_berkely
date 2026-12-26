@@ -41,6 +41,7 @@ class UserMail extends Mailable
             if (! empty($from['address'])) {
                 $mail->from($from['address'], $from['name'] ?? 'Berkeley Consulting');
             }
+            $mail->mailer(function_exists('portal_mailer') ? portal_mailer('consulting') : 'smtp_consulting');
         }
 
         return $mail;

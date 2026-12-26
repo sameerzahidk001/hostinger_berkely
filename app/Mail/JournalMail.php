@@ -27,7 +27,8 @@ class JournalMail extends Mailable
             ? portal_mail_from('journal')
             : ['address' => 'journals@eduberkeley.com', 'name' => 'Berkeley Journal'];
 
-        return $this->from($from['address'], $from['name'])
+        return $this->mailer(function_exists('portal_mailer') ? portal_mailer('journal') : 'smtp_journal')
+            ->from($from['address'], $from['name'])
             ->subject($this->subject)
             ->view('emails.journals-layout')
             ->with([

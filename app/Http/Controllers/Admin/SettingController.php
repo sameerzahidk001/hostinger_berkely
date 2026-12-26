@@ -27,10 +27,16 @@ class SettingController extends Controller
             'MAIL_FROM_NAME' => env('MAIL_FROM_NAME'),
             'MAIL_EVENTS_FROM_ADDRESS' => env('MAIL_EVENTS_FROM_ADDRESS', 'events@eduberkeley.com'),
             'MAIL_EVENTS_FROM_NAME' => env('MAIL_EVENTS_FROM_NAME', 'Berkeley Events'),
+            'MAIL_EVENTS_USERNAME' => env('MAIL_EVENTS_USERNAME', ''),
+            'MAIL_EVENTS_PASSWORD' => env('MAIL_EVENTS_PASSWORD', ''),
             'MAIL_JOURNAL_FROM_ADDRESS' => env('MAIL_JOURNAL_FROM_ADDRESS', 'journals@eduberkeley.com'),
             'MAIL_JOURNAL_FROM_NAME' => env('MAIL_JOURNAL_FROM_NAME', 'Berkeley Journal'),
+            'MAIL_JOURNAL_USERNAME' => env('MAIL_JOURNAL_USERNAME', ''),
+            'MAIL_JOURNAL_PASSWORD' => env('MAIL_JOURNAL_PASSWORD', ''),
             'MAIL_CONSULTING_FROM_ADDRESS' => env('MAIL_CONSULTING_FROM_ADDRESS', 'consulting@eduberkeley.com'),
             'MAIL_CONSULTING_FROM_NAME' => env('MAIL_CONSULTING_FROM_NAME', 'Berkeley Consulting'),
+            'MAIL_CONSULTING_USERNAME' => env('MAIL_CONSULTING_USERNAME', ''),
+            'MAIL_CONSULTING_PASSWORD' => env('MAIL_CONSULTING_PASSWORD', ''),
         ];
 
         return view('admin.settings.smtp-settings', compact('smtp'));
@@ -48,10 +54,16 @@ class SettingController extends Controller
             'MAIL_FROM_NAME' => 'required|string',
             'MAIL_EVENTS_FROM_ADDRESS' => 'required|email',
             'MAIL_EVENTS_FROM_NAME' => 'required|string',
+            'MAIL_EVENTS_USERNAME' => 'nullable|string',
+            'MAIL_EVENTS_PASSWORD' => 'nullable|string',
             'MAIL_JOURNAL_FROM_ADDRESS' => 'required|email',
             'MAIL_JOURNAL_FROM_NAME' => 'required|string',
+            'MAIL_JOURNAL_USERNAME' => 'nullable|string',
+            'MAIL_JOURNAL_PASSWORD' => 'nullable|string',
             'MAIL_CONSULTING_FROM_ADDRESS' => 'required|email',
             'MAIL_CONSULTING_FROM_NAME' => 'required|string',
+            'MAIL_CONSULTING_USERNAME' => 'nullable|string',
+            'MAIL_CONSULTING_PASSWORD' => 'nullable|string',
         ]);
 
         if ($validator->fails()) {
@@ -68,10 +80,16 @@ class SettingController extends Controller
             'MAIL_FROM_NAME' => $request->MAIL_FROM_NAME,
             'MAIL_EVENTS_FROM_ADDRESS' => $request->MAIL_EVENTS_FROM_ADDRESS,
             'MAIL_EVENTS_FROM_NAME' => $request->MAIL_EVENTS_FROM_NAME,
+            'MAIL_EVENTS_USERNAME' => (string) $request->MAIL_EVENTS_USERNAME,
+            'MAIL_EVENTS_PASSWORD' => (string) $request->MAIL_EVENTS_PASSWORD,
             'MAIL_JOURNAL_FROM_ADDRESS' => $request->MAIL_JOURNAL_FROM_ADDRESS,
             'MAIL_JOURNAL_FROM_NAME' => $request->MAIL_JOURNAL_FROM_NAME,
+            'MAIL_JOURNAL_USERNAME' => (string) $request->MAIL_JOURNAL_USERNAME,
+            'MAIL_JOURNAL_PASSWORD' => (string) $request->MAIL_JOURNAL_PASSWORD,
             'MAIL_CONSULTING_FROM_ADDRESS' => $request->MAIL_CONSULTING_FROM_ADDRESS,
             'MAIL_CONSULTING_FROM_NAME' => $request->MAIL_CONSULTING_FROM_NAME,
+            'MAIL_CONSULTING_USERNAME' => (string) $request->MAIL_CONSULTING_USERNAME,
+            'MAIL_CONSULTING_PASSWORD' => (string) $request->MAIL_CONSULTING_PASSWORD,
         ]);
 
         // Clear config cache

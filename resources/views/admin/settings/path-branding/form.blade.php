@@ -133,7 +133,7 @@
                         <input type="email" name="mail_from_address" class="form-control"
                                value="{{ old('mail_from_address', $row->mail_from_address) }}"
                                placeholder="journals@eduberkeley.com">
-                        <span class="help-block">Emails for this path are sent from this address. Leave empty to use Email SMTP Setting.</span>
+                        <span class="help-block">Emails for this path are sent from this address. Leave empty to use Email SMTP Setting. Set this brand’s SMTP username and password in Email SMTP Setting.</span>
                     </div>
                     <div class="col-md-6 form-group">
                         <label>Sending email name</label>
