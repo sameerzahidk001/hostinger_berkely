@@ -257,6 +257,13 @@ class EventController extends Controller
             $data['special_tickets'] = $this->specialTicketsFromRequest($request);
         }
 
+        $eventTimezone = $data['timezone'] ?? config('app.timezone');
+        foreach (['starts_at', 'ends_at', 'registration_open_at', 'registration_close_at'] as $dateField) {
+            if (array_key_exists($dateField, $data)) {
+                $data[$dateField] = Event::storageDatetimeFromEventLocal($data[$dateField] ?? null, $eventTimezone);
+            }
+        }
+
         return $data;
     }
 

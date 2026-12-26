@@ -512,6 +512,32 @@ class Event extends Model
         return array_key_exists($type, $this->enabledApplyOptions());
     }
 
+    public function resolvedTimezone(): string
+    {
+        $tz = trim((string) ($this->timezone ?: ''));
+        if ($tz !== '' && in_array($tz, timezone_identifiers_list(), true)) {
+            return $tz;
+        }
+
+        return (string) config('app.timezone', 'Asia/Dubai');
+    }
+
+    public static function storageDatetimeFromEventLocal($value, ?string $timezone): ?string
+    {
+        $value = trim((string) $value);
+        if ($value === '') {
+            return null;
+        }
+        $tz = trim((string) $timezone);
+        if ($tz === '' || ! in_array($tz, timezone_identifiers_list(), true)) {
+            $tz = (string) config('app.timezone', 'Asia/Dubai');
+        }
+
+        return \Carbon\Carbon::parse($value, $tz)
+            ->timezone(config('app.timezone', 'Asia/Dubai'))
+            ->format('Y-m-d H:i:s');
+    }
+
     public function hasStarted(): bool
     {
         return $this->starts_at !== null && now()->gte($this->starts_at);
@@ -579,7 +605,8 @@ class Event extends Model
         }
         // Lock the night before event start when no explicit close date
         if (! $this->registration_close_at && $this->starts_at) {
-            $lockAt = $this->starts_at->copy()->subDay()->endOfDay();
+            $tz = $this->resolvedTimezone();
+            $lockAt = $this->starts_at->copy()->timezone($tz)->subDay()->endOfDay();
             if ($now->gt($lockAt)) {
                 return false;
             }

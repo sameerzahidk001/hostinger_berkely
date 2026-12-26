@@ -72,31 +72,42 @@
                     <label>Overview body</label>
                     <textarea name="body" class="form-control text-editor" rows="8">{{ old('body', $row->body) }}</textarea>
                 </div>
+                @php
+                    $selectedTimezone = old('timezone', $row->timezone ?: config('app.timezone'));
+                    $timezoneGroups = [];
+                    foreach (\DateTimeZone::listIdentifiers() as $timezoneId) {
+                        $region = str_contains($timezoneId, '/') ? strstr($timezoneId, '/', true) : 'Other';
+                        $timezoneGroups[$region][] = $timezoneId;
+                    }
+                    if ($selectedTimezone && ! in_array($selectedTimezone, \DateTimeZone::listIdentifiers(), true)) {
+                        $timezoneGroups['Current'][] = $selectedTimezone;
+                    }
+                    $eventLocalValue = function (string $field) use ($row, $selectedTimezone) {
+                        if (old($field) !== null) {
+                            return old($field);
+                        }
+                        $value = $row->{$field} ?? null;
+                        if (! $value) {
+                            return '';
+                        }
+
+                        return $value->copy()->timezone($selectedTimezone)->format('Y-m-d\\TH:i');
+                    };
+                @endphp
                 <div class="row">
                     <div class="col-md-4 form-group">
                         <label>Starts at</label>
                         <input type="datetime-local" name="starts_at" class="form-control"
-                               value="{{ old('starts_at', optional($row->starts_at)->format('Y-m-d\\TH:i')) }}">
+                               value="{{ $eventLocalValue('starts_at') }}">
                     </div>
                     <div class="col-md-4 form-group">
                         <label>Ends at</label>
                         <input type="datetime-local" name="ends_at" class="form-control"
-                               value="{{ old('ends_at', optional($row->ends_at)->format('Y-m-d\\TH:i')) }}">
+                               value="{{ $eventLocalValue('ends_at') }}">
                     </div>
                     <div class="col-md-4 form-group">
                         <label>Timezone</label>
-                        @php
-                            $selectedTimezone = old('timezone', $row->timezone ?: config('app.timezone'));
-                            $timezoneGroups = [];
-                            foreach (\DateTimeZone::listIdentifiers() as $timezoneId) {
-                                $region = str_contains($timezoneId, '/') ? strstr($timezoneId, '/', true) : 'Other';
-                                $timezoneGroups[$region][] = $timezoneId;
-                            }
-                            if ($selectedTimezone && ! in_array($selectedTimezone, \DateTimeZone::listIdentifiers(), true)) {
-                                $timezoneGroups['Current'][] = $selectedTimezone;
-                            }
-                        @endphp
-                        <select name="timezone" class="form-control">
+                        <select name="timezone" class="form-control" id="event-timezone">
                             @foreach ($timezoneGroups as $region => $timezoneIds)
                                 <optgroup label="{{ $region }}">
                                     @foreach ($timezoneIds as $timezoneId)
@@ -105,6 +116,23 @@
                                 </optgroup>
                             @endforeach
                         </select>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-4 form-group">
+                        <label>Registration opens (<span class="event-timezone-label">{{ $selectedTimezone }}</span>)</label>
+                        <input type="datetime-local" name="registration_open_at" class="form-control"
+                               value="{{ $eventLocalValue('registration_open_at') }}">
+                    </div>
+                    <div class="col-md-4 form-group">
+                        <label>Registration closes (<span class="event-timezone-label">{{ $selectedTimezone }}</span>)</label>
+                        <input type="datetime-local" name="registration_close_at" class="form-control"
+                               value="{{ $eventLocalValue('registration_close_at') }}">
+                    </div>
+                    <div class="col-md-4 form-group">
+                        <label>Time zone</label>
+                        <input type="text" class="form-control event-timezone-label" value="{{ $selectedTimezone }}" readonly>
+                        <p class="help-block">Registration opens and closes use the event timezone.</p>
                     </div>
                 </div>
                 <div class="row">
@@ -186,18 +214,6 @@
                     <div class="col-md-3 form-group">
                         <label>Capacity</label>
                         <input type="number" name="capacity" class="form-control" min="1" value="{{ old('capacity', $row->capacity) }}">
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-md-4 form-group">
-                        <label>Registration opens</label>
-                        <input type="datetime-local" name="registration_open_at" class="form-control"
-                               value="{{ old('registration_open_at', optional($row->registration_open_at)->format('Y-m-d\\TH:i')) }}">
-                    </div>
-                    <div class="col-md-4 form-group">
-                        <label>Registration closes</label>
-                        <input type="datetime-local" name="registration_close_at" class="form-control"
-                               value="{{ old('registration_close_at', optional($row->registration_close_at)->format('Y-m-d\\TH:i')) }}">
                     </div>
                 </div>
                 <hr>
@@ -288,14 +304,29 @@
 <script>
 (function () {
     var filter = document.getElementById('event-contact-member-filter');
-    if (!filter) return;
-    filter.addEventListener('input', function () {
-        var needle = (filter.value || '').toLowerCase();
-        document.querySelectorAll('.event-contact-member-option').forEach(function (row) {
-            var hay = row.getAttribute('data-search') || '';
-            row.style.display = !needle || hay.indexOf(needle) !== -1 ? 'block' : 'none';
+    if (filter) {
+        filter.addEventListener('input', function () {
+            var needle = (filter.value || '').toLowerCase();
+            document.querySelectorAll('.event-contact-member-option').forEach(function (row) {
+                var hay = row.getAttribute('data-search') || '';
+                row.style.display = !needle || hay.indexOf(needle) !== -1 ? 'block' : 'none';
+            });
         });
-    });
+    }
+    var tzSelect = document.getElementById('event-timezone');
+    if (!tzSelect) return;
+    var syncTimezoneLabels = function () {
+        var tz = tzSelect.value || '';
+        document.querySelectorAll('.event-timezone-label').forEach(function (el) {
+            if (el.tagName === 'INPUT') {
+                el.value = tz;
+            } else {
+                el.textContent = tz;
+            }
+        });
+    };
+    tzSelect.addEventListener('change', syncTimezoneLabels);
+    syncTimezoneLabels();
 })();
 </script>
 @endsection
