@@ -21,7 +21,7 @@ class ReviewController extends Controller
         $this->requireReviewer();
 
         $rows = JournalPeerReview::query()
-            ->with('manuscript')
+            ->with(['manuscript.author', 'manuscript.subject.discipline', 'manuscript.discipline'])
             ->where('reviewer_user_id', Auth::id())
             ->orderByDesc('id')
             ->get();

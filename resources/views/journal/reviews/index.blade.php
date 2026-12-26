@@ -1,31 +1,69 @@
 @extends('layouts.app')
 @section('title', 'Review assignments')
 @section('content')
-<div class="container mx-auto px-4 pt-[100px] pb-16 max-w-4xl">
-    <div class="flex justify-between items-center mb-6">
-        <h1 class="text-2xl font-bold mb-0">Review assignments</h1>
-        <a href="{{ route('journal.dashboard') }}" class="text-sm text-[#1c5fb8] underline">← Dashboard</a>
-    </div>
-    @if(session('status'))<div class="mb-4 p-3 bg-green-50 border">{{ session('status') }}</div>@endif
-    <table class="w-full border border-gray-200 text-sm">
-        <thead>
-            <tr class="bg-gray-50">
-                <th class="border p-2 text-left">Manuscript</th>
-                <th class="border p-2">Status</th>
-                <th class="border p-2"></th>
-            </tr>
-        </thead>
-        <tbody>
-        @forelse($rows as $row)
-            <tr>
-                <td class="border p-2">{{ optional($row->manuscript)->title }}</td>
-                <td class="border p-2 text-center">{{ ucfirst(str_replace('_', ' ', $row->status)) }}</td>
-                <td class="border p-2 text-center"><a href="{{ route('journal.reviews.show', $row->id) }}" class="text-[#1c5fb8] underline">Open</a></td>
-            </tr>
-        @empty
-            <tr><td colspan="3" class="border p-4 text-center text-gray-500">No assignments.</td></tr>
-        @endforelse
-        </tbody>
-    </table>
+@php
+    use App\Services\JournalWorkflow;
+    $statusBadge = function ($status) {
+        return match ((string) $status) {
+            'published', 'accepted' => 'jd-badge-green',
+            'submitted', 'under_review' => 'jd-badge-blue',
+            'revision' => 'jd-badge-amber',
+            'rejected', 'withdrawn' => 'jd-badge-red',
+            default => 'jd-badge-gray',
+        };
+    };
+@endphp
+@include('journal.portal._styles')
+<div class="jd-shell jd-shell-wide">
+    <section class="jd-hero">
+        <p class="jd-kicker">Berkeley Journal</p>
+        <h1>Review assignments</h1>
+        <p>Open a manuscript to accept the invitation and submit the peer-review report.</p>
+    </section>
+    <p style="margin:0 0 12px;"><a href="{{ route('journal.dashboard') }}" class="jd-link">← Dashboard</a></p>
+    @if(session('status'))<div class="jd-alert jd-alert-ok">{{ session('status') }}</div>@endif
+    <section class="jd-card">
+        <div class="jd-table-wrap jd-table-fit">
+            <table class="jd-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Manuscript ID</th>
+                        <th>Research Title</th>
+                        <th>Main Category</th>
+                        <th>Subject</th>
+                        <th>Author</th>
+                        <th>Review status</th>
+                        <th>Stage</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                @forelse($rows as $row)
+                    @php $ms = $row->manuscript; @endphp
+                    <tr>
+                        <td>{{ optional(optional($ms)->submitted_at ?: optional($ms)->created_at)->format('Y-m-d') ?: '—' }}</td>
+                        <td>{{ $ms && method_exists($ms, 'publicCode') ? $ms->publicCode() : '—' }}</td>
+                        <td>{{ optional($ms)->title ?: '—' }}</td>
+                        <td>{{ optional(optional($ms)->discipline ?: optional(optional($ms)->subject)->discipline)->name ?: '—' }}</td>
+                        <td>{{ optional(optional($ms)->subject)->name ?: '—' }}</td>
+                        <td>{{ optional(optional($ms)->author)->name ?: '—' }}</td>
+                        <td>{{ ucfirst(str_replace('_', ' ', (string) $row->status)) }}</td>
+                        <td>
+                            @if($ms)
+                                <span class="jd-badge {{ $statusBadge($ms->status) }}">{{ JournalWorkflow::statusLabel($ms->status) }}</span>
+                            @else
+                                —
+                            @endif
+                        </td>
+                        <td><a href="{{ route('journal.reviews.show', $row->id) }}" class="jd-link">Open</a></td>
+                    </tr>
+                @empty
+                    <tr><td colspan="9" class="jd-muted">No assignments.</td></tr>
+                @endforelse
+                </tbody>
+            </table>
+        </div>
+    </section>
 </div>
 @endsection

@@ -53,6 +53,11 @@
                     <td>{{ ucfirst($row->status) }}</td>
                     <td>
                         <a href="{{ route('admin.events.edit', $row->id) }}">Edit</a>
+                        ·
+                        <form method="POST" action="{{ route('admin.events.copy', $row->id) }}" style="display:inline;" onsubmit="return confirm('Copy this event with its options, speakers, agenda, and SEO as a draft?');">
+                            @csrf
+                            <button type="submit" class="btn btn-link btn-xs" style="padding:0;vertical-align:baseline;">Copy</button>
+                        </form>
                         @if($row->status === 'published')
                             · <a href="{{ route('events.show', $row->slug) }}" target="_blank">View</a>
                         @endif

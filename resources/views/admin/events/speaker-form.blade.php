@@ -28,7 +28,7 @@
             @if($speaker->event_id)
                 <p class="text-muted">This speaker is already used on {{ optional($speaker->event)->title ?: 'an event' }}.</p>
             @endif
-            <form method="POST" action="{{ $speaker->exists ? route('admin.events.speaker-library.update', $speaker->id) : route('admin.events.speaker-library.store') }}">
+            <form method="POST" action="{{ $speaker->exists ? route('admin.events.speaker-library.update', $speaker->id) : route('admin.events.speaker-library.store') }}" enctype="multipart/form-data">
                 @csrf
                 @if($speaker->exists)
                     @method('PUT')
@@ -51,7 +51,12 @@
                     <textarea name="bio" class="form-control text-editor" rows="8">{!! old('bio', $speaker->bio) !!}</textarea>
                 </div>
                 <div class="row">
-                    <div class="col-md-3 form-group"><label>Photo path</label><input name="photo" class="form-control" value="{{ old('photo', $speaker->photo) }}" placeholder="events/speakers/name.jpg"></div>
+                    <div class="col-md-3 form-group">
+                        <label>Photo upload</label>
+                        <input type="file" name="photo_file" class="form-control" accept="image/*">
+                        <p class="help-block" style="margin-bottom:6px;">Or photo path</p>
+                        <input name="photo" class="form-control" value="{{ old('photo', $speaker->photo) }}" placeholder="images/events/speakers/name.jpg">
+                    </div>
                     <div class="col-md-3 form-group"><label>LinkedIn</label><input name="linkedin_url" class="form-control" value="{{ old('linkedin_url', $speaker->linkedin_url) }}"></div>
                     <div class="col-md-3 form-group"><label>Instagram</label><input name="instagram_url" class="form-control" value="{{ old('instagram_url', $speaker->instagram_url) }}"></div>
                     <div class="col-md-2 form-group"><label>Sort</label><input type="number" name="sort_order" class="form-control" value="{{ old('sort_order', $speaker->sort_order ?? 0) }}"></div>

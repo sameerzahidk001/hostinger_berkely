@@ -134,6 +134,65 @@ class EventController extends Controller
         return back()->with('success', 'Event saved.');
     }
 
+    public function copy(string $id)
+    {
+        Event::ensureFeatureColumns();
+        EventTopic::ensureTable();
+        $source = Event::query()->with(['topics', 'packages', 'partners', 'speakers', 'agendaSessions', 'galleryItems', 'livestreams'])->findOrFail($id);
+        $copy = $source->replicate();
+        $copy->title = trim((string) $source->title) . ' (copy)';
+        $copy->slug = Event::uniqueSlug($copy->title);
+        $copy->status = 'draft';
+        $copy->save();
+
+        if (Schema::hasTable('event_topic_event')) {
+            $copy->topics()->sync($source->topics->pluck('id')->all());
+        }
+
+        foreach ($source->packages as $package) {
+            $packageCopy = $package->replicate();
+            $packageCopy->event_id = $copy->id;
+            $packageCopy->save();
+        }
+        foreach ($source->partners as $partner) {
+            $partnerCopy = $partner->replicate();
+            $partnerCopy->event_id = $copy->id;
+            $partnerCopy->save();
+        }
+        $speakerMap = [];
+        foreach ($source->speakers as $speaker) {
+            $speakerCopy = $speaker->replicate();
+            $speakerCopy->event_id = $copy->id;
+            $speakerCopy->save();
+            $speakerMap[(int) $speaker->id] = (int) $speakerCopy->id;
+        }
+        foreach ($source->agendaSessions as $session) {
+            $sessionCopy = $session->replicate();
+            $sessionCopy->event_id = $copy->id;
+            $ids = is_array($session->speaker_ids) ? $session->speaker_ids : [];
+            $sessionCopy->speaker_ids = array_values(array_filter(array_map(function ($speakerId) use ($speakerMap) {
+                return $speakerMap[(int) $speakerId] ?? null;
+            }, $ids)));
+            $sessionCopy->save();
+        }
+        foreach ($source->galleryItems as $item) {
+            $itemCopy = $item->replicate();
+            $itemCopy->event_id = $copy->id;
+            $itemCopy->save();
+        }
+        if (Schema::hasTable('event_livestreams')) {
+            foreach ($source->livestreams as $stream) {
+                $streamCopy = $stream->replicate();
+                $streamCopy->event_id = $copy->id;
+                $streamCopy->save();
+            }
+        }
+
+        return redirect()
+            ->route('admin.events.edit', $copy->id)
+            ->with('success', 'Event copied as a draft. Update the title, dates, and SEO, then publish.');
+    }
+
     public function destroy(string $id)
     {
         $row = Event::query()->findOrFail($id);

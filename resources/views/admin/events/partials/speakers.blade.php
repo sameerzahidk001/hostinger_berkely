@@ -6,7 +6,7 @@
     <div class="ibox-content">
         <div id="add-speaker" style="margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid #eee;">
             <h4>+ Add speaker</h4>
-            <form method="POST" action="{{ route('admin.events.speakers.store', $event->id) }}">
+            <form method="POST" action="{{ route('admin.events.speakers.store', $event->id) }}" enctype="multipart/form-data">
                 @csrf
                 <div class="row">
                     <div class="col-md-4 form-group"><label>Name *</label><input name="name" class="form-control" required></div>
@@ -23,7 +23,11 @@
                     <textarea name="bio" class="form-control text-editor" rows="6" placeholder="Write the speaker bio in paragraphs or bullet points."></textarea>
                 </div>
                 <div class="row">
-                    <div class="col-md-3 form-group"><label>Photo path</label><input name="photo" class="form-control" placeholder="events/speakers/name.jpg"></div>
+                    <div class="col-md-3 form-group">
+                        <label>Photo upload</label>
+                        <input type="file" name="photo_file" class="form-control" accept="image/*">
+                        <input name="photo" class="form-control" placeholder="Or images/events/speakers/name.jpg" style="margin-top:6px;">
+                    </div>
                     <div class="col-md-3 form-group"><label>LinkedIn</label><input name="linkedin_url" class="form-control"></div>
                     <div class="col-md-3 form-group"><label>Instagram</label><input name="instagram_url" class="form-control"></div>
                     <div class="col-md-2 form-group"><label>Sort</label><input type="number" name="sort_order" class="form-control" value="0"></div>
@@ -36,7 +40,7 @@
 
         @forelse($event->speakers as $speaker)
             <div style="border:1px solid #e7eaec;padding:12px;margin-bottom:12px;">
-                <form method="POST" action="{{ route('admin.events.speakers.update', [$event->id, $speaker->id]) }}">
+                <form method="POST" action="{{ route('admin.events.speakers.update', [$event->id, $speaker->id]) }}" enctype="multipart/form-data">
                     @csrf @method('PUT')
                     <div class="row">
                         <div class="col-md-4 form-group"><label>Name</label><input name="name" class="form-control" required value="{{ $speaker->name }}"></div>
@@ -59,7 +63,14 @@
                         <textarea name="bio" class="form-control text-editor" rows="6">{!! $speaker->bio !!}</textarea>
                     </div>
                     <div class="row">
-                        <div class="col-md-3 form-group"><label>Photo path</label><input name="photo" class="form-control" value="{{ $speaker->photo }}"></div>
+                        <div class="col-md-3 form-group">
+                            <label>Photo upload</label>
+                            <input type="file" name="photo_file" class="form-control" accept="image/*">
+                            <input name="photo" class="form-control" value="{{ $speaker->photo }}" placeholder="Or photo path" style="margin-top:6px;">
+                            @if($speaker->photoUrl())
+                                <img src="{{ $speaker->photoUrl() }}" alt="" style="max-height:72px;margin-top:6px;object-fit:cover;">
+                            @endif
+                        </div>
                         <div class="col-md-3 form-group"><label>LinkedIn</label><input name="linkedin_url" class="form-control" value="{{ $speaker->linkedin_url }}"></div>
                         <div class="col-md-3 form-group"><label>Instagram</label><input name="instagram_url" class="form-control" value="{{ $speaker->instagram_url }}"></div>
                         <div class="col-md-2 form-group"><label>Sort</label><input type="number" name="sort_order" class="form-control" value="{{ $speaker->sort_order }}"></div>

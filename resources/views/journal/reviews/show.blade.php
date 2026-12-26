@@ -28,7 +28,7 @@
             @csrf @method('PUT')
             <div>
                 <label class="block text-sm mb-1">Recommendation</label>
-                <select name="recommendation" class="w-full border p-2" required>
+                <select name="recommendation" class="js-type-find w-full border p-2" required data-placeholder="Type to find recommendation">
                     <option value="accept">Accept</option>
                     <option value="minor_revision">Minor revision</option>
                     <option value="major_revision">Major revision</option>
@@ -58,4 +58,5 @@
         <p class="text-gray-500">You declined this invitation.</p>
     @endif
 </div>
+@include('journal.portal._type-find')
 @endsection

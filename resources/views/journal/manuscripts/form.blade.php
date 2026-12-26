@@ -15,7 +15,7 @@
         @if($row->exists) @method('PUT') @endif
         <div>
             <label class="block text-sm font-medium mb-1">Main Category</label>
-            <select id="journal-ms-discipline" name="discipline_id" class="w-full border border-gray-300 p-2" required>
+            <select id="journal-ms-discipline" name="discipline_id" class="js-type-find w-full border border-gray-300 p-2" required data-placeholder="Type to find main category">
                 <option value="">Select Main Category</option>
                 @foreach(($disciplines ?? []) as $discipline)
                     <option value="{{ $discipline->id }}" {{ (string) old('discipline_id', $row->discipline_id) === (string) $discipline->id ? 'selected' : '' }}>{{ $discipline->name }}</option>
@@ -24,7 +24,7 @@
         </div>
         <div>
             <label class="block text-sm font-medium mb-1">Subject</label>
-            <select id="journal-ms-subject" name="subject_id" class="w-full border border-gray-300 p-2" required>
+            <select id="journal-ms-subject" name="subject_id" class="js-type-find w-full border border-gray-300 p-2" required data-placeholder="Type to find subject">
                 <option value="">Select subject</option>
                 @foreach($subjects as $s)
                     <option value="{{ $s->id }}" data-discipline="{{ $s->discipline_id }}" {{ (string) old('subject_id', $row->subject_id) === (string) $s->id ? 'selected' : '' }}>{{ $s->name }}</option>
@@ -57,7 +57,7 @@
         </div>
         <div>
             <label class="block text-sm font-medium mb-1">Manuscript Type</label>
-            <select id="journal-ms-type" name="manuscript_type" class="w-full border border-gray-300 p-2" required>
+            <select id="journal-ms-type" name="manuscript_type" class="js-type-find w-full border border-gray-300 p-2" required data-placeholder="Type to find manuscript type">
                 <option value="">Select manuscript type</option>
                 @foreach(($manuscriptTypes ?? []) as $type)
                     <option value="{{ $type->name }}" data-type-id="{{ $type->id }}" data-methods="{{ implode(',', $type->resolvedMethodologyIds($methodologies ?? collect())) }}" {{ old('manuscript_type', $row->manuscript_type) === $type->name ? 'selected' : '' }}>{{ $type->name }}</option>
@@ -117,7 +117,7 @@
         </div>
         <div>
             <label class="block text-sm font-medium mb-1">Language</label>
-            <select name="language" class="w-full border border-gray-300 p-2">
+            <select name="language" class="js-type-find w-full border border-gray-300 p-2" data-placeholder="Type to find language">
                 <option value="">Select language</option>
                 @foreach(\App\Models\JournalManuscript::languages() as $language)
                     <option value="{{ $language }}" {{ old('language', $row->language ?: 'English') === $language ? 'selected' : '' }}>{{ $language }}</option>
@@ -126,7 +126,7 @@
         </div>
         <div>
             <label class="block text-sm font-medium mb-1">Access</label>
-            <select name="access_mode" class="w-full border border-gray-300 p-2">
+            <select name="access_mode" class="js-type-find w-full border border-gray-300 p-2" data-placeholder="Type to find access">
                 <option value="open" {{ old('access_mode', $row->access_mode ?: 'open') !== 'locked' ? 'selected' : '' }}>Open access</option>
                 <option value="locked" {{ old('access_mode', $row->access_mode) === 'locked' ? 'selected' : '' }}>Locked access</option>
             </select>
@@ -459,4 +459,5 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 });
 </script>
+@include('journal.portal._type-find')
 @endsection
