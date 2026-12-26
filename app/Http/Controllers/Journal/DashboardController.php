@@ -43,8 +43,12 @@ class DashboardController extends Controller
 
         try {
             if (JournalManuscript::ensureTable()) {
+                $pipelineQuery = JournalManuscript::query();
+                if (! $isEditor && ! $isStaff) {
+                    $pipelineQuery->where('author_user_id', $user->id);
+                }
                 foreach (array_keys($pipeline) as $status) {
-                    $pipeline[$status] = JournalManuscript::query()->where('status', $status)->count();
+                    $pipeline[$status] = (clone $pipelineQuery)->where('status', $status)->count();
                 }
 
                 if ($isAuthor) {
@@ -116,7 +120,9 @@ class DashboardController extends Controller
                     ->whereIn('status', ['submitted', 'under_review', 'revision', 'accepted'])
                     ->count()
                 : 0,
-            'published' => $pipeline['published'] ?? 0,
+            'published' => ($isEditor || $isStaff)
+                ? ($pipeline['published'] ?? 0)
+                : ($isAuthor ? JournalManuscript::query()->where('author_user_id', $user->id)->where('status', 'published')->count() : 0),
             'policies_published' => class_exists(JournalPolicy::class)
                 ? JournalPolicy::query()->where('is_published', true)->count()
                 : 0,

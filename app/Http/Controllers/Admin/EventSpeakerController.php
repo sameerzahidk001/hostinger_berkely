@@ -55,6 +55,7 @@ class EventSpeakerController extends Controller
         EventSpeaker::ensureTable();
         EventSpeaker::ensureNullableEventId();
         $data = $this->validated($request);
+        $data['photo'] = $this->storePhoto($request, $data['photo'] ?? null);
         $data['event_id'] = null;
         $data['user_id'] = ! empty($data['user_id']) ? (int) $data['user_id'] : null;
         $data['sort_order'] = (int) ($data['sort_order'] ?? 0);
@@ -69,6 +70,7 @@ class EventSpeakerController extends Controller
     {
         $row = EventSpeaker::query()->findOrFail($id);
         $data = $this->validated($request);
+        $data['photo'] = $this->storePhoto($request, $data['photo'] ?? $row->photo);
         EventSpeaker::ensureExtraColumns();
         $data['user_id'] = ! empty($data['user_id']) ? (int) $data['user_id'] : null;
         $data['sort_order'] = (int) ($data['sort_order'] ?? 0);
@@ -91,6 +93,7 @@ class EventSpeakerController extends Controller
     {
         $event = Event::query()->findOrFail($eventId);
         $data = $this->validated($request);
+        $data['photo'] = $this->storePhoto($request, $data['photo'] ?? null);
         EventSpeaker::ensureExtraColumns();
         $data['event_id'] = $event->id;
         $data['user_id'] = ! empty($data['user_id']) ? (int) $data['user_id'] : null;
@@ -106,6 +109,7 @@ class EventSpeakerController extends Controller
     {
         $row = EventSpeaker::query()->where('event_id', $eventId)->findOrFail($id);
         $data = $this->validated($request);
+        $data['photo'] = $this->storePhoto($request, $data['photo'] ?? $row->photo);
         EventSpeaker::ensureExtraColumns();
         $data['user_id'] = ! empty($data['user_id']) ? (int) $data['user_id'] : null;
         $data['sort_order'] = (int) ($data['sort_order'] ?? 0);
@@ -126,7 +130,7 @@ class EventSpeakerController extends Controller
 
     private function validated(Request $request): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'name' => 'required|string|max:180',
             'user_id' => 'nullable|integer|exists:users,id',
             'job_title' => 'nullable|string|max:180',
@@ -134,11 +138,38 @@ class EventSpeakerController extends Controller
             'bio' => 'nullable|string',
             'credentials' => 'nullable|string|max:255',
             'photo' => 'nullable|string|max:255',
+            'photo_file' => function_exists('lms_image_upload_rule') ? lms_image_upload_rule('nullable', false) : 'nullable|image|max:5120',
             'website_url' => 'nullable|string|max:255',
             'linkedin_url' => 'nullable|string|max:255',
             'instagram_url' => 'nullable|string|max:255',
             'featured_role' => 'nullable|string|max:80',
             'sort_order' => 'nullable|integer|min:0',
         ]);
+        unset($data['photo_file']);
+
+        return $data;
+    }
+
+    private function storePhoto(Request $request, ?string $current): ?string
+    {
+        if ($request->hasFile('photo_file')) {
+            $file = $request->file('photo_file');
+            $name = 'event-speaker-' . time() . '-' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
+            $dir = public_path('images/events/speakers');
+            if (! is_dir($dir)) {
+                @mkdir($dir, 0775, true);
+            }
+            if (function_exists('public_upload_move')) {
+                public_upload_move($file, $dir, $name);
+            } else {
+                $file->move($dir, $name);
+            }
+
+            return 'images/events/speakers/' . $name;
+        }
+
+        $path = trim((string) $request->input('photo', ''));
+
+        return $path !== '' ? $path : ($current ?: null);
     }
 }

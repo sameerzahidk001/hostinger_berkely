@@ -55,7 +55,7 @@
           class="mb-8 border border-gray-200 bg-white p-3 flex flex-col lg:flex-row lg:flex-nowrap lg:items-end gap-3 text-sm overflow-x-auto">
         <div class="min-w-[8.5rem] flex-1">
             <label class="block text-xs text-gray-500 mb-1">When</label>
-            <select name="year" class="w-full border p-2">
+            <select name="year" class="js-type-find w-full border p-2" data-placeholder="Type to find year">
                 <option value="all" @selected(($yearMode ?? 'all')==='all')>All years</option>
                 <option value="this" @selected(($yearMode ?? '')==='this')>This year ({{ $year ?? date('Y') }})</option>
                 <option value="next" @selected(($yearMode ?? '')==='next')>Next year</option>
@@ -65,13 +65,13 @@
         </div>
         <div class="min-w-[8.5rem] flex-1">
             <label class="block text-xs text-gray-500 mb-1">Type</label>
-            <select name="type" class="w-full border p-2">
+            <select name="type" class="js-type-find w-full border p-2" data-placeholder="Type to find type">
                 @include('events.public._type-options', ['selectedType' => $typeFilter ?? ''])
             </select>
         </div>
         <div class="min-w-[8.5rem] flex-1">
             <label class="block text-xs text-gray-500 mb-1">Topic</label>
-            <select name="topic" class="w-full border p-2">
+            <select name="topic" class="js-type-find w-full border p-2" data-placeholder="Type to find topic">
                 <option value="">All topics</option>
                 @foreach(($topics ?? []) as $topic)
                     <option value="{{ $topic->slug }}" @selected(($topicSlug ?? '')===$topic->slug)>{{ $topic->name }}</option>
@@ -84,7 +84,7 @@
         </div>
         <div class="min-w-[8.5rem] flex-1">
             <label class="block text-xs text-gray-500 mb-1">Fee</label>
-            <select name="fee" class="w-full border p-2">
+            <select name="fee" class="js-type-find w-full border p-2" data-placeholder="Type to find fee">
                 <option value="">Paid or free</option>
                 <option value="paid" @selected(($feeFilter ?? '')==='paid')>Paid</option>
                 <option value="free" @selected(($feeFilter ?? '')==='free')>Free</option>
@@ -118,4 +118,5 @@
 @if(empty($hasTopicCards))
     @include('events.public._topic-cards', ['topics' => $topics ?? collect()])
 @endif
+@include('journal.portal._type-find')
 @endsection

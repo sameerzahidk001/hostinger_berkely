@@ -81,8 +81,8 @@
         <form method="POST" action="{{ route('journal.editorial.update', $row->id) }}" class="jd-actions" style="margin:0;">
             @csrf @method('PUT')
             <input type="hidden" name="action" value="assign_editor">
-            <select name="editor_user_id" required style="min-width:220px;border:1px solid #d1d5db;border-radius:10px;padding:9px 10px;">
-                <option value="">Assign author as editor</option>
+            <select name="editor_user_id" class="js-type-find" required data-placeholder="Type to find reviewer, editor, or editorial team" style="min-width:220px;border:1px solid #d1d5db;border-radius:10px;padding:9px 10px;">
+                <option value="">Assign editor</option>
                 @foreach(($editors ?? []) as $editorOption)
                     <option value="{{ $editorOption->id }}" @selected((int) $row->editor_user_id === (int) $editorOption->id)>{{ $editorOption->name }} ({{ $editorOption->email }})</option>
                 @endforeach
@@ -105,8 +105,8 @@
             <form method="POST" action="{{ route('journal.editorial.update', $row->id) }}" class="jd-actions" style="margin:0;">
                 @csrf @method('PUT')
                 <input type="hidden" name="action" value="invite_reviewer">
-                <select name="reviewer_user_id" required style="flex:1;min-width:220px;border:1px solid #d1d5db;border-radius:10px;padding:9px 10px;">
-                    <option value="">Select author or reviewer</option>
+                <select name="reviewer_user_id" class="js-type-find" required data-placeholder="Type to find reviewer, editor, or editorial team" style="flex:1;min-width:220px;border:1px solid #d1d5db;border-radius:10px;padding:9px 10px;">
+                    <option value="">Select reviewer, editor, or editorial team</option>
                     @foreach($reviewers as $r)
                         <option value="{{ $r->id }}">{{ $r->name }} ({{ $r->email }})</option>
                     @endforeach
@@ -145,7 +145,7 @@
                 <input type="hidden" name="action" value="decide">
                 <div>
                     <label class="block text-sm mb-1">Decision</label>
-                    <select name="status" required style="width:100%;border:1px solid #d1d5db;border-radius:10px;padding:9px 10px;">
+                    <select name="status" class="js-type-find" required data-placeholder="Type to find decision" style="width:100%;border:1px solid #d1d5db;border-radius:10px;padding:9px 10px;">
                         @foreach($decisions as $d)
                             <option value="{{ $d }}">{{ JournalWorkflow::statusLabel($d === 'under_review' ? 'under_review' : $d) }}{{ $d === 'under_review' ? ' (send back to peer review)' : '' }}</option>
                         @endforeach
@@ -154,7 +154,7 @@
                 @if(in_array('published', $decisions, true))
                     <div>
                         <label class="block text-sm mb-1">Issue (optional)</label>
-                        <select name="issue_id" style="width:100%;border:1px solid #d1d5db;border-radius:10px;padding:9px 10px;">
+                        <select name="issue_id" class="js-type-find" data-placeholder="Type to find issue" style="width:100%;border:1px solid #d1d5db;border-radius:10px;padding:9px 10px;">
                             <option value="">— None —</option>
                             @foreach($issues as $issue)
                                 <option value="{{ $issue->id }}" @selected((int)$row->issue_id === (int)$issue->id)>{{ $issue->title }} (Vol {{ $issue->volume }} / {{ $issue->number }})</option>
@@ -175,4 +175,5 @@
         </section>
     @endif
 </div>
+@include('journal.portal._type-find')
 @endsection

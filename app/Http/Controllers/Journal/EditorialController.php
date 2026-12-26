@@ -50,7 +50,7 @@ class EditorialController extends Controller
             ->findOrFail($id);
 
         $assignableRoleIds = Role::query()
-            ->whereIn('name', ['journal_author', 'journal_reviewer', 'journal_editor', 'journal_editorial'])
+            ->whereIn('name', ['journal_reviewer', 'journal_editor', 'journal_editorial'])
             ->pluck('id');
         $reviewers = User::query()
             ->whereHas('roles', fn ($q) => $q->whereIn('roles.id', $assignableRoleIds))
