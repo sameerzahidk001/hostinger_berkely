@@ -110,7 +110,9 @@
                             </div>
                         </div>
                         <div class="jd-actions" style="margin:0;">
-                            @if(method_exists($ms, 'canChoosePublishingPackage') && $ms->canChoosePublishingPackage())
+                            @if(method_exists($ms, 'canChangePublishingPackage') && $ms->canChangePublishingPackage())
+                                <button type="button" class="jd-btn jd-btn-gold jd-btn-sm js-choose-package" data-id="{{ $ms->id }}" data-title="{{ $ms->title }}" data-package="{{ method_exists($ms, 'packageLabel') ? $ms->packageLabel() : '' }}">Change Package</button>
+                            @elseif(method_exists($ms, 'canChoosePublishingPackage') && $ms->canChoosePublishingPackage())
                                 <button type="button" class="jd-btn jd-btn-gold jd-btn-sm js-choose-package" data-id="{{ $ms->id }}" data-title="{{ $ms->title }}" data-package="{{ method_exists($ms, 'packageLabel') ? $ms->packageLabel() : '' }}">Choose package</button>
                             @endif
                             @if(in_array($ms->status, ['draft', 'revision'], true))

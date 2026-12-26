@@ -47,16 +47,21 @@
     <section class="jd-card">
         <div class="jd-card-head"><h2>Payment</h2></div>
         <div class="jd-meta-grid">
-            <div class="jd-meta" style="grid-column:1 / -1;"><span>Publishing package</span><strong>{{ method_exists($row, 'packageLabel') ? $row->packageLabel() : '—' }}</strong></div>
+            <div class="jd-meta" style="grid-column:1 / -1;">
+                <span>Publishing package</span>
+                <strong class="jd-fee-line">
+                    {{ method_exists($row, 'packageLabel') ? $row->packageLabel() : '—' }}
+                    @if($isOwner && method_exists($row, 'canChangePublishingPackage') && $row->canChangePublishingPackage())
+                        <button type="button" class="jd-btn jd-btn-gold jd-btn-sm js-choose-package" data-id="{{ $row->id }}" data-title="{{ $row->title }}" data-package="{{ method_exists($row, 'packageLabel') ? $row->packageLabel() : '' }}">Change Package</button>
+                    @elseif($isOwner && method_exists($row, 'canChoosePublishingPackage') && $row->canChoosePublishingPackage())
+                        <button type="button" class="jd-btn jd-btn-gold jd-btn-sm js-choose-package" data-id="{{ $row->id }}" data-title="{{ $row->title }}" data-package="{{ method_exists($row, 'packageLabel') ? $row->packageLabel() : '' }}">Choose package</button>
+                    @endif
+                </strong>
+            </div>
             <div class="jd-meta"><span>Submission fee</span><strong>@include('journal.manuscripts._fee-status', ['feeRow' => $row, 'feeStage' => 'submission', 'showPayLink' => $isOwner, 'payButton' => true])</strong></div>
             <div class="jd-meta"><span>Processing fee</span><strong>@include('journal.manuscripts._fee-status', ['feeRow' => $row, 'feeStage' => 'processing', 'showPayLink' => $isOwner, 'payButton' => true])</strong></div>
             <div class="jd-meta"><span>Payment status</span><strong>{{ method_exists($row, 'paymentStatusLabel') ? $row->paymentStatusLabel() : '—' }}</strong></div>
         </div>
-        @if($isOwner && method_exists($row, 'canChoosePublishingPackage') && $row->canChoosePublishingPackage())
-            <div class="jd-actions" style="margin:16px 0 0;">
-                <button type="button" class="jd-btn jd-btn-gold js-choose-package" data-id="{{ $row->id }}" data-title="{{ $row->title }}" data-package="{{ method_exists($row, 'packageLabel') ? $row->packageLabel() : '' }}">Choose package</button>
-            </div>
-        @endif
     </section>
 
     @include('journal.manuscripts._file-actions', ['manuscript' => $row])

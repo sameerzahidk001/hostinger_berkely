@@ -95,9 +95,11 @@ class PublishingPaymentController extends Controller
             return redirect()->route('journal.manuscripts.show', $row->id)
                 ->with('status', 'The publishing package is locked after the submission fee is paid.');
         }
-        if (method_exists($row, 'canChoosePublishingPackage') && ! $row->canChoosePublishingPackage()) {
+        $canSelectPackage = (method_exists($row, 'canChoosePublishingPackage') && $row->canChoosePublishingPackage())
+            || (method_exists($row, 'canChangePublishingPackage') && $row->canChangePublishingPackage());
+        if (! $canSelectPackage) {
             return redirect()->route('journal.manuscripts.show', $row->id)
-                ->with('status', 'A publishing package cannot be chosen for this manuscript.');
+                ->with('status', 'A publishing package cannot be changed for this manuscript.');
         }
 
         $packageId = (int) $request->input('publishing_package_id', 0);
