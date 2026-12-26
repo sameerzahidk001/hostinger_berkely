@@ -31,12 +31,22 @@ class DashboardController extends Controller
     public function payments()
     {
         $payments = collect();
-        if (Schema::hasTable('payments') && Schema::hasColumn('payments', 'user_id')) {
+        if (Schema::hasTable('payments') && Schema::hasColumn('payments', 'user_id') && Schema::hasColumn('payments', 'page_id')) {
+            $lookup = \App\Models\Page::query()->get(['id', 'parent_id', 'url'])->keyBy('id');
             $payments = Payment::query()
+                ->with('page')
                 ->where('user_id', Auth::id())
+                ->whereNotNull('page_id')
                 ->orderByDesc('id')
-                ->limit(50)
-                ->get();
+                ->get()
+                ->filter(function (Payment $payment) use ($lookup) {
+                    $page = $payment->page ?: $lookup->get((int) $payment->page_id);
+
+                    return $page && function_exists('cms_page_section')
+                        && cms_page_section($page, $lookup) === 'consulting';
+                })
+                ->take(50)
+                ->values();
         }
 
         return view('consulting.portal.payments', [

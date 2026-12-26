@@ -1,9 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Consulting')
 @section('content')
-<div class="container mx-auto px-4 site-content-offset pb-16 max-w-4xl">
-    @include('consulting.portal._nav')
-
+<div class="container mx-auto px-4 pb-16 max-w-4xl" style="padding-top:24px;">
     <h1 class="text-3xl font-bold text-[#000435] mb-2">Consulting</h1>
     <p class="text-gray-600 mb-6">Signed in as {{ $user->name }}.</p>
 

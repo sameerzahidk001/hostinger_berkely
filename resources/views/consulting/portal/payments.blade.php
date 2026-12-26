@@ -1,14 +1,12 @@
 @extends('layouts.app')
 @section('title', 'Consulting payments')
 @section('content')
-<div class="container mx-auto px-4 site-content-offset pb-16 max-w-4xl">
-    @include('consulting.portal._nav')
-
+<div class="container mx-auto px-4 pb-16 max-w-4xl" style="padding-top:24px;">
     <h1 class="text-3xl font-bold text-[#000435] mb-2">Payments</h1>
-    <p class="text-gray-600 mb-6">Existing payments for {{ $user->name }}. A top-up on these payments will be added after confirmation.</p>
+    <p class="text-gray-600 mb-6">Consulting payments for {{ $user->name }}. A top-up on these payments will be added after confirmation.</p>
 
     @if($payments->isEmpty())
-        <div class="border border-gray-200 bg-white p-5 text-gray-600">No payments on this account yet.</div>
+        <div class="border border-gray-200 bg-white p-5 text-gray-600">No Consulting payments on this account yet.</div>
     @else
         <div class="overflow-x-auto border border-gray-200 bg-white">
             <table class="w-full text-sm">
