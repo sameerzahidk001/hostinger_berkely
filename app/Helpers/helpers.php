@@ -211,6 +211,12 @@ if (!function_exists('section_type_aliases')) {
             'journal-publishing-packages' => 'journal-publishing-packages',
             'journal-publishing-package-cards' => 'journal-publishing-packages',
             'journal-packages' => 'journal-publishing-packages',
+            'journal-issue-cards' => 'journal-issue-cards',
+            'journal-issues' => 'journal-issue-cards',
+            'journal-issue-list' => 'journal-issue-cards',
+            'journal-issue-search' => 'journal-issue-search',
+            'journal-issues-search' => 'journal-issue-search',
+            'search-issues' => 'journal-issue-search',
         ];
     }
 }

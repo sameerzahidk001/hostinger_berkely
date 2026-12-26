@@ -42,4 +42,15 @@
     <div class="container mx-auto px-4 max-w-6xl">
         @include('journal.public._publishing-package-cards', ['cardConfig' => $journalCardConfig])
     </div>
+@elseif ($journalSectionType === 'journal-issue-cards')
+    <div class="container mx-auto px-4 max-w-6xl">
+        @include('journal.public._issue-cards', ['cardConfig' => $journalCardConfig])
+    </div>
+@elseif ($journalSectionType === 'journal-issue-search')
+    <div class="container mx-auto px-4 max-w-6xl">
+        @include('journal.public._issue-search', [
+            'cardConfig' => $journalCardConfig,
+            'searchAction' => url()->current(),
+        ])
+    </div>
 @endif

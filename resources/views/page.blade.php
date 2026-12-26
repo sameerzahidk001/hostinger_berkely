@@ -266,7 +266,7 @@
             ])
         @elseif($section->section_type === 'faq')
             <x-faq-section :title="$section->data['title'] ?? ''" :faqs="$section->data['faqs'] ?? []" />
-        @elseif(in_array($section->section_type, ['journal-cards', 'journal-search', 'journal-news', 'journal-login', 'journal-register', 'journal-contact', 'journal-publish', 'journal-subscriptions', 'journal-publishing-packages'], true))
+        @elseif(in_array($section->section_type, ['journal-cards', 'journal-search', 'journal-news', 'journal-login', 'journal-register', 'journal-contact', 'journal-publish', 'journal-subscriptions', 'journal-publishing-packages', 'journal-issue-cards', 'journal-issue-search'], true))
             @include('journal.public._cms-section', ['section' => $section])
         @endif
     @endforeach

@@ -20,6 +20,34 @@ class JournalIssue extends Model
         'published_at' => 'date',
     ];
 
+    public function manuscripts()
+    {
+        return $this->hasMany(JournalManuscript::class, 'issue_id');
+    }
+
+    public function typeLabel(): string
+    {
+        return match ((string) $this->issue_type) {
+            'special' => 'Special',
+            'previous' => 'Previous',
+            default => 'Regular',
+        };
+    }
+
+    public function volumeNumberLabel(): string
+    {
+        $volume = trim((string) $this->volume);
+        $number = trim((string) $this->number);
+        if ($volume === '' && $number === '') {
+            return '';
+        }
+        if ($volume !== '' && $number !== '') {
+            return 'Vol ' . $volume . ' / No ' . $number;
+        }
+
+        return $volume !== '' ? 'Vol ' . $volume : 'No ' . $number;
+    }
+
     public static function ensureTable(): bool
     {
         try {

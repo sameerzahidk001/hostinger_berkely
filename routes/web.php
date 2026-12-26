@@ -1056,6 +1056,7 @@ Route::prefix('journal')->group(function () {
     Route::get('/articles/{slug}', [\App\Http\Controllers\Journal\PublicArticleController::class, 'show'])->name('journal.articles.show');
     Route::get('/journals', [\App\Http\Controllers\Journal\PublicHubController::class, 'journals'])->name('journal.journals');
     Route::get('/journals/{slug}', [\App\Http\Controllers\Journal\PublicHubController::class, 'journalShow'])->name('journal.journals.show');
+    Route::get('/issues/{id}', [\App\Http\Controllers\Journal\PublicHubController::class, 'issueShow'])->whereNumber('id')->name('journal.issues.show');
     Route::get('/publish', [\App\Http\Controllers\Journal\PublicHubController::class, 'publish'])->name('journal.publish');
     Route::get('/news-events', [\App\Http\Controllers\Journal\PublicHubController::class, 'newsIndex'])->name('journal.news.index');
     Route::get('/news-events/{slug}', [\App\Http\Controllers\Journal\PublicHubController::class, 'newsShow'])->name('journal.news.show');

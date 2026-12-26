@@ -344,6 +344,10 @@
                                             data-section="journalSubscriptions">Journal Subscriptions</button>
                                         <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
                                             data-section="journalPublishingPackages">Journal Publishing Packages</button>
+                                        <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
+                                            data-section="journalIssueCards">Journal Issue Cards</button>
+                                        <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
+                                            data-section="journalIssueSearch">Journal Issue Search</button>
                                     </div>
                                 </div>
                             </div>
@@ -3236,7 +3240,7 @@
                                         </div>
                                     </div>
                                 </div>
-                            @elseif (in_array($section['section_type'], ['journal-news', 'journal-login', 'journal-register', 'journal-contact', 'journal-publish', 'journal-subscriptions', 'journal-publishing-packages'], true))
+                            @elseif (in_array($section['section_type'], ['journal-news', 'journal-login', 'journal-register', 'journal-contact', 'journal-publish', 'journal-subscriptions', 'journal-publishing-packages', 'journal-issue-cards', 'journal-issue-search'], true))
                                 @php
                                     $journalFormMeta = [
                                         'journal-news' => ['Journal News Search', 'News & events', 'Shows the news search card, then news and event cards.'],
@@ -3246,6 +3250,8 @@
                                         'journal-publish' => ['Journal Publish Form', 'Publish with us', 'Shows the manuscript submit card and published article cards.'],
                                         'journal-subscriptions' => ['Journal Subscriptions', 'Journal subscriptions', 'Shows annual journal subscription cards.'],
                                         'journal-publishing-packages' => ['Journal Publishing Packages', 'Publishing packages', 'Shows publishing package cards with Target Review and fees.'],
+                                        'journal-issue-cards' => ['Journal Issue Cards', 'Journal issues', 'Shows journal issues as cards. Open a card to see published articles in that issue.'],
+                                        'journal-issue-search' => ['Journal Issue Search', 'Search journal issues', 'Shows the issue search card, then matching journal issue cards.'],
                                     ];
                                     $journalFormCard = $journalFormMeta[$section['section_type']] ?? ['Journal card', 'Journal', ''];
                                 @endphp
@@ -4304,6 +4310,14 @@
             if (section === "journalPublishingPackages" || section === "journal-publishing-packages") {
                 sectionName = "Journal Publishing Packages";
                 section = "journalPublishingPackages";
+            }
+            if (section === "journalIssueCards" || section === "journal-issue-cards") {
+                sectionName = "Journal Issue Cards";
+                section = "journalIssueCards";
+            }
+            if (section === "journalIssueSearch" || section === "journal-issue-search") {
+                sectionName = "Journal Issue Search";
+                section = "journalIssueSearch";
             }
             const existingSections = document.querySelectorAll(`.ibox-container`);
             const count = existingSections.length;
@@ -6176,12 +6190,23 @@
                                                             </div>
                                                         </div>
                                                     `;
-            } else if (section === "journalSubscriptions" || section === "journalPublishingPackages") {
-                var journalPackageType = section === "journalPublishingPackages" ? "journal-publishing-packages" : "journal-subscriptions";
-                var journalPackageTitle = section === "journalPublishingPackages" ? "Publishing packages" : "Journal subscriptions";
-                var journalPackageHelp = section === "journalPublishingPackages"
-                    ? "Shows publishing package cards with Target Review and fees."
-                    : "Shows annual journal subscription cards.";
+            } else if (section === "journalSubscriptions" || section === "journalPublishingPackages" || section === "journalIssueCards" || section === "journalIssueSearch") {
+                var journalPackageType = "journal-subscriptions";
+                var journalPackageTitle = "Journal subscriptions";
+                var journalPackageHelp = "Shows annual journal subscription cards.";
+                if (section === "journalPublishingPackages") {
+                    journalPackageType = "journal-publishing-packages";
+                    journalPackageTitle = "Publishing packages";
+                    journalPackageHelp = "Shows publishing package cards with Target Review and fees.";
+                } else if (section === "journalIssueCards") {
+                    journalPackageType = "journal-issue-cards";
+                    journalPackageTitle = "Journal issues";
+                    journalPackageHelp = "Shows journal issues as cards. Open a card to see published articles in that issue.";
+                } else if (section === "journalIssueSearch") {
+                    journalPackageType = "journal-issue-search";
+                    journalPackageTitle = "Search journal issues";
+                    journalPackageHelp = "Shows the issue search card, then matching journal issue cards.";
+                }
                 sectionHTML = `
                                                         <div class="wrapper wrapper-content animated fadeInRight ibox-container" style="padding-bottom:0px;">
                                                             <div class="ibox float-e-margins" style="margin-bottom: 0;">
