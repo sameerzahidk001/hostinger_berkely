@@ -21,7 +21,7 @@
 <div class="cross-path-note" style="margin:0 0 16px;color:#111827;font-size:15px;line-height:1.5;">
     <p style="margin:0 0 8px;font-weight:700;">
         Already registered with
-        @foreach($otherSites as $index => $site)<a href="{{ $site['home'] }}" target="_blank" rel="noopener">{{ $site['label'] }}</a>@if($index < $otherCount - 1) or @endif @endforeach?
+        @foreach($otherSites as $index => $site)<a href="{{ $site['home'] }}" target="_blank" rel="noopener">{{ $site['label'] }}</a>@if($index < $otherCount - 1) or @endif@endforeach?
     </p>
     <p style="margin:0;">
         You can <a href="{{ $currentSite['login'] }}">Sign In</a> to {{ $currentSite['portal'] }} using your existing login credentials.
