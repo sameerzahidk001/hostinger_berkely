@@ -342,6 +342,8 @@
                                             data-section="journalPublish">Journal Publish Form</button>
                                         <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
                                             data-section="journalSubscriptions">Journal Subscriptions</button>
+                                        <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
+                                            data-section="journalPublishingPackages">Journal Publishing Packages</button>
                                     </div>
                                 </div>
                             </div>
@@ -3234,7 +3236,7 @@
                                         </div>
                                     </div>
                                 </div>
-                            @elseif (in_array($section['section_type'], ['journal-news', 'journal-login', 'journal-register', 'journal-contact', 'journal-publish', 'journal-subscriptions'], true))
+                            @elseif (in_array($section['section_type'], ['journal-news', 'journal-login', 'journal-register', 'journal-contact', 'journal-publish', 'journal-subscriptions', 'journal-publishing-packages'], true))
                                 @php
                                     $journalFormMeta = [
                                         'journal-news' => ['Journal News Search', 'News & events', 'Shows the news search card, then news and event cards.'],
@@ -3243,6 +3245,7 @@
                                         'journal-contact' => ['Journal Contact Form', 'Contact Editorial Office', 'Shows the journal contact form in a card.'],
                                         'journal-publish' => ['Journal Publish Form', 'Publish with us', 'Shows the manuscript submit card and published article cards.'],
                                         'journal-subscriptions' => ['Journal Subscriptions', 'Journal subscriptions', 'Shows annual journal subscription cards.'],
+                                        'journal-publishing-packages' => ['Journal Publishing Packages', 'Publishing packages', 'Shows publishing package cards with Target Review and fees.'],
                                     ];
                                     $journalFormCard = $journalFormMeta[$section['section_type']] ?? ['Journal card', 'Journal', ''];
                                 @endphp
@@ -4297,6 +4300,10 @@
             if (section === "journalSubscriptions" || section === "journal-subscriptions") {
                 sectionName = "Journal Subscriptions";
                 section = "journalSubscriptions";
+            }
+            if (section === "journalPublishingPackages" || section === "journal-publishing-packages") {
+                sectionName = "Journal Publishing Packages";
+                section = "journalPublishingPackages";
             }
             const existingSections = document.querySelectorAll(`.ibox-container`);
             const count = existingSections.length;
@@ -6169,7 +6176,12 @@
                                                             </div>
                                                         </div>
                                                     `;
-            } else if (section === "journalSubscriptions") {
+            } else if (section === "journalSubscriptions" || section === "journalPublishingPackages") {
+                var journalPackageType = section === "journalPublishingPackages" ? "journal-publishing-packages" : "journal-subscriptions";
+                var journalPackageTitle = section === "journalPublishingPackages" ? "Publishing packages" : "Journal subscriptions";
+                var journalPackageHelp = section === "journalPublishingPackages"
+                    ? "Shows publishing package cards with Target Review and fees."
+                    : "Shows annual journal subscription cards.";
                 sectionHTML = `
                                                         <div class="wrapper wrapper-content animated fadeInRight ibox-container" style="padding-bottom:0px;">
                                                             <div class="ibox float-e-margins" style="margin-bottom: 0;">
@@ -6181,17 +6193,18 @@
                                                                     </div>
                                                                 </div>
                                                                 <div class="ibox-content">
-                                                                    <input type="hidden" name="sections[${count}][section_type]" value="journal-subscriptions">
+                                                                    <input type="hidden" name="sections[${count}][section_type]" value="${journalPackageType}">
                                                                     <div class="row">
                                                                         <div class="col-md-6">
                                                                             <label class="form-label">Title:</label>
-                                                                            <input type="text" name="sections[${count}][title]" class="form-control" value="Journal subscriptions">
+                                                                            <input type="text" name="sections[${count}][title]" class="form-control" value="${journalPackageTitle}">
                                                                         </div>
                                                                         <div class="col-md-12" style="margin-top:10px;">
                                                                             <label class="form-label">More text:</label>
                                                                             <textarea name="sections[${count}][description]" class="form-control" rows="3"></textarea>
                                                                         </div>
                                                                     </div>
+                                                                    <p class="text-muted" style="margin:8px 0 0;">${journalPackageHelp}</p>
                                                                 </div>
                                                             </div>
                                                         </div>

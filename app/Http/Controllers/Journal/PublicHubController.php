@@ -138,8 +138,11 @@ class PublicHubController extends Controller
         $hasPublishCard = $cmsSections->contains(function ($section) {
             return ($section->section_type ?? '') === 'journal-publish';
         });
+        $hasPackageCard = $cmsSections->contains(function ($section) {
+            return ($section->section_type ?? '') === 'journal-publishing-packages';
+        });
 
-        return view('journal.public.publish', compact('published', 'canSubmit', 'submitUrl', 'cmsSections', 'hasCmsBanner', 'hasPublishCard'));
+        return view('journal.public.publish', compact('published', 'canSubmit', 'submitUrl', 'cmsSections', 'hasCmsBanner', 'hasPublishCard', 'hasPackageCard'));
     }
 
     public function newsIndex()

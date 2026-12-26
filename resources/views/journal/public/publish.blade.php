@@ -3,6 +3,7 @@
 @section('content')
 @php
     $cmsSections = collect($cmsSections ?? []);
+    $hasPackageCard = !empty($hasPackageCard);
 @endphp
 @if(!empty($hasCmsBanner) || $cmsSections->isNotEmpty())
     @include('events.public._cms-sections', ['cmsSections' => $cmsSections, 'hasCmsBanner' => !empty($hasCmsBanner)])
@@ -31,7 +32,7 @@
         @include('journal.public._publish-card', ['cardConfig' => ['title' => 'Publish', 'description' => 'Submit a manuscript for peer review.'], 'publishShowArticles' => false])
     </div>
 @endif
-@if(empty($hasPublishCard))
+@if(empty($hasPackageCard))
 <div class="container mx-auto px-4 pb-8 max-w-6xl">
     @include('journal.public._publishing-package-cards')
 </div>
