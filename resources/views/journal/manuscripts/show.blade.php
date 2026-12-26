@@ -44,6 +44,12 @@
         </div>
     </section>
 
+    <div class="jd-timeline">
+        @foreach($timeline as $step)
+            <span class="jd-step {{ !empty($step['current']) ? 'is-current' : (!empty($step['done']) ? 'is-done' : '') }}">{{ $step['label'] }}</span>
+        @endforeach
+    </div>
+
     <section class="jd-card">
         <div class="jd-card-head"><h2>Payment</h2></div>
         <div class="jd-meta-grid">
@@ -65,12 +71,6 @@
     </section>
 
     @include('journal.manuscripts._file-actions', ['manuscript' => $row])
-
-    <div class="jd-timeline">
-        @foreach($timeline as $step)
-            <span class="jd-step {{ !empty($step['current']) ? 'is-current' : (!empty($step['done']) ? 'is-done' : '') }}">{{ $step['label'] }}</span>
-        @endforeach
-    </div>
 
     <section class="jd-card">
         <div class="jd-card-head"><h2>Abstract</h2></div>
