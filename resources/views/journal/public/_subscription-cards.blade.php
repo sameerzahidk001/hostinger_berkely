@@ -44,7 +44,7 @@
     }
     .journal-sub-card {
         width:100%;
-        max-width:360px;
+        max-width:560px;
         background:#fff;
         border:1px solid #e5e7eb;
         border-radius:16px;

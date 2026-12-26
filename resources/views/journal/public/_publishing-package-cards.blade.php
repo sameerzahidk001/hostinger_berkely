@@ -38,7 +38,7 @@
     }
     .journal-pkg-card {
         width:100%;
-        max-width:320px;
+        max-width:440px;
         background:#fff;
         border:1px solid #e5e7eb;
         border-radius:22px;
