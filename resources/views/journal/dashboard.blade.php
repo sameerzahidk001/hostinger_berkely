@@ -103,14 +103,18 @@
                             <a href="{{ route('journal.manuscripts.show', $ms->id) }}" class="jd-item-title">{{ $ms->title }}</a>
                             <div class="jd-item-meta">
                                 <span class="jd-badge {{ $statusBadge($ms->status) }}">{{ JournalWorkflow::statusLabel($ms->status) }}</span>
-                                @if(method_exists($ms, 'paymentStatusLabel'))
-                                    <span class="jd-badge {{ $ms->isPaid() ? 'jd-badge-green' : 'jd-badge-amber' }}">{{ $ms->paymentStatusLabel() }}</span>
+                                @if(method_exists($ms, 'feePayLabel'))
+                                    <span class="jd-badge {{ $ms->isSubmissionFeePaid() ? 'jd-badge-green' : 'jd-badge-amber' }}">Submission {{ $ms->feePayLabel('submission') }}</span>
+                                    <span class="jd-badge {{ $ms->isProcessingFeePaid() ? 'jd-badge-green' : 'jd-badge-amber' }}">Processing {{ $ms->feePayLabel('processing') }}</span>
                                 @endif
                             </div>
                         </div>
                         <div class="jd-actions" style="margin:0;">
                             @if(method_exists($ms, 'canChoosePublishingPackage') && $ms->canChoosePublishingPackage())
                                 <button type="button" class="jd-btn jd-btn-gold jd-btn-sm js-choose-package" data-id="{{ $ms->id }}" data-title="{{ $ms->title }}" data-package="{{ method_exists($ms, 'packageLabel') ? $ms->packageLabel() : '' }}">Choose package</button>
+                            @endif
+                            @if(method_exists($ms, 'duePaymentStage') && $ms->duePaymentStage())
+                                <a href="{{ route('journal.manuscripts.checkout', $ms->id) }}" class="jd-btn jd-btn-gold jd-btn-sm">Pay now</a>
                             @endif
                             @if(in_array($ms->status, ['draft', 'revision'], true))
                                 <a href="{{ route('journal.manuscripts.edit', $ms->id) }}" class="jd-link">Edit</a>
@@ -165,7 +169,8 @@
                             <th>Editor</th>
                             <th>Reviewer</th>
                             <th>Package</th>
-                            <th>Payment</th>
+                            <th>Submission fee</th>
+                            <th>Processing fee</th>
                             <th>Stage</th>
                             <th></th>
                         </tr>
@@ -190,12 +195,13 @@
                             <td>{{ optional($row->editor)->name ?: 'Unassigned' }}</td>
                             <td>{{ $reviewerNames !== '' ? $reviewerNames : 'Unassigned' }}</td>
                             <td>{{ method_exists($row, 'packageLabel') ? $row->packageLabel() : '—' }}</td>
-                            <td><span class="jd-badge {{ method_exists($row, 'isPaid') && $row->isPaid() ? 'jd-badge-green' : 'jd-badge-amber' }}">{{ method_exists($row, 'paymentStatusLabel') ? $row->paymentStatusLabel() : '—' }}</span></td>
+                            <td>@include('journal.manuscripts._fee-status', ['feeRow' => $row, 'feeStage' => 'submission'])</td>
+                            <td>@include('journal.manuscripts._fee-status', ['feeRow' => $row, 'feeStage' => 'processing'])</td>
                             <td><span class="jd-badge {{ $statusBadge($row->status) }}">{{ JournalWorkflow::statusLabel($row->status) }}</span></td>
                             <td><a href="{{ route('journal.editorial.show', $row->id) }}" class="jd-link">Manage</a></td>
                         </tr>
                     @empty
-                        <tr><td colspan="12" class="jd-muted">No manuscripts in the editorial queue.</td></tr>
+                        <tr><td colspan="13" class="jd-muted">No manuscripts in the editorial queue.</td></tr>
                     @endforelse
                     </tbody>
                 </table>

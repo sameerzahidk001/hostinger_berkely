@@ -18,7 +18,7 @@
     <section class="jd-hero">
         <p class="jd-kicker">Berkeley Journal</p>
         <h1>My manuscripts</h1>
-        <p>Track payment status and choose a publishing package for each submission.</p>
+        <p>Pay the submission fee after you submit. The processing fee is due after acceptance.</p>
     </section>
     <div class="jd-actions">
         <a href="{{ route('journal.manuscripts.create') }}" class="jd-btn">Submit new</a>
@@ -40,7 +40,8 @@
                         <th>Sub-Subject</th>
                         <th>Manuscript Type</th>
                         <th>Package</th>
-                        <th>Payment status</th>
+                        <th>Submission fee</th>
+                        <th>Processing fee</th>
                         <th>Stage</th>
                         <th></th>
                     </tr>
@@ -48,8 +49,6 @@
                 <tbody>
                 @forelse($rows as $row)
                     @php
-                        $payLabel = method_exists($row, 'paymentStatusLabel') ? $row->paymentStatusLabel() : '—';
-                        $payClass = method_exists($row, 'isPaid') && $row->isPaid() ? 'jd-badge-green' : 'jd-badge-amber';
                         $canChoose = method_exists($row, 'canChoosePublishingPackage') && $row->canChoosePublishingPackage();
                     @endphp
                     <tr>
@@ -68,17 +67,13 @@
                                 </div>
                             @endif
                         </td>
-                        <td>
-                            <span class="jd-badge {{ $payClass }}">{{ $payLabel }}</span>
-                            @if(method_exists($row, 'isPaymentPending') && $row->isPaymentPending())
-                                <div style="margin-top:6px;"><a href="{{ route('journal.manuscripts.checkout', $row->id) }}" class="jd-link">Pay now</a></div>
-                            @endif
-                        </td>
+                        <td>@include('journal.manuscripts._fee-status', ['feeRow' => $row, 'feeStage' => 'submission', 'showPayLink' => true])</td>
+                        <td>@include('journal.manuscripts._fee-status', ['feeRow' => $row, 'feeStage' => 'processing', 'showPayLink' => true])</td>
                         <td><span class="jd-badge {{ $statusBadge($row->status) }}">{{ JournalWorkflow::statusLabel($row->status) }}</span></td>
                         <td><a href="{{ route('journal.manuscripts.show', $row->id) }}" class="jd-link">View</a></td>
                     </tr>
                 @empty
-                    <tr><td colspan="11" class="jd-muted">No manuscripts yet.</td></tr>
+                    <tr><td colspan="12" class="jd-muted">No manuscripts yet.</td></tr>
                 @endforelse
                 </tbody>
             </table>

@@ -154,13 +154,27 @@ class EditorialController extends Controller
                 $row->issue_id = $data['issue_id'];
             }
             if ($data['status'] === 'published') {
+                if (method_exists($row, 'isProcessingFeePaid') && ! $row->isProcessingFeePaid()) {
+                    return back()->with('fail', 'Processing fee must be paid before this manuscript can be published.');
+                }
                 $row->published_at = $row->published_at ?: now();
             }
             $row->editor_user_id = $row->editor_user_id ?: Auth::id();
             $row->save();
 
+            if ($row->status === 'accepted' && class_exists(\App\Services\JournalPublishingPaymentService::class)) {
+                \App\Services\JournalPublishingPaymentService::markProcessingDue($row);
+                $row->refresh();
+            }
+
             if (in_array($row->status, ['revision', 'accepted', 'published'], true) && class_exists(\App\Services\JournalUserMailer::class)) {
                 \App\Services\JournalUserMailer::sendManuscriptNotice($row, $row->status);
+            }
+            if ($row->status === 'accepted'
+                && method_exists($row, 'duePaymentStage')
+                && $row->duePaymentStage() === 'processing'
+                && class_exists(\App\Services\JournalUserMailer::class)) {
+                \App\Services\JournalUserMailer::sendPaymentReminder($row);
             }
 
             return back()->with('status', 'Editorial decision saved: ' . JournalWorkflow::statusLabel($row->status));

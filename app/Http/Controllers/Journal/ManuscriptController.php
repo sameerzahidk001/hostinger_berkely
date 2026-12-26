@@ -331,7 +331,7 @@ class ManuscriptController extends Controller
         if (! $hasPdf) {
             return 'Upload the manuscript PDF.';
         }
-        if ($this->packagesRequired() && ! ($row && method_exists($row, 'isPaid') && $row->isPaid())) {
+        if ($this->packagesRequired() && ! ($row && method_exists($row, 'isSubmissionFeePaid') && $row->isSubmissionFeePaid())) {
             $packageId = (int) $request->input('publishing_package_id', $row->publishing_package_id ?? 0);
             $packageOk = $packageId > 0 && \App\Models\JournalPublishingPackage::query()->where('is_active', true)->where('id', $packageId)->exists();
             if (! $packageOk) {
@@ -353,7 +353,7 @@ class ManuscriptController extends Controller
         if (! class_exists(\App\Services\JournalPublishingPaymentService::class)) {
             return null;
         }
-        if ($row->isPaid()) {
+        if (method_exists($row, 'isSubmissionFeePaid') && $row->isSubmissionFeePaid()) {
             return null;
         }
 
@@ -370,13 +370,13 @@ class ManuscriptController extends Controller
         \App\Services\JournalPublishingPaymentService::applyPackage($row, $package);
         $row->refresh();
 
-        if ($submitNow && $row->isPaymentPending()) {
+        if ($submitNow && method_exists($row, 'duePaymentStage') && $row->duePaymentStage() === 'submission') {
             if (class_exists(\App\Services\JournalUserMailer::class)) {
                 \App\Services\JournalUserMailer::sendManuscriptNotice($row, 'submitted');
             }
 
             return redirect()->route('journal.manuscripts.checkout', $row->id)
-                ->with('status', 'Manuscript submitted. Complete the publishing package payment.');
+                ->with('status', 'Manuscript submitted. Complete the submission fee payment.');
         }
 
         return null;

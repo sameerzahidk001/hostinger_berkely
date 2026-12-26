@@ -24,9 +24,13 @@ class PublishingPaymentController extends Controller
     public function checkout(string $id)
     {
         $row = $this->ownedManuscript($id);
-        if ($row->isPaid()) {
+        if ($row->isPaid() || $row->duePaymentStage() === null) {
             return redirect()->route('journal.manuscripts.show', $row->id)
-                ->with('status', 'Publishing payment is already paid.');
+                ->with('status', $row->isPaid()
+                    ? 'Publishing fees are already paid.'
+                    : ($row->isSubmissionFeePaid()
+                        ? 'Submission fee is paid. Processing fee is due after acceptance.'
+                        : 'No publishing fee is due right now.'));
         }
 
         $package = $this->packageFor($row);
@@ -35,7 +39,7 @@ class PublishingPaymentController extends Controller
                 ->with('status', 'Choose a publishing package before payment.');
         }
 
-        if ($package->totalAmount() <= 0) {
+        if ($row->duePaymentAmount() <= 0) {
             JournalPublishingPaymentService::markPaid($row, [
                 'amount' => 0,
                 'currency' => $package->currencyCode(),
@@ -43,11 +47,11 @@ class PublishingPaymentController extends Controller
             ]);
 
             return redirect()->route('journal.manuscripts.show', $row->id)
-                ->with('status', 'Publishing package selected. No payment is due.');
+                ->with('status', 'No payment is due for this fee.');
         }
 
         $stripe = app(StripeCheckoutService::class);
-        $quotes = $stripe->applyEventCheckoutAvailability(JournalPublishingPaymentService::checkoutQuotes($package));
+        $quotes = $stripe->applyEventCheckoutAvailability(JournalPublishingPaymentService::checkoutQuotes($package, $row));
         $payCurrency = strtoupper(trim((string) request()->query('currency', '')));
         $clientSecret = null;
         $publishableKey = $payCurrency !== '' && $payCurrency !== 'AED' ? $stripe->publishableKeyForCurrency($payCurrency) : $stripe->publishableKey();
@@ -73,7 +77,8 @@ class PublishingPaymentController extends Controller
         return view('journal.publishing-checkout', [
             'row' => $row,
             'package' => $package,
-            'feeLabel' => $package->feeLabel(),
+            'feeLabel' => $row->duePaymentLabel(),
+            'dueStage' => $row->duePaymentStage(),
             'quotes' => $quotes,
             'payCurrency' => $payCurrency,
             'stripeReady' => $stripe->anyEventCurrencyEnabled(),
@@ -86,9 +91,9 @@ class PublishingPaymentController extends Controller
     public function choosePackage(Request $request, string $id)
     {
         $row = $this->ownedManuscript($id);
-        if ($row->isPaid()) {
+        if ($row->isSubmissionFeePaid()) {
             return redirect()->route('journal.manuscripts.show', $row->id)
-                ->with('status', 'Publishing payment is already paid.');
+                ->with('status', 'The publishing package is locked after the submission fee is paid.');
         }
         if (method_exists($row, 'canChoosePublishingPackage') && ! $row->canChoosePublishingPackage()) {
             return redirect()->route('journal.manuscripts.show', $row->id)
@@ -106,9 +111,9 @@ class PublishingPaymentController extends Controller
         JournalPublishingPaymentService::applyPackage($row, $package);
         $row->refresh();
 
-        if ($row->isPaymentPending()) {
+        if ($row->duePaymentStage() !== null) {
             return redirect()->route('journal.manuscripts.checkout', $row->id)
-                ->with('status', 'Publishing package selected. Complete the payment.');
+                ->with('status', 'Publishing package selected. Complete the submission fee payment.');
         }
 
         return redirect()->route('journal.manuscripts.show', $row->id)
@@ -118,9 +123,11 @@ class PublishingPaymentController extends Controller
     public function pay(Request $request, string $id, StripeCheckoutService $stripe)
     {
         $row = $this->ownedManuscript($id);
-        if ($row->isPaid()) {
+        if ($row->isPaid() || $row->duePaymentStage() === null) {
             return redirect()->route('journal.manuscripts.show', $row->id)
-                ->with('status', 'Publishing payment is already paid.');
+                ->with('status', $row->isPaid()
+                    ? 'Publishing fees are already paid.'
+                    : 'No publishing fee is due right now.');
         }
 
         $package = $this->packageFor($row);
@@ -129,7 +136,7 @@ class PublishingPaymentController extends Controller
                 ->withErrors(['pay' => 'Choose a publishing package before payment.']);
         }
 
-        if ($package->totalAmount() <= 0) {
+        if ($row->duePaymentAmount() <= 0) {
             JournalPublishingPaymentService::markPaid($row, [
                 'amount' => 0,
                 'currency' => $package->currencyCode(),
@@ -137,7 +144,7 @@ class PublishingPaymentController extends Controller
             ]);
 
             return redirect()->route('journal.manuscripts.show', $row->id)
-                ->with('status', 'Publishing package selected. No payment is due.');
+                ->with('status', 'No payment is due for this fee.');
         }
 
         $payCurrency = strtoupper(trim((string) $request->input('pay_currency', '')));
@@ -150,7 +157,7 @@ class PublishingPaymentController extends Controller
             return back()->withErrors(['pay' => 'Choose to pay in USD, AED, SAR, GBP, OMR, or QAR.']);
         }
 
-        $quotes = $stripe->applyEventCheckoutAvailability(JournalPublishingPaymentService::checkoutQuotes($package));
+        $quotes = $stripe->applyEventCheckoutAvailability(JournalPublishingPaymentService::checkoutQuotes($package, $row));
         if (empty($quotes[$payCurrency]['available'])) {
             return back()->withErrors(['pay' => $payCurrency . ' payment is not available right now.']);
         }
@@ -192,7 +199,17 @@ class PublishingPaymentController extends Controller
                 ->withErrors(['pay' => 'Payment was not confirmed. Please try again.']);
         }
 
-        $paidAmount = (float) session('journal_publishing_pending_amount', $row->payment_amount ?? ($package?->totalAmount() ?? 0));
+        $knownRefs = [
+            (string) ($row->payment_reference ?? ''),
+            (string) ($row->submission_payment_reference ?? ''),
+            (string) ($row->processing_payment_reference ?? ''),
+        ];
+        if ($sessionId !== '' && in_array($sessionId, $knownRefs, true)) {
+            return redirect()->route('journal.manuscripts.show', $row->id)
+                ->with('status', 'Payment received.');
+        }
+
+        $paidAmount = (float) session('journal_publishing_pending_amount', $row->duePaymentAmount() ?: ($row->payment_amount ?? 0));
         $paidCurrency = strtoupper((string) session('journal_publishing_pending_currency', $row->payment_currency ?: ($package?->currencyCode() ?: 'GBP')));
         session()->forget([
             'journal_publishing_pending_manuscript_id',
@@ -207,7 +224,7 @@ class PublishingPaymentController extends Controller
         ]);
 
         return redirect()->route('journal.manuscripts.show', $row->id)
-            ->with('status', 'Payment received. Publishing package is paid.');
+            ->with('status', 'Payment received.');
     }
 
     public function returnFromNoon(Request $request, string $id, NoonCheckoutService $checkout)
@@ -227,9 +244,9 @@ class PublishingPaymentController extends Controller
 
         $completed = $checkout->completePortalOrder($request, $orderId !== '' ? $orderId : (string) ($pending['order_id'] ?? ''), true);
         $row->refresh();
-        if (($completed && (string) ($completed['kind'] ?? '') === 'journal_publishing') || $row->isPaid()) {
+        if (($completed && (string) ($completed['kind'] ?? '') === 'journal_publishing') || $row->duePaymentStage() === null) {
             return redirect()->route('journal.manuscripts.show', $row->id)
-                ->with('status', 'Payment received. Publishing package is paid.');
+                ->with('status', 'Payment received.');
         }
 
         return redirect()->route('journal.manuscripts.checkout', $row->id)
@@ -266,19 +283,19 @@ class PublishingPaymentController extends Controller
         }
 
         $stripe = app(StripeCheckoutService::class);
-        $quotes = $stripe->applyEventCheckoutAvailability(JournalPublishingPaymentService::checkoutQuotes($package));
+        $quotes = $stripe->applyEventCheckoutAvailability(JournalPublishingPaymentService::checkoutQuotes($package, $row));
         if (empty($quotes['AED']['available'])) {
             return redirect()->route('journal.manuscripts.checkout', $row->id)
                 ->withErrors(['pay' => 'AED payment is not available right now.']);
         }
 
-        $amount = (float) ($quotes['AED']['amount'] ?? $package->totalAmount());
+        $amount = (float) ($quotes['AED']['amount'] ?? $row->duePaymentAmount());
         $returnUrl = rtrim($request->getSchemeAndHttpHost(), '/') . '/journal/manuscripts/' . $row->id . '/noon-return';
 
         try {
             $session = $noon->initiatePortalCheckout(
                 $amount,
-                $package->name . ' publishing',
+                $package->name . ' ' . ($row->duePaymentStage() === 'processing' ? 'processing fee' : 'submission fee'),
                 $noon->makeJournalPublishingReference((int) $row->id),
                 $returnUrl,
                 $request,
@@ -307,7 +324,7 @@ class PublishingPaymentController extends Controller
             throw new \RuntimeException('Stripe is not configured.');
         }
 
-        $quotes = $stripe->applyEventCheckoutAvailability(JournalPublishingPaymentService::checkoutQuotes($package));
+        $quotes = $stripe->applyEventCheckoutAvailability(JournalPublishingPaymentService::checkoutQuotes($package, $row));
         $quote = $quotes[$payCurrency] ?? null;
         if (! is_array($quote) || empty($quote['available'])) {
             throw new \RuntimeException($payCurrency . ' payment is not available right now.');
@@ -332,7 +349,7 @@ class PublishingPaymentController extends Controller
                     'currency' => strtolower($payCurrency),
                     'unit_amount' => $cents,
                     'product_data' => [
-                        'name' => $package->name . ' (' . $package->paceLabel() . ', ' . $package->targetReviewLabel() . ')',
+                        'name' => $package->name . ' ' . ($row->duePaymentStage() === 'processing' ? 'processing fee' : 'submission fee') . ' (' . $package->paceLabel() . ', ' . $package->targetReviewLabel() . ')',
                     ],
                 ],
             ]],
@@ -342,6 +359,7 @@ class PublishingPaymentController extends Controller
                 'user_id' => (string) Auth::id(),
                 'charge_currency' => $payCurrency,
                 'charge_amount' => (string) $amount,
+                'payment_stage' => (string) ($row->duePaymentStage() ?: 'submission'),
             ],
         ]);
 
