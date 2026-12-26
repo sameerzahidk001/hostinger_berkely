@@ -208,6 +208,9 @@ if (!function_exists('section_type_aliases')) {
             'journal-publish-form' => 'journal-publish',
             'journal-subscriptions' => 'journal-subscriptions',
             'journal-subscription-cards' => 'journal-subscriptions',
+            'journal-publishing-packages' => 'journal-publishing-packages',
+            'journal-publishing-package-cards' => 'journal-publishing-packages',
+            'journal-packages' => 'journal-publishing-packages',
         ];
     }
 }

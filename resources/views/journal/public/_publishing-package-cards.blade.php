@@ -1,4 +1,13 @@
 @php
+    $cardConfig = is_array($cardConfig ?? null) ? $cardConfig : [];
+    $packageHeading = trim((string) ($cardConfig['title'] ?? 'Publishing packages'));
+    if ($packageHeading === '') {
+        $packageHeading = 'Publishing packages';
+    }
+    $packageIntro = trim((string) ($cardConfig['description'] ?? ''));
+    if ($packageIntro === '') {
+        $packageIntro = 'Choose a publishing package. The submission fee is due after you submit. The processing fee is due after acceptance.';
+    }
     $publishingPackages = collect();
     try {
         if (class_exists(\App\Models\JournalPublishingPackage::class) && \App\Models\JournalPublishingPackage::ensureTable()) {
@@ -52,8 +61,8 @@
     }
 </style>
 <div class="journal-pkg-shell">
-    <h2>Publishing packages</h2>
-    <p class="journal-pkg-intro">Choose a publishing package. The submission fee is due after you submit. The processing fee is due after acceptance.</p>
+    <h2>{{ $packageHeading }}</h2>
+    <p class="journal-pkg-intro">{{ $packageIntro }}</p>
     <div class="journal-pkg-grid">
         @forelse($publishingPackages as $package)
             <article class="journal-pkg-card">
