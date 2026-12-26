@@ -41,17 +41,22 @@
             <div class="jd-meta"><span>Language</span><strong>{{ $row->language ?: '—' }}</strong></div>
             <div class="jd-meta"><span>Keywords</span><strong>{{ $row->keywords ?: '—' }}</strong></div>
             <div class="jd-meta"><span>Submitted</span><strong>{{ optional($row->submitted_at ?: $row->created_at)->format('Y-m-d') ?: '—' }}</strong></div>
-            <div class="jd-meta"><span>Publishing package</span><strong>{{ method_exists($row, 'packageLabel') ? $row->packageLabel() : '—' }}</strong></div>
         </div>
     </section>
 
     <section class="jd-card">
         <div class="jd-card-head"><h2>Payment</h2></div>
         <div class="jd-meta-grid">
+            <div class="jd-meta" style="grid-column:1 / -1;"><span>Publishing package</span><strong>{{ method_exists($row, 'packageLabel') ? $row->packageLabel() : '—' }}</strong></div>
             <div class="jd-meta"><span>Submission fee</span><strong>@include('journal.manuscripts._fee-status', ['feeRow' => $row, 'feeStage' => 'submission', 'showPayLink' => false])</strong></div>
             <div class="jd-meta"><span>Processing fee</span><strong>@include('journal.manuscripts._fee-status', ['feeRow' => $row, 'feeStage' => 'processing', 'showPayLink' => false])</strong></div>
             <div class="jd-meta"><span>Payment status</span><strong>{{ method_exists($row, 'paymentStatusLabel') ? $row->paymentStatusLabel() : '—' }}</strong></div>
         </div>
+        @if($isOwner && method_exists($row, 'canChoosePublishingPackage') && $row->canChoosePublishingPackage())
+            <div class="jd-actions" style="margin:16px 0 0;">
+                <button type="button" class="jd-btn jd-btn-gold js-choose-package" data-id="{{ $row->id }}" data-title="{{ $row->title }}" data-package="{{ method_exists($row, 'packageLabel') ? $row->packageLabel() : '' }}">Choose package</button>
+            </div>
+        @endif
         @if($isOwner && method_exists($row, 'duePaymentStage') && $row->duePaymentStage())
             <div class="jd-actions" style="margin:16px 0 0;">
                 <a href="{{ route('journal.manuscripts.checkout', $row->id) }}" class="jd-btn jd-btn-gold">Pay now</a>
@@ -80,9 +85,6 @@
     @endif
 
     <div class="jd-actions">
-        @if($isOwner && method_exists($row, 'canChoosePublishingPackage') && $row->canChoosePublishingPackage())
-            <button type="button" class="jd-btn jd-btn-gold js-choose-package" data-id="{{ $row->id }}" data-title="{{ $row->title }}" data-package="{{ method_exists($row, 'packageLabel') ? $row->packageLabel() : '' }}">Choose package</button>
-        @endif
         @if($isOwner && in_array($row->status, ['draft', 'revision'], true))
             <a href="{{ route('journal.manuscripts.edit', $row->id) }}" class="jd-btn">{{ $row->status === 'revision' ? 'Revise & resubmit' : 'Edit draft' }}</a>
         @endif
