@@ -438,6 +438,7 @@
     $pathRootForLayout = explode('/', trim(request()->path(), '/'))[0] ?? '';
     $isJournalPathLayout = $pathRootForLayout === 'journal' || $pathRootForLayout === 'academic-journal';
     $isEventsPathLayout = $pathRootForLayout === 'events';
+    $isConsultingPathLayout = $pathRootForLayout === 'consulting';
 @endphp
 @php
     if (function_exists('public_menus_without_disabled_pages')) {
@@ -690,6 +691,9 @@
 
     @if(!empty($isJournalPathLayout) && auth()->check())
         @include('journal.portal._nav')
+    @endif
+    @if(!empty($isConsultingPathLayout) && auth()->check())
+        @include('consulting.portal._nav')
     @endif
 
     @yield('content')

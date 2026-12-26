@@ -1,8 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Consulting History')
 @section('content')
-<div class="container mx-auto px-4 site-content-offset pb-16 max-w-4xl">
-    @include('consulting.portal._nav')
+<div class="container mx-auto px-4 pb-16 max-w-4xl" style="padding-top:24px;">
     <h1 class="text-3xl font-bold text-[#000435] mb-2">History</h1>
     <p class="text-gray-600 mb-4">Your Consulting activity history.</p>
     <p style="margin:0 0 16px;color:#6b7280;font-size:13px;">
