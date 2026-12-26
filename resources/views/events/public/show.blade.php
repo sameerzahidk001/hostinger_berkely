@@ -798,7 +798,7 @@
     <section class="mb-12" id="overview">
         <h2 class="{{ $sectionHeading }}">Overview</h2>
         @if($row->summary)
-            <p class="text-gray-700 text-lg mb-4">{{ $row->summary }}</p>
+            <div class="prose max-w-none mb-4">{!! $row->summary !!}</div>
         @endif
         @if($row->body)
             <div class="prose max-w-none mb-8">{!! $row->body !!}</div>
