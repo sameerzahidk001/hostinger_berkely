@@ -103,14 +103,19 @@
                             <a href="{{ route('journal.manuscripts.show', $ms->id) }}" class="jd-item-title">{{ $ms->title }}</a>
                             <div class="jd-item-meta">
                                 <span class="jd-badge {{ $statusBadge($ms->status) }}">{{ JournalWorkflow::statusLabel($ms->status) }}</span>
-                                @if(method_exists($ms, 'paymentStatusLabel') && $ms->paymentStatusLabel() !== '—')
+                                @if(method_exists($ms, 'paymentStatusLabel'))
                                     <span class="jd-badge {{ $ms->isPaid() ? 'jd-badge-green' : 'jd-badge-amber' }}">{{ $ms->paymentStatusLabel() }}</span>
                                 @endif
                             </div>
                         </div>
-                        @if(in_array($ms->status, ['draft', 'revision'], true))
-                            <a href="{{ route('journal.manuscripts.edit', $ms->id) }}" class="jd-link">Edit</a>
-                        @endif
+                        <div class="jd-actions" style="margin:0;">
+                            @if(method_exists($ms, 'canChoosePublishingPackage') && $ms->canChoosePublishingPackage())
+                                <button type="button" class="jd-btn jd-btn-gold jd-btn-sm js-choose-package" data-id="{{ $ms->id }}" data-title="{{ $ms->title }}" data-package="{{ method_exists($ms, 'packageLabel') ? $ms->packageLabel() : '' }}">Choose package</button>
+                            @endif
+                            @if(in_array($ms->status, ['draft', 'revision'], true))
+                                <a href="{{ route('journal.manuscripts.edit', $ms->id) }}" class="jd-link">Edit</a>
+                            @endif
+                        </div>
                     </li>
                 @empty
                     <li class="jd-muted">No submissions yet.</li>
@@ -185,7 +190,7 @@
                             <td>{{ optional($row->editor)->name ?: 'Unassigned' }}</td>
                             <td>{{ $reviewerNames !== '' ? $reviewerNames : 'Unassigned' }}</td>
                             <td>{{ method_exists($row, 'packageLabel') ? $row->packageLabel() : '—' }}</td>
-                            <td>{{ method_exists($row, 'paymentDetailsLabel') ? $row->paymentDetailsLabel() : '—' }}</td>
+                            <td><span class="jd-badge {{ method_exists($row, 'isPaid') && $row->isPaid() ? 'jd-badge-green' : 'jd-badge-amber' }}">{{ method_exists($row, 'paymentStatusLabel') ? $row->paymentStatusLabel() : '—' }}</span></td>
                             <td><span class="jd-badge {{ $statusBadge($row->status) }}">{{ JournalWorkflow::statusLabel($row->status) }}</span></td>
                             <td><a href="{{ route('journal.editorial.show', $row->id) }}" class="jd-link">Manage</a></td>
                         </tr>
@@ -222,4 +227,7 @@
         </section>
     </div>
 </div>
+@if(!empty($isAuthor))
+    @include('journal.manuscripts._package-picker')
+@endif
 @endsection

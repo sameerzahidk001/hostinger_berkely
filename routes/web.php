@@ -1083,6 +1083,7 @@ Route::prefix('journal')->group(function () {
         Route::get('/manuscripts/{id}/edit', [\App\Http\Controllers\Journal\ManuscriptController::class, 'edit'])->name('journal.manuscripts.edit');
         Route::put('/manuscripts/{id}', [\App\Http\Controllers\Journal\ManuscriptController::class, 'update'])->name('journal.manuscripts.update');
         Route::post('/manuscripts/{id}/withdraw', [\App\Http\Controllers\Journal\ManuscriptController::class, 'withdraw'])->name('journal.manuscripts.withdraw');
+        Route::post('/manuscripts/{id}/package', [\App\Http\Controllers\Journal\PublishingPaymentController::class, 'choosePackage'])->whereNumber('id')->name('journal.manuscripts.package');
         Route::get('/manuscripts/{id}/checkout', [\App\Http\Controllers\Journal\PublishingPaymentController::class, 'checkout'])->whereNumber('id')->name('journal.manuscripts.checkout');
         Route::post('/manuscripts/{id}/checkout', [\App\Http\Controllers\Journal\PublishingPaymentController::class, 'pay'])->whereNumber('id')->name('journal.manuscripts.checkout.pay');
         Route::get('/manuscripts/{id}/checkout/return', [\App\Http\Controllers\Journal\PublishingPaymentController::class, 'returnFromGateway'])->whereNumber('id')->name('journal.manuscripts.checkout.return');

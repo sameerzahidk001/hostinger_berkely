@@ -26,7 +26,7 @@
         <p>{{ JournalWorkflow::statusHelp($row->status) }}</p>
         <div class="jd-roles">
             <span class="jd-badge {{ $statusClass }}">{{ JournalWorkflow::statusLabel($row->status) }}</span>
-            @if(method_exists($row, 'paymentStatusLabel') && $row->paymentStatusLabel() !== '—')
+            @if(method_exists($row, 'paymentStatusLabel'))
                 <span class="jd-badge {{ $payClass }}">{{ $row->paymentStatusLabel() }}</span>
             @endif
             <span class="jd-role">Author: {{ optional($row->author)->name ?: '—' }}</span>
@@ -52,7 +52,7 @@
         </div>
     </section>
 
-    @if(method_exists($row, 'isPaymentPending') && $row->isPaymentPending())
+    @if((method_exists($row, 'needsPublishingPayment') && $row->needsPublishingPayment()) || (method_exists($row, 'isPaymentPending') && $row->isPaymentPending()))
         <form method="POST" action="{{ route('journal.editorial.update', $row->id) }}" class="jd-actions">
             @csrf @method('PUT')
             <input type="hidden" name="action" value="remind_payment">

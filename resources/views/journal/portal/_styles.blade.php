@@ -121,6 +121,7 @@
         cursor: pointer;
     }
     .jd-btn-gold { background: #c9a227; color: #000435 !important; }
+    .jd-btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
     .jd-btn-light { background: #fff; color: #000435 !important; border: 1px solid #d1d5db; }
     .jd-btn-danger { background: #fff; color: #b91c1c !important; border: 1px solid #fecaca; }
     .jd-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 18px; }

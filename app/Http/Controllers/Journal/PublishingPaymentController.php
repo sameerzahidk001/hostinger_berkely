@@ -31,7 +31,7 @@ class PublishingPaymentController extends Controller
 
         $package = $this->packageFor($row);
         if (! $package) {
-            return redirect()->route('journal.manuscripts.show', $row->id)
+            return redirect()->route('journal.manuscripts.show', ['id' => $row->id, 'choose_package' => 1])
                 ->with('status', 'Choose a publishing package before payment.');
         }
 
@@ -83,6 +83,38 @@ class PublishingPaymentController extends Controller
         ]);
     }
 
+    public function choosePackage(Request $request, string $id)
+    {
+        $row = $this->ownedManuscript($id);
+        if ($row->isPaid()) {
+            return redirect()->route('journal.manuscripts.show', $row->id)
+                ->with('status', 'Publishing payment is already paid.');
+        }
+        if (method_exists($row, 'canChoosePublishingPackage') && ! $row->canChoosePublishingPackage()) {
+            return redirect()->route('journal.manuscripts.show', $row->id)
+                ->with('status', 'A publishing package cannot be chosen for this manuscript.');
+        }
+
+        $packageId = (int) $request->input('publishing_package_id', 0);
+        $package = $packageId > 0
+            ? JournalPublishingPackage::query()->where('is_active', true)->find($packageId)
+            : null;
+        if (! $package) {
+            return back()->withErrors(['publishing_package_id' => 'Select a publishing package.']);
+        }
+
+        JournalPublishingPaymentService::applyPackage($row, $package);
+        $row->refresh();
+
+        if ($row->isPaymentPending()) {
+            return redirect()->route('journal.manuscripts.checkout', $row->id)
+                ->with('status', 'Publishing package selected. Complete the payment.');
+        }
+
+        return redirect()->route('journal.manuscripts.show', $row->id)
+            ->with('status', 'Publishing package selected. No payment is due.');
+    }
+
     public function pay(Request $request, string $id, StripeCheckoutService $stripe)
     {
         $row = $this->ownedManuscript($id);
@@ -93,7 +125,7 @@ class PublishingPaymentController extends Controller
 
         $package = $this->packageFor($row);
         if (! $package) {
-            return redirect()->route('journal.manuscripts.show', $row->id)
+            return redirect()->route('journal.manuscripts.show', ['id' => $row->id, 'choose_package' => 1])
                 ->withErrors(['pay' => 'Choose a publishing package before payment.']);
         }
 

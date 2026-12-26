@@ -22,7 +22,7 @@
         <p>{{ JournalWorkflow::statusHelp($row->status) }}</p>
         <div class="jd-roles">
             <span class="jd-badge {{ $statusClass }}">{{ JournalWorkflow::statusLabel($row->status) }}</span>
-            @if(method_exists($row, 'paymentStatusLabel') && $row->paymentStatusLabel() !== '—')
+            @if(method_exists($row, 'paymentStatusLabel'))
                 <span class="jd-badge {{ $payClass }}">{{ $row->paymentStatusLabel() }}</span>
             @endif
             @if($row->doi)<span class="jd-role">DOI {{ $row->doi }}</span>@endif
@@ -67,6 +67,9 @@
     @endif
 
     <div class="jd-actions">
+        @if($isOwner && method_exists($row, 'canChoosePublishingPackage') && $row->canChoosePublishingPackage())
+            <button type="button" class="jd-btn jd-btn-gold js-choose-package" data-id="{{ $row->id }}" data-title="{{ $row->title }}" data-package="{{ method_exists($row, 'packageLabel') ? $row->packageLabel() : '' }}">Choose package</button>
+        @endif
         @if($isOwner && method_exists($row, 'isPaymentPending') && $row->isPaymentPending())
             <a href="{{ route('journal.manuscripts.checkout', $row->id) }}" class="jd-btn jd-btn-gold">Pay publishing package</a>
         @endif
@@ -102,4 +105,7 @@
         </ul>
     </section>
 </div>
+@if($isOwner)
+    @include('journal.manuscripts._package-picker')
+@endif
 @endsection

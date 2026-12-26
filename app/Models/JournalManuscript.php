@@ -350,7 +350,18 @@ class JournalManuscript extends Model
             return 'Payment pending';
         }
 
-        return '—';
+        return 'Package not selected';
+    }
+
+    public function canChoosePublishingPackage(): bool
+    {
+        return ! $this->isPaid() && ! in_array((string) $this->status, ['rejected', 'withdrawn'], true);
+    }
+
+    public function needsPublishingPayment(): bool
+    {
+        return ! $this->isPaid()
+            && ! in_array((string) $this->status, ['draft', 'rejected', 'withdrawn'], true);
     }
 
     public function packageLabel(): string
@@ -375,7 +386,7 @@ class JournalManuscript extends Model
     public function paymentDetailsLabel(): string
     {
         if (! $this->isPaid() && ! $this->isPaymentPending()) {
-            return '—';
+            return $this->paymentStatusLabel();
         }
         $currency = strtoupper(trim((string) ($this->payment_currency ?: '')));
         $amount = $this->payment_amount;

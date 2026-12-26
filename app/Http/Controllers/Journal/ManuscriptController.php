@@ -40,8 +40,11 @@ class ManuscriptController extends Controller
             ->orderByDesc('submitted_at')
             ->orderByDesc('id')
             ->get();
+        $publishingPackages = class_exists(\App\Services\JournalPublishingPaymentService::class)
+            ? \App\Services\JournalPublishingPaymentService::activePackages()
+            : collect();
 
-        return view('journal.manuscripts.index', compact('rows'));
+        return view('journal.manuscripts.index', compact('rows', 'publishingPackages'));
     }
 
     public function create()
@@ -107,8 +110,11 @@ class ManuscriptController extends Controller
         }
 
         $timeline = JournalWorkflow::timelineFor($row->status);
+        $publishingPackages = class_exists(\App\Services\JournalPublishingPaymentService::class)
+            ? \App\Services\JournalPublishingPaymentService::activePackages()
+            : collect();
 
-        return view('journal.manuscripts.show', compact('row', 'isOwner', 'timeline'));
+        return view('journal.manuscripts.show', compact('row', 'isOwner', 'timeline', 'publishingPackages'));
     }
 
     public function edit(string $id)
