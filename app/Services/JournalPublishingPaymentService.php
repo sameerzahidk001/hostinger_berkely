@@ -27,12 +27,16 @@ class JournalPublishingPaymentService
             ->get();
     }
 
-    public static function checkoutQuotes(JournalPublishingPackage $package): array
+    public static function checkoutQuotes(JournalPublishingPackage $package, ?JournalManuscript $row = null): array
     {
-        return EventMembershipService::quotesForAmount(
-            $package->totalAmount(),
-            $package->currencyCode()
-        );
+        $amount = $row && method_exists($row, 'duePaymentAmount')
+            ? (float) $row->duePaymentAmount()
+            : $package->totalAmount();
+        $currency = $row && method_exists($row, 'feeCurrency')
+            ? $row->feeCurrency()
+            : $package->currencyCode();
+
+        return EventMembershipService::quotesForAmount($amount, $currency);
     }
 
     public static function applyPackage(JournalManuscript $row, JournalPublishingPackage $package): void
@@ -63,39 +67,124 @@ class JournalPublishingPaymentService
         if (Schema::hasColumn('journal_manuscripts', 'publishing_fee')) {
             $row->publishing_fee = (float) $package->publishing_fee;
         }
-        if (Schema::hasColumn('journal_manuscripts', 'payment_currency') && ! $row->isPaid()) {
+        if (Schema::hasColumn('journal_manuscripts', 'payment_currency') && ! $row->isSubmissionFeePaid()) {
             $row->payment_currency = $package->currencyCode();
         }
-        if (Schema::hasColumn('journal_manuscripts', 'payment_amount') && ! $row->isPaid()) {
-            $row->payment_amount = $package->totalAmount();
+        if (Schema::hasColumn('journal_manuscripts', 'submission_payment_status') && ! $row->isSubmissionFeePaid()) {
+            $row->submission_payment_status = ((float) $package->processing_fee) > 0 ? 'pending' : 'paid';
+            if (((float) $package->processing_fee) <= 0 && Schema::hasColumn('journal_manuscripts', 'submission_paid_at')) {
+                $row->submission_paid_at = $row->submission_paid_at ?: now();
+            }
         }
-        if (Schema::hasColumn('journal_manuscripts', 'payment_status') && ! $row->isPaid()) {
-            $row->payment_status = $package->totalAmount() > 0 ? 'pending' : 'paid';
-            if ($package->totalAmount() <= 0 && Schema::hasColumn('journal_manuscripts', 'paid_at')) {
-                $row->paid_at = $row->paid_at ?: now();
+        if (Schema::hasColumn('journal_manuscripts', 'processing_payment_status')
+            && in_array((string) $row->status, ['accepted', 'published'], true)
+            && ! $row->isProcessingFeePaid()) {
+            $row->processing_payment_status = ((float) $package->publishing_fee) > 0 ? 'pending' : 'paid';
+            if (((float) $package->publishing_fee) <= 0 && Schema::hasColumn('journal_manuscripts', 'processing_paid_at')) {
+                $row->processing_paid_at = $row->processing_paid_at ?: now();
             }
         }
         $row->save();
+        $row->refresh();
+        self::syncOverallPayment($row);
+    }
+
+    public static function markProcessingDue(JournalManuscript $row): void
+    {
+        if ((int) ($row->publishing_package_id ?? 0) <= 0) {
+            return;
+        }
+        if ($row->isProcessingFeePaid()) {
+            self::syncOverallPayment($row);
+
+            return;
+        }
+        if (Schema::hasColumn('journal_manuscripts', 'processing_payment_status')) {
+            $row->processing_payment_status = $row->processingFeeAmount() > 0 ? 'pending' : 'paid';
+        }
+        if ($row->processingFeeAmount() <= 0 && Schema::hasColumn('journal_manuscripts', 'processing_paid_at')) {
+            $row->processing_paid_at = $row->processing_paid_at ?: now();
+        }
+        $row->save();
+        $row->refresh();
+        self::syncOverallPayment($row);
     }
 
     public static function markPaid(JournalManuscript $row, array $payment = []): void
+    {
+        $stage = method_exists($row, 'duePaymentStage') ? $row->duePaymentStage() : null;
+        if ($stage === null && $row->isPaid()) {
+            return;
+        }
+        if ($stage === null) {
+            $stage = ! $row->isSubmissionFeePaid() ? 'submission' : 'processing';
+        }
+
+        $amount = array_key_exists('amount', $payment) ? $payment['amount'] : $row->duePaymentAmount();
+        $currency = ! empty($payment['currency']) ? strtoupper((string) $payment['currency']) : $row->feeCurrency();
+        $reference = ! empty($payment['reference']) ? (string) $payment['reference'] : null;
+
+        if ($stage === 'processing') {
+            if (Schema::hasColumn('journal_manuscripts', 'processing_payment_status')) {
+                $row->processing_payment_status = 'paid';
+            }
+            if (Schema::hasColumn('journal_manuscripts', 'processing_payment_amount')) {
+                $row->processing_payment_amount = $amount;
+            }
+            if (Schema::hasColumn('journal_manuscripts', 'processing_payment_currency')) {
+                $row->processing_payment_currency = $currency;
+            }
+            if ($reference && Schema::hasColumn('journal_manuscripts', 'processing_payment_reference')) {
+                $row->processing_payment_reference = $reference;
+            }
+            if (Schema::hasColumn('journal_manuscripts', 'processing_paid_at')) {
+                $row->processing_paid_at = $row->processing_paid_at ?: now();
+            }
+        } else {
+            if (Schema::hasColumn('journal_manuscripts', 'submission_payment_status')) {
+                $row->submission_payment_status = 'paid';
+            }
+            if (Schema::hasColumn('journal_manuscripts', 'submission_payment_amount')) {
+                $row->submission_payment_amount = $amount;
+            }
+            if (Schema::hasColumn('journal_manuscripts', 'submission_payment_currency')) {
+                $row->submission_payment_currency = $currency;
+            }
+            if ($reference && Schema::hasColumn('journal_manuscripts', 'submission_payment_reference')) {
+                $row->submission_payment_reference = $reference;
+            }
+            if (Schema::hasColumn('journal_manuscripts', 'submission_paid_at')) {
+                $row->submission_paid_at = $row->submission_paid_at ?: now();
+            }
+        }
+
+        if (Schema::hasColumn('journal_manuscripts', 'payment_amount')) {
+            $row->payment_amount = $amount;
+        }
+        if (Schema::hasColumn('journal_manuscripts', 'payment_currency')) {
+            $row->payment_currency = $currency;
+        }
+        if ($reference && Schema::hasColumn('journal_manuscripts', 'payment_reference')) {
+            $row->payment_reference = $reference;
+        }
+        $row->save();
+        $row->refresh();
+        self::syncOverallPayment($row);
+    }
+
+    public static function syncOverallPayment(JournalManuscript $row): void
     {
         if (! Schema::hasColumn('journal_manuscripts', 'payment_status')) {
             return;
         }
 
-        $row->payment_status = 'paid';
-        if (array_key_exists('amount', $payment) && Schema::hasColumn('journal_manuscripts', 'payment_amount')) {
-            $row->payment_amount = $payment['amount'];
-        }
-        if (! empty($payment['currency']) && Schema::hasColumn('journal_manuscripts', 'payment_currency')) {
-            $row->payment_currency = strtoupper((string) $payment['currency']);
-        }
-        if (! empty($payment['reference']) && Schema::hasColumn('journal_manuscripts', 'payment_reference')) {
-            $row->payment_reference = (string) $payment['reference'];
-        }
-        if (Schema::hasColumn('journal_manuscripts', 'paid_at')) {
-            $row->paid_at = $row->paid_at ?: now();
+        if ($row->isPaid()) {
+            $row->payment_status = 'paid';
+            if (Schema::hasColumn('journal_manuscripts', 'paid_at')) {
+                $row->paid_at = $row->paid_at ?: now();
+            }
+        } elseif ($row->duePaymentStage() !== null || $row->isSubmissionFeePaid()) {
+            $row->payment_status = 'pending';
         }
         $row->save();
     }

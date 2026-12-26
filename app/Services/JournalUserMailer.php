@@ -237,7 +237,7 @@ class JournalUserMailer
             '{manuscript_id}' => method_exists($row, 'publicCode') ? $row->publicCode() : ('BJM-' . $row->id),
             '{title}' => (string) $row->title,
             '{package}' => method_exists($row, 'packageLabel') ? $row->packageLabel() : 'Publishing package',
-            '{amount}' => method_exists($row, 'paymentDetailsLabel') ? $row->paymentDetailsLabel() : 'Payment pending',
+            '{amount}' => method_exists($row, 'duePaymentLabel') ? $row->duePaymentLabel() : (method_exists($row, 'paymentDetailsLabel') ? $row->paymentDetailsLabel() : 'Payment pending'),
             '{payment_url}' => url('/journal/manuscripts/' . $row->id . '/checkout'),
             '{manuscript_url}' => url('/journal/manuscripts/' . $row->id),
             '{login_url}' => $loginUrl,

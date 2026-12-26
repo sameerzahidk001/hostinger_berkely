@@ -48,7 +48,7 @@
     <div class="jd-pkg-modal" role="dialog" aria-modal="true" aria-labelledby="jd-package-title">
         <div class="jd-pkg-head">
             <h2 id="jd-package-title">Choose publishing package</h2>
-            <p id="jd-package-copy">Select slow or fast publishing for this manuscript.</p>
+            <p id="jd-package-copy">Select slow or fast publishing. You will pay the submission fee next. The processing fee is due after acceptance.</p>
         </div>
         <form method="POST" id="jd-package-form" action="#">
             @csrf
@@ -73,7 +73,7 @@
             <div class="jd-pkg-foot">
                 <button type="button" class="jd-btn jd-btn-light" id="jd-package-cancel">Cancel</button>
                 @if($publishingPackages->isNotEmpty())
-                    <button type="submit" class="jd-btn jd-btn-gold">Continue to payment</button>
+                    <button type="submit" class="jd-btn jd-btn-gold">Continue to submission fee</button>
                 @endif
             </div>
         </form>

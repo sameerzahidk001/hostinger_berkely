@@ -24,6 +24,10 @@ class JournalManuscript extends Model
         'target_review_min', 'target_review_max',
         'processing_fee', 'publishing_fee', 'payment_status', 'payment_amount', 'payment_currency',
         'payment_reference', 'paid_at',
+        'submission_payment_status', 'submission_payment_amount', 'submission_payment_currency',
+        'submission_payment_reference', 'submission_paid_at',
+        'processing_payment_status', 'processing_payment_amount', 'processing_payment_currency',
+        'processing_payment_reference', 'processing_paid_at',
     ];
 
     protected $casts = [
@@ -41,6 +45,10 @@ class JournalManuscript extends Model
         'publishing_fee' => 'float',
         'payment_amount' => 'float',
         'paid_at' => 'datetime',
+        'submission_payment_amount' => 'float',
+        'submission_paid_at' => 'datetime',
+        'processing_payment_amount' => 'float',
+        'processing_paid_at' => 'datetime',
     ];
 
     public static function ensureTable(): bool
@@ -148,6 +156,16 @@ class JournalManuscript extends Model
                 'payment_currency' => fn (Blueprint $table) => $table->string('payment_currency', 8)->nullable(),
                 'payment_reference' => fn (Blueprint $table) => $table->string('payment_reference', 120)->nullable(),
                 'paid_at' => fn (Blueprint $table) => $table->timestamp('paid_at')->nullable(),
+                'submission_payment_status' => fn (Blueprint $table) => $table->string('submission_payment_status', 20)->nullable(),
+                'submission_payment_amount' => fn (Blueprint $table) => $table->decimal('submission_payment_amount', 10, 2)->nullable(),
+                'submission_payment_currency' => fn (Blueprint $table) => $table->string('submission_payment_currency', 8)->nullable(),
+                'submission_payment_reference' => fn (Blueprint $table) => $table->string('submission_payment_reference', 120)->nullable(),
+                'submission_paid_at' => fn (Blueprint $table) => $table->timestamp('submission_paid_at')->nullable(),
+                'processing_payment_status' => fn (Blueprint $table) => $table->string('processing_payment_status', 20)->nullable(),
+                'processing_payment_amount' => fn (Blueprint $table) => $table->decimal('processing_payment_amount', 10, 2)->nullable(),
+                'processing_payment_currency' => fn (Blueprint $table) => $table->string('processing_payment_currency', 8)->nullable(),
+                'processing_payment_reference' => fn (Blueprint $table) => $table->string('processing_payment_reference', 120)->nullable(),
+                'processing_paid_at' => fn (Blueprint $table) => $table->timestamp('processing_paid_at')->nullable(),
             ];
             foreach ($paymentColumns as $column => $callback) {
                 if (! Schema::hasColumn('journal_manuscripts', $column)) {
@@ -336,26 +354,162 @@ class JournalManuscript extends Model
         return $this->belongsTo(JournalPublishingPackage::class, 'publishing_package_id');
     }
 
+    public function legacyCombinedPaid(): bool
+    {
+        return strtolower((string) ($this->payment_status ?? '')) === 'paid'
+            && trim((string) ($this->submission_payment_status ?? '')) === ''
+            && trim((string) ($this->processing_payment_status ?? '')) === '';
+    }
+
+    public function feeCurrency(): string
+    {
+        $currency = strtoupper(trim((string) ($this->payment_currency ?: optional($this->publishingPackage)->currencyCode() ?: '')));
+
+        return $currency !== '' ? $currency : 'GBP';
+    }
+
+    public function submissionFeeAmount(): float
+    {
+        if ($this->processing_fee !== null && $this->processing_fee !== '') {
+            return round((float) $this->processing_fee, 2);
+        }
+
+        return round((float) optional($this->publishingPackage)->processing_fee, 2);
+    }
+
+    public function processingFeeAmount(): float
+    {
+        if ($this->publishing_fee !== null && $this->publishing_fee !== '') {
+            return round((float) $this->publishing_fee, 2);
+        }
+
+        return round((float) optional($this->publishingPackage)->publishing_fee, 2);
+    }
+
+    public function isSubmissionFeePaid(): bool
+    {
+        if ($this->legacyCombinedPaid()) {
+            return true;
+        }
+        if (strtolower((string) ($this->submission_payment_status ?? '')) === 'paid') {
+            return true;
+        }
+
+        return (int) ($this->publishing_package_id ?? 0) > 0 && $this->submissionFeeAmount() <= 0;
+    }
+
+    public function isProcessingFeePaid(): bool
+    {
+        if ($this->legacyCombinedPaid()) {
+            return true;
+        }
+        if (strtolower((string) ($this->processing_payment_status ?? '')) === 'paid') {
+            return true;
+        }
+
+        return (int) ($this->publishing_package_id ?? 0) > 0
+            && in_array((string) $this->status, ['accepted', 'published'], true)
+            && $this->processingFeeAmount() <= 0;
+    }
+
     public function isPaid(): bool
     {
-        return strtolower((string) ($this->payment_status ?? '')) === 'paid';
+        if ($this->legacyCombinedPaid()) {
+            return true;
+        }
+
+        return $this->isSubmissionFeePaid() && $this->isProcessingFeePaid()
+            && (int) ($this->publishing_package_id ?? 0) > 0;
+    }
+
+    public function duePaymentStage(): ?string
+    {
+        if (in_array((string) $this->status, ['draft', 'rejected', 'withdrawn'], true)) {
+            return null;
+        }
+        if ((int) ($this->publishing_package_id ?? 0) <= 0) {
+            return null;
+        }
+        if (! $this->isSubmissionFeePaid()) {
+            return 'submission';
+        }
+        if (in_array((string) $this->status, ['accepted', 'published'], true) && ! $this->isProcessingFeePaid()) {
+            return 'processing';
+        }
+
+        return null;
+    }
+
+    public function duePaymentAmount(): float
+    {
+        return $this->duePaymentStage() === 'processing'
+            ? $this->processingFeeAmount()
+            : ($this->duePaymentStage() === 'submission' ? $this->submissionFeeAmount() : 0.0);
+    }
+
+    public function duePaymentLabel(): string
+    {
+        $stage = $this->duePaymentStage();
+        if ($stage === null) {
+            return $this->paymentStatusLabel();
+        }
+        $name = $stage === 'processing' ? 'Processing fee' : 'Submission fee';
+
+        return $name . ' · ' . $this->feeCurrency() . ' ' . number_format($this->duePaymentAmount(), 2);
     }
 
     public function isPaymentPending(): bool
     {
-        return strtolower((string) ($this->payment_status ?? '')) === 'pending';
+        return $this->duePaymentStage() !== null;
     }
 
     public function paymentStatusLabel(): string
     {
+        if ((int) ($this->publishing_package_id ?? 0) <= 0 && ! $this->legacyCombinedPaid()) {
+            return 'Package not selected';
+        }
         if ($this->isPaid()) {
             return 'Paid';
         }
-        if ($this->isPaymentPending()) {
-            return 'Payment pending';
+        $stage = $this->duePaymentStage();
+        if ($stage === 'submission') {
+            return 'Submission fee due';
+        }
+        if ($stage === 'processing') {
+            return 'Processing fee due';
+        }
+        if ($this->isSubmissionFeePaid()) {
+            return 'Submission fee paid';
         }
 
-        return 'Package not selected';
+        return 'Payment pending';
+    }
+
+    public function feePayLabel(string $stage): string
+    {
+        if ((int) ($this->publishing_package_id ?? 0) <= 0 && ! $this->legacyCombinedPaid()) {
+            return '—';
+        }
+
+        $isProcessing = $stage === 'processing';
+        $paid = $isProcessing ? $this->isProcessingFeePaid() : $this->isSubmissionFeePaid();
+        $amount = $isProcessing ? $this->processingFeeAmount() : $this->submissionFeeAmount();
+        $currency = $isProcessing
+            ? strtoupper(trim((string) ($this->processing_payment_currency ?: $this->feeCurrency())))
+            : strtoupper(trim((string) ($this->submission_payment_currency ?: $this->feeCurrency())));
+        $money = trim($currency . ' ' . number_format($amount, 2));
+
+        if ($paid) {
+            return 'Paid · ' . $money;
+        }
+        if ($isProcessing && ! in_array((string) $this->status, ['accepted', 'published'], true)) {
+            return 'After acceptance · ' . $money;
+        }
+        if ($this->duePaymentStage() === ($isProcessing ? 'processing' : 'submission')) {
+            return 'Pay · ' . $money;
+        }
+
+        return $money;
     }
 
     public function pdfRelativePath(): string
@@ -397,13 +551,13 @@ class JournalManuscript extends Model
 
     public function canChoosePublishingPackage(): bool
     {
-        return ! $this->isPaid() && ! in_array((string) $this->status, ['rejected', 'withdrawn'], true);
+        return ! $this->isSubmissionFeePaid()
+            && ! in_array((string) $this->status, ['rejected', 'withdrawn'], true);
     }
 
     public function needsPublishingPayment(): bool
     {
-        return ! $this->isPaid()
-            && ! in_array((string) $this->status, ['draft', 'rejected', 'withdrawn'], true);
+        return $this->duePaymentStage() !== null;
     }
 
     public function packageLabel(): string
@@ -441,23 +595,12 @@ class JournalManuscript extends Model
 
     public function paymentDetailsLabel(): string
     {
-        if (! $this->isPaid() && ! $this->isPaymentPending()) {
+        if ((int) ($this->publishing_package_id ?? 0) <= 0 && ! $this->legacyCombinedPaid()) {
             return $this->paymentStatusLabel();
         }
-        $currency = strtoupper(trim((string) ($this->payment_currency ?: '')));
-        $amount = $this->payment_amount;
-        $bits = [$this->paymentStatusLabel()];
-        if ($amount !== null && $amount !== '') {
-            $bits[] = trim($currency . ' ' . number_format((float) $amount, 2));
-        }
-        if ($this->isPaid() && $this->paid_at) {
-            $bits[] = $this->paid_at->format('Y-m-d');
-        }
-        if ($this->isPaid() && trim((string) $this->payment_reference) !== '') {
-            $bits[] = (string) $this->payment_reference;
-        }
 
-        return implode(' · ', $bits);
+        return 'Submission fee: ' . $this->feePayLabel('submission')
+            . ' · Processing fee: ' . $this->feePayLabel('processing');
     }
 
     public function issue()

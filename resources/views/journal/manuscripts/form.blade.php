@@ -164,10 +164,10 @@
             <input type="checkbox" name="ethics_confirmed" value="1" {{ old('ethics_confirmed', $row->ethics_confirmed) ? 'checked' : '' }}>
             I confirm this work complies with the journal ethics policy
         </label>
-        @if(($publishingPackages ?? collect())->isNotEmpty() && ! (method_exists($row, 'isPaid') && $row->isPaid()))
+        @if(($publishingPackages ?? collect())->isNotEmpty() && ! (method_exists($row, 'isSubmissionFeePaid') && $row->isSubmissionFeePaid()))
             <div>
                 <label class="block text-sm font-medium mb-2">Publishing package</label>
-                <p class="text-sm text-gray-600 mb-3">Choose slow or fast publishing. Submission fee and processing fee are paid after you submit.</p>
+                <p class="text-sm text-gray-600 mb-3">Choose slow or fast publishing. After you submit, you will pay the submission fee. The processing fee is due after acceptance.</p>
                 <div class="grid gap-3">
                     @foreach($publishingPackages as $package)
                         <label class="block border border-gray-200 p-3 cursor-pointer">
@@ -185,10 +185,11 @@
                     @endforeach
                 </div>
             </div>
-        @elseif(method_exists($row, 'isPaid') && $row->isPaid())
+        @elseif(method_exists($row, 'isSubmissionFeePaid') && $row->isSubmissionFeePaid())
             <div class="text-sm text-gray-700">
                 <strong>Publishing package:</strong> {{ $row->packageLabel() }}<br>
-                <strong>Payment:</strong> {{ $row->paymentDetailsLabel() }}
+                <strong>Submission fee:</strong> {{ $row->feePayLabel('submission') }}<br>
+                <strong>Processing fee:</strong> {{ $row->feePayLabel('processing') }}
             </div>
         @endif
         <div class="flex gap-3 pt-2">

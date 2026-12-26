@@ -595,9 +595,15 @@ class NoonCheckoutService
             if ($memberId > 0 && (int) $row->author_user_id !== $memberId) {
                 return null;
             }
-            if (! $row->isPaid()) {
+            $due = method_exists($row, 'duePaymentStage') ? $row->duePaymentStage() : (! $row->isPaid() ? 'submission' : null);
+            $knownRefs = [
+                (string) ($row->payment_reference ?? ''),
+                (string) ($row->submission_payment_reference ?? ''),
+                (string) ($row->processing_payment_reference ?? ''),
+            ];
+            if ($due && ! in_array((string) $orderId, $knownRefs, true)) {
                 \App\Services\JournalPublishingPaymentService::markPaid($row, [
-                    'amount' => (float) ($pending['amount'] ?? ($row->payment_amount ?? 0)),
+                    'amount' => (float) ($pending['amount'] ?? ($row->duePaymentAmount() ?? $row->payment_amount ?? 0)),
                     'currency' => 'AED',
                     'reference' => $orderId,
                 ]);

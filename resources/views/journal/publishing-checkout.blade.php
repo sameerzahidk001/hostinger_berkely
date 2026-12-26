@@ -5,6 +5,8 @@
     $quotes = $quotes ?? [];
     $showEmbed = ! empty($clientSecret) && ! empty($publishableKey);
     $days = method_exists($package, 'targetReviewLabel') ? $package->targetReviewLabel() : ((int) ($package->publishing_days ?: 0) . ' days');
+    $dueStage = $dueStage ?? (method_exists($row, 'duePaymentStage') ? $row->duePaymentStage() : 'submission');
+    $dueName = $dueStage === 'processing' ? 'Processing fee' : 'Submission fee';
 @endphp
 <style>
     .journal-checkout-wrap { max-width: 1120px; margin: 0 auto; padding: 24px 16px 64px; box-sizing: border-box; }
@@ -37,14 +39,14 @@
 
     <div class="journal-checkout-grid">
         <section class="journal-checkout-left">
-            <p class="journal-checkout-kicker">Publishing package</p>
+            <p class="journal-checkout-kicker">{{ $dueName }}</p>
             <h1>{{ $package->name }}</h1>
             <p class="journal-checkout-listed">{{ $package->paceLabel() }} · Target Review {{ $days }}</p>
             <p class="mb-1"><strong>Research Title:</strong> {{ $row->title }}</p>
             <p class="mb-1"><strong>Manuscript ID:</strong> {{ $row->publicCode() }}</p>
-            <p class="mb-1"><strong>Submission fee:</strong> {{ $package->currencyCode() }} {{ number_format((float) $package->processing_fee, 2) }}</p>
-            <p class="mb-1"><strong>Processing fee:</strong> {{ $package->currencyCode() }} {{ number_format((float) $package->publishing_fee, 2) }}</p>
-            <p class="mb-0"><strong>Total:</strong> {{ $feeLabel }}</p>
+            <p class="mb-1"><strong>Submission fee:</strong> {{ method_exists($row, 'feePayLabel') ? $row->feePayLabel('submission') : ($package->currencyCode() . ' ' . number_format((float) $package->processing_fee, 2)) }}</p>
+            <p class="mb-1"><strong>Processing fee:</strong> {{ method_exists($row, 'feePayLabel') ? $row->feePayLabel('processing') : ($package->currencyCode() . ' ' . number_format((float) $package->publishing_fee, 2)) }}</p>
+            <p class="mb-0"><strong>Due now:</strong> {{ $feeLabel }}</p>
             @if($package->description)
                 <div class="mt-4">{!! function_exists('journal_rich_html') ? journal_rich_html($package->description) : $package->description !!}</div>
             @endif
@@ -53,7 +55,7 @@
         <section class="journal-checkout-right">
             <div class="journal-checkout-right-head">
                 <h2>Checkout</h2>
-                <p>{{ $package->name }} · Target Review {{ $days }}</p>
+                <p>{{ $dueName }} · {{ $package->name }}</p>
             </div>
             <div class="journal-checkout-right-body">
                 <p class="journal-checkout-amount">
