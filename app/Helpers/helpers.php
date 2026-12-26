@@ -2541,9 +2541,57 @@ if (!function_exists('seo_metadata_list_score')) {
     }
 }
 
+if (!function_exists('seo_record_is_linked')) {
+    function seo_record_is_linked($seo): bool
+    {
+        return ! empty($seo->page_id) || ! empty($seo->course_id) || ! empty($seo->event_id);
+    }
+}
+
+if (!function_exists('ensure_seo_event_id_column_exists')) {
+    function ensure_seo_event_id_column_exists(): bool
+    {
+        static $ready = null;
+
+        if ($ready === true) {
+            return true;
+        }
+
+        if ($ready === false) {
+            return false;
+        }
+
+        try {
+            if (\Illuminate\Support\Facades\Schema::hasTable('pages_s_e_o_s')
+                && ! \Illuminate\Support\Facades\Schema::hasColumn('pages_s_e_o_s', 'event_id')) {
+                \Illuminate\Support\Facades\Schema::table('pages_s_e_o_s', function (\Illuminate\Database\Schema\Blueprint $table) {
+                    $table->unsignedBigInteger('event_id')->nullable()->index()->after('course_id');
+                });
+            }
+
+            $ready = \Illuminate\Support\Facades\Schema::hasTable('pages_s_e_o_s')
+                && \Illuminate\Support\Facades\Schema::hasColumn('pages_s_e_o_s', 'event_id');
+
+            return $ready;
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Could not ensure event_id column: ' . $e->getMessage());
+            $ready = false;
+
+            return false;
+        }
+    }
+}
+
 if (!function_exists('seo_list_item_url')) {
     function seo_list_item_url($seo, ?string $categoryPerma = 'category'): string
     {
+        if (! empty($seo->event_id)) {
+            $seo->loadMissing('event');
+            $slug = (string) ($seo->event->slug ?? '');
+
+            return $slug !== '' ? 'events/' . ltrim($slug, '/') : '';
+        }
+
         if (! empty($seo->course_id)) {
             $seo->loadMissing('course');
             $slug = (string) ($seo->course->slug ?? '');
@@ -2576,6 +2624,13 @@ if (!function_exists('seo_list_item_url')) {
 if (!function_exists('seo_list_item_public_href')) {
     function seo_list_item_public_href($seo, ?string $categoryPerma = 'category'): string
     {
+        if (! empty($seo->event_id)) {
+            $seo->loadMissing('event');
+            $slug = (string) ($seo->event->slug ?? '');
+
+            return $slug !== '' ? route('events.show', $slug) : '';
+        }
+
         if (! empty($seo->course_id)) {
             $seo->loadMissing('course');
             $slug = (string) ($seo->course->slug ?? '');

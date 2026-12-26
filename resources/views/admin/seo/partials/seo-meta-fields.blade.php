@@ -42,7 +42,7 @@
 
 <div class="col-lg-6 mb">
     <label for="robots_index">Index / No Index</label>
-    <select class="form-control" name="robots_index" id="robots_index">
+    <select class="form-control js-type-find" name="robots_index" id="robots_index" data-placeholder="Type to find index setting">
         <option value="index" @selected(old('robots_index', $seoMeta->robots_index ?? 'index') === 'index')>Index (allow Google to list)</option>
         <option value="noindex" @selected(old('robots_index', $seoMeta->robots_index ?? 'index') === 'noindex')>No Index (hide from Google)</option>
     </select>
@@ -51,7 +51,7 @@
 
 <div class="col-lg-6 mb">
     <label for="robots_follow">Follow / No Follow</label>
-    <select class="form-control" name="robots_follow" id="robots_follow">
+    <select class="form-control js-type-find" name="robots_follow" id="robots_follow" data-placeholder="Type to find follow setting">
         <option value="follow" @selected(old('robots_follow', $seoMeta->robots_follow ?? 'follow') === 'follow')>Follow links</option>
         <option value="nofollow" @selected(old('robots_follow', $seoMeta->robots_follow ?? 'follow') === 'nofollow')>No Follow links</option>
     </select>

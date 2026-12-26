@@ -343,6 +343,105 @@ class Event extends Model
             ->orderBy('event_topics.name');
     }
 
+    public function seo()
+    {
+        if (! function_exists('ensure_seo_event_id_column_exists') || ! ensure_seo_event_id_column_exists()) {
+            return $this->hasOne(PagesSEO::class, 'event_id')->whereRaw('1 = 0');
+        }
+
+        return $this->hasOne(PagesSEO::class, 'event_id');
+    }
+
+    public function seoRecord(): ?PagesSEO
+    {
+        if (! function_exists('ensure_seo_event_id_column_exists') || ! ensure_seo_event_id_column_exists()) {
+            return null;
+        }
+
+        if ($this->relationLoaded('seo')) {
+            return $this->seo;
+        }
+
+        return $this->seo()->first();
+    }
+
+    public function seoPreviewRecord(): PagesSEO
+    {
+        $saved = $this->seoRecord();
+        if ($saved) {
+            $saved->setRelation('event', $this);
+
+            return $saved;
+        }
+
+        $preview = new PagesSEO([
+            'event_id' => $this->id,
+            'title' => $this->seoTitle(),
+            'meta_description' => $this->seoDescription(),
+            'focus_keyword' => Schema::hasColumn('events', 'focus_keyword') ? ($this->focus_keyword ?? '') : '',
+            'keywords' => $this->seoKeywords(),
+            'thumbnail' => $this->banner_image ?? '',
+            'thumbnail_alt' => $this->seoImageAlt(),
+            'robots_index' => Schema::hasColumn('events', 'robots_index') ? ($this->robots_index ?: 'index') : 'index',
+            'robots_follow' => Schema::hasColumn('events', 'robots_follow') ? ($this->robots_follow ?: 'follow') : 'follow',
+        ]);
+        $preview->setRelation('event', $this);
+
+        return $preview;
+    }
+
+    public function ensureSeoRecord(): ?PagesSEO
+    {
+        if (! $this->exists || ! function_exists('ensure_seo_event_id_column_exists') || ! ensure_seo_event_id_column_exists()) {
+            return null;
+        }
+
+        $existing = PagesSEO::query()->where('event_id', $this->id)->first();
+        if ($existing) {
+            $this->setRelation('seo', $existing);
+
+            return $existing;
+        }
+
+        $preview = $this->seoPreviewRecord();
+        $seo = PagesSEO::query()->create([
+            'event_id' => $this->id,
+            'page_id' => null,
+            'course_id' => null,
+            'title' => $preview->title,
+            'meta_description' => $preview->meta_description,
+            'focus_keyword' => $preview->focus_keyword,
+            'keywords' => $preview->keywords,
+            'thumbnail' => $preview->thumbnail,
+            'thumbnail_alt' => $preview->thumbnail_alt,
+            'robots_index' => $preview->robots_index ?: 'index',
+            'robots_follow' => $preview->robots_follow ?: 'follow',
+        ]);
+        $this->setRelation('seo', $seo);
+
+        return $seo;
+    }
+
+    public function syncSeoFromRecord(PagesSEO $seo): void
+    {
+        self::ensureFeatureColumns();
+        $map = [
+            'seo_title' => trim((string) ($seo->title ?? '')) ?: null,
+            'meta_description' => trim((string) ($seo->meta_description ?? '')) ?: null,
+            'focus_keyword' => trim((string) ($seo->focus_keyword ?? '')) ?: null,
+            'keywords' => trim((string) ($seo->keywords ?? '')) ?: null,
+            'thumbnail_alt' => trim((string) ($seo->thumbnail_alt ?? '')) ?: null,
+            'robots_index' => in_array((string) ($seo->robots_index ?? 'index'), ['index', 'noindex'], true) ? $seo->robots_index : 'index',
+            'robots_follow' => in_array((string) ($seo->robots_follow ?? 'follow'), ['follow', 'nofollow'], true) ? $seo->robots_follow : 'follow',
+        ];
+        foreach ($map as $column => $value) {
+            if (Schema::hasColumn('events', $column)) {
+                $this->{$column} = $value;
+            }
+        }
+        $this->save();
+    }
+
     public function isPublished(): bool
     {
         return $this->status === 'published';
@@ -944,6 +1043,10 @@ class Event extends Model
     public function seoTitle(): string
     {
         self::ensureFeatureColumns();
+        $fromSeo = trim((string) ($this->seoRecord()?->title ?? ''));
+        if ($fromSeo !== '') {
+            return $fromSeo;
+        }
         $custom = Schema::hasColumn('events', 'seo_title') ? trim((string) ($this->seo_title ?? '')) : '';
         if ($custom !== '') {
             return $custom;
@@ -955,6 +1058,10 @@ class Event extends Model
     public function seoDescription(): string
     {
         self::ensureFeatureColumns();
+        $fromSeo = trim((string) ($this->seoRecord()?->meta_description ?? ''));
+        if ($fromSeo !== '') {
+            return $fromSeo;
+        }
         $custom = Schema::hasColumn('events', 'meta_description') ? trim((string) ($this->meta_description ?? '')) : '';
         if ($custom !== '') {
             return $custom;
@@ -980,6 +1087,10 @@ class Event extends Model
     public function seoKeywords(): string
     {
         self::ensureFeatureColumns();
+        $fromSeo = trim((string) ($this->seoRecord()?->keywords ?? ''));
+        if ($fromSeo !== '') {
+            return $fromSeo;
+        }
         if (! Schema::hasColumn('events', 'keywords')) {
             return '';
         }
@@ -990,6 +1101,10 @@ class Event extends Model
     public function seoImageAlt(): string
     {
         self::ensureFeatureColumns();
+        $fromSeo = trim((string) ($this->seoRecord()?->thumbnail_alt ?? ''));
+        if ($fromSeo !== '') {
+            return $fromSeo;
+        }
         $alt = Schema::hasColumn('events', 'thumbnail_alt') ? trim((string) ($this->thumbnail_alt ?? '')) : '';
 
         return $alt !== '' ? $alt : $this->seoTitle();
@@ -998,12 +1113,17 @@ class Event extends Model
     public function seoRobots(): string
     {
         self::ensureFeatureColumns();
-        $indexRaw = Schema::hasColumn('events', 'robots_index')
-            ? strtolower(preg_replace('/[^a-z]/', '', (string) ($this->robots_index ?? 'index')) ?? 'index')
-            : 'index';
-        $followRaw = Schema::hasColumn('events', 'robots_follow')
-            ? strtolower(preg_replace('/[^a-z]/', '', (string) ($this->robots_follow ?? 'follow')) ?? 'follow')
-            : 'follow';
+        $seo = $this->seoRecord();
+        $indexSource = $seo?->robots_index;
+        $followSource = $seo?->robots_follow;
+        if ($indexSource === null || $indexSource === '') {
+            $indexSource = Schema::hasColumn('events', 'robots_index') ? ($this->robots_index ?? 'index') : 'index';
+        }
+        if ($followSource === null || $followSource === '') {
+            $followSource = Schema::hasColumn('events', 'robots_follow') ? ($this->robots_follow ?? 'follow') : 'follow';
+        }
+        $indexRaw = strtolower(preg_replace('/[^a-z]/', '', (string) $indexSource) ?? 'index');
+        $followRaw = strtolower(preg_replace('/[^a-z]/', '', (string) $followSource) ?? 'follow');
         $index = str_contains($indexRaw, 'noindex') ? 'noindex' : 'index';
         $follow = str_contains($followRaw, 'nofollow') ? 'nofollow' : 'follow';
 

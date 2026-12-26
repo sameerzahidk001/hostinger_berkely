@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Course;
+use App\Models\Event;
 use App\Models\Page;
 use App\Models\PagesSEO;
 use Illuminate\Support\Facades\Cache;
@@ -158,8 +159,9 @@ class SeoAnalyzerService
     private function analysisCacheKey(PagesSEO $seo, string $type): string
     {
         $stamp = $seo->updated_at?->getTimestamp() ?? 0;
+        $id = $seo->id ?: ('event-' . (int) ($seo->event_id ?? 0));
 
-        return 'seo_analysis:' . $seo->id . ':' . $stamp . ':' . $type;
+        return 'seo_analysis:' . $id . ':' . $stamp . ':' . $type;
     }
 
     public function focusKeyword(PagesSEO $seo): string
@@ -177,7 +179,11 @@ class SeoAnalyzerService
             return (string) ($seo->course->slug ?? '');
         }
 
-        $seo->loadMissing(['page', 'course']);
+        if ($seo->event_id && $seo->relationLoaded('event') && $seo->event) {
+            return (string) ($seo->event->slug ?? '');
+        }
+
+        $seo->loadMissing(['page', 'course', 'event']);
 
         if ($seo->page) {
             return (string) ($seo->page->full_url ?? $seo->page->url ?? '');
@@ -185,6 +191,10 @@ class SeoAnalyzerService
 
         if ($seo->course) {
             return (string) ($seo->course->slug ?? '');
+        }
+
+        if ($seo->event) {
+            return (string) ($seo->event->slug ?? '');
         }
 
         return '';
@@ -202,12 +212,16 @@ class SeoAnalyzerService
             return route('course.details', ['course' => $slug]);
         }
 
+        if ($seo->event_id || ($seo->relationLoaded('event') && $seo->event)) {
+            return route('events.show', $slug);
+        }
+
         return rtrim(config('app.url'), '/') . '/' . ltrim($slug, '/');
     }
 
     private function resolveContent(PagesSEO $seo): string
     {
-        $seo->loadMissing(['page.sections', 'course.dynamicLabel', 'course.courseFaq']);
+        $seo->loadMissing(['page.sections', 'course.dynamicLabel', 'course.courseFaq', 'event']);
 
         $content = '';
 
@@ -215,6 +229,8 @@ class SeoAnalyzerService
             $content = $this->extractPageContent($seo->page);
         } elseif ($seo->course) {
             $content = $this->extractCourseContent($seo->course);
+        } elseif ($seo->event) {
+            $content = $this->extractEventContent($seo->event);
         }
 
         if (trim((string) $seo->thumbnail_alt) !== '') {
@@ -229,7 +245,18 @@ class SeoAnalyzerService
      */
     private function resolveContentForListing(PagesSEO $seo): string
     {
-        $seo->loadMissing(['page', 'course']);
+        $seo->loadMissing(['page', 'course', 'event']);
+
+        if ($seo->event) {
+            return trim(implode(' ', array_filter([
+                $seo->event->title ?? '',
+                $this->stripToText((string) ($seo->event->summary ?? '')),
+                $this->stripToText((string) ($seo->event->body ?? '')),
+                $seo->title ?? '',
+                $seo->meta_description ?? '',
+                $seo->keywords ?? '',
+            ])));
+        }
 
         if ($seo->page) {
             return trim(implode(' ', array_filter([
@@ -339,6 +366,18 @@ class SeoAnalyzerService
             if (! empty($image['path'])) {
                 $chunks[] = $this->synthesizeSeoImageTag((string) $image['path'], (string) $image['alt']);
             }
+        }
+
+        return trim(implode(' ', array_filter($chunks)));
+    }
+
+    private function extractEventContent(Event $event): string
+    {
+        $chunks = ['<h1>' . e((string) $event->title) . '</h1>'];
+        $chunks[] = (string) ($event->summary ?? '');
+        $chunks[] = (string) ($event->body ?? '');
+        if (! empty($event->banner_image)) {
+            $chunks[] = $this->synthesizeSeoImageTag((string) $event->banner_image, $event->seoImageAlt());
         }
 
         return trim(implode(' ', array_filter($chunks)));
@@ -617,7 +656,7 @@ class SeoAnalyzerService
         return [
             $this->check($title !== '', 'SEO title saved in admin.'),
             $this->check($description !== '', 'Meta description saved in admin.'),
-            $this->check($seo->course_id !== null || $seo->page_id !== null, 'SEO record linked to a page or course.'),
+            $this->check(function_exists('seo_record_is_linked') ? seo_record_is_linked($seo) : ($seo->course_id !== null || $seo->page_id !== null), 'SEO record linked to a page, course, or event.'),
         ];
     }
 
@@ -635,7 +674,7 @@ class SeoAnalyzerService
                 $this->check(false, 'Could not fetch the live public page for verification.'),
                 $this->check($title !== '', 'SEO title saved in admin (live page not verified).'),
                 $this->check($description !== '', 'Meta description saved in admin (live page not verified).'),
-                $this->check($seo->course_id !== null || $seo->page_id !== null, 'SEO record linked to a page or course.'),
+                $this->check(function_exists('seo_record_is_linked') ? seo_record_is_linked($seo) : ($seo->course_id !== null || $seo->page_id !== null), 'SEO record linked to a page, course, or event.'),
             ];
         }
 

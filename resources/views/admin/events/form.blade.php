@@ -73,55 +73,6 @@
                     <textarea name="body" class="form-control text-editor" rows="8">{!! old('body', $row->body) !!}</textarea>
                 </div>
                 @php
-                    $seoLimits = function_exists('seo_field_limits') ? seo_field_limits() : ['title_max' => 60, 'meta_description_max' => 160, 'focus_keyword_max' => 80, 'priority_keywords_max_total' => 400, 'image_alt_max' => 125];
-                    $eventSeoReady = \Illuminate\Support\Facades\Schema::hasColumn('events', 'seo_title');
-                @endphp
-                @if($eventSeoReady)
-                <hr>
-                <h4>SEO</h4>
-                <p class="text-muted">These fields control the Google title, description, and indexing for this event page. Listing pages such as /events and topic pages are edited in Pages SEO.</p>
-                <div class="form-group">
-                    <label>SEO Title <small>(max {{ $seoLimits['title_max'] }} characters — browser tab &amp; Google)</small></label>
-                    <input name="seo_title" class="form-control" maxlength="{{ $seoLimits['title_max'] }}" data-maxlength="{{ $seoLimits['title_max'] }}" value="{{ old('seo_title', $row->seo_title) }}" placeholder="{{ $row->title ?: 'Event title | Berkeley' }}">
-                    <p class="help-block">Leave empty to use the event title.</p>
-                </div>
-                <div class="form-group">
-                    <label>Meta Description <small>(max {{ $seoLimits['meta_description_max'] }} characters)</small></label>
-                    <textarea name="meta_description" class="form-control" rows="3" maxlength="{{ $seoLimits['meta_description_max'] }}" data-maxlength="{{ $seoLimits['meta_description_max'] }}" placeholder="Short summary for Google and social shares">{{ old('meta_description', $row->meta_description) }}</textarea>
-                    <p class="help-block">Leave empty to use the short summary.</p>
-                </div>
-                <div class="row">
-                    <div class="col-md-6 form-group">
-                        <label>Focus Keyword <small>(max {{ $seoLimits['focus_keyword_max'] }} characters)</small></label>
-                        <input name="focus_keyword" class="form-control" maxlength="{{ $seoLimits['focus_keyword_max'] }}" value="{{ old('focus_keyword', $row->focus_keyword) }}" placeholder="e.g. Women CFO Conference">
-                    </div>
-                    <div class="col-md-6 form-group">
-                        <label>Keywords</label>
-                        <input name="keywords" class="form-control" maxlength="{{ $seoLimits['priority_keywords_max_total'] }}" value="{{ old('keywords', $row->keywords) }}" placeholder="Comma separated">
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label>Featured image alt text <small>(max {{ $seoLimits['image_alt_max'] }} characters)</small></label>
-                    <input name="thumbnail_alt" class="form-control" maxlength="{{ $seoLimits['image_alt_max'] }}" value="{{ old('thumbnail_alt', $row->thumbnail_alt) }}" placeholder="Describe the featured image">
-                </div>
-                <div class="row">
-                    <div class="col-md-6 form-group">
-                        <label>Google Index</label>
-                        <select name="robots_index" class="form-control js-type-find">
-                            <option value="index" @selected(old('robots_index', $row->robots_index ?: 'index') === 'index')>Index (allow Google to list)</option>
-                            <option value="noindex" @selected(old('robots_index', $row->robots_index ?: 'index') === 'noindex')>No Index (hide from Google)</option>
-                        </select>
-                    </div>
-                    <div class="col-md-6 form-group">
-                        <label>Follow Links</label>
-                        <select name="robots_follow" class="form-control js-type-find">
-                            <option value="follow" @selected(old('robots_follow', $row->robots_follow ?: 'follow') === 'follow')>Follow links</option>
-                            <option value="nofollow" @selected(old('robots_follow', $row->robots_follow ?: 'follow') === 'nofollow')>No Follow links</option>
-                        </select>
-                    </div>
-                </div>
-                @endif
-                @php
                     $selectedTimezone = old('timezone', $row->timezone ?: config('app.timezone'));
                     $timezoneGroups = [];
                     foreach (\DateTimeZone::listIdentifiers() as $timezoneId) {

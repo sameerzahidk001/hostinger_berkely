@@ -398,7 +398,12 @@ class SetSEO
             Event::ensureTable();
             Event::ensureFeatureColumns();
 
-            return Event::query()->where('slug', $slug)->where('status', 'published')->first();
+            $query = Event::query()->where('slug', $slug)->where('status', 'published');
+            if (function_exists('ensure_seo_event_id_column_exists') && ensure_seo_event_id_column_exists()) {
+                $query->with('seo');
+            }
+
+            return $query->first();
         } catch (\Throwable $e) {
             report($e);
 

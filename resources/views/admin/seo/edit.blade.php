@@ -101,6 +101,13 @@
                                             value="{{ $page_seo->course->title }}" readonly>
                                         <p class="help-block text-muted" style="margin-top:4px;">The course name on the website (H1 banner). Edit under Courses, not here.</p>
                                     </div>
+                                @elseif($page_seo->event_id && $page_seo->event)
+                                    <div class="col-lg-12 mb">
+                                        <label>Event Title</label>
+                                        <input type="text" class="form-control"
+                                            value="{{ $page_seo->event->title }}" readonly>
+                                        <p class="help-block text-muted" style="margin-top:4px;">The event name on the website (H1). Edit under Events, not here.</p>
+                                    </div>
                                 @elseif($page_seo->page_id && $page_seo->page)
                                     <div class="col-lg-12 mb">
                                         <label>Page Name</label>
