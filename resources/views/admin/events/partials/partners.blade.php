@@ -5,13 +5,13 @@
 @endphp
 <div class="ibox" id="partners">
     <div class="ibox-title">
-        <h5>Overview / Sponsors / Exhibitors companies</h5>
+        <h5>Overview / Sponsors / Exhibitors / Event by companies</h5>
         <span class="pull-right text-muted">Logo, name, link, short bio</span>
     </div>
     <div class="ibox-content">
         <p class="text-muted">
             Choose where each company appears: <strong>Overview</strong> (grouped by section label),
-            <strong>Sponsors</strong> tab, or <strong>Exhibitors</strong> tab.
+            <strong>Sponsors</strong> tab, <strong>Exhibitors</strong> tab, or <strong>Event by</strong> just above Contact.
             Desktop shows up to 4 logos per row.
         </p>
 

@@ -195,6 +195,21 @@ class Event extends Model
         return $this->partners->filter(fn (EventPartner $p) => $p->displayArea() === 'exhibitor')->values();
     }
 
+    public function eventByPartners()
+    {
+        return $this->partners->filter(fn (EventPartner $p) => $p->displayArea() === 'event_by')->values();
+    }
+
+    /** @return \Illuminate\Support\Collection<string, \Illuminate\Support\Collection<int, EventPartner>> */
+    public function eventByPartnersGroupedBySection()
+    {
+        return $this->eventByPartners()->groupBy(function (EventPartner $partner) {
+            $label = trim((string) $partner->section_label);
+
+            return $label !== '' ? $label : 'Event by';
+        });
+    }
+
     public function paidCompanyNames(string $applyAs)
     {
         $applications = $this->relationLoaded('applications')

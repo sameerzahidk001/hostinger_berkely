@@ -1195,6 +1195,18 @@
         </section>
     @endif
 
+    @php $eventByGroups = $row->eventByPartnersGroupedBySection(); @endphp
+    @if($eventByGroups->isNotEmpty())
+        <section class="mb-12" id="event-by">
+            @foreach($eventByGroups as $sectionLabel => $partners)
+                <div class="{{ $loop->first ? '' : 'mt-8' }} mb-6">
+                    <h2 class="{{ $sectionHeading }}">{{ $sectionLabel }}</h2>
+                    @include('events.public._company-grid', ['companies' => $partners])
+                </div>
+            @endforeach
+        </section>
+    @endif
+
     <section class="mb-12" id="contact">
         <h2 class="{{ $sectionHeading }}">Contact</h2>
         @if($row->hasContactSection())
