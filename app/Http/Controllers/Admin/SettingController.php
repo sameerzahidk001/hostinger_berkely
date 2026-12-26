@@ -29,6 +29,8 @@ class SettingController extends Controller
             'MAIL_EVENTS_FROM_NAME' => env('MAIL_EVENTS_FROM_NAME', 'Berkeley Events'),
             'MAIL_JOURNAL_FROM_ADDRESS' => env('MAIL_JOURNAL_FROM_ADDRESS', 'journals@eduberkeley.com'),
             'MAIL_JOURNAL_FROM_NAME' => env('MAIL_JOURNAL_FROM_NAME', 'Berkeley Journal'),
+            'MAIL_CONSULTING_FROM_ADDRESS' => env('MAIL_CONSULTING_FROM_ADDRESS', 'consulting@eduberkeley.com'),
+            'MAIL_CONSULTING_FROM_NAME' => env('MAIL_CONSULTING_FROM_NAME', 'Berkeley Consulting'),
         ];
 
         return view('admin.settings.smtp-settings', compact('smtp'));
@@ -48,6 +50,8 @@ class SettingController extends Controller
             'MAIL_EVENTS_FROM_NAME' => 'required|string',
             'MAIL_JOURNAL_FROM_ADDRESS' => 'required|email',
             'MAIL_JOURNAL_FROM_NAME' => 'required|string',
+            'MAIL_CONSULTING_FROM_ADDRESS' => 'required|email',
+            'MAIL_CONSULTING_FROM_NAME' => 'required|string',
         ]);
 
         if ($validator->fails()) {
@@ -66,6 +70,8 @@ class SettingController extends Controller
             'MAIL_EVENTS_FROM_NAME' => $request->MAIL_EVENTS_FROM_NAME,
             'MAIL_JOURNAL_FROM_ADDRESS' => $request->MAIL_JOURNAL_FROM_ADDRESS,
             'MAIL_JOURNAL_FROM_NAME' => $request->MAIL_JOURNAL_FROM_NAME,
+            'MAIL_CONSULTING_FROM_ADDRESS' => $request->MAIL_CONSULTING_FROM_ADDRESS,
+            'MAIL_CONSULTING_FROM_NAME' => $request->MAIL_CONSULTING_FROM_NAME,
         ]);
 
         // Clear config cache

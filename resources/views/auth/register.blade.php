@@ -334,6 +334,10 @@
             <img src="{{ ($authBrand['logo_url'] ?? null) ?: asset('frontend/images/pngs/header-logo.png') }}" alt="{{ optional($authBrand['branding'] ?? null)->name ?: 'Berkeley Journal' }}">
           </a>
         </div>
+        <div class="journal-register-intro" style="margin:0 0 16px;color:#111827;font-size:15px;line-height:1.5;">
+          <p style="margin:0 0 8px;font-weight:700;">Already registered with <a href="{{ url('/') }}" target="_blank" rel="noopener">Berkeley School of Business</a> or <a href="{{ url('/events') }}" target="_blank" rel="noopener">Berkeley Events</a>?</p>
+          <p style="margin:0;">You can <a href="{{ $loginUrl ?? url('/journal/login') }}">Sign In</a> to Berkeley Journal using your existing login credentials. Otherwise, please sign up below to create a new account.</p>
+        </div>
         <h1 class="auth-heading">Sign up</h1>
         {{-- Journal author role is assigned automatically — no role picker on public signup. --}}
         @if(($roles ?? collect())->isNotEmpty())
@@ -449,11 +453,6 @@
                 <div class="row mb-3 mt-3">
                   <div class="col-12">
                     <button type="submit" class="btn btn-blue text-center">Complete Registration</button>
-                  </div>
-                </div>
-                <div class="row mb-2">
-                  <div class="col-12">
-                    <small class="font-weight-bold">Already have an account? <a href="{{ $loginUrl ?? route('login') }}" class="text-danger">Sign In</a></small>
                   </div>
                 </div>
       </form>

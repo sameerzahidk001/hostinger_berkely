@@ -83,6 +83,22 @@
 
                 <div class="row">
                     <div class="col-md-6 form-group">
+                        <label>Sending email address</label>
+                        <input type="email" name="mail_from_address" class="form-control"
+                               value="{{ old('mail_from_address', $row->mail_from_address) }}"
+                               placeholder="journals@eduberkeley.com">
+                        <span class="help-block">Emails for this path are sent from this address. Leave empty to use Email SMTP Setting.</span>
+                    </div>
+                    <div class="col-md-6 form-group">
+                        <label>Sending email name</label>
+                        <input type="text" name="mail_from_name" class="form-control"
+                               value="{{ old('mail_from_name', $row->mail_from_name) }}"
+                               placeholder="Berkeley Journal">
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 form-group">
                         <label>Logo image</label>
                         <input type="file" name="logo_file" class="form-control" accept="image/png,image/jpeg,image/webp,image/svg+xml,.png,.jpg,.jpeg,.webp,.svg">
                         <p class="help-block">

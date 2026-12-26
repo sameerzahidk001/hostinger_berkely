@@ -3009,23 +3009,45 @@ if (!function_exists('portal_mail_from')) {
     function portal_mail_from(string $portal): array
     {
         $portal = strtolower(trim($portal));
-        if ($portal === 'events') {
-            return [
-                'address' => (string) (config('mail.events_from.address') ?: env('MAIL_EVENTS_FROM_ADDRESS') ?: 'events@eduberkeley.com'),
-                'name' => (string) (config('mail.events_from.name') ?: env('MAIL_EVENTS_FROM_NAME') ?: 'Berkeley Events'),
-            ];
-        }
-        if ($portal === 'journal') {
-            return [
-                'address' => (string) (config('mail.journal_from.address') ?: env('MAIL_JOURNAL_FROM_ADDRESS') ?: 'journals@eduberkeley.com'),
-                'name' => (string) (config('mail.journal_from.name') ?: env('MAIL_JOURNAL_FROM_NAME') ?: 'Berkeley Journal'),
-            ];
-        }
-
-        return [
+        $fallback = [
             'address' => (string) (config('mail.from.address') ?: env('MAIL_FROM_ADDRESS') ?: ''),
             'name' => (string) (config('mail.from.name') ?: env('MAIL_FROM_NAME') ?: config('app.name')),
         ];
+        if ($portal === 'events') {
+            $fallback = [
+                'address' => (string) (config('mail.events_from.address') ?: env('MAIL_EVENTS_FROM_ADDRESS') ?: 'events@eduberkeley.com'),
+                'name' => (string) (config('mail.events_from.name') ?: env('MAIL_EVENTS_FROM_NAME') ?: 'Berkeley Events'),
+            ];
+        } elseif ($portal === 'journal') {
+            $fallback = [
+                'address' => (string) (config('mail.journal_from.address') ?: env('MAIL_JOURNAL_FROM_ADDRESS') ?: 'journals@eduberkeley.com'),
+                'name' => (string) (config('mail.journal_from.name') ?: env('MAIL_JOURNAL_FROM_NAME') ?: 'Berkeley Journal'),
+            ];
+        } elseif ($portal === 'consulting') {
+            $fallback = [
+                'address' => (string) (config('mail.consulting_from.address') ?: env('MAIL_CONSULTING_FROM_ADDRESS') ?: 'consulting@eduberkeley.com'),
+                'name' => (string) (config('mail.consulting_from.name') ?: env('MAIL_CONSULTING_FROM_NAME') ?: 'Berkeley Consulting'),
+            ];
+        }
+
+        try {
+            if (class_exists(\App\Models\SitePathBranding::class) && \App\Models\SitePathBranding::ensureTable()) {
+                $branding = function_exists('resolve_site_path_branding')
+                    ? resolve_site_path_branding($portal)
+                    : null;
+                $address = trim((string) ($branding->mail_from_address ?? ''));
+                $name = trim((string) ($branding->mail_from_name ?? ''));
+                if ($address !== '' && filter_var($address, FILTER_VALIDATE_EMAIL)) {
+                    $fallback['address'] = $address;
+                }
+                if ($name !== '') {
+                    $fallback['name'] = $name;
+                }
+            }
+        } catch (\Throwable $e) {
+        }
+
+        return $fallback;
     }
 }
 
@@ -3038,6 +3060,9 @@ if (!function_exists('portal_user_mailable')) {
         }
         if ($prefix === 'events' && class_exists(\App\Mail\EventMail::class)) {
             return new \App\Mail\EventMail($user, $subject, $body);
+        }
+        if ($prefix === 'consulting') {
+            return new \App\Mail\UserMail($user, $subject, $body);
         }
 
         $useEvents = function_exists('is_event_user') && is_event_user($user);
