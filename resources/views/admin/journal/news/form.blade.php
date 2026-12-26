@@ -22,7 +22,7 @@
     @endif
     <div class="ibox">
         <div class="ibox-content">
-            <form method="POST" action="{{ $row->exists ? route('admin.journal.news.update', $row->id) : route('admin.journal.news.store') }}">
+            <form method="POST" action="{{ $row->exists ? route('admin.journal.news.update', $row->id) : route('admin.journal.news.store') }}" enctype="multipart/form-data">
                 @csrf
                 @if($row->exists)
                     @method('PUT')
@@ -39,6 +39,46 @@
                             <option value="event" @selected(old('type', $row->type) === 'event')>Event</option>
                         </select>
                     </div>
+                </div>
+                @php
+                    $newsTimezone = old('published_timezone', method_exists($row, 'publishedTimezone') ? $row->publishedTimezone() : config('app.timezone', 'Asia/Dubai'));
+                    $newsPublishedAt = $row->published_at ? $row->published_at->copy()->timezone($newsTimezone) : now()->timezone($newsTimezone);
+                    $timezoneGroups = [];
+                    foreach (timezone_identifiers_list() as $timezoneId) {
+                        $region = str_contains($timezoneId, '/') ? strstr($timezoneId, '/', true) : 'Other';
+                        $timezoneGroups[$region][] = $timezoneId;
+                    }
+                @endphp
+                <div class="row">
+                    <div class="col-md-4 form-group">
+                        <label>Published date</label>
+                        <input type="date" name="published_date" class="form-control" required value="{{ old('published_date', $newsPublishedAt->format('Y-m-d')) }}">
+                    </div>
+                    <div class="col-md-4 form-group">
+                        <label>Published time</label>
+                        <input type="time" name="published_time" class="form-control" required value="{{ old('published_time', $newsPublishedAt->format('H:i')) }}">
+                    </div>
+                    <div class="col-md-4 form-group">
+                        <label>Time zone</label>
+                        <select name="published_timezone" class="form-control" required>
+                            @foreach($timezoneGroups as $region => $timezoneIds)
+                                <optgroup label="{{ $region }}">
+                                    @foreach($timezoneIds as $timezoneId)
+                                        <option value="{{ $timezoneId }}" @selected($newsTimezone === $timezoneId)>{{ $timezoneId }}</option>
+                                    @endforeach
+                                </optgroup>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Banner image</label>
+                    <input type="file" name="banner_image" class="form-control" accept="image/*">
+                    @if(method_exists($row, 'bannerImageUrl') && $row->bannerImageUrl() !== '')
+                        <div style="margin-top:10px;">
+                            <img src="{{ $row->bannerImageUrl() }}" alt="Current banner" style="max-width:280px;max-height:140px;object-fit:cover;border:1px solid #e5e7eb;">
+                        </div>
+                    @endif
                 </div>
                 <div class="form-group">
                     <label>Body</label>

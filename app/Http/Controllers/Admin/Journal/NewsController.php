@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\JournalNewsItem;
 use App\Services\JournalSetupService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 class NewsController extends Controller
 {
@@ -13,6 +16,7 @@ class NewsController extends Controller
     {
         app(JournalSetupService::class)->ensureAll();
         JournalNewsItem::ensureTable();
+        JournalNewsItem::ensureColumns();
     }
 
     public function index()
@@ -27,6 +31,8 @@ class NewsController extends Controller
         $row = new JournalNewsItem([
             'type' => 'news',
             'is_published' => false,
+            'published_at' => now(),
+            'published_timezone' => config('app.timezone', 'Asia/Dubai'),
         ]);
 
         return view('admin.journal.news.form', compact('row'));
@@ -36,14 +42,21 @@ class NewsController extends Controller
     {
         $data = $this->validated($request);
         $published = $request->boolean('is_published');
-        JournalNewsItem::query()->create([
+        $payload = [
             'title' => $data['title'],
             'slug' => JournalNewsItem::uniqueSlug($data['title']),
             'type' => $data['type'],
             'body' => $data['body'] ?? '',
             'is_published' => $published,
-            'published_at' => $published ? now() : null,
-        ]);
+            'published_at' => $this->publishedAtFromRequest($data),
+        ];
+        if (Schema::hasColumn('journal_news_items', 'published_timezone')) {
+            $payload['published_timezone'] = $data['published_timezone'];
+        }
+        if (Schema::hasColumn('journal_news_items', 'banner_image')) {
+            $payload['banner_image'] = $this->storeBannerImage($request);
+        }
+        JournalNewsItem::query()->create($payload);
 
         return redirect()->route('admin.journal.news.index')->with('success', 'Item added.');
     }
@@ -65,11 +78,15 @@ class NewsController extends Controller
         $row->body = $data['body'] ?? '';
         $row->slug = JournalNewsItem::uniqueSlug($data['title'], (int) $row->id);
         $row->is_published = $published;
-        if ($published && ! $row->published_at) {
-            $row->published_at = now();
+        $row->published_at = $this->publishedAtFromRequest($data);
+        if (Schema::hasColumn('journal_news_items', 'published_timezone')) {
+            $row->published_timezone = $data['published_timezone'];
         }
-        if (! $published) {
-            $row->published_at = null;
+        if (Schema::hasColumn('journal_news_items', 'banner_image')) {
+            $uploaded = $this->storeBannerImage($request);
+            if ($uploaded !== null) {
+                $row->banner_image = $uploaded;
+            }
         }
         $row->save();
 
@@ -85,10 +102,44 @@ class NewsController extends Controller
 
     private function validated(Request $request): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'title' => 'required|string|max:220',
             'type' => 'required|in:news,event',
             'body' => 'nullable|string',
+            'published_date' => 'required|date',
+            'published_time' => 'required|date_format:H:i',
+            'published_timezone' => 'required|timezone',
+            'banner_image' => 'nullable|image|max:4096',
         ]);
+        $data['published_timezone'] = in_array($data['published_timezone'], timezone_identifiers_list(), true)
+            ? $data['published_timezone']
+            : (string) config('app.timezone', 'Asia/Dubai');
+
+        return $data;
+    }
+
+    private function publishedAtFromRequest(array $data): ?Carbon
+    {
+        $timezone = $data['published_timezone'] ?? config('app.timezone', 'Asia/Dubai');
+
+        return Carbon::parse($data['published_date'] . ' ' . $data['published_time'], $timezone)
+            ->timezone(config('app.timezone', 'Asia/Dubai'));
+    }
+
+    private function storeBannerImage(Request $request): ?string
+    {
+        if (! $request->hasFile('banner_image')) {
+            return null;
+        }
+
+        $file = $request->file('banner_image');
+        $directory = public_path('uploads/journal-news');
+        if (! is_dir($directory)) {
+            mkdir($directory, 0755, true);
+        }
+        $name = 'journal-news-' . time() . '-' . Str::lower(Str::random(6)) . '.' . $file->getClientOriginalExtension();
+        $file->move($directory, $name);
+
+        return 'uploads/journal-news/' . $name;
     }
 }
