@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Journal;
 
 use App\Http\Controllers\Controller;
 use App\Models\JournalDiscipline;
+use App\Models\JournalIssue;
 use App\Models\JournalManuscript;
 use App\Models\JournalNewsItem;
 use App\Models\JournalPolicy;
@@ -115,6 +116,30 @@ class PublicHubController extends Controller
         });
 
         return view('journal.public.journal-show', compact('journal', 'articles', 'banner'));
+    }
+
+    public function issueShow(string $id)
+    {
+        JournalIssue::ensureTable();
+        $issue = JournalIssue::query()->findOrFail($id);
+
+        $articles = JournalManuscript::query()
+            ->with(['subject.discipline', 'discipline', 'author'])
+            ->where('status', 'published')
+            ->when(
+                Schema::hasColumn('journal_manuscripts', 'issue_id'),
+                fn ($query) => $query->where('issue_id', $issue->id),
+                fn ($query) => $query->whereRaw('1 = 0')
+            )
+            ->orderByDesc('published_at')
+            ->orderByDesc('id')
+            ->paginate(12);
+
+        $banner = $this->withJournalBannerImage($this->journalPageSections('journal'))->first(function ($section) {
+            return in_array($section->section_type ?? '', ['banner', 'hero-banner'], true);
+        });
+
+        return view('journal.public.issue-show', compact('issue', 'articles', 'banner'));
     }
 
     public function publish()
