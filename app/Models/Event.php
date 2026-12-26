@@ -182,7 +182,9 @@ class Event extends Model
 
     public function overviewPartners()
     {
-        return $this->partners->filter(fn (EventPartner $p) => $p->displayArea() === 'overview')->values();
+        return $this->partners->filter(function (EventPartner $p) {
+            return $p->displayArea() === 'overview' && ! $this->partnerIsEventBy($p);
+        })->values();
     }
 
     public function sponsorCompanies()
@@ -197,7 +199,17 @@ class Event extends Model
 
     public function eventByPartners()
     {
-        return $this->partners->filter(fn (EventPartner $p) => $p->displayArea() === 'event_by')->values();
+        return $this->partners->filter(fn (EventPartner $p) => $this->partnerIsEventBy($p))->values();
+    }
+
+    private function partnerIsEventBy(EventPartner $partner): bool
+    {
+        if ($partner->displayArea() === 'event_by') {
+            return true;
+        }
+
+        return $partner->displayArea() === 'overview'
+            && strcasecmp(trim((string) $partner->section_label), 'Event by') === 0;
     }
 
     /** @return \Illuminate\Support\Collection<string, \Illuminate\Support\Collection<int, EventPartner>> */
