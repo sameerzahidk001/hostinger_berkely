@@ -13,12 +13,14 @@ class UserMail extends Mailable
     public $user;
     public $subject;
     public $body;
+    public $fromPortal;
 
-    public function __construct($user, $subject, $body)
+    public function __construct($user, $subject, $body, $fromPortal = null)
     {
         $this->user = $user;
         $this->subject = $subject;
         $this->body = $body;
+        $this->fromPortal = $fromPortal;
     }
 
     public function build()
@@ -30,7 +32,11 @@ class UserMail extends Mailable
                 'body' => $this->body
                     ]);
 
-        if (function_exists('path_auth_prefix') && path_auth_prefix() === 'consulting' && function_exists('portal_mail_from')) {
+        $fromPortal = $this->fromPortal;
+        if (! $fromPortal && function_exists('path_auth_prefix') && path_auth_prefix() === 'consulting') {
+            $fromPortal = 'consulting';
+        }
+        if ($fromPortal === 'consulting' && function_exists('portal_mail_from')) {
             $from = portal_mail_from('consulting');
             if (! empty($from['address'])) {
                 $mail->from($from['address'], $from['name'] ?? 'Berkeley Consulting');

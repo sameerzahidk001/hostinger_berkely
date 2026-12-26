@@ -81,6 +81,52 @@
                     </div>
                 </div>
 
+                <hr>
+                <h3 style="margin-top:8px;">Invoice company details</h3>
+                <p class="text-muted">Used on invoices and receipts for this path. Consulting page-fee invoices use the Consulting logo, these details, and Consulting T&amp;C.</p>
+                <div class="row">
+                    <div class="col-md-6 form-group">
+                        <label>Invoice company name</label>
+                        <input type="text" name="invoice_company_name" class="form-control"
+                               value="{{ old('invoice_company_name', $row->invoice_company_name) }}"
+                               placeholder="Berkeley Consulting">
+                    </div>
+                    <div class="col-md-6 form-group">
+                        <label>Invoice address</label>
+                        <input type="text" name="invoice_address" class="form-control"
+                               value="{{ old('invoice_address', $row->invoice_address) }}"
+                               placeholder="Company address">
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-4 form-group">
+                        <label>Invoice phone</label>
+                        <input type="text" name="invoice_phone" class="form-control"
+                               value="{{ old('invoice_phone', $row->invoice_phone) }}"
+                               placeholder="+971 ...">
+                    </div>
+                    <div class="col-md-4 form-group">
+                        <label>Invoice email</label>
+                        <input type="email" name="invoice_email" class="form-control"
+                               value="{{ old('invoice_email', $row->invoice_email) }}"
+                               placeholder="consulting@eduberkeley.com">
+                    </div>
+                    <div class="col-md-4 form-group">
+                        <label>Invoice website</label>
+                        <input type="text" name="invoice_website" class="form-control"
+                               value="{{ old('invoice_website', $row->invoice_website) }}"
+                               placeholder="www.eduberkeley.com/consulting">
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-12 form-group">
+                        <label>Invoice footer line</label>
+                        <input type="text" name="invoice_footer" class="form-control"
+                               value="{{ old('invoice_footer', $row->invoice_footer) }}"
+                               placeholder="Optional footer address or contact line">
+                    </div>
+                </div>
+
                 <div class="row">
                     <div class="col-md-6 form-group">
                         <label>Sending email address</label>

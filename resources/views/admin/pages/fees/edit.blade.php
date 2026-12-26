@@ -159,6 +159,9 @@
                                     </select>
                                     <p class="help-block m-b-none">
                                         From <a href="{{ route('admin.invoice-terms-templates.index') }}" target="_blank">Payments → T&amp;C Templates</a>
+                                        @if(($pageSection ?? '') === 'consulting')
+                                            — Consulting invoices use a Consulting template, Consulting logo, and Consulting company details.
+                                        @endif
                                     </p>
                                 </div>
                             </div>

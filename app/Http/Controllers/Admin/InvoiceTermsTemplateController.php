@@ -42,15 +42,21 @@ class InvoiceTermsTemplateController extends Controller
 
         $data = $request->validate([
             'name' => 'required|string|max:255',
+            'section' => 'nullable|in:school,journal,events,consulting',
             'body' => 'nullable|string|max:100000',
             'is_active' => 'nullable|in:0,1',
         ]);
 
-        $template = InvoiceTermsTemplate::create([
+        $section = strtolower(trim((string) ($data['section'] ?? 'school'))) ?: 'school';
+        $create = [
             'name' => $data['name'],
             'body' => $data['body'] ?? '',
             'is_active' => (string) ($data['is_active'] ?? '1') === '1',
-        ]);
+        ];
+        if (\Illuminate\Support\Facades\Schema::hasColumn('invoice_terms_templates', 'section')) {
+            $create['section'] = $section === 'school' ? null : $section;
+        }
+        $template = InvoiceTermsTemplate::create($create);
 
         // First template (PAYTC1): link to packages + refresh existing invoices once (no Apply button).
         InvoiceTermsTemplate::ensureDefaultLinkedOnce();
@@ -75,15 +81,21 @@ class InvoiceTermsTemplateController extends Controller
 
         $data = $request->validate([
             'name' => 'required|string|max:255',
+            'section' => 'nullable|in:school,journal,events,consulting',
             'body' => 'nullable|string|max:100000',
             'is_active' => 'nullable|in:0,1',
         ]);
 
-        $template->update([
+        $section = strtolower(trim((string) ($data['section'] ?? 'school'))) ?: 'school';
+        $payload = [
             'name' => $data['name'],
             'body' => $data['body'] ?? '',
             'is_active' => (string) ($data['is_active'] ?? '1') === '1',
-        ]);
+        ];
+        if (\Illuminate\Support\Facades\Schema::hasColumn('invoice_terms_templates', 'section')) {
+            $payload['section'] = $section === 'school' ? null : $section;
+        }
+        $template->update($payload);
 
         return redirect()
             ->route('admin.invoice-terms-templates.index')

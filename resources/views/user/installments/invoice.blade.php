@@ -150,16 +150,20 @@
                 <div class="invoice-container">
                     <div class="invoice-header" style="display: table; width: 100%; margin-bottom: 8px;">
                         <div style="display: table-cell; width: 55%; vertical-align: top;">
-                            @php $logoPath = public_path('frontend/images/pngs/logo-color.png'); @endphp
-                            @if($isPdf && file_exists($logoPath))
-                                <img src="{{ $logoPath }}" alt="Logo" style="width: 170px; height: auto; margin: 0 0 4px;">
-                            @else
-                                <img src="{{ asset('frontend/images/pngs/logo-color.png') }}" alt="Logo" style="width: 170px; height: auto; margin: 0 0 4px;">
+                            @php $invoiceBrand = invoice_document_branding($payments, $isPdf); @endphp
+                            @if($isPdf && !empty($invoiceBrand['logo_path']))
+                                <img src="{{ $invoiceBrand['logo_path'] }}" alt="Logo" style="width: 170px; height: auto; margin: 0 0 4px;">
+                            @elseif(! $isPdf && $invoiceBrand['logo_src'] !== '')
+                                <img src="{{ $invoiceBrand['logo_src'] }}" alt="Logo" style="width: 170px; height: auto; margin: 0 0 4px;">
                             @endif
-                            <p><strong>Berkeley School of Business, Arts & Sciences</strong></p>
-                            <p>Berkeley Square, Mayfair, London, W1J, UK</p>
-                            <p>Mob: +44 7306 279111</p>
-                            <p>Email: {{ invoice_header_email() }}</p>
+                            <p><strong>{{ $invoiceBrand['company'] }}</strong></p>
+                            @if($invoiceBrand['address'] !== '')
+                                <p>{{ $invoiceBrand['address'] }}</p>
+                            @endif
+                            @if($invoiceBrand['phone'] !== '')
+                                <p>Mob: {{ $invoiceBrand['phone'] }}</p>
+                            @endif
+                            <p>Email: {{ $invoiceBrand['email'] }}</p>
                         </div>
                         <div style="display: table-cell; width: 45%; vertical-align: top; text-align: right;">
                             <h1 style="margin: 0 0 4px; font-size: 28px; line-height: 1.1;">Invoice</h1>
@@ -171,7 +175,7 @@
 
                     <div class="invoice-section" style="display: table; width: 100%; margin-top: 36px; margin-bottom: 10px;">
                         <div style="display: table-cell; width: 50%; vertical-align: top;">
-                            <h4 style="margin: 0 0 4px;">Student Details:</h4>
+                            <h4 style="margin: 0 0 4px;">{{ $invoiceBrand['party_label'] }}:</h4>
                             <p><strong>Name:</strong> {{ $user->name }}</p>
                             <p>Nationality: {{ $user->displayNationality() }}</p>
                             <p>Country, City: {{ $user->displayCountryName() }}, {{ trim((string) $user->city) !== '' ? trim((string) $user->city) : '—' }}</p>
@@ -284,7 +288,7 @@
 
                     <div class="invoice-section payment-terms" style="margin-top: 12px; page-break-inside: avoid;">
                         <div class="footer-text">
-                            {!! $payments->terms_conditions !!}
+                            {!! invoice_terms_html($payments) !!}
                         </div>
                     </div>
 

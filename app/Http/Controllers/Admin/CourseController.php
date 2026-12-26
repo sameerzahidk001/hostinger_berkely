@@ -1443,7 +1443,7 @@ class CourseController extends Controller
         CourseFee::ensureTermsColumn();
         $data['course'] = Course::withTrashed()->findOrFail($id);
         $data['currencies'] = Currency::get();
-        $data['invoiceTermsTemplates'] = \App\Models\InvoiceTermsTemplate::optionsForSelect(false);
+        $data['invoiceTermsTemplates'] = \App\Models\InvoiceTermsTemplate::optionsForSelect(false, 'school');
         return view('admin.course.fee.create')->with($data);
     }
 
@@ -1453,7 +1453,7 @@ class CourseController extends Controller
         $data['course_fee'] = CourseFee::findOrFail($id);
         $data['course'] = Course::withTrashed()->findOrFail($data['course_fee']->courses_id);
         $data['currencies'] = Currency::get();
-        $data['invoiceTermsTemplates'] = \App\Models\InvoiceTermsTemplate::optionsForSelect(false);
+        $data['invoiceTermsTemplates'] = \App\Models\InvoiceTermsTemplate::optionsForSelect(false, 'school');
         return view('admin.course.fee.edit')->with($data);
     }
 

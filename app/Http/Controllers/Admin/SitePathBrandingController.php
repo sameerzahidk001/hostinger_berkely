@@ -58,6 +58,7 @@ class SitePathBrandingController extends Controller
         SitePathBranding::ensureLoginHeroColumn();
         SitePathBranding::ensureFooterLogoColumn();
         SitePathBranding::ensureMailColumns();
+        SitePathBranding::ensureInvoiceColumns();
         if ($logo = $this->receivedUpload($request, 'logo_file')) {
             $data['logo'] = $this->storeLogo($logo);
         }
@@ -108,6 +109,7 @@ class SitePathBrandingController extends Controller
         SitePathBranding::ensureLoginHeroColumn();
         SitePathBranding::ensureFooterLogoColumn();
         SitePathBranding::ensureMailColumns();
+        SitePathBranding::ensureInvoiceColumns();
         if ($logo = $this->receivedUpload($request, 'logo_file')) {
             $data['logo'] = $this->storeLogo($logo);
         }
@@ -158,6 +160,7 @@ class SitePathBrandingController extends Controller
         SitePathBranding::ensureLoginHeroColumn();
         SitePathBranding::ensureFooterLogoColumn();
         SitePathBranding::ensureMailColumns();
+        SitePathBranding::ensureInvoiceColumns();
 
         $validator = Validator::make($request->all(), [
             'name' => 'required|string|max:120',
@@ -166,6 +169,12 @@ class SitePathBrandingController extends Controller
             'home_url' => 'nullable|string|max:255',
             'mail_from_address' => 'nullable|email|max:180',
             'mail_from_name' => 'nullable|string|max:180',
+            'invoice_company_name' => 'nullable|string|max:180',
+            'invoice_address' => 'nullable|string|max:255',
+            'invoice_phone' => 'nullable|string|max:80',
+            'invoice_email' => 'nullable|email|max:180',
+            'invoice_website' => 'nullable|string|max:180',
+            'invoice_footer' => 'nullable|string|max:500',
             'is_active' => 'nullable|boolean',
             'logo_file' => 'nullable|file|mimes:jpeg,png,jpg,webp,svg|max:300',
             'footer_logo_file' => 'nullable|file|mimes:jpeg,png,jpg,webp,svg|max:300',
@@ -201,6 +210,12 @@ class SitePathBrandingController extends Controller
         $data['mail_from_name'] = trim((string) ($data['mail_from_name'] ?? '')) ?: null;
         if (! \Illuminate\Support\Facades\Schema::hasColumn('site_path_brandings', 'mail_from_address')) {
             unset($data['mail_from_address'], $data['mail_from_name']);
+        }
+        foreach (['invoice_company_name', 'invoice_address', 'invoice_phone', 'invoice_email', 'invoice_website', 'invoice_footer'] as $invoiceField) {
+            $data[$invoiceField] = trim((string) ($data[$invoiceField] ?? '')) ?: null;
+            if (! \Illuminate\Support\Facades\Schema::hasColumn('site_path_brandings', $invoiceField)) {
+                unset($data[$invoiceField]);
+            }
         }
         $data['footer_menu_group'] = trim((string) ($data['footer_menu_group'] ?? '')) ?: null;
         $data['footer_copyright'] = trim((string) ($data['footer_copyright'] ?? '')) ?: null;

@@ -33,6 +33,17 @@
                     <input type="text" name="name" class="form-control" value="{{ old('name', $template->name) }}" required>
                 </div>
                 <div class="form-group">
+                    <label>Used for</label>
+                    <select name="section" class="form-control">
+                        @php $section = old('section', $template->sectionKey()); @endphp
+                        <option value="school" @selected($section === 'school')>School</option>
+                        <option value="journal" @selected($section === 'journal')>Journal</option>
+                        <option value="events" @selected($section === 'events')>Events</option>
+                        <option value="consulting" @selected($section === 'consulting')>Consulting</option>
+                    </select>
+                    <p class="help-block">Consulting page-fee invoices use a Consulting template.</p>
+                </div>
+                <div class="form-group">
                     <label>Status</label>
                     <select name="is_active" class="form-control">
                         <option value="1" @selected((string) old('is_active', $template->is_active ? '1' : '0') === '1')>Active</option>

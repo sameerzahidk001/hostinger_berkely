@@ -20,6 +20,12 @@ class SitePathBranding extends Model
         'home_url',
         'mail_from_address',
         'mail_from_name',
+        'invoice_company_name',
+        'invoice_address',
+        'invoice_phone',
+        'invoice_email',
+        'invoice_website',
+        'invoice_footer',
         'is_active',
         'custom_footer',
         'footer_menu_group',
@@ -65,6 +71,7 @@ class SitePathBranding extends Model
             self::ensureLoginHeroColumn();
             self::ensureFooterLogoColumn();
             self::ensureMailColumns();
+            self::ensureInvoiceColumns();
 
             $ready = Schema::hasTable('site_path_brandings');
 
@@ -239,6 +246,34 @@ class SitePathBranding extends Model
         return $prefix !== '' ? url('/' . $prefix) : url('/');
     }
 
+    public static function ensureInvoiceColumns(): void
+    {
+        if (! Schema::hasTable('site_path_brandings')) {
+            return;
+        }
+
+        $columns = [
+            'invoice_company_name' => 180,
+            'invoice_address' => 255,
+            'invoice_phone' => 80,
+            'invoice_email' => 180,
+            'invoice_website' => 180,
+            'invoice_footer' => 500,
+        ];
+
+        try {
+            foreach ($columns as $column => $length) {
+                if (! Schema::hasColumn('site_path_brandings', $column)) {
+                    Schema::table('site_path_brandings', function (Blueprint $table) use ($column, $length) {
+                        $table->string($column, $length)->nullable();
+                    });
+                }
+            }
+        } catch (\Throwable $e) {
+            // keep additive & safe on partial schemas
+        }
+    }
+
     public static function ensureMailColumns(): void
     {
         if (! Schema::hasTable('site_path_brandings')) {
@@ -287,6 +322,21 @@ class SitePathBranding extends Model
     public function logoUrl(): ?string
     {
         return $this->mediaUrl($this->logo);
+    }
+
+    public function logoLocalPath(): ?string
+    {
+        $path = trim((string) ($this->logo ?? ''));
+        if ($path === '') {
+            return null;
+        }
+
+        $relative = str_contains($path, '/')
+            ? ltrim($path, '/')
+            : ('images/' . ltrim($path, '/'));
+        $absolute = public_path($relative);
+
+        return is_file($absolute) ? $absolute : null;
     }
 
     public function customFooterLogoUrl(): ?string

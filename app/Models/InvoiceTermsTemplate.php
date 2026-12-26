@@ -16,6 +16,7 @@ class InvoiceTermsTemplate extends Model
 
     protected $fillable = [
         'name',
+        'section',
         'body',
         'is_active',
         'created_by',
@@ -33,6 +34,7 @@ class InvoiceTermsTemplate extends Model
                 Schema::create('invoice_terms_templates', function (Blueprint $table) {
                     $table->id();
                     $table->string('name');
+                    $table->string('section', 32)->nullable()->index();
                     $table->longText('body')->nullable();
                     $table->boolean('is_active')->default(true);
                     $table->unsignedBigInteger('created_by')->nullable()->index();
@@ -49,6 +51,11 @@ class InvoiceTermsTemplate extends Model
             if (Schema::hasTable('invoice_terms_templates') && ! Schema::hasColumn('invoice_terms_templates', 'updated_by')) {
                 Schema::table('invoice_terms_templates', function (Blueprint $table) {
                     $table->unsignedBigInteger('updated_by')->nullable()->index();
+                });
+            }
+            if (Schema::hasTable('invoice_terms_templates') && ! Schema::hasColumn('invoice_terms_templates', 'section')) {
+                Schema::table('invoice_terms_templates', function (Blueprint $table) {
+                    $table->string('section', 32)->nullable()->index();
                 });
             }
 
@@ -85,7 +92,7 @@ class InvoiceTermsTemplate extends Model
             }
 
             $template = static::query()->orderBy('id')->first();
-            if (! $template) {
+            if (! $template || $template->sectionKey() === 'consulting') {
                 return;
             }
 
@@ -150,7 +157,18 @@ class InvoiceTermsTemplate extends Model
             if (Schema::hasColumn('page_fee_packages', 'terms_conditions')) {
                 $payload['terms_conditions'] = $template->body;
             }
-            $updated += (int) PageFeePackage::query()->whereNull('invoice_terms_template_id')->update($payload);
+            $unlinked = PageFeePackage::query()
+                ->with(['category.service.page'])
+                ->whereNull('invoice_terms_template_id')
+                ->get();
+            foreach ($unlinked as $package) {
+                $page = $package->category?->service?->page;
+                if ($page && function_exists('cms_page_section') && cms_page_section($page) === 'consulting') {
+                    continue;
+                }
+                $package->forceFill($payload)->save();
+                $updated++;
+            }
         }
 
         return $updated;
@@ -167,7 +185,7 @@ class InvoiceTermsTemplate extends Model
         return $this->displayCode() . ' — ' . $this->name;
     }
 
-    public static function optionsForSelect(bool $activeOnly = true)
+    public static function optionsForSelect(bool $activeOnly = true, ?string $section = null)
     {
         self::ensureTable();
 
@@ -175,8 +193,30 @@ class InvoiceTermsTemplate extends Model
         if ($activeOnly) {
             $query->where('is_active', true);
         }
+        $section = strtolower(trim((string) $section));
+        if ($section !== '' && Schema::hasColumn('invoice_terms_templates', 'section')) {
+            if ($section === 'school') {
+                $query->where(function ($inner) {
+                    $inner->whereNull('section')->orWhere('section', '')->orWhere('section', 'school');
+                });
+            } else {
+                $query->where('section', $section);
+            }
+        }
 
-        return $query->get(['id', 'name', 'body', 'is_active']);
+        $columns = ['id', 'name', 'body', 'is_active'];
+        if (Schema::hasColumn('invoice_terms_templates', 'section')) {
+            $columns[] = 'section';
+        }
+
+        return $query->get($columns);
+    }
+
+    public function sectionKey(): string
+    {
+        $section = strtolower(trim((string) ($this->section ?? '')));
+
+        return in_array($section, ['journal', 'events', 'consulting'], true) ? $section : 'school';
     }
 
     public function courseFees()
