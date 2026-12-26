@@ -295,6 +295,9 @@ a {
                                 </a>
                             </div>
                             <div class="row px-3">
+                                @include('auth._cross-path-note', ['crossPath' => $pathPrefix ?? 'school'])
+                            </div>
+                            <div class="row px-3">
                                 <h1 class="auth-heading">Sign in</h1>
                             </div>
                             <div class="row px-3">
@@ -338,9 +341,6 @@ a {
                             </div>
                             <div class="row px-3 login-after-btn">
                                 <small class="font-weight-bold">Don't have an account ? <a href="{{ $registerUrl ?? route('register') }}" class="text-danger">Register</a></small>
-                            </div>
-                            <div class="row px-3" style="margin-top:16px;">
-                                @include('auth._cross-path-note', ['crossPath' => $pathPrefix ?? 'school'])
                             </div>
                         </div>
                     </form>

@@ -17,6 +17,7 @@
 @include('journal.public._form-card-styles')
 <div class="journal-form-shell">
     <div class="journal-form-card">
+        @include('auth._cross-path-note', ['crossPath' => 'journal'])
         @if($heading !== '')
             <h2>{{ $heading }}</h2>
         @endif
@@ -26,9 +27,6 @@
         @if(auth()->check())
             <p class="journal-form-note">You are signed in.</p>
             <a class="journal-form-btn" href="{{ route('journal.dashboard') }}">Journal Dashboard</a>
-            <div style="margin-top:16px;">
-                @include('auth._cross-path-note', ['crossPath' => 'journal'])
-            </div>
         @else
             <form method="POST" action="{{ $loginAction }}">
                 @csrf
@@ -55,9 +53,6 @@
                     · Don't have an account? <a href="{{ $registerUrl }}">Register</a>
                 </p>
             </form>
-            <div style="margin-top:16px;">
-                @include('auth._cross-path-note', ['crossPath' => 'journal'])
-            </div>
             <script>
                 (function () {
                     var img = document.getElementById('journal-login-captcha-img');
