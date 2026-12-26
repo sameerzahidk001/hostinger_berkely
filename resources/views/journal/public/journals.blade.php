@@ -65,6 +65,10 @@
     }
 </style>
 @foreach ($journalBannerSections as $section)
+    @php
+        $journalBannerDescription = (string) ($section->data['description'] ?? '');
+        $journalBannerDescription = trim(preg_replace('/(?:\s|&nbsp;|<br\s*\/?>)*PDF download requires sign[\s-]*in\.?/iu', '', $journalBannerDescription));
+    @endphp
     <x-banner
         :id="$section->id"
         :breadcrumb="[]"
@@ -72,7 +76,7 @@
         :outlineUrlTarget="$section->data['outline_url_target'] ?? '1'"
         :title="trim((string) ($section->data['title'] ?? '')) !== '' ? $section->data['title'] : 'Journals'"
         :subtitle="$section->data['subtitle'] ?? ''"
-        :description="$section->data['description'] ?? ''"
+        :description="$journalBannerDescription"
         :backgroundColor="$section->data['background_color'] ?? '#000435'"
         :image="cms_banner_image_url($section)"
         :altText="image_alt($section->data['image_alt'] ?? null, $section->data['title'] ?? 'Banner')"

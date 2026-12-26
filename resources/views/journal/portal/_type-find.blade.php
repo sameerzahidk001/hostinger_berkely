@@ -23,11 +23,8 @@
     }
     .js-type-find-list {
         display: none;
-        position: absolute;
-        left: 0;
-        right: 0;
-        top: calc(100% + 4px);
-        z-index: 40;
+        position: fixed;
+        z-index: 10050;
         max-height: 220px;
         overflow: auto;
         margin: 0;
@@ -38,7 +35,7 @@
         border-radius: 10px;
         box-shadow: 0 10px 24px rgba(0,4,53,0.12);
     }
-    .js-type-find-wrap.is-open .js-type-find-list { display: block; }
+    .js-type-find-list.is-open { display: block; }
     .js-type-find-list li {
         padding: 8px 10px;
         cursor: pointer;
@@ -57,6 +54,39 @@
         var opt = select.options[select.selectedIndex];
         return opt ? (opt.text || '') : '';
     }
+    function closeList(wrap, list, search, select) {
+        wrap.classList.remove('is-open');
+        list.classList.remove('is-open');
+        if (search && select) search.value = selectedLabel(select);
+    }
+    function closeAll(exceptList) {
+        document.querySelectorAll('.js-type-find-list.is-open').forEach(function (list) {
+            if (exceptList && list === exceptList) return;
+            list.classList.remove('is-open');
+            var wrap = list._typeFindWrap;
+            var search = list._typeFindSearch;
+            var select = list._typeFindSelect;
+            if (wrap) wrap.classList.remove('is-open');
+            if (search && select) search.value = selectedLabel(select);
+        });
+    }
+    function placeList(search, list) {
+        var rect = search.getBoundingClientRect();
+        var width = Math.max(rect.width, 160);
+        var left = rect.left;
+        if (left + width > window.innerWidth - 8) {
+            left = Math.max(8, window.innerWidth - width - 8);
+        }
+        list.style.left = left + 'px';
+        list.style.width = width + 'px';
+        list.style.right = 'auto';
+        var top = rect.bottom + 4;
+        list.style.top = top + 'px';
+        var listHeight = list.offsetHeight || 220;
+        if (top + listHeight > window.innerHeight - 8 && rect.top > listHeight + 8) {
+            list.style.top = Math.max(8, rect.top - listHeight - 4) + 'px';
+        }
+    }
     function enhance(select) {
         if (!select || select.dataset.typeFindReady === '1' || select.multiple) return;
         select.dataset.typeFindReady = '1';
@@ -71,9 +101,12 @@
         search.value = selectedLabel(select);
         var list = document.createElement('ul');
         list.className = 'js-type-find-list';
+        list._typeFindWrap = wrap;
+        list._typeFindSearch = search;
+        list._typeFindSelect = select;
         wrap.appendChild(search);
-        wrap.appendChild(list);
         wrap.appendChild(select);
+        document.body.appendChild(list);
 
         function optionRows() {
             return Array.prototype.slice.call(select.options);
@@ -93,7 +126,7 @@
                     event.preventDefault();
                     select.value = opt.value;
                     search.value = opt.text || '';
-                    wrap.classList.remove('is-open');
+                    closeList(wrap, list, search, select);
                     select.dispatchEvent(new Event('change', { bubbles: true }));
                 });
                 list.appendChild(item);
@@ -107,14 +140,19 @@
             }
         }
         function openList() {
+            closeAll(list);
             wrap.classList.add('is-open');
+            list.classList.add('is-open');
             render(search.value === selectedLabel(select) ? '' : search.value);
+            placeList(search, list);
         }
         search.addEventListener('focus', openList);
         search.addEventListener('click', openList);
         search.addEventListener('input', function () {
             wrap.classList.add('is-open');
+            list.classList.add('is-open');
             render(search.value);
+            placeList(search, list);
         });
         search.addEventListener('keydown', function (event) {
             if (event.key === 'Enter') {
@@ -123,19 +161,24 @@
                 if (first) first.dispatchEvent(new Event('mousedown'));
             }
             if (event.key === 'Escape') {
-                wrap.classList.remove('is-open');
-                search.value = selectedLabel(select);
+                closeList(wrap, list, search, select);
             }
         });
         search.addEventListener('blur', function () {
             setTimeout(function () {
-                wrap.classList.remove('is-open');
-                search.value = selectedLabel(select);
+                if (list.matches(':hover')) return;
+                closeList(wrap, list, search, select);
             }, 120);
         });
         select.addEventListener('change', function () {
             search.value = selectedLabel(select);
         });
+        window.addEventListener('resize', function () {
+            if (list.classList.contains('is-open')) placeList(search, list);
+        });
+        window.addEventListener('scroll', function () {
+            if (list.classList.contains('is-open')) placeList(search, list);
+        }, true);
     }
     function init(root) {
         (root || document).querySelectorAll('select.js-type-find').forEach(enhance);
