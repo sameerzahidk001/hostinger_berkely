@@ -30,7 +30,7 @@
                 <div class="row">
                     <div class="col-md-8 form-group">
                         <label>Title</label>
-                        <input name="title" class="form-control" required value="{{ old('title', $row->title) }}">
+                        <input name="title" class="form-control" required maxlength="220" data-maxlength="220" value="{{ old('title', $row->title) }}">
                     </div>
                     <div class="col-md-4 form-group">
                         <label>Type</label>
@@ -82,7 +82,7 @@
                 </div>
                 <div class="form-group">
                     <label>Body</label>
-                    <textarea name="body" class="form-control text-editor" rows="8">{{ old('body', $row->body) }}</textarea>
+                    <textarea name="body" class="form-control text-editor" rows="8" data-maxlength="10000">{!! old('body', $row->body) !!}</textarea>
                 </div>
                 <label><input type="checkbox" name="is_published" value="1" {{ old('is_published', $row->is_published) ? 'checked' : '' }}> Publish now (listed on site)</label>
                 <div style="margin-top:12px;">
