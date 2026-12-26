@@ -126,7 +126,7 @@
                 </label>
                 @error('terms')<p class="journal-form-error">{{ $message }}</p>@enderror
                 @error('role')<p class="journal-form-error">{{ $message }}</p>@enderror
-                <button type="submit">Complete Registration</button>
+                <button type="submit">Sign up</button>
             </form>
         @endif
     </div>

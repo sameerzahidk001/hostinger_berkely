@@ -449,7 +449,7 @@
 
                 <div class="row mb-3 mt-3">
                   <div class="col-12">
-                    <button type="submit" class="btn btn-blue text-center">Complete Registration</button>
+                    <button type="submit" class="btn btn-blue text-center">Sign up</button>
                   </div>
                 </div>
       </form>
