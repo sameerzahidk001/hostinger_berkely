@@ -14,6 +14,7 @@ class EventPartner extends Model
         'overview' => 'Overview',
         'sponsor' => 'Sponsors',
         'exhibitor' => 'Exhibitors',
+        'event_by' => 'Event by',
     ];
 
     protected $fillable = [

@@ -52,7 +52,7 @@ class EventPartnerController extends Controller
     private function validated(Request $request): array
     {
         $data = $request->validate([
-            'display_area' => 'required|in:overview,sponsor,exhibitor',
+            'display_area' => 'required|in:overview,sponsor,exhibitor,event_by',
             'section_label' => 'nullable|string|max:120',
             'company_name' => 'nullable|string|max:180',
             'website_url' => 'nullable|string|max:255',
@@ -70,6 +70,7 @@ class EventPartnerController extends Controller
             $label = match ($area) {
                 'sponsor' => 'Sponsors',
                 'exhibitor' => 'Exhibitors',
+                'event_by' => 'Event by',
                 default => 'Partners',
             };
         }
