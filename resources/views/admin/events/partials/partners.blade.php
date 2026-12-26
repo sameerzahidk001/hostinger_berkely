@@ -1,7 +1,6 @@
 @php
     \App\Models\EventPartner::ensureTable();
     $partners = $event->partners ?? collect();
-    $labelSuggestions = ['Event by', 'Hosted by', 'Sponsored by', 'Organised by', 'Supported by', 'In partnership with'];
 @endphp
 <div class="ibox" id="partners">
     <div class="ibox-title">
@@ -30,12 +29,7 @@
                     </div>
                     <div class="col-md-3 form-group">
                         <label>Section label (Overview)</label>
-                        <input name="section_label" class="form-control" list="partner-section-labels" placeholder="e.g. Sponsored by">
-                        <datalist id="partner-section-labels">
-                            @foreach($labelSuggestions as $label)
-                                <option value="{{ $label }}"></option>
-                            @endforeach
-                        </datalist>
+                        <input type="text" name="section_label" class="form-control" placeholder="e.g. Sponsored by" autocomplete="off">
                     </div>
                     <div class="col-md-3 form-group">
                         <label>Company name</label>
@@ -52,8 +46,8 @@
                 </div>
                 <div class="row">
                     <div class="col-md-6 form-group">
-                        <label>Logo upload</label>
-                        <input type="file" name="logo_file" class="form-control" accept="image/*">
+                        <label>Logo upload *</label>
+                        <input type="file" name="logo_file" class="form-control" accept="image/*" required>
                     </div>
                     <div class="col-md-4 form-group">
                         <label>Or logo path</label>
@@ -83,7 +77,7 @@
                         </div>
                         <div class="col-md-3 form-group">
                             <label>Section label</label>
-                            <input name="section_label" class="form-control" value="{{ $partner->section_label }}">
+                            <input type="text" name="section_label" class="form-control" value="{{ $partner->section_label }}" autocomplete="off">
                         </div>
                         <div class="col-md-3 form-group">
                             <label>Company name</label>
@@ -100,14 +94,11 @@
                     </div>
                     <div class="row">
                         <div class="col-md-4 form-group">
-                            <label>Replace logo</label>
-                            <input type="file" name="logo_file" class="form-control" accept="image/*">
+                            <label>Replace logo{{ $partner->logoUrl() ? '' : ' *' }}</label>
+                            <input type="file" name="logo_file" class="form-control" accept="image/*" @if(! $partner->logoUrl()) required @endif>
                             @if($partner->logoUrl())
                                 <div style="margin-top:8px;">
                                     <img src="{{ $partner->logoUrl() }}" alt="" style="max-height:48px;max-width:140px;object-fit:contain;background:#f8f8f8;padding:4px;">
-                                    <label class="checkbox-inline" style="display:block;margin-top:6px;">
-                                        <input type="checkbox" name="remove_logo" value="1"> Remove logo
-                                    </label>
                                 </div>
                             @endif
                         </div>
