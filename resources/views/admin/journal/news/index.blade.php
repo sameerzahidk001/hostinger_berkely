@@ -35,7 +35,7 @@
                                     <span class="label label-default">Draft</span>
                                 @endif
                             </td>
-                            <td>{{ optional($row->published_at)->format('Y-m-d') ?: '—' }}</td>
+                            <td>{{ method_exists($row, 'publishedAtLabel') ? $row->publishedAtLabel() : (optional($row->published_at)->format('Y-m-d H:i') ?: '—') }}</td>
                             <td>
                                 <a href="{{ route('admin.journal.news.edit', $row->id) }}" class="btn btn-primary btn-xs">Edit</a>
                                 <form method="POST" action="{{ route('admin.journal.news.destroy', $row->id) }}" style="display:inline;" onsubmit="return confirm('Delete this item?');">

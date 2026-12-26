@@ -8,6 +8,11 @@
     }
     $pageTitle = $pageTitle ?? '';
     $pageKicker = $pageKicker ?? '';
+    $hideBodyHeading = ! empty($hideBodyHeading);
+    $bannerDescription = trim((string) ($bannerDescription ?? ''));
+    if (! empty($bannerImageOverride)) {
+        $bannerImage = $bannerImageOverride;
+    }
 @endphp
 <style>
     .journal-sage-shell {
@@ -76,7 +81,7 @@
     :breadcrumb="[]"
     :title="$pageTitle"
     :subtitle="$pageKicker"
-    description=""
+    :description="$bannerDescription"
     :backgroundColor="$bannerBg"
     :image="$bannerImage"
     :altText="$pageTitle"
@@ -99,13 +104,15 @@
             <a href="{{ route('journal.publish') }}">Publish</a>
         </aside>
         <article class="journal-sage-main">
-            @if($pageKicker !== '')
-                <p class="journal-sage-kicker">{{ $pageKicker }}</p>
-            @endif
-            <h1>{{ $pageTitle }}</h1>
-            @if(!empty($pageDate))
-                <p class="journal-sage-date">Published Date: {{ $pageDate }}</p>
-            @endif
+            @unless($hideBodyHeading)
+                @if($pageKicker !== '')
+                    <p class="journal-sage-kicker">{{ $pageKicker }}</p>
+                @endif
+                <h1>{{ $pageTitle }}</h1>
+                @if(!empty($pageDate))
+                    <p class="journal-sage-date">Published Date: {{ $pageDate }}</p>
+                @endif
+            @endunless
             <div class="journal-sage-body">
                 {{ $slot ?? '' }}
                 @yield('sage-body')
