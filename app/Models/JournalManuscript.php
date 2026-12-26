@@ -21,6 +21,7 @@ class JournalManuscript extends Model
         'submitted_at', 'decision_at', 'published_at', 'view_count',
         'decision_notes',
         'publishing_package_id', 'publishing_package_name', 'publishing_pace', 'publishing_days',
+        'target_review_min', 'target_review_max',
         'processing_fee', 'publishing_fee', 'payment_status', 'payment_amount', 'payment_currency',
         'payment_reference', 'paid_at',
     ];
@@ -34,6 +35,8 @@ class JournalManuscript extends Model
         'sub_subject_ids' => 'array',
         'publishing_package_id' => 'integer',
         'publishing_days' => 'integer',
+        'target_review_min' => 'integer',
+        'target_review_max' => 'integer',
         'processing_fee' => 'float',
         'publishing_fee' => 'float',
         'payment_amount' => 'float',
@@ -136,6 +139,8 @@ class JournalManuscript extends Model
                 'publishing_package_name' => fn (Blueprint $table) => $table->string('publishing_package_name', 180)->nullable(),
                 'publishing_pace' => fn (Blueprint $table) => $table->string('publishing_pace', 20)->nullable(),
                 'publishing_days' => fn (Blueprint $table) => $table->unsignedInteger('publishing_days')->nullable(),
+                'target_review_min' => fn (Blueprint $table) => $table->unsignedInteger('target_review_min')->nullable(),
+                'target_review_max' => fn (Blueprint $table) => $table->unsignedInteger('target_review_max')->nullable(),
                 'processing_fee' => fn (Blueprint $table) => $table->decimal('processing_fee', 10, 2)->nullable(),
                 'publishing_fee' => fn (Blueprint $table) => $table->decimal('publishing_fee', 10, 2)->nullable(),
                 'payment_status' => fn (Blueprint $table) => $table->string('payment_status', 20)->nullable(),
@@ -408,16 +413,30 @@ class JournalManuscript extends Model
             return '—';
         }
         $pace = strtolower((string) ($this->publishing_pace ?: optional($this->publishingPackage)->pace));
-        $days = (int) ($this->publishing_days ?: optional($this->publishingPackage)->publishing_days);
         $bits = [$name];
         if ($pace === 'fast' || $pace === 'slow') {
             $bits[] = $pace === 'fast' ? 'Fast publishing' : 'Slow publishing';
         }
-        if ($days > 0) {
-            $bits[] = $days . ' days';
+        $review = $this->targetReviewLabel();
+        if ($review !== '—') {
+            $bits[] = $review;
         }
 
         return implode(' · ', $bits);
+    }
+
+    public function targetReviewLabel(): string
+    {
+        $min = (int) ($this->target_review_min ?: optional($this->publishingPackage)->targetReviewMin() ?: 0);
+        $max = (int) ($this->target_review_max ?: optional($this->publishingPackage)->targetReviewMax() ?: $this->publishing_days ?: 0);
+        if ($min <= 0 && $max <= 0) {
+            return '—';
+        }
+        if ($min > 0 && $max > 0 && $min !== $max) {
+            return $min . '-' . $max . ' days';
+        }
+
+        return max($min, $max) . ' days';
     }
 
     public function paymentDetailsLabel(): string

@@ -59,9 +59,9 @@
                             <input type="radio" name="publishing_package_id" value="{{ $package->id }}" required>
                             <div>
                                 <strong>{{ $package->name }}</strong>
-                                <span>{{ $package->paceLabel() }} · {{ (int) $package->publishing_days }} days</span>
+                                <span>{{ $package->paceLabel() }} · Target Review {{ $package->targetReviewLabel() }}</span>
                                 <span>Submission fee: {{ $package->currencyCode() }} {{ number_format((float) $package->processing_fee, 2) }}</span>
-                                <span>Publishing fee: {{ $package->currencyCode() }} {{ number_format((float) $package->publishing_fee, 2) }}</span>
+                                <span>Processing fee: {{ $package->currencyCode() }} {{ number_format((float) $package->publishing_fee, 2) }}</span>
                                 <span><strong>Total: {{ $package->feeLabel() }}</strong></span>
                             </div>
                         </div>

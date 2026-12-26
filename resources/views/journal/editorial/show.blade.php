@@ -47,7 +47,7 @@
             <div class="jd-meta"><span>Submitted</span><strong>{{ optional($row->submitted_at ?: $row->created_at)->format('Y-m-d') ?: '—' }}</strong></div>
             <div class="jd-meta"><span>Publishing package</span><strong>{{ method_exists($row, 'packageLabel') ? $row->packageLabel() : '—' }}</strong></div>
             <div class="jd-meta"><span>Submission fee</span><strong>{{ $row->processing_fee !== null ? (strtoupper((string) ($row->payment_currency ?: '')) . ' ' . number_format((float) $row->processing_fee, 2)) : '—' }}</strong></div>
-            <div class="jd-meta"><span>Publishing fee</span><strong>{{ $row->publishing_fee !== null ? (strtoupper((string) ($row->payment_currency ?: '')) . ' ' . number_format((float) $row->publishing_fee, 2)) : '—' }}</strong></div>
+            <div class="jd-meta"><span>Processing fee</span><strong>{{ $row->publishing_fee !== null ? (strtoupper((string) ($row->payment_currency ?: '')) . ' ' . number_format((float) $row->publishing_fee, 2)) : '—' }}</strong></div>
             <div class="jd-meta"><span>Payment</span><strong>{{ method_exists($row, 'paymentDetailsLabel') ? $row->paymentDetailsLabel() : '—' }}</strong></div>
         </div>
     </section>
