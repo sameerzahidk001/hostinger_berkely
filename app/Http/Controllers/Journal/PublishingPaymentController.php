@@ -349,7 +349,7 @@ class PublishingPaymentController extends Controller
                     'currency' => strtolower($payCurrency),
                     'unit_amount' => $cents,
                     'product_data' => [
-                        'name' => $package->name . ' ' . ($row->duePaymentStage() === 'processing' ? 'processing fee' : 'submission fee') . ' (' . $package->paceLabel() . ', ' . $package->targetReviewLabel() . ')',
+                        'name' => $package->name . ' ' . ($row->duePaymentStage() === 'processing' ? 'processing fee' : 'submission fee') . ' (' . $package->targetReviewLabel() . ')',
                     ],
                 ],
             ]],
