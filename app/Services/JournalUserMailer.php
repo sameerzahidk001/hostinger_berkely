@@ -111,9 +111,7 @@ class JournalUserMailer
         $cc = ! empty($template->cc) ? array_filter(array_map('trim', explode(',', $template->cc))) : [];
         $bcc = ! empty($template->bcc) ? array_filter(array_map('trim', explode(',', $template->bcc))) : [];
 
-        $mailable = function_exists('portal_user_mailable')
-            ? portal_user_mailable($user, $subject, $body)
-            : new \App\Mail\JournalMail($user, $subject, $body);
+        $mailable = new \App\Mail\JournalMail($user, $subject, $body);
 
         Mail::to($user->email)
             ->cc($cc)
@@ -169,9 +167,7 @@ class JournalUserMailer
         $cc = ! empty($template->cc) ? array_filter(array_map('trim', explode(',', $template->cc))) : [];
         $bcc = ! empty($template->bcc) ? array_filter(array_map('trim', explode(',', $template->bcc))) : [];
 
-        $mailable = $author && function_exists('portal_user_mailable')
-            ? portal_user_mailable($author, $subject, $body)
-            : new \App\Mail\JournalMail($author, $subject, $body);
+        $mailable = new \App\Mail\JournalMail($author, $subject, $body);
 
         try {
             Mail::to($to)->cc($cc)->bcc($bcc)->send($mailable);
@@ -209,9 +205,7 @@ class JournalUserMailer
         $body = self::journalize(str_replace(array_keys($replacements), array_values($replacements), (string) $template->body));
         $cc = ! empty($template->cc) ? array_filter(array_map('trim', explode(',', $template->cc))) : [];
         $bcc = ! empty($template->bcc) ? array_filter(array_map('trim', explode(',', $template->bcc))) : [];
-        $mailable = $reviewer && function_exists('portal_user_mailable')
-            ? portal_user_mailable($reviewer, $subject, $body)
-            : new \App\Mail\JournalMail($reviewer, $subject, $body);
+        $mailable = new \App\Mail\JournalMail($reviewer, $subject, $body);
 
         try {
             Mail::to($to)->cc($cc)->bcc($bcc)->send($mailable);
@@ -253,9 +247,7 @@ class JournalUserMailer
         $body = self::journalize(str_replace(array_keys($replacements), array_values($replacements), (string) $template->body));
         $cc = ! empty($template->cc) ? array_filter(array_map('trim', explode(',', $template->cc))) : [];
         $bcc = ! empty($template->bcc) ? array_filter(array_map('trim', explode(',', $template->bcc))) : [];
-        $mailable = $author && function_exists('portal_user_mailable')
-            ? portal_user_mailable($author, $subject, $body)
-            : new \App\Mail\JournalMail($author, $subject, $body);
+        $mailable = new \App\Mail\JournalMail($author, $subject, $body);
 
         try {
             Mail::to($to)->cc($cc)->bcc($bcc)->send($mailable);

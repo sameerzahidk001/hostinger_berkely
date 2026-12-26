@@ -3032,20 +3032,23 @@ if (!function_exists('portal_mail_from')) {
 if (!function_exists('portal_user_mailable')) {
     function portal_user_mailable($user, $subject, $body)
     {
-        $useEvents = function_exists('is_event_user') && is_event_user($user);
-        if (! $useEvents && function_exists('path_auth_prefix')) {
-            $useEvents = path_auth_prefix() === 'events';
+        $prefix = function_exists('path_auth_prefix') ? path_auth_prefix() : '';
+        if ($prefix === 'journal' && class_exists(\App\Mail\JournalMail::class)) {
+            return new \App\Mail\JournalMail($user, $subject, $body);
         }
-
-        if ($useEvents && class_exists(\App\Mail\EventMail::class)) {
+        if ($prefix === 'events' && class_exists(\App\Mail\EventMail::class)) {
             return new \App\Mail\EventMail($user, $subject, $body);
         }
 
+        $useEvents = function_exists('is_event_user') && is_event_user($user);
         $useJournal = function_exists('is_journal_user') && is_journal_user($user);
-        if (! $useJournal && function_exists('path_auth_prefix')) {
-            $useJournal = path_auth_prefix() === 'journal';
-        }
 
+        if ($useJournal && ! $useEvents && class_exists(\App\Mail\JournalMail::class)) {
+            return new \App\Mail\JournalMail($user, $subject, $body);
+        }
+        if ($useEvents && class_exists(\App\Mail\EventMail::class)) {
+            return new \App\Mail\EventMail($user, $subject, $body);
+        }
         if ($useJournal && class_exists(\App\Mail\JournalMail::class)) {
             return new \App\Mail\JournalMail($user, $subject, $body);
         }
