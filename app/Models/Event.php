@@ -177,7 +177,14 @@ class Event extends Model
 
     public function partners()
     {
-        return $this->hasMany(EventPartner::class, 'event_id')->orderBy('sort_order')->orderBy('id');
+        $query = $this->hasMany(EventPartner::class, 'event_id')->orderBy('sort_order')->orderBy('id');
+        if (class_exists(EventCompany::class)
+            && Schema::hasTable('event_companies')
+            && Schema::hasColumn('event_partners', 'company_id')) {
+            $query->with('company');
+        }
+
+        return $query;
     }
 
     public function overviewPartners()

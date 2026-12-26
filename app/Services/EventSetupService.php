@@ -9,6 +9,7 @@ use App\Models\EventGalleryItem;
 use App\Models\EventCertificate;
 use App\Models\EventLivestream;
 use App\Models\EventPackage;
+use App\Models\EventCompany;
 use App\Models\EventPartner;
 use App\Models\EventReview;
 use App\Models\EventSpeaker;
@@ -36,6 +37,9 @@ class EventSetupService
         EventType::ensureTable();
         EventPackage::ensureTable();
         EventPartner::ensureTable();
+        if (class_exists(EventCompany::class)) {
+            EventCompany::ensureTable();
+        }
         EventGalleryItem::ensureTable();
         EventLivestream::ensureTable();
         EventCertificate::ensureTable();

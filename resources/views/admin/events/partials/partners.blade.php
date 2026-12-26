@@ -1,72 +1,87 @@
 @php
     \App\Models\EventPartner::ensureTable();
+    if (class_exists(\App\Models\EventCompany::class)) {
+        \App\Models\EventCompany::ensureTable();
+    }
     $partners = $event->partners ?? collect();
+    $companyChoices = class_exists(\App\Models\EventCompany::class)
+        ? \App\Models\EventCompany::query()->orderBy('company_name')->orderBy('id')->get()
+        : collect();
 @endphp
 <div class="ibox" id="partners">
     <div class="ibox-title">
         <h5>Overview / Sponsors / Exhibitors / Event by companies</h5>
-        <span class="pull-right text-muted">Logo, name, link, short bio</span>
+        <span class="pull-right text-muted">Choose a company from the list</span>
     </div>
     <div class="ibox-content">
         <p class="text-muted">
             Choose where each company appears: <strong>Overview</strong> (grouped by section label),
             <strong>Sponsors</strong> tab, <strong>Exhibitors</strong> tab, or <strong>Event by</strong> just above Contact.
             Desktop shows up to 4 logos per row.
+            Add each company once in the
+            <a href="{{ route('admin.events.companies.index') }}">company list</a>,
+            then choose it here.
         </p>
 
         <div style="margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid #eee;">
             <h4>+ Add company</h4>
-            <form method="POST" action="{{ route('admin.events.partners.store', $event->id) }}" enctype="multipart/form-data">
-                @csrf
-                <div class="row">
-                    <div class="col-md-3 form-group">
-                        <label>Show on *</label>
-                        <select name="display_area" class="form-control" required>
-                            @foreach(\App\Models\EventPartner::AREAS as $value => $label)
-                                <option value="{{ $value }}">{{ $label }}</option>
-                            @endforeach
-                        </select>
+            @if($companyChoices->isEmpty())
+                <p class="text-muted">No companies in the list yet. <a href="{{ route('admin.events.companies.create') }}">Add a company</a> first.</p>
+            @else
+                <form method="POST" action="{{ route('admin.events.partners.store', $event->id) }}">
+                    @csrf
+                    <div class="row">
+                        <div class="col-md-4 form-group">
+                            <label>Company *</label>
+                            <select name="company_id" class="form-control" required>
+                                <option value="">Select company</option>
+                                @foreach($companyChoices as $company)
+                                    <option value="{{ $company->id }}">{{ $company->company_name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-3 form-group">
+                            <label>Show on *</label>
+                            <select name="display_area" class="form-control" required>
+                                @foreach(\App\Models\EventPartner::AREAS as $value => $label)
+                                    <option value="{{ $value }}">{{ $label }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-3 form-group">
+                            <label>Section label (Overview)</label>
+                            <input type="text" name="section_label" class="form-control" placeholder="e.g. Sponsored by" autocomplete="off">
+                        </div>
+                        <div class="col-md-2 form-group">
+                            <label>Sort</label>
+                            <input type="number" name="sort_order" class="form-control" value="0" min="0">
+                        </div>
                     </div>
-                    <div class="col-md-3 form-group">
-                        <label>Section label (Overview)</label>
-                        <input type="text" name="section_label" class="form-control" placeholder="e.g. Sponsored by" autocomplete="off">
-                    </div>
-                    <div class="col-md-3 form-group">
-                        <label>Company name</label>
-                        <input name="company_name" class="form-control">
-                    </div>
-                    <div class="col-md-3 form-group">
-                        <label>Website URL</label>
-                        <input name="website_url" class="form-control" placeholder="https://">
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label>Short bio</label>
-                    <textarea name="bio" class="form-control" rows="3" maxlength="2000" placeholder="Brief company description shown under the logo"></textarea>
-                </div>
-                <div class="row">
-                    <div class="col-md-6 form-group">
-                        <label>Logo upload *</label>
-                        <input type="file" name="logo_file" class="form-control" accept="image/*" required>
-                    </div>
-                    <div class="col-md-4 form-group">
-                        <label>Or logo path</label>
-                        <input name="logo" class="form-control" placeholder="images/events/partners/logo.png">
-                    </div>
-                    <div class="col-md-2 form-group">
-                        <label>Sort</label>
-                        <input type="number" name="sort_order" class="form-control" value="0" min="0">
-                    </div>
-                </div>
-                <button class="btn btn-primary btn-sm">Add company</button>
-            </form>
+                    <button class="btn btn-primary btn-sm">Add company</button>
+                    <a href="{{ route('admin.events.companies.create') }}" class="btn btn-white btn-sm">Add to company list</a>
+                </form>
+            @endif
         </div>
 
         @forelse($partners as $partner)
             <div style="border:1px solid #e7eaec;padding:12px;margin-bottom:12px;">
-                <form method="POST" action="{{ route('admin.events.partners.update', [$event->id, $partner->id]) }}" enctype="multipart/form-data">
+                <form method="POST" action="{{ route('admin.events.partners.update', [$event->id, $partner->id]) }}">
                     @csrf @method('PUT')
                     <div class="row">
+                        <div class="col-md-4 form-group">
+                            <label>Company</label>
+                            <select name="company_id" class="form-control" required>
+                                <option value="">Select company</option>
+                                @foreach($companyChoices as $company)
+                                    <option value="{{ $company->id }}" @selected((int) $partner->company_id === (int) $company->id)>{{ $company->company_name }}</option>
+                                @endforeach
+                            </select>
+                            @if($partner->logoUrl())
+                                <div style="margin-top:8px;">
+                                    <img src="{{ $partner->logoUrl() }}" alt="" style="max-height:48px;max-width:140px;object-fit:contain;background:#f8f8f8;padding:4px;">
+                                </div>
+                            @endif
+                        </div>
                         <div class="col-md-3 form-group">
                             <label>Show on</label>
                             <select name="display_area" class="form-control" required>
@@ -79,45 +94,16 @@
                             <label>Section label</label>
                             <input type="text" name="section_label" class="form-control" value="{{ $partner->section_label }}" autocomplete="off">
                         </div>
-                        <div class="col-md-3 form-group">
-                            <label>Company name</label>
-                            <input name="company_name" class="form-control" value="{{ $partner->company_name }}">
-                        </div>
-                        <div class="col-md-3 form-group">
-                            <label>Website URL</label>
-                            <input name="website_url" class="form-control" value="{{ $partner->website_url }}">
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <label>Short bio</label>
-                        <textarea name="bio" class="form-control" rows="3" maxlength="2000">{{ $partner->bio }}</textarea>
-                    </div>
-                    <div class="row">
-                        <div class="col-md-4 form-group">
-                            <label>Replace logo{{ $partner->logoUrl() ? '' : ' *' }}</label>
-                            <input type="file" name="logo_file" class="form-control" accept="image/*" @if(! $partner->logoUrl()) required @endif>
-                            @if($partner->logoUrl())
-                                <div style="margin-top:8px;">
-                                    <img src="{{ $partner->logoUrl() }}" alt="" style="max-height:48px;max-width:140px;object-fit:contain;background:#f8f8f8;padding:4px;">
-                                </div>
-                            @endif
-                        </div>
-                        <div class="col-md-4 form-group">
-                            <label>Logo path</label>
-                            <input name="logo" class="form-control" value="{{ $partner->logo }}">
-                        </div>
                         <div class="col-md-2 form-group">
                             <label>Sort</label>
                             <input type="number" name="sort_order" class="form-control" value="{{ $partner->sort_order }}" min="0">
                         </div>
-                        <div class="col-md-2 form-group" style="padding-top:24px;">
-                            <button class="btn btn-primary btn-sm">Save</button>
-                        </div>
                     </div>
+                    <button class="btn btn-primary btn-sm">Save</button>
                 </form>
-                <form method="POST" action="{{ route('admin.events.partners.destroy', [$event->id, $partner->id]) }}" onsubmit="return confirm('Remove this company?');" style="margin-top:6px;">
+                <form method="POST" action="{{ route('admin.events.partners.destroy', [$event->id, $partner->id]) }}" onsubmit="return confirm('Remove this company from the event?');" style="margin-top:6px;">
                     @csrf @method('DELETE')
-                    <button class="btn btn-danger btn-xs">Delete</button>
+                    <button class="btn btn-danger btn-xs">Remove</button>
                 </form>
             </div>
         @empty

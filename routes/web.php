@@ -614,6 +614,12 @@ Route::group(['middleware' => ['admin', 'restrict.delete', 'log.admin.activity']
             Route::delete('/testimonials/{id}', [\App\Http\Controllers\Admin\EventTestimonialController::class, 'destroy'])->whereNumber('id')->name('testimonials.destroy');
             Route::get('/profiles', [\App\Http\Controllers\Admin\EventPublicProfileController::class, 'index'])->name('profiles.index');
             Route::put('/profiles/{userId}', [\App\Http\Controllers\Admin\EventPublicProfileController::class, 'update'])->name('profiles.update');
+            Route::get('/companies', [\App\Http\Controllers\Admin\EventCompanyController::class, 'index'])->name('companies.index');
+            Route::get('/companies/create', [\App\Http\Controllers\Admin\EventCompanyController::class, 'create'])->name('companies.create');
+            Route::post('/companies', [\App\Http\Controllers\Admin\EventCompanyController::class, 'store'])->name('companies.store');
+            Route::get('/companies/{id}/edit', [\App\Http\Controllers\Admin\EventCompanyController::class, 'edit'])->whereNumber('id')->name('companies.edit');
+            Route::put('/companies/{id}', [\App\Http\Controllers\Admin\EventCompanyController::class, 'update'])->whereNumber('id')->name('companies.update');
+            Route::delete('/companies/{id}', [\App\Http\Controllers\Admin\EventCompanyController::class, 'destroy'])->whereNumber('id')->name('companies.destroy');
             Route::get('/speakers', [\App\Http\Controllers\Admin\EventSpeakerController::class, 'index'])->name('speaker-library.index');
             Route::get('/speakers/create', [\App\Http\Controllers\Admin\EventSpeakerController::class, 'createLibrary'])->name('speaker-library.create');
             Route::post('/speakers', [\App\Http\Controllers\Admin\EventSpeakerController::class, 'storeLibrary'])->name('speaker-library.store');

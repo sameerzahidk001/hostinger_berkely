@@ -476,6 +476,7 @@
                         <li class="{{ request()->routeIs('admin.events.ticket-types.*') ? 'active' : '' }}"><a href="{{ route('admin.events.ticket-types.index') }}">Ticket Types</a></li>
                         <li class="{{ request()->routeIs('admin.events.profiles.*') ? 'active' : '' }}"><a href="{{ route('admin.events.profiles.index') }}">Public profiles</a></li>
                         <li class="{{ request()->routeIs('admin.events.speaker-library.*') ? 'active' : '' }}"><a href="{{ route('admin.events.speaker-library.index') }}">Speakers</a></li>
+                        <li class="{{ request()->routeIs('admin.events.companies.*') ? 'active' : '' }}"><a href="{{ route('admin.events.companies.index') }}">Companies</a></li>
                         <li class="{{ request()->routeIs('admin.events.packages.*') ? 'active' : '' }}"><a href="{{ route('admin.events.packages.index') }}">Package templates</a></li>
                         <li class="{{ request()->routeIs('admin.events.reviews.*') ? 'active' : '' }}"><a href="{{ route('admin.events.reviews.index', ['published' => 0]) }}">Reviews</a></li>
                         <li class="{{ request()->routeIs('admin.events.testimonials.*') ? 'active' : '' }}"><a href="{{ route('admin.events.testimonials.index') }}">Testimonials</a></li>
