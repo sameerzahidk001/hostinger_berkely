@@ -1,134 +1,165 @@
 @extends('layouts.app')
 @section('title', 'Editorial — ' . $row->title)
 @section('content')
-@php use App\Services\JournalWorkflow; @endphp
-<div class="container mx-auto px-4 pt-[100px] pb-16 max-w-3xl">
-    @if(session('status'))<div class="mb-4 p-3 bg-green-50 border">{{ session('status') }}</div>@endif
-    @if(session('fail'))<div class="mb-4 p-3 bg-red-50 border border-red-200 text-red-800">{{ session('fail') }}</div>@endif
+@php
+    use App\Services\JournalWorkflow;
+    $statusClass = match ((string) $row->status) {
+        'published', 'accepted' => 'jd-badge-green',
+        'submitted', 'under_review' => 'jd-badge-blue',
+        'revision' => 'jd-badge-amber',
+        'rejected', 'withdrawn' => 'jd-badge-red',
+        default => 'jd-badge-gray',
+    };
+    $payClass = method_exists($row, 'isPaid') && $row->isPaid() ? 'jd-badge-green' : 'jd-badge-amber';
+@endphp
+@include('journal.portal._styles')
+@include('journal.public._form-card-styles')
+<div class="jd-shell">
+    @if(session('status'))<div class="jd-alert jd-alert-ok">{{ session('status') }}</div>@endif
+    @if(session('fail'))<div class="jd-alert jd-alert-fail">{{ session('fail') }}</div>@endif
 
-    <p class="text-sm mb-2"><a href="{{ route('journal.editorial.index') }}" class="text-[#1c5fb8] underline">← Queue</a></p>
-    <h1 class="text-2xl font-bold mb-2">{{ $row->title }}</h1>
-    <p class="text-gray-600 mb-2">
-        <strong>{{ JournalWorkflow::statusLabel($row->status) }}</strong>
-        @if(method_exists($row, 'paymentStatusLabel') && $row->paymentStatusLabel() !== '—')
-            · <strong>{{ $row->paymentStatusLabel() }}</strong>
-        @endif
-        · Author: {{ optional($row->author)->name }}
-        · Handling editor: {{ optional($row->editor)->name ?: 'Unassigned' }}
-    </p>
-    <p class="text-sm text-gray-500 mb-4">{{ JournalWorkflow::statusHelp($row->status) }}</p>
-    <div class="mb-6 text-sm text-gray-700">
-        <p class="mb-1"><strong>Main Category:</strong> {{ optional($row->discipline ?: optional($row->subject)->discipline)->name ?: '—' }}</p>
-        <p class="mb-1"><strong>Subject:</strong> {{ optional($row->subject)->name ?: '—' }}</p>
-        <p class="mb-1"><strong>Sub-Subject:</strong> {{ $row->subSubjectLabel() ?: '—' }}</p>
-        <p class="mb-1"><strong>Manuscript Type:</strong> {{ $row->manuscript_type ?: '—' }}</p>
-        <p class="mb-1"><strong>Research Methodology:</strong> {{ $row->methodologyLabel() ?: '—' }}</p>
-        <p class="mb-1"><strong>Keywords:</strong> {{ $row->keywords ?: '—' }}</p>
-        <p class="mb-1"><strong>Language:</strong> {{ $row->language ?: '—' }}</p>
-        <p class="mb-1"><strong>Publishing package:</strong> {{ method_exists($row, 'packageLabel') ? $row->packageLabel() : '—' }}</p>
-        <p class="mb-1"><strong>Processing fee:</strong> {{ $row->processing_fee !== null ? (strtoupper((string) ($row->payment_currency ?: '')) . ' ' . number_format((float) $row->processing_fee, 2)) : '—' }}</p>
-        <p class="mb-1"><strong>Publishing fee:</strong> {{ $row->publishing_fee !== null ? (strtoupper((string) ($row->payment_currency ?: '')) . ' ' . number_format((float) $row->publishing_fee, 2)) : '—' }}</p>
-        <p class="mb-0"><strong>Payment:</strong> {{ method_exists($row, 'paymentDetailsLabel') ? $row->paymentDetailsLabel() : '—' }}</p>
-    </div>
+    <p style="margin:0 0 12px;"><a href="{{ route('journal.editorial.index') }}" class="jd-link">← Queue</a></p>
+
+    <section class="jd-hero">
+        <p class="jd-kicker">Submitted manuscript {{ method_exists($row, 'publicCode') ? $row->publicCode() : $row->id }}</p>
+        <h1>{{ $row->title }}</h1>
+        <p>{{ JournalWorkflow::statusHelp($row->status) }}</p>
+        <div class="jd-roles">
+            <span class="jd-badge {{ $statusClass }}">{{ JournalWorkflow::statusLabel($row->status) }}</span>
+            @if(method_exists($row, 'paymentStatusLabel') && $row->paymentStatusLabel() !== '—')
+                <span class="jd-badge {{ $payClass }}">{{ $row->paymentStatusLabel() }}</span>
+            @endif
+            <span class="jd-role">Author: {{ optional($row->author)->name ?: '—' }}</span>
+            <span class="jd-role">Editor: {{ optional($row->editor)->name ?: 'Unassigned' }}</span>
+        </div>
+    </section>
+
+    <section class="jd-card">
+        <div class="jd-card-head"><h2>Submission details</h2></div>
+        <div class="jd-meta-grid">
+            <div class="jd-meta"><span>Main Category</span><strong>{{ optional($row->discipline ?: optional($row->subject)->discipline)->name ?: '—' }}</strong></div>
+            <div class="jd-meta"><span>Subject</span><strong>{{ optional($row->subject)->name ?: '—' }}</strong></div>
+            <div class="jd-meta"><span>Sub-Subject</span><strong>{{ $row->subSubjectLabel() ?: '—' }}</strong></div>
+            <div class="jd-meta"><span>Manuscript Type</span><strong>{{ $row->manuscript_type ?: '—' }}</strong></div>
+            <div class="jd-meta"><span>Research Methodology</span><strong>{{ $row->methodologyLabel() ?: '—' }}</strong></div>
+            <div class="jd-meta"><span>Language</span><strong>{{ $row->language ?: '—' }}</strong></div>
+            <div class="jd-meta"><span>Keywords</span><strong>{{ $row->keywords ?: '—' }}</strong></div>
+            <div class="jd-meta"><span>Submitted</span><strong>{{ optional($row->submitted_at ?: $row->created_at)->format('Y-m-d') ?: '—' }}</strong></div>
+            <div class="jd-meta"><span>Publishing package</span><strong>{{ method_exists($row, 'packageLabel') ? $row->packageLabel() : '—' }}</strong></div>
+            <div class="jd-meta"><span>Processing fee</span><strong>{{ $row->processing_fee !== null ? (strtoupper((string) ($row->payment_currency ?: '')) . ' ' . number_format((float) $row->processing_fee, 2)) : '—' }}</strong></div>
+            <div class="jd-meta"><span>Publishing fee</span><strong>{{ $row->publishing_fee !== null ? (strtoupper((string) ($row->payment_currency ?: '')) . ' ' . number_format((float) $row->publishing_fee, 2)) : '—' }}</strong></div>
+            <div class="jd-meta"><span>Payment</span><strong>{{ method_exists($row, 'paymentDetailsLabel') ? $row->paymentDetailsLabel() : '—' }}</strong></div>
+        </div>
+    </section>
+
     @if(method_exists($row, 'isPaymentPending') && $row->isPaymentPending())
-        <form method="POST" action="{{ route('journal.editorial.update', $row->id) }}" class="mb-6">
+        <form method="POST" action="{{ route('journal.editorial.update', $row->id) }}" class="jd-actions">
             @csrf @method('PUT')
             <input type="hidden" name="action" value="remind_payment">
-            <button class="bg-[#000435] text-white px-4 py-2">Remind author to pay</button>
+            <button class="jd-btn jd-btn-gold">Remind author to pay</button>
         </form>
     @endif
 
-    <div class="flex flex-wrap gap-2 mb-6">
+    <div class="jd-timeline">
         @foreach($timeline as $step)
-            <span class="text-xs px-2 py-1 border {{ $step['current'] ? 'bg-[#000435] text-white border-[#000435]' : ($step['done'] ? 'bg-green-50 border-green-200 text-green-800' : 'bg-gray-50 border-gray-200 text-gray-500') }}">
-                {{ $step['label'] }}
-            </span>
+            <span class="jd-step {{ !empty($step['current']) ? 'is-current' : (!empty($step['done']) ? 'is-done' : '') }}">{{ $step['label'] }}</span>
         @endforeach
     </div>
 
-    <h2 class="font-semibold mb-2">Abstract</h2>
-    <div class="mb-6">{!! function_exists('journal_rich_html') ? journal_rich_html($row->abstract) : e($row->abstract) !!}</div>
+    <section class="jd-card">
+        <div class="jd-card-head"><h2>Abstract</h2></div>
+        <div class="jd-abstract">{!! function_exists('journal_rich_html') ? journal_rich_html($row->abstract) : e($row->abstract) !!}</div>
+    </section>
 
-    @include('journal.public._form-card-styles')
-    <div class="journal-form-card flex flex-wrap gap-3 mb-8">
+    <div class="jd-actions">
         <form method="POST" action="{{ route('journal.editorial.update', $row->id) }}">
             @csrf @method('PUT')
-            <button name="action" value="assign_self" class="bg-gray-200 px-4 py-2">Assign me as editor</button>
+            <button name="action" value="assign_self" class="jd-btn">Assign me as editor</button>
         </form>
         @if($row->status === 'submitted')
             <form method="POST" action="{{ route('journal.editorial.update', $row->id) }}" onsubmit="return confirm('Desk-reject this submission?');">
                 @csrf @method('PUT')
                 <input type="hidden" name="action" value="screen_reject">
                 <input type="hidden" name="decision_notes" value="Desk rejected after editorial screening.">
-                <button class="border border-red-300 text-red-700 px-4 py-2">Desk reject</button>
+                <button class="jd-btn jd-btn-danger">Desk reject</button>
             </form>
         @endif
     </div>
 
     @if(! in_array($row->status, ['published', 'rejected', 'withdrawn'], true))
-        <h2 class="font-semibold mb-2">1. Invite peer reviewers</h2>
-        <form method="POST" action="{{ route('journal.editorial.update', $row->id) }}" class="journal-form-card flex flex-col sm:flex-row gap-2 mb-8">
-            @csrf @method('PUT')
-            <input type="hidden" name="action" value="invite_reviewer">
-            <select name="reviewer_user_id" class="border p-2 flex-1" required>
-                <option value="">Select reviewer</option>
-                @foreach($reviewers as $r)
-                    <option value="{{ $r->id }}">{{ $r->name }} ({{ $r->email }})</option>
-                @endforeach
-            </select>
-            <button class="bg-[#000435] text-white px-4 py-2">Invite</button>
-        </form>
-    @endif
-
-    <h2 class="font-semibold mb-2">Reviews received</h2>
-    <ul class="mb-8 list-none m-0 p-0 space-y-2 text-sm">
-        @forelse($row->reviews as $rev)
-            <li class="border border-gray-200 p-3">
-                <div class="font-medium">{{ optional($rev->reviewer)->name }} — {{ $rev->status }}@if($rev->recommendation) ({{ $rev->recommendation }})@endif</div>
-                @if($rev->comments_to_editor)
-                    <p class="mt-2 mb-0 text-gray-600 whitespace-pre-wrap"><span class="font-medium">To editor:</span> {{ $rev->comments_to_editor }}</p>
-                @endif
-                @if($rev->comments_to_author)
-                    <p class="mt-2 mb-0 text-gray-600 whitespace-pre-wrap"><span class="font-medium">To author:</span> {{ $rev->comments_to_author }}</p>
-                @endif
-            </li>
-        @empty
-            <li class="text-gray-500">None yet.</li>
-        @endforelse
-    </ul>
-
-    @if(count($decisions))
-        <h2 class="font-semibold mb-2">2. Editorial decision</h2>
-        <form method="POST" action="{{ route('journal.editorial.update', $row->id) }}" class="journal-form-card space-y-3">
-            @csrf @method('PUT')
-            <input type="hidden" name="action" value="decide">
-            <div>
-                <label class="block text-sm mb-1">Decision</label>
-                <select name="status" class="w-full border p-2" required>
-                    @foreach($decisions as $d)
-                        <option value="{{ $d }}">{{ JournalWorkflow::statusLabel($d === 'under_review' ? 'under_review' : $d) }}{{ $d === 'under_review' ? ' (send back to peer review)' : '' }}</option>
+        <section class="jd-card">
+            <div class="jd-card-head"><h2>1. Invite peer reviewers</h2></div>
+            <form method="POST" action="{{ route('journal.editorial.update', $row->id) }}" class="jd-actions" style="margin:0;">
+                @csrf @method('PUT')
+                <input type="hidden" name="action" value="invite_reviewer">
+                <select name="reviewer_user_id" required style="flex:1;min-width:220px;border:1px solid #d1d5db;border-radius:10px;padding:9px 10px;">
+                    <option value="">Select reviewer</option>
+                    @foreach($reviewers as $r)
+                        <option value="{{ $r->id }}">{{ $r->name }} ({{ $r->email }})</option>
                     @endforeach
                 </select>
-            </div>
-            @if(in_array('published', $decisions, true))
+                <button class="jd-btn">Invite</button>
+            </form>
+        </section>
+    @endif
+
+    <section class="jd-card">
+        <div class="jd-card-head"><h2>Reviews received</h2></div>
+        <ul class="jd-list">
+            @forelse($row->reviews as $rev)
+                <li>
+                    <div>
+                        <div class="jd-item-title">{{ optional($rev->reviewer)->name }} — {{ $rev->status }}@if($rev->recommendation) ({{ $rev->recommendation }})@endif</div>
+                        @if($rev->comments_to_editor)
+                            <p class="jd-abstract" style="margin:8px 0 0;white-space:pre-wrap;"><span class="font-medium">To editor:</span> {{ $rev->comments_to_editor }}</p>
+                        @endif
+                        @if($rev->comments_to_author)
+                            <p class="jd-abstract" style="margin:8px 0 0;white-space:pre-wrap;"><span class="font-medium">To author:</span> {{ $rev->comments_to_author }}</p>
+                        @endif
+                    </div>
+                </li>
+            @empty
+                <li class="jd-muted">None yet.</li>
+            @endforelse
+        </ul>
+    </section>
+
+    @if(count($decisions))
+        <section class="jd-card">
+            <div class="jd-card-head"><h2>2. Editorial decision</h2></div>
+            <form method="POST" action="{{ route('journal.editorial.update', $row->id) }}" class="space-y-3">
+                @csrf @method('PUT')
+                <input type="hidden" name="action" value="decide">
                 <div>
-                    <label class="block text-sm mb-1">Issue (optional)</label>
-                    <select name="issue_id" class="w-full border p-2">
-                        <option value="">— None —</option>
-                        @foreach($issues as $issue)
-                            <option value="{{ $issue->id }}" @selected((int)$row->issue_id === (int)$issue->id)>{{ $issue->title }} (Vol {{ $issue->volume }} / {{ $issue->number }})</option>
+                    <label class="block text-sm mb-1">Decision</label>
+                    <select name="status" required style="width:100%;border:1px solid #d1d5db;border-radius:10px;padding:9px 10px;">
+                        @foreach($decisions as $d)
+                            <option value="{{ $d }}">{{ JournalWorkflow::statusLabel($d === 'under_review' ? 'under_review' : $d) }}{{ $d === 'under_review' ? ' (send back to peer review)' : '' }}</option>
                         @endforeach
                     </select>
                 </div>
-                <input name="doi" class="w-full border p-2" placeholder="DOI (only if registered)" value="{{ $row->doi }}">
-            @endif
-            <textarea name="decision_notes" rows="3" class="w-full border p-2" placeholder="Decision notes (visible to author for revision/reject)">{{ $row->decision_notes }}</textarea>
-            <button class="bg-[#000435] text-white px-4 py-2">Save decision</button>
-        </form>
+                @if(in_array('published', $decisions, true))
+                    <div>
+                        <label class="block text-sm mb-1">Issue (optional)</label>
+                        <select name="issue_id" style="width:100%;border:1px solid #d1d5db;border-radius:10px;padding:9px 10px;">
+                            <option value="">— None —</option>
+                            @foreach($issues as $issue)
+                                <option value="{{ $issue->id }}" @selected((int)$row->issue_id === (int)$issue->id)>{{ $issue->title }} (Vol {{ $issue->volume }} / {{ $issue->number }})</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <input name="doi" placeholder="DOI (only if registered)" value="{{ $row->doi }}" style="width:100%;border:1px solid #d1d5db;border-radius:10px;padding:9px 10px;">
+                @endif
+                <textarea name="decision_notes" rows="3" placeholder="Decision notes (visible to author for revision/reject)" style="width:100%;border:1px solid #d1d5db;border-radius:10px;padding:9px 10px;">{{ $row->decision_notes }}</textarea>
+                <button class="jd-btn">Save decision</button>
+            </form>
+        </section>
     @elseif($row->status === 'published')
-        <p class="text-green-700 font-medium">This article is published.
-            <a href="{{ route('journal.articles.show', $row->slug) }}" class="underline">View public page</a>
-        </p>
+        <section class="jd-card">
+            <p class="jd-muted" style="margin:0;">This article is published.
+                <a href="{{ route('journal.articles.show', $row->slug) }}" class="jd-link">View public page</a>
+            </p>
+        </section>
     @endif
 </div>
 @endsection

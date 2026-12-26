@@ -1,84 +1,105 @@
 @extends('layouts.app')
 @section('title', $row->title)
 @section('content')
-@php use App\Services\JournalWorkflow; @endphp
-<div class="container mx-auto px-4 pb-16 max-w-3xl" style="padding-top:28px;">
-    @if(session('status'))<div class="mb-4 p-3 bg-green-50 border border-green-200">{{ session('status') }}</div>@endif
+@php
+    use App\Services\JournalWorkflow;
+    $statusClass = match ((string) $row->status) {
+        'published', 'accepted' => 'jd-badge-green',
+        'submitted', 'under_review' => 'jd-badge-blue',
+        'revision' => 'jd-badge-amber',
+        'rejected', 'withdrawn' => 'jd-badge-red',
+        default => 'jd-badge-gray',
+    };
+    $payClass = method_exists($row, 'isPaid') && $row->isPaid() ? 'jd-badge-green' : 'jd-badge-amber';
+@endphp
+@include('journal.portal._styles')
+<div class="jd-shell">
+    @if(session('status'))<div class="jd-alert jd-alert-ok">{{ session('status') }}</div>@endif
 
-    <p class="text-sm text-gray-500 mb-1">Manuscript ID: {{ $row->publicCode() }}</p>
-    <h1 class="text-2xl font-bold mb-2">{{ $row->title }}</h1>
-    <p class="text-gray-600 mb-2">
-        <strong>{{ JournalWorkflow::statusLabel($row->status) }}</strong>
-        @if(method_exists($row, 'paymentStatusLabel') && $row->paymentStatusLabel() !== '—')
-            · <strong>{{ $row->paymentStatusLabel() }}</strong>
-        @endif
-        @if($row->doi) · DOI {{ $row->doi }} @endif
-        @if($row->published_at) · Published {{ $row->published_at->format('Y-m-d') }} @endif
-    </p>
-    <p class="text-sm text-gray-500 mb-4">{{ JournalWorkflow::statusHelp($row->status) }}</p>
-    <div class="mb-6 text-sm text-gray-700 space-y-1">
-        <p class="mb-1"><strong>Main Category:</strong> {{ optional($row->discipline ?: optional($row->subject)->discipline)->name ?: '—' }}</p>
-        <p class="mb-1"><strong>Subject:</strong> {{ optional($row->subject)->name ?: '—' }}</p>
-        <p class="mb-1"><strong>Sub-Subject:</strong> {{ $row->subSubjectLabel() ?: '—' }}</p>
-        <p class="mb-1"><strong>Manuscript Type:</strong> {{ $row->manuscript_type ?: '—' }}</p>
-        <p class="mb-1"><strong>Research Methodology:</strong> {{ $row->methodologyLabel() ?: '—' }}</p>
-        <p class="mb-1"><strong>Keywords:</strong> {{ $row->keywords ?: '—' }}</p>
-        <p class="mb-1"><strong>Language:</strong> {{ $row->language ?: '—' }}</p>
-        <p class="mb-1"><strong>Publishing package:</strong> {{ method_exists($row, 'packageLabel') ? $row->packageLabel() : '—' }}</p>
-        <p class="mb-1"><strong>Processing fee:</strong> {{ $row->processing_fee !== null ? (strtoupper((string) ($row->payment_currency ?: '')) . ' ' . number_format((float) $row->processing_fee, 2)) : '—' }}</p>
-        <p class="mb-1"><strong>Publishing fee:</strong> {{ $row->publishing_fee !== null ? (strtoupper((string) ($row->payment_currency ?: '')) . ' ' . number_format((float) $row->publishing_fee, 2)) : '—' }}</p>
-        <p class="mb-0"><strong>Payment:</strong> {{ method_exists($row, 'paymentDetailsLabel') ? $row->paymentDetailsLabel() : '—' }}</p>
-    </div>
-    @if($isOwner && method_exists($row, 'isPaymentPending') && $row->isPaymentPending())
-        <p class="mb-6"><a href="{{ route('journal.manuscripts.checkout', $row->id) }}" class="inline-block bg-[#000435] text-white px-4 py-2 no-underline">Pay publishing package</a></p>
-    @endif
+    <section class="jd-hero">
+        <p class="jd-kicker">Manuscript {{ $row->publicCode() }}</p>
+        <h1>{{ $row->title }}</h1>
+        <p>{{ JournalWorkflow::statusHelp($row->status) }}</p>
+        <div class="jd-roles">
+            <span class="jd-badge {{ $statusClass }}">{{ JournalWorkflow::statusLabel($row->status) }}</span>
+            @if(method_exists($row, 'paymentStatusLabel') && $row->paymentStatusLabel() !== '—')
+                <span class="jd-badge {{ $payClass }}">{{ $row->paymentStatusLabel() }}</span>
+            @endif
+            @if($row->doi)<span class="jd-role">DOI {{ $row->doi }}</span>@endif
+            @if($row->published_at)<span class="jd-role">Published {{ $row->published_at->format('Y-m-d') }}</span>@endif
+        </div>
+    </section>
 
-    <div class="flex flex-wrap gap-2 mb-8">
+    <section class="jd-card">
+        <div class="jd-card-head"><h2>Submission details</h2></div>
+        <div class="jd-meta-grid">
+            <div class="jd-meta"><span>Main Category</span><strong>{{ optional($row->discipline ?: optional($row->subject)->discipline)->name ?: '—' }}</strong></div>
+            <div class="jd-meta"><span>Subject</span><strong>{{ optional($row->subject)->name ?: '—' }}</strong></div>
+            <div class="jd-meta"><span>Sub-Subject</span><strong>{{ $row->subSubjectLabel() ?: '—' }}</strong></div>
+            <div class="jd-meta"><span>Manuscript Type</span><strong>{{ $row->manuscript_type ?: '—' }}</strong></div>
+            <div class="jd-meta"><span>Research Methodology</span><strong>{{ $row->methodologyLabel() ?: '—' }}</strong></div>
+            <div class="jd-meta"><span>Language</span><strong>{{ $row->language ?: '—' }}</strong></div>
+            <div class="jd-meta"><span>Keywords</span><strong>{{ $row->keywords ?: '—' }}</strong></div>
+            <div class="jd-meta"><span>Submitted</span><strong>{{ optional($row->submitted_at ?: $row->created_at)->format('Y-m-d') ?: '—' }}</strong></div>
+            <div class="jd-meta"><span>Publishing package</span><strong>{{ method_exists($row, 'packageLabel') ? $row->packageLabel() : '—' }}</strong></div>
+            <div class="jd-meta"><span>Processing fee</span><strong>{{ $row->processing_fee !== null ? (strtoupper((string) ($row->payment_currency ?: '')) . ' ' . number_format((float) $row->processing_fee, 2)) : '—' }}</strong></div>
+            <div class="jd-meta"><span>Publishing fee</span><strong>{{ $row->publishing_fee !== null ? (strtoupper((string) ($row->payment_currency ?: '')) . ' ' . number_format((float) $row->publishing_fee, 2)) : '—' }}</strong></div>
+            <div class="jd-meta"><span>Payment</span><strong>{{ method_exists($row, 'paymentDetailsLabel') ? $row->paymentDetailsLabel() : '—' }}</strong></div>
+        </div>
+    </section>
+
+    <div class="jd-timeline">
         @foreach($timeline as $step)
-            <span class="text-xs px-2 py-1 border {{ $step['current'] ? 'bg-[#000435] text-white border-[#000435]' : ($step['done'] ? 'bg-green-50 border-green-200 text-green-800' : 'bg-gray-50 border-gray-200 text-gray-500') }}">
-                {{ $step['label'] }}
-            </span>
+            <span class="jd-step {{ !empty($step['current']) ? 'is-current' : (!empty($step['done']) ? 'is-done' : '') }}">{{ $step['label'] }}</span>
         @endforeach
     </div>
 
-    <h2 class="font-semibold mb-2">Abstract</h2>
-    <div class="mb-6">{!! function_exists('journal_rich_html') ? journal_rich_html($row->abstract) : e($row->abstract) !!}</div>
+    <section class="jd-card">
+        <div class="jd-card-head"><h2>Abstract</h2></div>
+        <div class="jd-abstract">{!! function_exists('journal_rich_html') ? journal_rich_html($row->abstract) : e($row->abstract) !!}</div>
+    </section>
 
     @if($row->decision_notes && in_array($row->status, ['revision', 'rejected', 'accepted', 'published'], true))
-        <div class="mb-6 p-4 border border-amber-200 bg-amber-50 text-sm">
-            <strong>Editorial notes</strong>
-            <p class="mt-2 mb-0 whitespace-pre-wrap">{{ $row->decision_notes }}</p>
-        </div>
+        <section class="jd-card">
+            <div class="jd-card-head"><h2>Editorial notes</h2></div>
+            <p class="jd-abstract" style="white-space:pre-wrap;margin:0;">{{ $row->decision_notes }}</p>
+        </section>
     @endif
 
-    @if($isOwner && in_array($row->status, ['draft', 'revision'], true))
-        <a href="{{ route('journal.manuscripts.edit', $row->id) }}" class="inline-block bg-[#000435] text-white px-4 py-2 no-underline mb-3">{{ $row->status === 'revision' ? 'Revise & resubmit' : 'Edit draft' }}</a>
-    @endif
+    <div class="jd-actions">
+        @if($isOwner && method_exists($row, 'isPaymentPending') && $row->isPaymentPending())
+            <a href="{{ route('journal.manuscripts.checkout', $row->id) }}" class="jd-btn jd-btn-gold">Pay publishing package</a>
+        @endif
+        @if($isOwner && in_array($row->status, ['draft', 'revision'], true))
+            <a href="{{ route('journal.manuscripts.edit', $row->id) }}" class="jd-btn">{{ $row->status === 'revision' ? 'Revise & resubmit' : 'Edit draft' }}</a>
+        @endif
+        @if($row->status === 'published')
+            <a href="{{ route('journal.articles.show', $row->slug) }}" class="jd-btn">View published article</a>
+        @endif
+        @if($isOwner && in_array($row->status, ['draft', 'submitted', 'revision'], true))
+            <form method="POST" action="{{ route('journal.manuscripts.withdraw', $row->id) }}" onsubmit="return confirm('Withdraw this manuscript?');">
+                @csrf
+                <button class="jd-btn jd-btn-danger">Withdraw</button>
+            </form>
+        @endif
+    </div>
 
-    @if($isOwner && in_array($row->status, ['draft', 'submitted', 'revision'], true))
-        @include('journal.public._form-card-styles')
-        <form method="POST" action="{{ route('journal.manuscripts.withdraw', $row->id) }}" class="journal-form-card inline-block ml-2" onsubmit="return confirm('Withdraw this manuscript?');">
-            @csrf
-            <button class="border border-gray-300 px-4 py-2 text-sm">Withdraw</button>
-        </form>
-    @endif
-
-    @if($row->status === 'published')
-        <p class="mt-4"><a href="{{ route('journal.articles.show', $row->slug) }}" class="text-[#1c5fb8] underline">View published article</a></p>
-    @endif
-
-    <h2 class="text-lg font-semibold mt-8 mb-2">Peer-review feedback</h2>
-    <ul class="list-none m-0 p-0 space-y-3">
-        @forelse($row->reviews as $rev)
-            <li class="border border-gray-200 p-3 text-sm">
-                <div class="font-medium">{{ ucfirst(str_replace('_', ' ', (string) $rev->recommendation)) ?: 'Completed' }}</div>
-                @if($rev->comments_to_author)
-                    <p class="mt-2 mb-0 whitespace-pre-wrap text-gray-700">{{ $rev->comments_to_author }}</p>
-                @endif
-            </li>
-        @empty
-            <li class="text-sm text-gray-500">No completed reviews yet.</li>
-        @endforelse
-    </ul>
+    <section class="jd-card">
+        <div class="jd-card-head"><h2>Peer-review feedback</h2></div>
+        <ul class="jd-list">
+            @forelse($row->reviews as $rev)
+                <li>
+                    <div>
+                        <div class="jd-item-title">{{ ucfirst(str_replace('_', ' ', (string) $rev->recommendation)) ?: 'Completed' }}</div>
+                        @if($rev->comments_to_author)
+                            <p class="jd-abstract" style="margin:8px 0 0;white-space:pre-wrap;">{{ $rev->comments_to_author }}</p>
+                        @endif
+                    </div>
+                </li>
+            @empty
+                <li class="jd-muted">No completed reviews yet.</li>
+            @endforelse
+        </ul>
+    </section>
 </div>
 @endsection
