@@ -22,7 +22,7 @@
                         <th>Name</th>
                         <th>Pace</th>
                         <th>Target Review</th>
-                        <th>Processing fee</th>
+                        <th>Submission fee</th>
                         <th>Publishing fee</th>
                         <th>Total</th>
                         <th>Currency</th>
