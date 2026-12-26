@@ -78,6 +78,17 @@
             @csrf @method('PUT')
             <button name="action" value="assign_self" class="jd-btn">Assign me as editor</button>
         </form>
+        <form method="POST" action="{{ route('journal.editorial.update', $row->id) }}" class="jd-actions" style="margin:0;">
+            @csrf @method('PUT')
+            <input type="hidden" name="action" value="assign_editor">
+            <select name="editor_user_id" required style="min-width:220px;border:1px solid #d1d5db;border-radius:10px;padding:9px 10px;">
+                <option value="">Assign author as editor</option>
+                @foreach(($editors ?? []) as $editorOption)
+                    <option value="{{ $editorOption->id }}" @selected((int) $row->editor_user_id === (int) $editorOption->id)>{{ $editorOption->name }} ({{ $editorOption->email }})</option>
+                @endforeach
+            </select>
+            <button class="jd-btn">Assign editor</button>
+        </form>
         @if($row->status === 'submitted')
             <form method="POST" action="{{ route('journal.editorial.update', $row->id) }}" onsubmit="return confirm('Desk-reject this submission?');">
                 @csrf @method('PUT')
@@ -95,7 +106,7 @@
                 @csrf @method('PUT')
                 <input type="hidden" name="action" value="invite_reviewer">
                 <select name="reviewer_user_id" required style="flex:1;min-width:220px;border:1px solid #d1d5db;border-radius:10px;padding:9px 10px;">
-                    <option value="">Select reviewer</option>
+                    <option value="">Select author or reviewer</option>
                     @foreach($reviewers as $r)
                         <option value="{{ $r->id }}">{{ $r->name }} ({{ $r->email }})</option>
                     @endforeach

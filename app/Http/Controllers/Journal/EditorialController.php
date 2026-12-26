@@ -49,9 +49,16 @@ class EditorialController extends Controller
             ->with(['author', 'subject.discipline', 'discipline', 'subSubject', 'reviews.reviewer', 'issue', 'editor', 'publishingPackage'])
             ->findOrFail($id);
 
-        $reviewerRoleIds = Role::query()->where('name', 'journal_reviewer')->pluck('id');
+        $assignableRoleIds = Role::query()
+            ->whereIn('name', ['journal_author', 'journal_reviewer', 'journal_editor', 'journal_editorial'])
+            ->pluck('id');
         $reviewers = User::query()
-            ->whereHas('roles', fn ($q) => $q->whereIn('roles.id', $reviewerRoleIds))
+            ->whereHas('roles', fn ($q) => $q->whereIn('roles.id', $assignableRoleIds))
+            ->where('id', '!=', (int) $row->author_user_id)
+            ->orderBy('name')
+            ->get(['id', 'name', 'email']);
+        $editors = User::query()
+            ->whereHas('roles', fn ($q) => $q->whereIn('roles.id', $assignableRoleIds))
             ->orderBy('name')
             ->get(['id', 'name', 'email']);
 
@@ -59,7 +66,7 @@ class EditorialController extends Controller
         $decisions = JournalWorkflow::allowedDecisions($row->status);
         $timeline = JournalWorkflow::timelineFor($row->status);
 
-        return view('journal.editorial.show', compact('row', 'reviewers', 'issues', 'decisions', 'timeline'));
+        return view('journal.editorial.show', compact('row', 'reviewers', 'editors', 'issues', 'decisions', 'timeline'));
     }
 
     public function update(Request $request, string $id)
@@ -69,14 +76,21 @@ class EditorialController extends Controller
         $row = JournalManuscript::query()->findOrFail($id);
         $action = $request->input('action');
 
-        if ($action === 'assign_self') {
-            $row->editor_user_id = Auth::id();
+        if ($action === 'assign_self' || $action === 'assign_editor') {
+            $editorId = $action === 'assign_self'
+                ? (int) Auth::id()
+                : (int) $request->validate(['editor_user_id' => 'required|integer|exists:users,id'])['editor_user_id'];
+            $editor = User::query()->findOrFail($editorId);
+            if (function_exists('attach_journal_role')) {
+                attach_journal_role($editor, 'journal_editor');
+            }
+            $row->editor_user_id = $editor->id;
             if ($row->status === 'submitted') {
                 $row->status = 'under_review';
             }
             $row->save();
 
-            return back()->with('status', 'You are handling editor. Status moved to peer review when it was newly submitted.');
+            return back()->with('status', $editor->name . ' is assigned as editor. Status moved to peer review when it was newly submitted.');
         }
 
         if ($action === 'screen_reject') {
@@ -109,6 +123,13 @@ class EditorialController extends Controller
             $data = $request->validate([
                 'reviewer_user_id' => 'required|integer|exists:users,id',
             ]);
+            if ((int) $data['reviewer_user_id'] === (int) $row->author_user_id) {
+                return back()->with('fail', 'The manuscript author cannot be invited as a reviewer.');
+            }
+            $reviewer = User::query()->findOrFail($data['reviewer_user_id']);
+            if (function_exists('attach_journal_role')) {
+                attach_journal_role($reviewer, 'journal_reviewer');
+            }
             $review = JournalPeerReview::query()->firstOrCreate(
                 [
                     'manuscript_id' => $row->id,

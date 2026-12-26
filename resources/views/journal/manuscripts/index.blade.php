@@ -14,7 +14,7 @@
     };
 @endphp
 @include('journal.portal._styles')
-<div class="jd-shell">
+<div class="jd-shell jd-shell-wide">
     <section class="jd-hero">
         <p class="jd-kicker">Berkeley Journal</p>
         <h1>My manuscripts</h1>
@@ -28,7 +28,7 @@
     @if($errors->any())<div class="jd-alert jd-alert-fail">{{ $errors->first() }}</div>@endif
 
     <section class="jd-card">
-        <div class="jd-table-wrap">
+        <div class="jd-table-wrap jd-table-fit">
             <table class="jd-table">
                 <thead>
                     <tr>

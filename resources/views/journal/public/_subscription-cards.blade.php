@@ -16,20 +16,36 @@
         $types = collect();
     }
     $activeTypeIds = [];
+    $expiredTypeIds = [];
     try {
         if (auth()->check() && class_exists(\App\Models\JournalUserSubscription::class)) {
             \App\Models\JournalUserSubscription::ensureTable();
-            $activeTypeIds = \App\Models\JournalUserSubscription::query()
+            $subscriptionRows = \App\Models\JournalUserSubscription::query()
                 ->where('user_id', auth()->id())
-                ->where('status', 'active')
-                ->get()
+                ->orderByDesc('id')
+                ->get();
+            $activeTypeIds = $subscriptionRows
                 ->filter(fn ($row) => $row->isActive())
                 ->pluck('subscription_type_id')
                 ->map(fn ($id) => (int) $id)
                 ->all();
+            $expiredTypeIds = $subscriptionRows
+                ->filter(function ($row) use ($activeTypeIds) {
+                    $typeId = (int) $row->subscription_type_id;
+                    if ($typeId <= 0 || in_array($typeId, $activeTypeIds, true)) {
+                        return false;
+                    }
+
+                    return $row->status === 'active' || ($row->ends_at && $row->ends_at->isPast());
+                })
+                ->pluck('subscription_type_id')
+                ->map(fn ($id) => (int) $id)
+                ->unique()
+                ->all();
         }
     } catch (\Throwable $e) {
         $activeTypeIds = [];
+        $expiredTypeIds = [];
     }
 @endphp
 <style>
@@ -92,7 +108,7 @@
                 @if(in_array((int) $type->id, $activeTypeIds, true))
                     <span class="journal-sub-active">Active</span>
                 @elseif(auth()->check() && function_exists('is_journal_user') && is_journal_user(auth()->user()))
-                    <a href="{{ route('journal.subscriptions.checkout', $type->id) }}">{{ (float) $type->price > 0 ? 'Subscribe' : 'Activate' }}</a>
+                    <a href="{{ route('journal.subscriptions.checkout', $type->id) }}">{{ in_array((int) $type->id, $expiredTypeIds, true) ? 'Renew' : ((float) $type->price > 0 ? 'Subscribe' : 'Activate') }}</a>
                 @else
                     <a href="{{ path_login_url('journal') }}">Sign in to subscribe</a>
                 @endif

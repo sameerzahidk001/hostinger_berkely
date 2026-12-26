@@ -2,8 +2,7 @@
 @section('title', 'Journal subscriptions')
 @section('content')
 <div class="container mx-auto px-4 pb-16 max-w-5xl" style="padding-top:28px;">
-    <h1 class="text-3xl font-bold text-[#000435] mb-2">My subscriptions</h1>
-    <p class="text-gray-600 mb-6">Choose a journal subscription package and pay to activate it.</p>
+    <h1 class="text-3xl font-bold text-[#000435] mb-6">My subscriptions</h1>
     @if(session('status'))
         <div class="mb-6 p-3 bg-green-50 border border-green-200 text-green-800">{{ session('status') }}</div>
     @endif

@@ -287,6 +287,22 @@
                                         @include('admin.user._instructor_map_location', ['user' => $user])
                                     </div>
                                 @endif
+                                @php
+                                    $journalRoleNames = $user->roles->pluck('name')->map(fn ($name) => strtolower((string) $name))->all();
+                                    $isJournalPerson = collect($journalRoleNames)->contains(fn ($name) => str_starts_with($name, 'journal_'));
+                                @endphp
+                                @if($isJournalPerson && \Illuminate\Support\Facades\Auth::guard('admin')->check())
+                                    <div class="col-md-12" style="margin-bottom: 15px;">
+                                        <label>Journal roles</label>
+                                        <div>
+                                            <input type="hidden" name="journal_roles[]" value="">
+                                            <label style="margin-right:16px;"><input type="checkbox" name="journal_roles[]" value="journal_author" @checked(in_array('journal_author', old('journal_roles', $journalRoleNames), true))> Author</label>
+                                            <label style="margin-right:16px;"><input type="checkbox" name="journal_roles[]" value="journal_editor" @checked(in_array('journal_editor', old('journal_roles', $journalRoleNames), true))> Editor</label>
+                                            <label><input type="checkbox" name="journal_roles[]" value="journal_reviewer" @checked(in_array('journal_reviewer', old('journal_roles', $journalRoleNames), true))> Reviewer</label>
+                                        </div>
+                                        <span class="help-block">An author can also be assigned as Editor or Reviewer.</span>
+                                    </div>
+                                @endif
 
                                 <!-- Account Status -->
                                 <div class="col-md-6">
