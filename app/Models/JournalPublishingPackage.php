@@ -12,7 +12,7 @@ class JournalPublishingPackage extends Model
     protected $table = 'journal_publishing_packages';
 
     protected $fillable = [
-        'name', 'slug', 'pace', 'publishing_days', 'target_review_min', 'target_review_max',
+        'name', 'slug', 'pace', 'publishing_days', 'target_review_min', 'target_review_max', 'target_review_unit',
         'processing_fee', 'publishing_fee',
         'currency', 'description', 'is_active', 'sort_order',
     ];
@@ -39,6 +39,7 @@ class JournalPublishingPackage extends Model
                     $table->unsignedInteger('publishing_days')->default(56);
                     $table->unsignedInteger('target_review_min')->nullable();
                     $table->unsignedInteger('target_review_max')->nullable();
+                    $table->string('target_review_unit', 20)->default('days');
                     $table->decimal('processing_fee', 10, 2)->default(0);
                     $table->decimal('publishing_fee', 10, 2)->default(0);
                     $table->string('currency', 8)->default('GBP');
@@ -58,6 +59,11 @@ class JournalPublishingPackage extends Model
                 if (! Schema::hasColumn('journal_publishing_packages', 'target_review_max')) {
                     Schema::table('journal_publishing_packages', function (Blueprint $table) {
                         $table->unsignedInteger('target_review_max')->nullable();
+                    });
+                }
+                if (! Schema::hasColumn('journal_publishing_packages', 'target_review_unit')) {
+                    Schema::table('journal_publishing_packages', function (Blueprint $table) {
+                        $table->string('target_review_unit', 20)->nullable();
                     });
                 }
             }
@@ -105,6 +111,33 @@ class JournalPublishingPackage extends Model
         return (int) ($this->publishing_days ?: $this->targetReviewMin());
     }
 
+    public static function reviewUnits(): array
+    {
+        return [
+            'days' => 'Days',
+            'weeks' => 'Weeks',
+            'months' => 'Months',
+            'years' => 'Years',
+        ];
+    }
+
+    public function targetReviewUnit(): string
+    {
+        $unit = strtolower(trim((string) ($this->target_review_unit ?: 'days')));
+
+        return array_key_exists($unit, self::reviewUnits()) ? $unit : 'days';
+    }
+
+    public function targetReviewUnitLabel(?int $value = null): string
+    {
+        $unit = $this->targetReviewUnit();
+        if ($value === 1) {
+            return rtrim($unit, 's');
+        }
+
+        return $unit;
+    }
+
     public function targetReviewLabel(): string
     {
         $min = $this->targetReviewMin();
@@ -113,10 +146,12 @@ class JournalPublishingPackage extends Model
             return '—';
         }
         if ($min > 0 && $max > 0 && $min !== $max) {
-            return $min . '-' . $max . ' days';
+            return $min . '-' . $max . ' ' . $this->targetReviewUnitLabel();
         }
 
-        return max($min, $max) . ' days';
+        $value = max($min, $max);
+
+        return $value . ' ' . $this->targetReviewUnitLabel($value);
     }
 
     public function totalAmount(): float

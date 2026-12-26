@@ -21,7 +21,7 @@ class JournalManuscript extends Model
         'submitted_at', 'decision_at', 'published_at', 'view_count',
         'decision_notes',
         'publishing_package_id', 'publishing_package_name', 'publishing_pace', 'publishing_days',
-        'target_review_min', 'target_review_max',
+        'target_review_min', 'target_review_max', 'target_review_unit',
         'processing_fee', 'publishing_fee', 'payment_status', 'payment_amount', 'payment_currency',
         'payment_reference', 'paid_at',
         'submission_payment_status', 'submission_payment_amount', 'submission_payment_currency',
@@ -149,6 +149,7 @@ class JournalManuscript extends Model
                 'publishing_days' => fn (Blueprint $table) => $table->unsignedInteger('publishing_days')->nullable(),
                 'target_review_min' => fn (Blueprint $table) => $table->unsignedInteger('target_review_min')->nullable(),
                 'target_review_max' => fn (Blueprint $table) => $table->unsignedInteger('target_review_max')->nullable(),
+                'target_review_unit' => fn (Blueprint $table) => $table->string('target_review_unit', 20)->nullable(),
                 'processing_fee' => fn (Blueprint $table) => $table->decimal('processing_fee', 10, 2)->nullable(),
                 'publishing_fee' => fn (Blueprint $table) => $table->decimal('publishing_fee', 10, 2)->nullable(),
                 'payment_status' => fn (Blueprint $table) => $table->string('payment_status', 20)->nullable(),
@@ -579,14 +580,21 @@ class JournalManuscript extends Model
     {
         $min = (int) ($this->target_review_min ?: optional($this->publishingPackage)->targetReviewMin() ?: 0);
         $max = (int) ($this->target_review_max ?: optional($this->publishingPackage)->targetReviewMax() ?: $this->publishing_days ?: 0);
+        $unit = strtolower(trim((string) ($this->target_review_unit ?: optional($this->publishingPackage)->targetReviewUnit() ?: 'days')));
+        if (! in_array($unit, ['days', 'weeks', 'months', 'years'], true)) {
+            $unit = 'days';
+        }
         if ($min <= 0 && $max <= 0) {
             return '—';
         }
         if ($min > 0 && $max > 0 && $min !== $max) {
-            return $min . '-' . $max . ' days';
+            return $min . '-' . $max . ' ' . $unit;
         }
 
-        return max($min, $max) . ' days';
+        $value = max($min, $max);
+        $unitLabel = $value === 1 ? rtrim($unit, 's') : $unit;
+
+        return $value . ' ' . $unitLabel;
     }
 
     public function paymentDetailsLabel(): string

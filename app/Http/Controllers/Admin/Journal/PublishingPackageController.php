@@ -30,6 +30,7 @@ class PublishingPackageController extends Controller
             'publishing_days' => 14,
             'target_review_min' => 7,
             'target_review_max' => 14,
+            'target_review_unit' => 'days',
             'processing_fee' => 0,
             'publishing_fee' => 0,
             'currency' => 'GBP',
@@ -82,6 +83,7 @@ class PublishingPackageController extends Controller
             'pace' => 'required|in:slow,fast',
             'target_review_min' => 'required|integer|min:1',
             'target_review_max' => 'required|integer|min:1|gte:target_review_min',
+            'target_review_unit' => 'required|in:days,weeks,months,years',
             'processing_fee' => 'nullable|numeric|min:0',
             'publishing_fee' => 'nullable|numeric|min:0',
             'currency' => ['required', 'string', Rule::in(Event::CURRENCIES)],
@@ -93,6 +95,10 @@ class PublishingPackageController extends Controller
         $data['publishing_fee'] = $data['publishing_fee'] ?? 0;
         $data['sort_order'] = $data['sort_order'] ?? 0;
         $data['publishing_days'] = (int) $data['target_review_max'];
+        $data['target_review_unit'] = strtolower((string) $data['target_review_unit']);
+        if (! \Illuminate\Support\Facades\Schema::hasColumn('journal_publishing_packages', 'target_review_unit')) {
+            unset($data['target_review_unit']);
+        }
 
         return $data;
     }

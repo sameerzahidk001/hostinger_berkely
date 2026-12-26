@@ -22,7 +22,7 @@
                     @method('PUT')
                 @endif
                 <div class="row">
-                    <div class="col-md-6 form-group">
+                    <div class="col-md-5 form-group">
                         <label>Package name *</label>
                         <input name="name" class="form-control" required value="{{ old('name', $row->name) }}">
                     </div>
@@ -33,13 +33,23 @@
                             <option value="fast" @selected(old('pace', $row->pace) === 'fast')>Fast publishing</option>
                         </select>
                     </div>
-                    <div class="col-md-3 form-group">
+                    <div class="col-md-4 form-group">
                         <label>Target Review *</label>
                         <div style="display:flex;align-items:center;gap:6px;">
                             <input type="number" min="1" name="target_review_min" class="form-control" required value="{{ old('target_review_min', $row->targetReviewMin() ?: 7) }}" placeholder="7">
                             <span>to</span>
                             <input type="number" min="1" name="target_review_max" class="form-control" required value="{{ old('target_review_max', $row->targetReviewMax() ?: 14) }}" placeholder="14">
-                            <span>days</span>
+                            @php
+                                $reviewUnit = old('target_review_unit', method_exists($row, 'targetReviewUnit') ? $row->targetReviewUnit() : 'days');
+                                $reviewUnits = method_exists(\App\Models\JournalPublishingPackage::class, 'reviewUnits')
+                                    ? \App\Models\JournalPublishingPackage::reviewUnits()
+                                    : ['days' => 'Days', 'weeks' => 'Weeks', 'months' => 'Months', 'years' => 'Years'];
+                            @endphp
+                            <select name="target_review_unit" class="form-control" required style="min-width:96px;">
+                                @foreach($reviewUnits as $unitValue => $unitLabel)
+                                    <option value="{{ $unitValue }}" @selected($reviewUnit === $unitValue)>{{ $unitLabel }}</option>
+                                @endforeach
+                            </select>
                         </div>
                     </div>
                 </div>
