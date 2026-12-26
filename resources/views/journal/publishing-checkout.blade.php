@@ -42,7 +42,7 @@
             <p class="journal-checkout-listed">{{ $package->paceLabel() }} · {{ $days }} days</p>
             <p class="mb-1"><strong>Research Title:</strong> {{ $row->title }}</p>
             <p class="mb-1"><strong>Manuscript ID:</strong> {{ $row->publicCode() }}</p>
-            <p class="mb-1"><strong>Processing fee:</strong> {{ $package->currencyCode() }} {{ number_format((float) $package->processing_fee, 2) }}</p>
+            <p class="mb-1"><strong>Submission fee:</strong> {{ $package->currencyCode() }} {{ number_format((float) $package->processing_fee, 2) }}</p>
             <p class="mb-1"><strong>Publishing fee:</strong> {{ $package->currencyCode() }} {{ number_format((float) $package->publishing_fee, 2) }}</p>
             <p class="mb-0"><strong>Total:</strong> {{ $feeLabel }}</p>
             @if($package->description)

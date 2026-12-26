@@ -40,7 +40,7 @@
                 </div>
                 <div class="row">
                     <div class="col-md-3 form-group">
-                        <label>Processing fee</label>
+                        <label>Submission fee</label>
                         <input type="number" step="0.01" min="0" name="processing_fee" class="form-control" value="{{ old('processing_fee', $row->processing_fee ?? 0) }}">
                     </div>
                     <div class="col-md-3 form-group">

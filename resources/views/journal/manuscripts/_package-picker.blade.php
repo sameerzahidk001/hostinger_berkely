@@ -60,7 +60,7 @@
                             <div>
                                 <strong>{{ $package->name }}</strong>
                                 <span>{{ $package->paceLabel() }} · {{ (int) $package->publishing_days }} days</span>
-                                <span>Processing fee: {{ $package->currencyCode() }} {{ number_format((float) $package->processing_fee, 2) }}</span>
+                                <span>Submission fee: {{ $package->currencyCode() }} {{ number_format((float) $package->processing_fee, 2) }}</span>
                                 <span>Publishing fee: {{ $package->currencyCode() }} {{ number_format((float) $package->publishing_fee, 2) }}</span>
                                 <span><strong>Total: {{ $package->feeLabel() }}</strong></span>
                             </div>

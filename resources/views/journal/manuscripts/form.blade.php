@@ -167,7 +167,7 @@
         @if(($publishingPackages ?? collect())->isNotEmpty() && ! (method_exists($row, 'isPaid') && $row->isPaid()))
             <div>
                 <label class="block text-sm font-medium mb-2">Publishing package</label>
-                <p class="text-sm text-gray-600 mb-3">Choose slow or fast publishing. Processing fee and publishing fee are paid after you submit.</p>
+                <p class="text-sm text-gray-600 mb-3">Choose slow or fast publishing. Submission fee and publishing fee are paid after you submit.</p>
                 <div class="grid gap-3">
                     @foreach($publishingPackages as $package)
                         <label class="block border border-gray-200 p-3 cursor-pointer">
@@ -176,7 +176,7 @@
                                 <div>
                                     <div class="font-semibold text-[#000435]">{{ $package->name }}</div>
                                     <div class="text-sm text-gray-600">{{ $package->paceLabel() }} · {{ (int) $package->publishing_days }} days</div>
-                                    <div class="text-sm mt-1">Processing fee: {{ $package->currencyCode() }} {{ number_format((float) $package->processing_fee, 2) }}</div>
+                                    <div class="text-sm mt-1">Submission fee: {{ $package->currencyCode() }} {{ number_format((float) $package->processing_fee, 2) }}</div>
                                     <div class="text-sm">Publishing fee: {{ $package->currencyCode() }} {{ number_format((float) $package->publishing_fee, 2) }}</div>
                                     <div class="text-sm font-semibold mt-1">Total: {{ $package->feeLabel() }}</div>
                                 </div>
