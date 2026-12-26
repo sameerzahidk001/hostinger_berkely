@@ -78,6 +78,12 @@
     .jd-pipe-label { font-size: 12px; color: #4b5563; line-height: 1.35; }
     .jd-grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
     @media (min-width: 980px) { .jd-grid { grid-template-columns: 1fr 1fr; } }
+    .jd-ms-split { display: grid; grid-template-columns: 1fr; gap: 20px; align-items: start; }
+    @media (min-width: 980px) {
+        .jd-ms-split { grid-template-columns: minmax(0, 1.45fr) minmax(280px, 0.85fr); }
+    }
+    .jd-ms-main, .jd-ms-notes { min-width: 0; }
+    .jd-ms-notes .jd-card:last-child { margin-bottom: 0; }
     .jd-span-2 { grid-column: 1 / -1; }
     .jd-list { list-style: none; margin: 0; padding: 0; }
     .jd-list li { padding: 12px 0; border-bottom: 1px solid #eef2f7; display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }

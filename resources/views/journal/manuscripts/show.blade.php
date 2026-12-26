@@ -13,7 +13,7 @@
     $payClass = method_exists($row, 'isPaid') && $row->isPaid() ? 'jd-badge-green' : 'jd-badge-amber';
 @endphp
 @include('journal.portal._styles')
-<div class="jd-shell">
+<div class="jd-shell jd-shell-wide">
     @if(session('status'))<div class="jd-alert jd-alert-ok">{{ session('status') }}</div>@endif
 
     <section class="jd-hero">
@@ -30,6 +30,8 @@
         </div>
     </section>
 
+    <div class="jd-ms-split">
+    <div class="jd-ms-main">
     <section class="jd-card">
         <div class="jd-card-head"><h2>Submission details</h2></div>
         <div class="jd-meta-grid">
@@ -77,13 +79,6 @@
         <div class="jd-abstract">{!! function_exists('journal_rich_html') ? journal_rich_html($row->abstract) : e($row->abstract) !!}</div>
     </section>
 
-    @if($row->decision_notes && in_array($row->status, ['revision', 'rejected', 'accepted', 'published'], true))
-        <section class="jd-card">
-            <div class="jd-card-head"><h2>Editorial notes</h2></div>
-            <p class="jd-abstract" style="white-space:pre-wrap;margin:0;">{{ $row->decision_notes }}</p>
-        </section>
-    @endif
-
     <div class="jd-actions">
         @if($isOwner && in_array($row->status, ['draft', 'revision'], true))
             <a href="{{ route('journal.manuscripts.edit', $row->id) }}" class="jd-btn">{{ $row->status === 'revision' ? 'Revise & resubmit' : 'Edit draft' }}</a>
@@ -98,24 +93,35 @@
             </form>
         @endif
     </div>
+    </div>
 
-    <section class="jd-card">
-        <div class="jd-card-head"><h2>Peer-review feedback</h2></div>
-        <ul class="jd-list">
-            @forelse($row->reviews as $rev)
-                <li>
-                    <div>
-                        <div class="jd-item-title">{{ ucfirst(str_replace('_', ' ', (string) $rev->recommendation)) ?: 'Completed' }}</div>
-                        @if($rev->comments_to_author)
-                            <p class="jd-abstract" style="margin:8px 0 0;white-space:pre-wrap;">{{ $rev->comments_to_author }}</p>
-                        @endif
-                    </div>
-                </li>
-            @empty
-                <li class="jd-muted">No completed reviews yet.</li>
-            @endforelse
-        </ul>
-    </section>
+    <aside class="jd-ms-notes">
+        @if($row->decision_notes && in_array($row->status, ['revision', 'rejected', 'accepted', 'published'], true))
+            <section class="jd-card">
+                <div class="jd-card-head"><h2>Editorial notes</h2></div>
+                <p class="jd-abstract" style="white-space:pre-wrap;margin:0;">{{ $row->decision_notes }}</p>
+            </section>
+        @endif
+
+        <section class="jd-card">
+            <div class="jd-card-head"><h2>Peer-review feedback</h2></div>
+            <ul class="jd-list">
+                @forelse($row->reviews as $rev)
+                    <li>
+                        <div>
+                            <div class="jd-item-title">{{ ucfirst(str_replace('_', ' ', (string) $rev->recommendation)) ?: 'Completed' }}</div>
+                            @if($rev->comments_to_author)
+                                <p class="jd-abstract" style="margin:8px 0 0;white-space:pre-wrap;">{{ $rev->comments_to_author }}</p>
+                            @endif
+                        </div>
+                    </li>
+                @empty
+                    <li class="jd-muted">No completed reviews yet.</li>
+                @endforelse
+            </ul>
+        </section>
+    </aside>
+    </div>
 </div>
 @if($isOwner)
     @include('journal.manuscripts._package-picker')
