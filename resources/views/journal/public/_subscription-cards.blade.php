@@ -33,18 +33,28 @@
     }
 @endphp
 <style>
-    .journal-sub-shell { width:100%; box-sizing:border-box; padding:8px 0 28px; }
-    .journal-sub-grid { display:grid; grid-template-columns:1fr; gap:16px; }
-    @media (min-width: 800px) { .journal-sub-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+    .journal-sub-shell { width:100%; box-sizing:border-box; padding:8px 0 28px; text-align:center; }
+    .journal-sub-shell h2 { text-align:center; }
+    .journal-sub-grid {
+        display:flex;
+        flex-wrap:wrap;
+        justify-content:center;
+        align-items:stretch;
+        gap:22px;
+    }
     .journal-sub-card {
+        width:100%;
+        max-width:360px;
         background:#fff;
         border:1px solid #e5e7eb;
         border-radius:16px;
         box-shadow:0 10px 28px rgba(0,4,53,0.08);
-        padding:20px;
+        padding:24px 22px;
+        box-sizing:border-box;
+        text-align:center;
     }
-    .journal-sub-card h3 { margin:0 0 8px; color:#000435; font-size:22px; }
-    .journal-sub-price { color:#1c5fb8; font-weight:700; margin:0 0 12px; }
+    .journal-sub-card h3 { margin:0 0 8px; color:#000435; font-size:22px; text-align:center; }
+    .journal-sub-price { color:#1c5fb8; font-weight:700; margin:0 0 12px; text-align:center; }
     .journal-sub-card a, .journal-sub-card button {
         display:inline-block;
         background:#000435;
@@ -77,7 +87,7 @@
                     {{ number_format((float) $type->price, 2) }}
                 </p>
                 @if(trim((string) $type->features) !== '')
-                    <div style="color:#374151;margin-bottom:14px;">{!! $type->features !!}</div>
+                    <div style="color:#374151;margin-bottom:14px;text-align:center;">{!! $type->features !!}</div>
                 @endif
                 @if(in_array((int) $type->id, $activeTypeIds, true))
                     <span class="journal-sub-active">Active</span>
