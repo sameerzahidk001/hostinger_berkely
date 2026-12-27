@@ -77,8 +77,8 @@
                         <option value="{{ $locationName }}" @selected($locationFilter === (string) $locationName)>{{ $locationName }}</option>
                     @endforeach
                 </select>
-                <select name="apply" class="form-control js-type-find" data-placeholder="Type to find apply option">
-                    <option value="">All apply options</option>
+                <select name="apply" class="form-control js-type-find" data-placeholder="Type to find registration option">
+                    <option value="">All registration options</option>
                     @foreach(\App\Models\EventApplication::TYPES as $applyKey)
                         @continue($applyKey === 'special')
                         <option value="{{ $applyKey }}" @selected($applyFilter === $applyKey)>{{ \App\Models\EventApplication::typeLabel($applyKey) }}</option>
@@ -107,7 +107,7 @@
                     <th>Type</th>
                     <th>Topics</th>
                     <th>Location</th>
-                    <th>Apply options</th>
+                    <th>Registrations</th>
                     <th>Status</th>
                     <th>SEO</th>
                     <th></th>
@@ -123,7 +123,11 @@
                     <td class="text-muted" style="font-size:12px;">{{ $row->topics->pluck('name')->implode(', ') ?: '—' }}</td>
                     <td>{{ $row->isPhysical() ? $row->locationLabel() : '' }}</td>
                     <td class="text-muted" style="font-size:12px;">
-                        {{ collect($row->enabledApplyOptions())->keys()->map(fn ($k) => \App\Models\EventApplication::typeLabel($k))->implode(', ') ?: '—' }}
+                        @if(method_exists($row, 'registrationsEnabled') && ! $row->registrationsEnabled())
+                            Off
+                        @else
+                            {{ collect($row->enabledApplyOptions())->keys()->map(fn ($k) => \App\Models\EventApplication::typeLabel($k))->implode(', ') ?: '—' }}
+                        @endif
                     </td>
                     <td>{{ ucfirst($row->status) }}</td>
                     @php

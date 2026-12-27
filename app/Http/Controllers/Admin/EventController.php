@@ -65,6 +65,9 @@ class EventController extends Controller
             if (Schema::hasColumn('events', $column)) {
                 $query->where($column, true);
             }
+            if (Schema::hasColumn('events', 'registrations_enabled')) {
+                $query->where('registrations_enabled', true);
+            }
         }
         if ($search !== '') {
             $like = '%' . str_replace(['%', '_'], ['\\%', '\\_'], $search) . '%';
@@ -153,6 +156,7 @@ class EventController extends Controller
                 'timezone' => config('app.timezone'),
                 'show_speakers' => true,
                 'show_agenda' => true,
+                'registrations_enabled' => true,
                 'allow_apply_attend' => true,
                 'allow_apply_speak' => true,
                 'allow_apply_sponsor' => true,
@@ -255,7 +259,7 @@ class EventController extends Controller
         Event::ensureFeatureColumns();
         EventTopic::ensureTable();
         $row = Event::query()->findOrFail($id);
-        $data = $this->validated($request);
+        $data = $this->validated($request, $row);
         $topicIds = $this->validatedTopicIds($request);
         $data['slug'] = Event::uniqueSlug($data['title'], (int) $row->id);
         $data['banner_image'] = $this->resolveBannerImage($request, $row->banner_image, $data['banner_image'] ?? null);
@@ -366,7 +370,7 @@ class EventController extends Controller
         return redirect()->route('admin.events.index')->with('success', 'Event deleted.');
     }
 
-    private function validated(Request $request): array
+    private function validated(Request $request, ?Event $existing = null): array
     {
         $data = $request->validate([
             'title' => 'required|string|max:220',
@@ -418,11 +422,26 @@ class EventController extends Controller
         $data['show_speakers'] = $request->boolean('show_speakers');
         $data['show_agenda'] = $request->boolean('show_agenda');
         $data['show_gallery'] = $request->boolean('show_gallery');
-        $data['allow_apply_attend'] = $request->boolean('allow_apply_attend');
-        $data['allow_apply_speak'] = $request->boolean('allow_apply_speak');
-        $data['allow_apply_sponsor'] = $request->boolean('allow_apply_sponsor');
-        $data['allow_apply_exhibit'] = $request->boolean('allow_apply_exhibit');
-        $data['allow_apply_award'] = $request->boolean('allow_apply_award');
+        $registrationsEnabled = $request->boolean('registrations_enabled');
+        $data['registrations_enabled'] = $registrationsEnabled;
+        $keepRegistrationDetails = $existing && ! $registrationsEnabled;
+        if ($keepRegistrationDetails) {
+            $data['allow_apply_attend'] = (bool) $existing->allow_apply_attend;
+            $data['allow_apply_speak'] = (bool) $existing->allow_apply_speak;
+            $data['allow_apply_sponsor'] = (bool) $existing->allow_apply_sponsor;
+            $data['allow_apply_exhibit'] = (bool) $existing->allow_apply_exhibit;
+            $data['allow_apply_award'] = (bool) $existing->allow_apply_award;
+            $data['attend_currency'] = $existing->attend_currency ?: $data['attend_currency'];
+            $data['attend_amount'] = (float) ($existing->attend_amount ?? 0);
+            $data['award_currency'] = $existing->award_currency ?: $data['award_currency'];
+            $data['award_amount'] = (float) ($existing->award_amount ?? 0);
+        } else {
+            $data['allow_apply_attend'] = $request->boolean('allow_apply_attend');
+            $data['allow_apply_speak'] = $request->boolean('allow_apply_speak');
+            $data['allow_apply_sponsor'] = $request->boolean('allow_apply_sponsor');
+            $data['allow_apply_exhibit'] = $request->boolean('allow_apply_exhibit');
+            $data['allow_apply_award'] = $request->boolean('allow_apply_award');
+        }
         foreach (['contact_name', 'contact_email', 'contact_phone', 'contact_whatsapp', 'contact_notes'] as $contactField) {
             if (array_key_exists($contactField, $data)) {
                 $data[$contactField] = trim((string) ($data[$contactField] ?? '')) ?: null;
@@ -430,6 +449,9 @@ class EventController extends Controller
         }
 
         Event::ensureFeatureColumns();
+        if (! Schema::hasColumn('events', 'registrations_enabled')) {
+            unset($data['registrations_enabled']);
+        }
         if (! Schema::hasColumn('events', 'contact_member_ids')) {
             unset($data['contact_member_ids']);
         } else {
@@ -446,28 +468,32 @@ class EventController extends Controller
             $data['contact_speaker_ids'] = array_values(array_intersect($ids, $allowed));
         }
 
-        $rules = $this->membershipApplyRulesFromRequest($request, $data);
-        if (isset($rules['attend']['fee_mode']) && $rules['attend']['fee_mode'] === 'fixed') {
-            $data['attend_currency'] = $rules['attend']['fixed_currency'];
-            $data['attend_amount'] = $rules['attend']['fixed_amount'];
-        }
-        if (isset($rules['award']['fee_mode']) && $rules['award']['fee_mode'] === 'fixed') {
-            $data['award_currency'] = $rules['award']['fixed_currency'];
-            $data['award_amount'] = $rules['award']['fixed_amount'];
-        }
-
         unset($data['apply_rules']);
-        if (! Schema::hasColumn('events', 'membership_apply_rules')) {
-            unset($data['membership_apply_rules']);
+        if ($keepRegistrationDetails) {
+            unset($data['membership_apply_rules'], $data['special_tickets'], $data['special_tickets_enabled']);
         } else {
-            $data['membership_apply_rules'] = $rules;
-        }
+            $rules = $this->membershipApplyRulesFromRequest($request, $data);
+            if (isset($rules['attend']['fee_mode']) && $rules['attend']['fee_mode'] === 'fixed') {
+                $data['attend_currency'] = $rules['attend']['fixed_currency'];
+                $data['attend_amount'] = $rules['attend']['fixed_amount'];
+            }
+            if (isset($rules['award']['fee_mode']) && $rules['award']['fee_mode'] === 'fixed') {
+                $data['award_currency'] = $rules['award']['fixed_currency'];
+                $data['award_amount'] = $rules['award']['fixed_amount'];
+            }
 
-        unset($data['special_tickets_enabled'], $data['special_tickets']);
-        if (! Schema::hasColumn('events', 'special_tickets')) {
-            unset($data['special_tickets']);
-        } else {
-            $data['special_tickets'] = $this->specialTicketsFromRequest($request);
+            if (! Schema::hasColumn('events', 'membership_apply_rules')) {
+                unset($data['membership_apply_rules']);
+            } else {
+                $data['membership_apply_rules'] = $rules;
+            }
+
+            unset($data['special_tickets_enabled'], $data['special_tickets']);
+            if (! Schema::hasColumn('events', 'special_tickets')) {
+                unset($data['special_tickets']);
+            } else {
+                $data['special_tickets'] = $this->specialTicketsFromRequest($request);
+            }
         }
 
         $eventTimezone = $data['timezone'] ?? config('app.timezone');
@@ -476,7 +502,7 @@ class EventController extends Controller
                 $data[$dateField] = Event::storageDatetimeFromEventLocal($data[$dateField] ?? null, $eventTimezone);
             }
         }
-        if (! empty($data['starts_at']) && ! empty($data['registration_close_at'])
+        if ($registrationsEnabled && ! empty($data['starts_at']) && ! empty($data['registration_close_at'])
             && $data['registration_close_at'] >= $data['starts_at']) {
             throw ValidationException::withMessages([
                 'registration_close_at' => 'Registration close time must be earlier than the event start time.',

@@ -209,7 +209,7 @@
                     <p class="events-apply-note">Already registered. Status: <strong>{{ ucfirst($existing->status) }}</strong>. Payment: {{ ucfirst($existing->payment_status) }}.</p>
                     <a href="{{ route('events.dashboard') }}" class="events-apply-cancel" style="margin-left:0;">Back to dashboard</a>
                 @elseif(! $applicationsOpen)
-                    <p class="events-apply-note" style="color:#92400e;">Applications are closed for this event.</p>
+                    <p class="events-apply-note" style="color:#92400e;">Registrations are closed for this event.</p>
                     <a href="{{ route('events.show', $event->slug) }}" class="events-apply-cancel" style="margin-left:0;">Back to event</a>
                 @else
                     @if($isPackageApply)

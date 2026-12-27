@@ -30,13 +30,13 @@ class ApplicationController extends Controller
             remember_path_auth_prefix('events');
 
             return redirect()->guest(path_login_url('events'))
-                ->with('status', 'Sign in or register to apply for this event.');
+                ->with('status', 'Sign in or create an account to register for this event.');
         }
 
         ensure_event_portal_access(Auth::user());
         if (! is_event_user(Auth::user())) {
             return redirect()->guest(path_login_url('events'))
-                ->with('status', 'Sign in to Berkeley Events to apply.');
+                ->with('status', 'Sign in to Berkeley Events to register.');
         }
 
         if (! $event->membershipMayApply($type, Auth::user())) {
@@ -103,7 +103,7 @@ class ApplicationController extends Controller
         }
 
         if (! $event->applicationsOpen() || ! $event->allowsApply($type)) {
-            return back()->withErrors(['apply' => 'Applications are not open for this option.']);
+            return back()->withErrors(['apply' => 'Registrations are not open for this option.']);
         }
 
         if (! $event->membershipMayApply($type, Auth::user())) {

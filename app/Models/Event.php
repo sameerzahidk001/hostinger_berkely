@@ -24,10 +24,10 @@ class Event extends Model
     }
 
     public const APPLY_OPTIONS = [
-        'attend' => 'Apply to attend',
-        'speak' => 'Apply to speak',
-        'sponsor' => 'Apply to sponsor',
-        'exhibit' => 'Apply to exhibit',
+        'attend' => 'Register to attend',
+        'speak' => 'Register to speak',
+        'sponsor' => 'Register to sponsor',
+        'exhibit' => 'Register to exhibit',
         'award' => 'Award nomination',
     ];
 
@@ -46,7 +46,7 @@ class Event extends Model
         'status', 'event_type', 'starts_at', 'ends_at', 'timezone',
         'venue', 'venue_address', 'venue_map_url', 'city', 'country', 'location_type', 'banner_image', 'cpd_credits',
         'registration_open_at', 'registration_close_at', 'capacity',
-        'show_speakers', 'show_agenda', 'show_gallery',
+        'show_speakers', 'show_agenda', 'show_gallery', 'registrations_enabled',
         'allow_apply_attend', 'allow_apply_speak', 'allow_apply_sponsor', 'allow_apply_exhibit', 'allow_apply_award',
         'attend_currency', 'attend_amount', 'award_currency', 'award_amount', 'membership_apply_rules', 'special_tickets',
         'contact_name', 'contact_email', 'contact_phone', 'contact_whatsapp', 'contact_notes', 'contact_member_ids', 'contact_speaker_ids',
@@ -61,6 +61,7 @@ class Event extends Model
         'show_speakers' => 'boolean',
         'show_agenda' => 'boolean',
         'show_gallery' => 'boolean',
+        'registrations_enabled' => 'boolean',
         'allow_apply_attend' => 'boolean',
         'allow_apply_speak' => 'boolean',
         'allow_apply_sponsor' => 'boolean',
@@ -106,6 +107,7 @@ class Event extends Model
                 $table->boolean('show_speakers')->default(true);
                 $table->boolean('show_agenda')->default(true);
                 $table->boolean('show_gallery')->default(false);
+                $table->boolean('registrations_enabled')->default(true);
                 $table->boolean('allow_apply_attend')->default(true);
                 $table->boolean('allow_apply_speak')->default(true);
                 $table->boolean('allow_apply_sponsor')->default(true);
@@ -136,7 +138,8 @@ class Event extends Model
             'event_type' => fn (Blueprint $table) => $table->string('event_type', 40)->default('physical_conference')->nullable()->index()->after('status'),
             'city' => fn (Blueprint $table) => $table->string('city', 120)->nullable()->after('venue'),
             'country' => fn (Blueprint $table) => $table->string('country', 120)->nullable()->after('city'),
-            'allow_apply_attend' => fn (Blueprint $table) => $table->boolean('allow_apply_attend')->default(true)->after('show_gallery'),
+            'registrations_enabled' => fn (Blueprint $table) => $table->boolean('registrations_enabled')->default(true)->after('show_gallery'),
+            'allow_apply_attend' => fn (Blueprint $table) => $table->boolean('allow_apply_attend')->default(true)->after('registrations_enabled'),
             'allow_apply_speak' => fn (Blueprint $table) => $table->boolean('allow_apply_speak')->default(true)->after('allow_apply_attend'),
             'allow_apply_sponsor' => fn (Blueprint $table) => $table->boolean('allow_apply_sponsor')->default(true)->after('allow_apply_speak'),
             'allow_apply_exhibit' => fn (Blueprint $table) => $table->boolean('allow_apply_exhibit')->default(true)->after('allow_apply_sponsor'),
@@ -607,12 +610,22 @@ class Event extends Model
         return self::locationModeForType($this->resolvedEventType()) !== 'online';
     }
 
-    /**
-     * @return array<string, string>
-     */
+    public function registrationsEnabled(): bool
+    {
+        self::ensureFeatureColumns();
+        if (! Schema::hasColumn('events', 'registrations_enabled')) {
+            return true;
+        }
+
+        return (bool) ($this->registrations_enabled ?? true);
+    }
+
     public function enabledApplyOptions(): array
     {
         self::ensureFeatureColumns();
+        if (! $this->registrationsEnabled()) {
+            return [];
+        }
         $options = [];
         foreach (self::APPLY_OPTIONS as $key => $label) {
             $column = 'allow_apply_' . $key;
@@ -722,7 +735,7 @@ class Event extends Model
 
     public function showMemberJoiningFee(): bool
     {
-        return ! $this->registrationClosed();
+        return $this->registrationsEnabled() && ! $this->registrationClosed();
     }
 
     public function showCountdown(): bool
@@ -892,6 +905,9 @@ class Event extends Model
      */
     public function specialTicketRows(): array
     {
+        if (! $this->registrationsEnabled()) {
+            return [];
+        }
         $items = $this->specialTicketsData();
         if ($items === [] || ! class_exists(EventTicketType::class) || ! EventTicketType::ensureTable()) {
             return [];
