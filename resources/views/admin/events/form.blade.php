@@ -1,5 +1,14 @@
 @extends('admin.layout.app')
 @section('title', $row->exists ? 'Edit event' : 'Add event')
+@push('style')
+<style>
+.event-form-nav { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+.event-form-nav a { display:inline-block; padding:6px 10px; border:1px solid #e7eaec; background:#fff; color:#676a6c; }
+.event-form-section { margin-bottom:16px; }
+.event-form-section .ibox-title h5 { font-size:15px; }
+.event-form-actions { position:sticky; bottom:0; background:#fff; border-top:1px solid #e7eaec; padding:12px 0 4px; margin-top:8px; z-index:5; }
+</style>
+@endpush
 @section('content')
 <div class="row wrapper border-bottom white-bg page-heading">
     <div class="col-lg-10">
@@ -16,12 +25,31 @@
         <div class="alert alert-danger"><ul>@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>
     @endif
 
-    <div class="ibox">
-        <div class="ibox-title"><h5>Event details</h5></div>
-        <div class="ibox-content">
-            <form method="POST" action="{{ $row->exists ? route('admin.events.update', $row->id) : route('admin.events.store') }}" enctype="multipart/form-data">
-                @csrf
-                @if($row->exists) @method('PUT') @endif
+    <div class="event-form-nav">
+        <a href="#event-basic">1. Basic details</a>
+        <a href="#event-description">2. Description</a>
+        <a href="#event-datetime">3. Date and time</a>
+        <a href="#event-location">4. Type and location</a>
+        <a href="#event-listing">5. Listing card</a>
+        <a href="#event-apply">6. Applications</a>
+        <a href="#event-contact">7. Contact</a>
+        <a href="#event-display">8. Public page</a>
+        @if($row->exists)
+            <a href="#agenda-link">Agenda</a>
+            <a href="#packages">Packages</a>
+            <a href="#partners">Partners</a>
+            <a href="#gallery">Gallery</a>
+            <a href="#livestreams">Livestream</a>
+        @endif
+    </div>
+
+    <form method="POST" action="{{ $row->exists ? route('admin.events.update', $row->id) : route('admin.events.store') }}" enctype="multipart/form-data">
+        @csrf
+        @if($row->exists) @method('PUT') @endif
+
+        <div class="ibox event-form-section" id="event-basic">
+            <div class="ibox-title"><h5>1. Basic details</h5></div>
+            <div class="ibox-content">
                 <div class="row">
                     <div class="col-md-8 form-group">
                         <label>Title *</label>
@@ -41,7 +69,7 @@
                     <label>Subtitle</label>
                     <input name="subtitle" class="form-control" value="{{ old('subtitle', $row->subtitle) }}">
                 </div>
-                <div class="form-group">
+                <div class="form-group" style="margin-bottom:0;">
                     <label>Topics</label>
                     <p class="text-muted" style="margin-top:0;">Select one or more topics for this event (e.g. CFO, HR, CIMA). Used for public topic cards.</p>
                     <div class="row">
@@ -64,36 +92,48 @@
                         <p class="help-block"><a href="{{ route('admin.events.topics.index') }}">Manage topics</a></p>
                     @endif
                 </div>
+            </div>
+        </div>
+
+        <div class="ibox event-form-section" id="event-description">
+            <div class="ibox-title"><h5>2. Description</h5></div>
+            <div class="ibox-content">
                 <div class="form-group">
                     <label>Short summary</label>
                     <textarea name="summary" class="form-control text-editor" rows="4">{!! old('summary', $row->summary) !!}</textarea>
                 </div>
-                <div class="form-group">
+                <div class="form-group" style="margin-bottom:0;">
                     <label>Overview body</label>
                     <textarea name="body" class="form-control text-editor" rows="8">{!! old('body', $row->body) !!}</textarea>
                 </div>
-                @php
-                    $selectedTimezone = old('timezone', $row->timezone ?: config('app.timezone'));
-                    $timezoneGroups = [];
-                    foreach (\DateTimeZone::listIdentifiers() as $timezoneId) {
-                        $region = str_contains($timezoneId, '/') ? strstr($timezoneId, '/', true) : 'Other';
-                        $timezoneGroups[$region][] = $timezoneId;
-                    }
-                    if ($selectedTimezone && ! in_array($selectedTimezone, \DateTimeZone::listIdentifiers(), true)) {
-                        $timezoneGroups['Current'][] = $selectedTimezone;
-                    }
-                    $eventLocalValue = function (string $field) use ($row, $selectedTimezone) {
-                        if (old($field) !== null) {
-                            return old($field);
-                        }
-                        $value = $row->{$field} ?? null;
-                        if (! $value) {
-                            return '';
-                        }
+            </div>
+        </div>
 
-                        return $value->copy()->timezone($selectedTimezone)->format('Y-m-d\\TH:i');
-                    };
-                @endphp
+        @php
+            $selectedTimezone = old('timezone', $row->timezone ?: config('app.timezone'));
+            $timezoneGroups = [];
+            foreach (\DateTimeZone::listIdentifiers() as $timezoneId) {
+                $region = str_contains($timezoneId, '/') ? strstr($timezoneId, '/', true) : 'Other';
+                $timezoneGroups[$region][] = $timezoneId;
+            }
+            if ($selectedTimezone && ! in_array($selectedTimezone, \DateTimeZone::listIdentifiers(), true)) {
+                $timezoneGroups['Current'][] = $selectedTimezone;
+            }
+            $eventLocalValue = function (string $field) use ($row, $selectedTimezone) {
+                if (old($field) !== null) {
+                    return old($field);
+                }
+                $value = $row->{$field} ?? null;
+                if (! $value) {
+                    return '';
+                }
+
+                return $value->copy()->timezone($selectedTimezone)->format('Y-m-d\\TH:i');
+            };
+        @endphp
+        <div class="ibox event-form-section" id="event-datetime">
+            <div class="ibox-title"><h5>3. Date and time</h5></div>
+            <div class="ibox-content">
                 <div class="row">
                     <div class="col-md-4 form-group">
                         <label>Starts at</label>
@@ -129,19 +169,18 @@
                         <input type="datetime-local" name="registration_close_at" class="form-control"
                                value="{{ $eventLocalValue('registration_close_at') }}">
                     </div>
-                    <div class="col-md-4 form-group">
+                    <div class="col-md-4 form-group" style="margin-bottom:0;">
                         <label>Time zone</label>
                         <input type="text" class="form-control event-timezone-label" value="{{ $selectedTimezone }}" readonly>
                         <p class="help-block">Registration opens and closes use the event timezone.</p>
                     </div>
                 </div>
-                <div class="row">
-                    <div class="col-md-4 form-group">
-                        <label>CPD Credits</label>
-                        <input name="cpd_credits" class="form-control" value="{{ old('cpd_credits', $row->cpd_credits ?? '') }}" placeholder="e.g. 4 CPD hours">
-                        <p class="help-block">Shown on public listing cards as <strong>CPD:</strong></p>
-                    </div>
-                </div>
+            </div>
+        </div>
+
+        <div class="ibox event-form-section" id="event-location">
+            <div class="ibox-title"><h5>4. Type and location</h5></div>
+            <div class="ibox-content">
                 <div class="row">
                     <div class="col-md-4 form-group">
                         <label>Event type *</label>
@@ -172,31 +211,25 @@
                         <input name="country" class="form-control" value="{{ old('country', $row->country) }}">
                     </div>
                 </div>
+                <p class="help-block">Leave venue, city, and country empty for an online conference.</p>
                 <div class="row">
-                    <div class="col-md-6 form-group">
+                    <div class="col-md-6 form-group" style="margin-bottom:0;">
                         <label>Venue address</label>
                         <input name="venue_address" class="form-control" value="{{ old('venue_address', $row->venue_address ?? '') }}" placeholder="Sheikh Zayed Road, Dubai">
                         <p class="help-block">Street / area line shown on public cards and the Venue section.</p>
                     </div>
-                    <div class="col-md-6 form-group">
+                    <div class="col-md-6 form-group" style="margin-bottom:0;">
                         <label>Google Map location</label>
                         <input name="venue_map_url" class="form-control" value="{{ old('venue_map_url', $row->venue_map_url ?? '') }}" placeholder="Paste Google Maps share link or embed URL">
                         <p class="help-block">Used for the Venue tab map embed. Leave blank to auto-map from the address.</p>
                     </div>
                 </div>
-                <div class="form-group" style="margin-top:8px;">
-                    <label style="display:block;margin-bottom:8px;">Application options (Event Manager)</label>
-                    <p class="text-muted" style="margin-top:0;">Enable only the apply paths this event needs. Leave sponsor/exhibit/award off when not offered.</p>
-                    @foreach(\App\Models\Event::APPLY_OPTIONS as $key => $label)
-                        @php $col = 'allow_apply_'.$key; $default = $key === 'award' ? false : true; @endphp
-                        <label class="checkbox-inline" style="margin-right:14px;">
-                            <input type="checkbox" name="{{ $col }}" value="1" {{ old($col, $row->{$col} ?? $default) ? 'checked' : '' }}>
-                            {{ $label }}
-                        </label>
-                    @endforeach
-                </div>
-                @include('admin.events._special-tickets')
-                @include('admin.events._apply-membership-rules')
+            </div>
+        </div>
+
+        <div class="ibox event-form-section" id="event-listing">
+            <div class="ibox-title"><h5>5. Listing card</h5></div>
+            <div class="ibox-content">
                 <div class="row">
                     <div class="col-md-6 form-group">
                         <label>Featured image (listing cards)</label>
@@ -212,13 +245,41 @@
                         <input name="banner_image" class="form-control" value="{{ old('banner_image', $row->banner_image) }}" placeholder="images/events/my-event.jpg">
                     </div>
                     <div class="col-md-3 form-group">
+                        <label>CPD Credits</label>
+                        <input name="cpd_credits" class="form-control" value="{{ old('cpd_credits', $row->cpd_credits ?? '') }}" placeholder="e.g. 4 CPD hours">
+                        <p class="help-block">Shown on public listing cards as <strong>CPD:</strong></p>
+                    </div>
+                    <div class="col-md-3 form-group">
                         <label>Participants</label>
                         <input type="number" name="capacity" class="form-control" min="1" value="{{ old('capacity', $row->capacity) }}" placeholder="e.g. 100">
                         <p class="help-block">Shown on the public event card as <strong>100 Participants</strong>.</p>
                     </div>
                 </div>
-                <hr>
-                <h4>Contact (public Contact tab)</h4>
+            </div>
+        </div>
+
+        <div class="ibox event-form-section" id="event-apply">
+            <div class="ibox-title"><h5>6. Applications</h5></div>
+            <div class="ibox-content">
+                <div class="form-group" style="margin-top:0;">
+                    <label style="display:block;margin-bottom:8px;">Application options (Event Manager)</label>
+                    <p class="text-muted" style="margin-top:0;">Enable only the apply paths this event needs. Leave sponsor/exhibit/award off when not offered.</p>
+                    @foreach(\App\Models\Event::APPLY_OPTIONS as $key => $label)
+                        @php $col = 'allow_apply_'.$key; $default = $key === 'award' ? false : true; @endphp
+                        <label class="checkbox-inline" style="margin-right:14px;">
+                            <input type="checkbox" name="{{ $col }}" value="1" {{ old($col, $row->{$col} ?? $default) ? 'checked' : '' }}>
+                            {{ $label }}
+                        </label>
+                    @endforeach
+                </div>
+                @include('admin.events._special-tickets')
+                @include('admin.events._apply-membership-rules')
+            </div>
+        </div>
+
+        <div class="ibox event-form-section" id="event-contact">
+            <div class="ibox-title"><h5>7. Contact</h5></div>
+            <div class="ibox-content">
                 <p class="text-muted">Choose members or speakers. The public Contact tab shows each selected person as a card with photo, email, and phone.</p>
                 @php
                     $selectedMemberIds = array_map('intval', old('contact_member_ids', $row->contactMemberIds()));
@@ -272,24 +333,33 @@
                 @else
                     <p class="text-muted">No speakers yet. Add speakers in the speaker library first.</p>
                 @endif
-                <div class="form-group">
+                <div class="form-group" style="margin-bottom:0;">
                     <label>Contact notes</label>
                     <textarea name="contact_notes" class="form-control" rows="2" maxlength="2000" placeholder="Office hours, preferred contact method, etc.">{{ old('contact_notes', $row->contact_notes ?? '') }}</textarea>
                 </div>
+            </div>
+        </div>
+
+        <div class="ibox event-form-section" id="event-display">
+            <div class="ibox-title"><h5>8. Public page</h5></div>
+            <div class="ibox-content">
                 <label class="checkbox-inline"><input type="checkbox" name="show_speakers" value="1" {{ old('show_speakers', $row->show_speakers) ? 'checked' : '' }}> Show Speakers card</label>
                 <label class="checkbox-inline" style="margin-left:12px;"><input type="checkbox" name="show_agenda" value="1" {{ old('show_agenda', $row->show_agenda) ? 'checked' : '' }}> Show Agenda card</label>
                 <label class="checkbox-inline" style="margin-left:12px;"><input type="checkbox" name="show_gallery" value="1" {{ old('show_gallery', $row->show_gallery) ? 'checked' : '' }}> Show Gallery (placeholder)</label>
                 <p class="help-block" style="margin-top:6px;">These two boxes show the Agenda &amp; speakers section on the public event page. New events already have both ticked. Add the time slots on the Agenda page after the event is saved.</p>
-                <div style="margin-top:14px;">
+                @unless($row->exists)
+                    <p class="text-muted" style="margin-bottom:0;">After you create the event, you can add Agenda, packages, partners, gallery, and livestream links.</p>
+                @endunless
+                <div class="event-form-actions">
                     <button class="btn btn-primary">{{ $row->exists ? 'Save event' : 'Create event' }}</button>
                     <a href="{{ route('admin.events.index') }}" class="btn btn-white">Back</a>
                 </div>
-            </form>
+            </div>
         </div>
-    </div>
+    </form>
 
     @if($row->exists)
-        <p style="margin-bottom:16px;">
+        <p id="agenda-link" style="margin-bottom:16px;">
             <a href="{{ route('admin.events.edit', $row->id) }}" class="btn btn-primary btn-sm">Event details</a>
             <a href="{{ route('admin.events.agenda.edit', $row->id) }}" class="btn btn-white btn-sm">Agenda</a>
         </p>
