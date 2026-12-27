@@ -183,7 +183,7 @@
                                 <label>Title</label>
                                 <input name="title" class="form-control" placeholder="Welcome Speech">
                             </div>
-                            <div class="col-md-5 form-group">
+                            <div class="col-md-4 form-group">
                                 <label>Member or speaker (optional)</label>
                                 <select name="person" class="form-control js-type-find" data-placeholder="Type to find member or speaker">
                                     <option value="">None</option>
@@ -203,12 +203,16 @@
                                     @endif
                                 </select>
                             </div>
-                            <div class="col-md-3 form-group">
-                                <label>Thumbnail URL</label>
-                                <input name="thumbnail_url" class="form-control" placeholder="Optional">
+                            <div class="col-md-4 form-group">
+                                <label>Upload thumbnail</label>
+                                <input type="file" name="thumbnail_file" class="form-control" accept="image/*">
                             </div>
                         </div>
                         <div class="row">
+                            <div class="col-md-4 form-group">
+                                <label>Or thumbnail URL</label>
+                                <input name="thumbnail_url" class="form-control" placeholder="Optional">
+                            </div>
                             <div class="col-md-2 form-group">
                                 <label>Sequence</label>
                                 <input type="number" name="sort_order" class="form-control" value="{{ $nextItemSequence }}" min="0">
@@ -272,7 +276,7 @@
                                         <label>Title</label>
                                         <input name="title" class="form-control" value="{{ $item->title }}">
                                     </div>
-                                    <div class="col-md-5 form-group">
+                                    <div class="col-md-4 form-group">
                                         <label>Member or speaker (optional)</label>
                                         <select name="person" class="form-control js-type-find" data-placeholder="Type to find member or speaker">
                                             <option value="">None</option>
@@ -292,12 +296,21 @@
                                             @endif
                                         </select>
                                     </div>
-                                    <div class="col-md-3 form-group">
-                                        <label>Thumbnail URL</label>
-                                        <input name="thumbnail_url" class="form-control" value="{{ $item->thumbnail_url }}">
+                                    <div class="col-md-4 form-group">
+                                        <label>Upload thumbnail</label>
+                                        <input type="file" name="thumbnail_file" class="form-control" accept="image/*">
+                                        @if($item->thumbUrl())
+                                            <div style="margin-top:8px;">
+                                                <img src="{{ $item->thumbUrl() }}" alt="" style="max-height:64px;max-width:120px;object-fit:cover;background:#f8f8f8;">
+                                            </div>
+                                        @endif
                                     </div>
                                 </div>
                                 <div class="row">
+                                    <div class="col-md-4 form-group">
+                                        <label>Or thumbnail URL</label>
+                                        <input name="thumbnail_url" class="form-control" value="{{ preg_match('#^https?://#i', (string) $item->thumbnail_url) ? $item->thumbnail_url : '' }}">
+                                    </div>
                                     <div class="col-md-2 form-group">
                                         <label>Sequence</label>
                                         <input type="number" name="sort_order" class="form-control" value="{{ $item->sort_order }}" min="0">
