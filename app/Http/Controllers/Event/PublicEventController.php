@@ -280,8 +280,7 @@ class PublicEventController extends Controller
         }
         \App\Models\EventLivestream::ensureTable();
         Event::ensureFeatureColumns();
-        $row = Event::query()
-            ->with([
+        $with = [
                 'publicSpeakers.user',
                 'partners',
                 'agendaSessions',
@@ -293,7 +292,16 @@ class PublicEventController extends Controller
                 'publicGalleryItems',
                 'publicLivestreams',
                 'publishedReviews.user',
-            ])
+            ];
+        if (\Illuminate\Support\Facades\Schema::hasColumn('event_gallery_items', 'speaker_id')) {
+            $with[] = 'publicGalleryItems.speaker';
+            $with[] = 'publicGalleryItems.member';
+        }
+        if (\Illuminate\Support\Facades\Schema::hasTable('event_gallery_sections')) {
+            $with[] = 'publicGallerySections';
+        }
+        $row = Event::query()
+            ->with($with)
             ->where('slug', $slug)
             ->where('status', 'published')
             ->first();

@@ -208,7 +208,7 @@ class EventController extends Controller
             \App\Models\EventCompany::ensureTable();
         }
         \App\Models\EventLivestream::ensureTable();
-        $row = Event::query()->with([
+        $with = [
             'speakers',
             'partners',
             'agendaSessions',
@@ -217,7 +217,15 @@ class EventController extends Controller
             'galleryItems',
             'livestreams',
             'applications' => fn ($q) => $q->with(['user', 'package'])->orderByDesc('id'),
-        ])->findOrFail($id);
+        ];
+        if (Schema::hasTable('event_gallery_sections')) {
+            $with[] = 'gallerySections.items';
+            if (Schema::hasColumn('event_gallery_items', 'speaker_id')) {
+                $with[] = 'gallerySections.items.speaker';
+                $with[] = 'gallerySections.items.member';
+            }
+        }
+        $row = Event::query()->with($with)->findOrFail($id);
 
         return view('admin.events.form', [
             'row' => $row,
@@ -260,7 +268,11 @@ class EventController extends Controller
     {
         Event::ensureFeatureColumns();
         EventTopic::ensureTable();
-        $source = Event::query()->with(['topics', 'packages', 'partners', 'speakers', 'agendaSessions', 'galleryItems', 'livestreams'])->findOrFail($id);
+        $copyWith = ['topics', 'packages', 'partners', 'speakers', 'agendaSessions', 'galleryItems', 'livestreams'];
+        if (Schema::hasTable('event_gallery_sections')) {
+            $copyWith[] = 'gallerySections';
+        }
+        $source = Event::query()->with($copyWith)->findOrFail($id);
         $copy = $source->replicate();
         $copy->title = trim((string) $source->title) . ' (copy)';
         $copy->slug = Event::uniqueSlug($copy->title);
@@ -290,9 +302,21 @@ class EventController extends Controller
             }
             $sessionCopy->save();
         }
+        $sectionMap = [];
+        if (Schema::hasTable('event_gallery_sections')) {
+            foreach ($source->gallerySections as $section) {
+                $sectionCopy = $section->replicate();
+                $sectionCopy->event_id = $copy->id;
+                $sectionCopy->save();
+                $sectionMap[(int) $section->id] = (int) $sectionCopy->id;
+            }
+        }
         foreach ($source->galleryItems as $item) {
             $itemCopy = $item->replicate();
             $itemCopy->event_id = $copy->id;
+            if (Schema::hasColumn('event_gallery_items', 'section_id') && $item->section_id) {
+                $itemCopy->section_id = $sectionMap[(int) $item->section_id] ?? null;
+            }
             $itemCopy->save();
         }
         if (Schema::hasTable('event_livestreams')) {
@@ -327,6 +351,9 @@ class EventController extends Controller
         $row->applications()->delete();
         $row->packages()->delete();
         $row->galleryItems()->delete();
+        if (Schema::hasTable('event_gallery_sections')) {
+            $row->gallerySections()->delete();
+        }
         if (Schema::hasTable('event_livestreams')) {
             $row->livestreams()->delete();
         }

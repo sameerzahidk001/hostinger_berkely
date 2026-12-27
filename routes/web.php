@@ -653,6 +653,9 @@ Route::group(['middleware' => ['admin', 'restrict.delete', 'log.admin.activity']
             Route::delete('/{eventId}/packages/{id}', [\App\Http\Controllers\Admin\EventPackageController::class, 'destroy'])->name('packages.destroy');
             Route::post('/{eventId}/packages/copy-library', [\App\Http\Controllers\Admin\EventPackageController::class, 'copyFromLibrary'])->name('packages.copy-library');
             Route::post('/{eventId}/packages/sync', [\App\Http\Controllers\Admin\EventPackageController::class, 'syncForEvent'])->name('packages.sync');
+            Route::post('/{eventId}/gallery/sections', [\App\Http\Controllers\Admin\EventGalleryController::class, 'storeSection'])->name('gallery.sections.store');
+            Route::put('/{eventId}/gallery/sections/{id}', [\App\Http\Controllers\Admin\EventGalleryController::class, 'updateSection'])->name('gallery.sections.update');
+            Route::delete('/{eventId}/gallery/sections/{id}', [\App\Http\Controllers\Admin\EventGalleryController::class, 'destroySection'])->name('gallery.sections.destroy');
             Route::post('/{eventId}/gallery', [\App\Http\Controllers\Admin\EventGalleryController::class, 'store'])->name('gallery.store');
             Route::put('/{eventId}/gallery/{id}', [\App\Http\Controllers\Admin\EventGalleryController::class, 'update'])->name('gallery.update');
             Route::delete('/{eventId}/gallery/{id}', [\App\Http\Controllers\Admin\EventGalleryController::class, 'destroy'])->name('gallery.destroy');
