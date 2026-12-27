@@ -9,6 +9,7 @@ use App\Services\EventSetupService;
 use App\Services\PathSectionSetupService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
 
 class EventController extends Controller
 {
@@ -474,6 +475,12 @@ class EventController extends Controller
             if (array_key_exists($dateField, $data)) {
                 $data[$dateField] = Event::storageDatetimeFromEventLocal($data[$dateField] ?? null, $eventTimezone);
             }
+        }
+        if (! empty($data['starts_at']) && ! empty($data['registration_close_at'])
+            && $data['registration_close_at'] >= $data['starts_at']) {
+            throw ValidationException::withMessages([
+                'registration_close_at' => 'Registration close time must be earlier than the event start time.',
+            ]);
         }
 
         foreach (['seo_title', 'meta_description', 'focus_keyword', 'keywords', 'thumbnail_alt', 'robots_index', 'robots_follow'] as $seoField) {

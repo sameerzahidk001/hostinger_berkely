@@ -172,7 +172,7 @@
                     <div class="col-md-4 form-group" style="margin-bottom:0;">
                         <label>Time zone</label>
                         <input type="text" class="form-control event-timezone-label" value="{{ $selectedTimezone }}" readonly>
-                        <p class="help-block">Registration opens and closes use the event timezone.</p>
+                        <p class="help-block">Registration opens and closes use the event timezone. Close time must be earlier than the event start time.</p>
                     </div>
                 </div>
             </div>
