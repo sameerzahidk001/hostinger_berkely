@@ -177,8 +177,7 @@ class EventGalleryController extends Controller
     private function galleryBack(string $eventId, string $message, string $type = 'success')
     {
         return redirect()
-            ->route('admin.events.edit', $eventId)
-            ->withFragment('gallery')
+            ->route('admin.events.gallery.edit', $eventId)
             ->with($type, $message);
     }
 

@@ -35,9 +35,9 @@
         <a href="#event-contact">7. Contact</a>
         <a href="#event-display">8. Public page</a>
         @if($row->exists)
-            <a href="#agenda-link">9. Agenda</a>
-            <a href="#livestreams">10. Livestream Gallery</a>
-            <a href="#gallery">11. Gallery</a>
+            <a href="{{ route('admin.events.agenda.edit', $row->id) }}">9. Agenda</a>
+            <a href="{{ route('admin.events.livestreams.edit', $row->id) }}">10. Livestream Gallery</a>
+            <a href="{{ route('admin.events.gallery.edit', $row->id) }}">11. Gallery</a>
             <a href="#packages">12. Packages</a>
             <a href="#partners">13. Sponsors / Exhibitors / Event by</a>
         @endif
@@ -359,9 +359,9 @@
                 <label class="checkbox-inline"><input type="checkbox" name="show_speakers" value="1" {{ old('show_speakers', $row->show_speakers) ? 'checked' : '' }}> Show Speakers card</label>
                 <label class="checkbox-inline" style="margin-left:12px;"><input type="checkbox" name="show_agenda" value="1" {{ old('show_agenda', $row->show_agenda) ? 'checked' : '' }}> Show Agenda card</label>
                 <label class="checkbox-inline" style="margin-left:12px;"><input type="checkbox" name="show_gallery" value="1" {{ old('show_gallery', $row->show_gallery) ? 'checked' : '' }}> Show Gallery</label>
-                <p class="help-block" style="margin-top:6px;">These two boxes show the Agenda &amp; speakers section on the public event page. New events already have both ticked. Add the time slots on the Agenda page after the event is saved.</p>
+                <p class="help-block" style="margin-top:6px;">These two boxes show the Agenda &amp; speakers section on the public event page. New events already have both ticked. Add the time slots on the Agenda page after the event is saved. Add gallery items on the Gallery page.</p>
                 @unless($row->exists)
-                    <p class="text-muted" style="margin-bottom:0;">After you create the event, you can add Agenda, packages, partners, gallery, and livestream links.</p>
+                    <p class="text-muted" style="margin-bottom:0;">After you create the event, you can add Agenda, Livestream Gallery, Gallery, packages, and partners.</p>
                 @endunless
                 <div class="event-form-actions">
                     <button class="btn btn-primary">{{ $row->exists ? 'Save event' : 'Create event' }}</button>
@@ -372,12 +372,9 @@
     </form>
 
     @if($row->exists)
-        <p id="agenda-link" style="margin-bottom:16px;">
-            <a href="{{ route('admin.events.edit', $row->id) }}" class="btn btn-primary btn-sm">Event details</a>
-            <a href="{{ route('admin.events.agenda.edit', $row->id) }}" class="btn btn-white btn-sm">Agenda</a>
-        </p>
-        @include('admin.events.partials.livestreams', ['event' => $row])
-        @include('admin.events.partials.gallery', ['event' => $row, 'speakerChoices' => $speakerChoices ?? collect(), 'memberChoices' => $memberChoices ?? collect()])
+        <div id="agenda-link">
+            @include('admin.events.partials.section-tabs', ['row' => $row, 'activeTab' => 'details'])
+        </div>
         @include('admin.events.partials.packages', ['event' => $row])
         @include('admin.events.partials.partners', ['event' => $row])
         <form method="POST" action="{{ route('admin.events.destroy', $row->id) }}" onsubmit="return confirm('Delete this event and its agenda?');">
