@@ -636,6 +636,66 @@
         padding: 12px 0 0;
         text-align: center;
     }
+    .event-package-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 18px;
+    }
+    @media (min-width: 768px) {
+        .event-package-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (min-width: 1100px) {
+        .event-package-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    .event-package-box {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        box-sizing: border-box;
+        background: #fff;
+        border: 1px solid #e0c98a;
+        border-radius: 16px;
+        padding: 20px 18px 18px;
+        box-shadow: 0 10px 24px rgba(0, 4, 53, 0.08);
+    }
+    .event-package-box h3 {
+        margin: 0 0 8px;
+        color: #000435;
+        font-size: 18px;
+        line-height: 1.3;
+        font-weight: 700;
+    }
+    .event-package-fee {
+        margin: 0 0 12px;
+        color: #800000;
+        font-size: 18px;
+        font-weight: 700;
+    }
+    .event-package-box .event-package-features {
+        flex: 1 1 auto;
+        margin-bottom: 14px;
+    }
+    .event-package-action {
+        margin-top: auto;
+    }
+    .event-package-action a,
+    .event-package-action span {
+        display: inline-block;
+        padding: 8px 14px;
+        font-size: 13px;
+        text-decoration: none;
+        border-radius: 6px;
+    }
+    .event-package-action a {
+        background: #000435;
+        color: #fff;
+    }
+    .event-package-action span {
+        border: 1px solid #d1d5db;
+        color: #9ca3af;
+        background: #f3f4f6;
+        cursor: not-allowed;
+    }
 </style>
 {{-- Spacer clears fixed site nav; sticky navy freezes flush under it --}}
 <div id="event-hero-spacer" aria-hidden="true"></div>
@@ -1199,18 +1259,18 @@
             @endif
             @if($showSponsorPackages)
                 <h3 class="text-2xl font-bold text-crimson mb-4 {{ $sponsorCompanies->isNotEmpty() ? 'mt-2' : '' }}">Sponsorship packages</h3>
-                <div class="grid md:grid-cols-3 gap-4">
+                <div class="event-package-grid">
                     @foreach($sponsorPackages as $pkg)
-                        <article class="border border-gray-200 bg-white p-5">
-                            <h3 class="text-lg font-semibold text-[#000435]">{{ $pkg->name }}</h3>
-                            <p class="text-[#1c5fb8] font-semibold my-2">{{ $pkg->feeLabel() }}</p>
+                        <article class="event-package-box">
+                            <h3>{{ $pkg->name }}</h3>
+                            <p class="event-package-fee">{{ $pkg->feeLabel() }}</p>
                             @if($pkg->features)
-                                <div class="mb-3">@include('events.public._package-features', ['features' => $pkg->features])</div>
+                                @include('events.public._package-features', ['features' => $pkg->features])
                             @endif
                             @if(in_array('sponsor', $myRegisteredApplyTypes, true))
-                                <span class="inline-block border border-gray-300 text-gray-400 px-4 py-2 text-sm" style="cursor:not-allowed;background:#f3f4f6;">Already registered</span>
+                                <div class="event-package-action"><span>Already registered</span></div>
                             @elseif($open && !empty($applyOptions['sponsor']))
-                                <a href="{{ route('events.apply', [$row->slug, 'sponsor']) }}" target="_blank" rel="noopener" class="inline-block bg-[#000435] text-white px-4 py-2 no-underline text-sm">Apply as sponsor</a>
+                                <div class="event-package-action"><a href="{{ route('events.apply', [$row->slug, 'sponsor']) }}" target="_blank" rel="noopener">Apply as sponsor</a></div>
                             @endif
                         </article>
                     @endforeach
@@ -1234,18 +1294,18 @@
             @endif
             @if($showExhibitorPackages)
                 <h3 class="text-2xl font-bold text-crimson mb-4 {{ $exhibitorCompanies->isNotEmpty() ? 'mt-2' : '' }}">Exhibitor packages</h3>
-                <div class="grid md:grid-cols-3 gap-4">
+                <div class="event-package-grid">
                     @foreach($exhibitorPackages as $pkg)
-                        <article class="border border-gray-200 bg-white p-5">
-                            <h3 class="text-lg font-semibold text-[#000435]">{{ $pkg->name }}</h3>
-                            <p class="text-[#1c5fb8] font-semibold my-2">{{ $pkg->feeLabel() }}</p>
+                        <article class="event-package-box">
+                            <h3>{{ $pkg->name }}</h3>
+                            <p class="event-package-fee">{{ $pkg->feeLabel() }}</p>
                             @if($pkg->features)
-                                <div class="mb-3">@include('events.public._package-features', ['features' => $pkg->features])</div>
+                                @include('events.public._package-features', ['features' => $pkg->features])
                             @endif
                             @if(in_array('exhibit', $myRegisteredApplyTypes, true))
-                                <span class="inline-block border border-gray-300 text-gray-400 px-4 py-2 text-sm" style="cursor:not-allowed;background:#f3f4f6;">Already registered</span>
+                                <div class="event-package-action"><span>Already registered</span></div>
                             @elseif($open && !empty($applyOptions['exhibit']))
-                                <a href="{{ route('events.apply', [$row->slug, 'exhibit']) }}" target="_blank" rel="noopener" class="inline-block bg-[#000435] text-white px-4 py-2 no-underline text-sm">Apply as exhibitor</a>
+                                <div class="event-package-action"><a href="{{ route('events.apply', [$row->slug, 'exhibit']) }}" target="_blank" rel="noopener">Apply as exhibitor</a></div>
                             @endif
                         </article>
                     @endforeach
