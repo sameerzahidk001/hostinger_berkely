@@ -10,7 +10,7 @@
     $legacyPackages = $assigned->filter(fn ($pkg) => ! $pkg->copied_from_id);
 @endphp
 <div class="ibox" id="packages">
-    <div class="ibox-title"><h5>Sponsor &amp; exhibitor packages</h5></div>
+    <div class="ibox-title"><h5>12. Sponsor &amp; exhibitor packages</h5></div>
     <div class="ibox-content">
         <p class="text-muted">Choose the packages for this event. Create or edit packages in <a href="{{ route('admin.events.packages.index') }}">Package library</a>.</p>
         <form method="POST" action="{{ route('admin.events.packages.sync', $event->id) }}">

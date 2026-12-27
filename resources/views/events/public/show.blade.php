@@ -68,6 +68,37 @@
     $showExhibitorsTab = $exhibitorCompanies->isNotEmpty() || $paidExhibitorNames->isNotEmpty() || $showExhibitorPackages;
     $showLivestreamTab = $row->showLivestreamGalleryTab();
     $livestreams = $showLivestreamTab ? $row->publicLivestreams : collect();
+    $eventByGroups = $row->eventByPartnersGroupedBySection();
+    $showEventBy = $eventByGroups->isNotEmpty();
+    $sectionNo = 0;
+    $sectionNumbers = [];
+    $sectionNumbers['overview'] = ++$sectionNo;
+    if ($row->show_agenda || $row->show_speakers) {
+        $sectionNumbers['agenda'] = ++$sectionNo;
+    }
+    if ($row->isPhysical()) {
+        $sectionNumbers['venue'] = ++$sectionNo;
+    }
+    if ($showRegisterTab) {
+        $sectionNumbers['register'] = ++$sectionNo;
+    }
+    if ($showLivestreamTab) {
+        $sectionNumbers['livestream'] = ++$sectionNo;
+    }
+    if ($row->show_gallery) {
+        $sectionNumbers['gallery'] = ++$sectionNo;
+    }
+    if ($showSponsorsTab) {
+        $sectionNumbers['sponsors'] = ++$sectionNo;
+    }
+    if ($showExhibitorsTab) {
+        $sectionNumbers['exhibitors'] = ++$sectionNo;
+    }
+    if ($showEventBy) {
+        $sectionNumbers['eventBy'] = ++$sectionNo;
+    }
+    $sectionNumbers['contact'] = ++$sectionNo;
+    $sectionNumbers['reviews'] = ++$sectionNo;
 @endphp
 @php
     $tabBase = 'px-2 py-1 border no-underline whitespace-nowrap text-[10px] leading-none sm:text-[11px] font-semibold';
@@ -560,22 +591,28 @@
     }
     /* Clear sticky event header + site nav when jumping to section tabs */
     #overview, #agenda, #venue, #register, #sponsors, #exhibitors,
-    #livestream-gallery, #gallery, #reviews, #contact {
+    #livestream-gallery, #gallery, #event-by, #reviews, #contact {
         scroll-margin-top: 22rem;
     }
     @media (min-width: 768px) {
         #overview, #agenda, #venue, #register, #sponsors, #exhibitors,
-        #livestream-gallery, #gallery, #reviews, #contact {
+        #livestream-gallery, #gallery, #event-by, #reviews, #contact {
             scroll-margin-top: 20rem;
         }
     }
     .event-livestream-stage {
-        width: 75vw;
-        max-width: calc(100vw - 24px);
-        margin: 0 0 28px calc(50% - 37.5vw);
+        width: 50%;
+        max-width: 50%;
+        margin: 0 auto 28px;
         position: static;
         left: auto;
         transform: none;
+    }
+    @media (max-width: 767px) {
+        .event-livestream-stage {
+            width: 92%;
+            max-width: 92%;
+        }
     }
     .event-livestream-frame {
         position: relative;
@@ -656,16 +693,17 @@
             </div>
 
             <nav id="event-section-tabs" class="flex flex-nowrap gap-1.5 pt-1">
-                <a href="#overview" data-event-tab class="{{ $tabActive }}">Overview</a>
-                @if($row->show_agenda || $row->show_speakers)<a href="#agenda" data-event-tab class="{{ $tabIdle }}"><span class="event-tab-label-full">Agenda &amp; speakers</span><span class="event-tab-label-short">Agenda</span></a>@endif
-                @if($row->isPhysical())<a href="#venue" data-event-tab class="{{ $tabIdle }}">Venue</a>@endif
-                @if($showRegisterTab)<a href="#register" data-event-tab class="{{ $tabIdle }}">Register</a>@endif
-                @if($showLivestreamTab)<a href="#livestream-gallery" data-event-tab class="{{ $tabIdle }}">Livestream Gallery</a>@endif
-                @if($row->show_gallery)<a href="#gallery" data-event-tab class="{{ $tabIdle }}">Gallery</a>@endif
-                @if($showSponsorsTab)<a href="#sponsors" data-event-tab class="{{ $tabIdle }}">Sponsors</a>@endif
-                @if($showExhibitorsTab)<a href="#exhibitors" data-event-tab class="{{ $tabIdle }}">Exhibitors</a>@endif
-                <a href="#contact" data-event-tab class="{{ $tabIdle }}">Contact</a>
-                <a href="#reviews" data-event-tab class="{{ $tabIdle }}">Reviews</a>
+                <a href="#overview" data-event-tab class="{{ $tabActive }}">{{ $sectionNumbers['overview'] }}. Overview</a>
+                @if($row->show_agenda || $row->show_speakers)<a href="#agenda" data-event-tab class="{{ $tabIdle }}"><span class="event-tab-label-full">{{ $sectionNumbers['agenda'] }}. Agenda &amp; speakers</span><span class="event-tab-label-short">{{ $sectionNumbers['agenda'] }}. Agenda</span></a>@endif
+                @if($row->isPhysical())<a href="#venue" data-event-tab class="{{ $tabIdle }}">{{ $sectionNumbers['venue'] }}. Venue</a>@endif
+                @if($showRegisterTab)<a href="#register" data-event-tab class="{{ $tabIdle }}">{{ $sectionNumbers['register'] }}. Register</a>@endif
+                @if($showLivestreamTab)<a href="#livestream-gallery" data-event-tab class="{{ $tabIdle }}">{{ $sectionNumbers['livestream'] }}. Livestream Gallery</a>@endif
+                @if($row->show_gallery)<a href="#gallery" data-event-tab class="{{ $tabIdle }}">{{ $sectionNumbers['gallery'] }}. Gallery</a>@endif
+                @if($showSponsorsTab)<a href="#sponsors" data-event-tab class="{{ $tabIdle }}">{{ $sectionNumbers['sponsors'] }}. Sponsors</a>@endif
+                @if($showExhibitorsTab)<a href="#exhibitors" data-event-tab class="{{ $tabIdle }}">{{ $sectionNumbers['exhibitors'] }}. Exhibitors</a>@endif
+                @if($showEventBy)<a href="#event-by" data-event-tab class="{{ $tabIdle }}">{{ $sectionNumbers['eventBy'] }}. Event by</a>@endif
+                <a href="#contact" data-event-tab class="{{ $tabIdle }}">{{ $sectionNumbers['contact'] }}. Contact</a>
+                <a href="#reviews" data-event-tab class="{{ $tabIdle }}">{{ $sectionNumbers['reviews'] }}. Reviews</a>
             </nav>
         </div>
         @if($row->showCountdown())
@@ -831,7 +869,7 @@
 
 <div class="event-page-shell pt-6 pb-12">
     <section class="mb-12" id="overview">
-        <h2 class="{{ $sectionHeading }}">Overview</h2>
+        <h2 class="{{ $sectionHeading }}">{{ $sectionNumbers['overview'] }}. Overview</h2>
         @if($row->summary)
             <div class="prose max-w-none mb-4">{!! $row->summary !!}</div>
         @endif
@@ -852,7 +890,7 @@
 
     @if($row->show_agenda || $row->show_speakers)
         <section class="mb-12" id="agenda">
-            <h2 class="{{ $sectionHeading }} mb-3">Agenda &amp; speakers</h2>
+            <h2 class="{{ $sectionHeading }} mb-3">{{ $sectionNumbers['agenda'] }}. Agenda &amp; speakers</h2>
             @forelse($agendaByDay as $dayKey => $sessions)
                 <div class="mb-8">
                     @if($agendaByDay->count() > 1)
@@ -968,7 +1006,7 @@
 
     @if($row->isPhysical())
         <section class="mb-12" id="venue">
-            <h2 class="{{ $sectionHeading }}">Venue</h2>
+            <h2 class="{{ $sectionHeading }}">{{ $sectionNumbers['venue'] }}. Venue</h2>
             @if($row->venueDisplayLabel() !== '')
                 <p class="text-gray-800 text-lg mb-4"><strong>{{ $row->venueDisplayLabel() }}</strong></p>
             @else
@@ -996,7 +1034,7 @@
             @if(session('success'))
                 <div class="mb-4 p-3 bg-green-50 border border-green-200 text-green-800">{{ session('success') }}</div>
             @endif
-            <h2 class="{{ $sectionHeading }} mb-3">Register</h2>
+            <h2 class="{{ $sectionHeading }} mb-3">{{ $sectionNumbers['register'] }}. Register</h2>
             <div class="event-register-grid">
                 <div class="event-register-panel">
                     <p class="event-register-kicker">Join this event</p>
@@ -1068,7 +1106,7 @@
 
     @if($showLivestreamTab)
         <section class="mb-12" id="livestream-gallery">
-            <h2 class="{{ $sectionHeading }} mb-6" style="text-align:center;">Livestream Gallery</h2>
+            <h2 class="{{ $sectionHeading }} mb-6" style="text-align:center;">{{ $sectionNumbers['livestream'] }}. Livestream Gallery</h2>
             @foreach($livestreams as $stream)
                 @php
                     $thumb = $stream->resolvedThumbnailUrl();
@@ -1148,7 +1186,7 @@
 
     @if($showSponsorsTab)
         <section class="mb-12" id="sponsors">
-            <h2 class="{{ $sectionHeading }}">Sponsors</h2>
+            <h2 class="{{ $sectionHeading }}">{{ $sectionNumbers['sponsors'] }}. Sponsors</h2>
             @include('events.public._company-grid', ['companies' => $sponsorCompanies, 'gridClass' => 'mb-8'])
             @if($paidSponsorNames->isNotEmpty())
                 <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 mb-8">
@@ -1183,7 +1221,7 @@
 
     @if($showExhibitorsTab)
         <section class="mb-12" id="exhibitors">
-            <h2 class="{{ $sectionHeading }}">Exhibitors</h2>
+            <h2 class="{{ $sectionHeading }}">{{ $sectionNumbers['exhibitors'] }}. Exhibitors</h2>
             @include('events.public._company-grid', ['companies' => $exhibitorCompanies, 'gridClass' => 'mb-8'])
             @if($paidExhibitorNames->isNotEmpty())
                 <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 mb-8">
@@ -1216,12 +1254,11 @@
         </section>
     @endif
 
-    @php $eventByGroups = $row->eventByPartnersGroupedBySection(); @endphp
-    @if($eventByGroups->isNotEmpty())
+    @if($showEventBy)
         <section class="mb-12" id="event-by">
             @foreach($eventByGroups as $sectionLabel => $partners)
                 <div class="{{ $loop->first ? '' : 'mt-8' }} mb-6">
-                    <h2 class="{{ $sectionHeading }}">{{ $sectionLabel }}</h2>
+                    <h2 class="{{ $sectionHeading }}">{{ $loop->first ? $sectionNumbers['eventBy'] . '. ' : '' }}{{ $sectionLabel }}</h2>
                     @include('events.public._company-grid', ['companies' => $partners])
                 </div>
             @endforeach
@@ -1229,7 +1266,7 @@
     @endif
 
     <section class="mb-12" id="contact">
-        <h2 class="{{ $sectionHeading }}">Contact</h2>
+        <h2 class="{{ $sectionHeading }}">{{ $sectionNumbers['contact'] }}. Contact</h2>
         @if($row->hasContactSection())
             @php $contactPeople = $row->contactPeople(); @endphp
             @if($contactPeople !== [])
@@ -1268,7 +1305,7 @@
     </section>
 
     <section class="mb-12" id="reviews">
-        <h2 class="{{ $sectionHeading }}">Reviews</h2>
+        <h2 class="{{ $sectionHeading }}">{{ $sectionNumbers['reviews'] }}. Reviews</h2>
         @if(session('status'))
             <div class="mb-4 p-3 bg-green-50 border border-green-200 text-green-800">{{ session('status') }}</div>
         @endif

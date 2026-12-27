@@ -17,7 +17,7 @@
 @media (max-width: 575px) { .gallery-saved-grid { grid-template-columns:1fr; } }
 </style>
 <div class="ibox" id="gallery">
-    <div class="ibox-title"><h5>Gallery</h5></div>
+    <div class="ibox-title"><h5>11. Gallery</h5></div>
     <div class="ibox-content">
         <p class="text-muted">Add as many sections as you need. Each heading shows 4 items in a row on the public page. Tick <strong>Show Gallery</strong> in Public page, then save the event.</p>
 

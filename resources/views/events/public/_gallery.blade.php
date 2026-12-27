@@ -28,7 +28,7 @@
     @media (max-width: 575px) { .event-gallery-grid { grid-template-columns:1fr; } }
 </style>
 <section class="mb-12" id="gallery">
-    <h2 class="{{ $sectionHeading }} mb-6">Gallery</h2>
+    <h2 class="{{ $sectionHeading }} mb-6">{{ $sectionNumbers['gallery'] ?? '' }}. Gallery</h2>
     @if($gallerySections->isEmpty() && $unsectioned->isEmpty())
         <p class="text-gray-500">Gallery will be added after the event.</p>
     @else
