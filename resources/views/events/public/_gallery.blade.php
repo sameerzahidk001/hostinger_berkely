@@ -18,13 +18,13 @@
 @endphp
 <style>
     .event-gallery-grid { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:18px; }
-    .event-gallery-strip { display:flex; gap:10px; overflow-x:auto; padding-bottom:6px; }
-    .event-gallery-strip a, .event-gallery-strip img { height:140px; width:auto; max-width:220px; object-fit:cover; display:block; }
-    .event-gallery-featured-main { margin-bottom:18px; }
-    .event-gallery-featured-main img { width:100%; max-height:420px; object-fit:cover; display:block; }
+    .event-photo-mosaic { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:4px; }
+    .event-photo-mosaic a { display:block; aspect-ratio:1 / 1; overflow:hidden; background:#111; }
+    .event-photo-mosaic img { width:100%; height:100%; object-fit:cover; object-position:center; display:block; }
     .event-gallery-card { background:#fff; }
     .event-gallery-thumb { position:relative; background:#111; aspect-ratio:16/9; overflow:hidden; }
-    .event-gallery-thumb img, .event-gallery-thumb video { width:100%; height:100%; object-fit:cover; display:block; }
+    .event-gallery-thumb a { display:block; width:100%; height:100%; }
+    .event-gallery-thumb img, .event-gallery-thumb video { width:100%; height:100%; object-fit:cover; object-position:center; display:block; }
     .event-gallery-play { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; }
     .event-gallery-play span { width:58px; height:40px; border-radius:10px; background:#ff0000; color:#fff; display:flex; align-items:center; justify-content:center; font-size:18px; }
     .event-gallery-quote { font-style:italic; color:#333; margin:10px 0 6px; }
@@ -43,9 +43,15 @@
     .event-gallery-lightbox-prev { left:12px; }
     .event-gallery-lightbox-next { right:12px; }
     .event-gallery-lightbox-close:hover, .event-gallery-lightbox-prev:hover, .event-gallery-lightbox-next:hover { background:rgba(255,255,255,.28); }
-    @media (max-width: 991px) { .event-gallery-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 1199px) { .event-photo-mosaic { grid-template-columns:repeat(5, minmax(0, 1fr)); } }
+    @media (max-width: 991px) {
+        .event-gallery-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+        .event-photo-mosaic { grid-template-columns:repeat(4, minmax(0, 1fr)); }
+    }
+    @media (max-width: 767px) { .event-photo-mosaic { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
     @media (max-width: 575px) {
         .event-gallery-grid { grid-template-columns:1fr; }
+        .event-photo-mosaic { grid-template-columns:repeat(2, minmax(0, 1fr)); }
         .event-gallery-lightbox { padding:56px 12px 48px; }
         .event-gallery-lightbox-prev, .event-gallery-lightbox-next { width:36px; height:52px; font-size:26px; }
     }
@@ -61,39 +67,13 @@
             <div class="{{ $loop->first ? '' : 'mt-10' }} mb-8">
                 <h3 class="event-gallery-section-heading">{{ $section->heading }}</h3>
                 @if($section->isPhotos())
-                    @if($section->styleKey() === 'strip')
-                        <div class="event-gallery-strip">
-                            @foreach($items as $item)
-                                <a {!! $photoLightboxAttrs($item, 'section-'.$section->id) !!}>
-                                    <img src="{{ $item->thumbUrl() ?: $item->mediaUrl() }}" alt="{{ $item->title }}" loading="lazy">
-                                </a>
-                            @endforeach
-                        </div>
-                    @elseif($section->styleKey() === 'featured')
-                        @php $first = $items->first(); $rest = $items->slice(1); @endphp
-                        @if($first)
-                            <a {!! $photoLightboxAttrs($first, 'section-'.$section->id, 'event-gallery-featured-main block') !!}>
-                                <img src="{{ $first->thumbUrl() ?: $first->mediaUrl() }}" alt="{{ $first->title }}" loading="lazy">
+                    <div class="event-photo-mosaic">
+                        @foreach($items as $item)
+                            <a {!! $photoLightboxAttrs($item, 'section-'.$section->id) !!}>
+                                <img src="{{ $item->thumbUrl() ?: $item->mediaUrl() }}" alt="{{ $item->title }}" loading="lazy">
                             </a>
-                        @endif
-                        @if($rest->isNotEmpty())
-                            <div class="event-gallery-grid">
-                                @foreach($rest as $item)
-                                    <a {!! $photoLightboxAttrs($item, 'section-'.$section->id) !!}>
-                                        <img src="{{ $item->thumbUrl() ?: $item->mediaUrl() }}" alt="{{ $item->title }}" class="w-full h-40 object-cover" loading="lazy">
-                                    </a>
-                                @endforeach
-                            </div>
-                        @endif
-                    @else
-                        <div class="event-gallery-grid">
-                            @foreach($items as $item)
-                                <a {!! $photoLightboxAttrs($item, 'section-'.$section->id) !!}>
-                                    <img src="{{ $item->thumbUrl() ?: $item->mediaUrl() }}" alt="{{ $item->title }}" class="w-full h-40 object-cover" loading="lazy">
-                                </a>
-                            @endforeach
-                        </div>
-                    @endif
+                        @endforeach
+                    </div>
                 @else
                     <div class="event-gallery-grid">
                         @foreach($items as $item)
@@ -156,11 +136,24 @@
                 @if($gallerySections->isNotEmpty())
                     <h3 class="event-gallery-section-heading">Gallery</h3>
                 @endif
-                <div class="event-gallery-grid">
-                    @foreach($unsectioned as $item)
-                        <article class="event-gallery-card">
-                            <div class="event-gallery-thumb">
-                                @if($item->media_type === 'video')
+                @php
+                    $unsectionedPhotos = $unsectioned->filter(fn ($item) => $item->media_type !== 'video');
+                    $unsectionedVideos = $unsectioned->filter(fn ($item) => $item->media_type === 'video');
+                @endphp
+                @if($unsectionedPhotos->isNotEmpty())
+                    <div class="event-photo-mosaic{{ $unsectionedVideos->isNotEmpty() ? ' mb-8' : '' }}">
+                        @foreach($unsectionedPhotos as $item)
+                            <a {!! $photoLightboxAttrs($item, 'unsectioned') !!}>
+                                <img src="{{ $item->thumbUrl() ?: $item->mediaUrl() }}" alt="{{ $item->title }}" loading="lazy">
+                            </a>
+                        @endforeach
+                    </div>
+                @endif
+                @if($unsectionedVideos->isNotEmpty())
+                    <div class="event-gallery-grid">
+                        @foreach($unsectionedVideos as $item)
+                            <article class="event-gallery-card">
+                                <div class="event-gallery-thumb">
                                     <a href="{{ $item->mediaUrl() }}" target="_blank" rel="noopener" class="block w-full h-full no-underline relative" style="display:block;width:100%;height:100%;position:relative;">
                                         @if($item->thumbUrl())
                                             <img src="{{ $item->thumbUrl() }}" alt="{{ $item->title }}" loading="lazy">
@@ -169,21 +162,17 @@
                                         @endif
                                         <span class="event-gallery-play"><span>▶</span></span>
                                     </a>
-                                @else
-                                    <a {!! $photoLightboxAttrs($item, 'unsectioned') !!}>
-                                        <img src="{{ $item->thumbUrl() ?: $item->mediaUrl() }}" alt="{{ $item->title }}" loading="lazy">
-                                    </a>
-                                @endif
-                            </div>
-                            @if($item->title || $item->caption)
-                                <div class="p-3 text-sm text-gray-600">
-                                    @if($item->title)<div class="font-semibold text-[#000435]">{{ $item->title }}</div>@endif
-                                    {{ $item->caption }}
                                 </div>
-                            @endif
-                        </article>
-                    @endforeach
-                </div>
+                                @if($item->title || $item->caption)
+                                    <div class="p-3 text-sm text-gray-600">
+                                        @if($item->title)<div class="font-semibold text-[#000435]">{{ $item->title }}</div>@endif
+                                        {{ $item->caption }}
+                                    </div>
+                                @endif
+                            </article>
+                        @endforeach
+                    </div>
+                @endif
             </div>
         @endif
     @endif
