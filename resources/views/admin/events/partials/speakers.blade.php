@@ -14,9 +14,7 @@
                     <div class="col-md-4 form-group"><label>Organisation</label><input name="organisation" class="form-control"></div>
                 </div>
                 <div class="row">
-                    <div class="col-md-4 form-group"><label>Linked Event User ID</label><input type="number" name="user_id" class="form-control" placeholder="Optional"></div>
                     <div class="col-md-4 form-group"><label>Credentials / education</label><input name="credentials" class="form-control" placeholder="MBA, FCCA…"></div>
-                    <div class="col-md-4 form-group"><label>Featured role</label><input name="featured_role" class="form-control" placeholder="host / guest_of_honour"></div>
                 </div>
                 <div class="form-group">
                     <label>Bio / affiliations</label>
@@ -33,7 +31,6 @@
                     <div class="col-md-2 form-group"><label>Sort</label><input type="number" name="sort_order" class="form-control" value="0"></div>
                 </div>
                 <label><input type="checkbox" name="is_public" value="1" checked> Show on public page</label>
-                <label style="margin-left:12px;"><input type="checkbox" name="is_featured" value="1"> Featured (host / guest of honour)</label>
                 <div style="margin-top:8px;"><button class="btn btn-primary btn-sm">Add speaker</button></div>
             </form>
         </div>
@@ -47,16 +44,11 @@
                         <div class="col-md-4 form-group"><label>Job title</label><input name="job_title" class="form-control" value="{{ $speaker->job_title }}"></div>
                         <div class="col-md-4 form-group"><label>Organisation</label><input name="organisation" class="form-control" value="{{ $speaker->organisation }}"></div>
                     </div>
-                    <div class="form-group">
-                        <label>Linked Event User ID</label>
-                        <input type="number" name="user_id" class="form-control" value="{{ $speaker->user_id }}" placeholder="Optional">
-                        @if($speaker->user_id)
-                            <p class="help-block" style="margin:4px 0 0;"><a href="{{ route('events.speakers.show', $speaker->user_id) }}" target="_blank">Open public profile</a></p>
-                        @endif
-                    </div>
+                    @if($speaker->user_id)
+                        <p class="help-block"><a href="{{ route('events.speakers.show', $speaker->user_id) }}" target="_blank">Open public profile</a></p>
+                    @endif
                     <div class="row">
                         <div class="col-md-6 form-group"><label>Credentials</label><input name="credentials" class="form-control" value="{{ $speaker->credentials }}"></div>
-                        <div class="col-md-6 form-group"><label>Featured role</label><input name="featured_role" class="form-control" value="{{ $speaker->featured_role }}"></div>
                     </div>
                     <div class="form-group">
                         <label>Bio / affiliations</label>
@@ -76,7 +68,6 @@
                         <div class="col-md-2 form-group"><label>Sort</label><input type="number" name="sort_order" class="form-control" value="{{ $speaker->sort_order }}"></div>
                     </div>
                     <label><input type="checkbox" name="is_public" value="1" {{ $speaker->is_public ? 'checked' : '' }}> Show on public page</label>
-                    <label style="margin-left:12px;"><input type="checkbox" name="is_featured" value="1" {{ $speaker->is_featured ? 'checked' : '' }}> Featured</label>
                     <div style="margin-top:8px;"><button class="btn btn-primary btn-sm">Save</button></div>
                 </form>
                 <form method="POST" action="{{ route('admin.events.speakers.destroy', [$event->id, $speaker->id]) }}" style="margin-top:6px;" onsubmit="return confirm('Remove speaker?');">
