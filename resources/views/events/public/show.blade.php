@@ -58,7 +58,10 @@
             ->values()
             ->all();
     }
-    $showRegisterTab = ($applyOptions !== [] || $specialTickets !== []) && ! $eventStarted;
+    $showRegisterTab = method_exists($row, 'showPublicRegistration')
+        ? $row->showPublicRegistration()
+        : (($applyOptions !== [] || $specialTickets !== []) && ! $eventStarted);
+    $showMemberFee = method_exists($row, 'showMemberJoiningFee') ? $row->showMemberJoiningFee() : ! $eventStarted;
     $showSponsorPackages = ! $eventStarted && $sponsorPackages->isNotEmpty();
     $showExhibitorPackages = ! $eventStarted && $exhibitorPackages->isNotEmpty();
     $showSponsorsTab = $sponsorCompanies->isNotEmpty() || $paidSponsorNames->isNotEmpty() || $showSponsorPackages;
@@ -616,8 +619,10 @@
                         <a href="#venue" data-event-scroll class="underline" style="color:#ffffff;">Map</a>
                     </span>
                 @endif
-                <span style="{{ $goldStyle }}" aria-hidden="true">|</span>
-                <span><strong class="font-semibold">Member Joining Fee:</strong> {{ $row->attendFeeLabel() }}</span>
+                @if($showMemberFee)
+                    <span style="{{ $goldStyle }}" aria-hidden="true">|</span>
+                    <span><strong class="font-semibold">Member Joining Fee:</strong> {{ $row->attendFeeLabel() }}</span>
+                @endif
             </div>
 
             <nav id="event-section-tabs" class="flex flex-nowrap gap-1.5 pt-1">

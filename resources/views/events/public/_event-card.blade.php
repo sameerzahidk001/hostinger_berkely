@@ -41,7 +41,9 @@
                 <a href="{{ route('events.show', $event->slug) }}#venue" class="text-[#1c5fb8] underline ml-1">(Map)</a></span>
             </p>
         @endif
-        @include('events.public._attend-fee', ['feeEvent' => $event, 'feeLabel' => 'Member Joining Fee'])
+        @if(! method_exists($event, 'showMemberJoiningFee') || $event->showMemberJoiningFee())
+            @include('events.public._attend-fee', ['feeEvent' => $event, 'feeLabel' => 'Member Joining Fee'])
+        @endif
         <a href="{{ route('events.show', $event->slug) }}"
            class="mt-auto inline-block text-center bg-[#000435] text-white text-sm px-4 py-2 no-underline"
            style="margin-top:auto;display:block;width:100%;box-sizing:border-box;text-align:center;background:#000435;color:#fff;font-size:14px;font-weight:700;letter-spacing:0.02em;padding:10px 16px;text-decoration:none;border-radius:8px;box-shadow:0 4px 10px rgba(0,4,53,0.18);">Read more</a>

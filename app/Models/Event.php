@@ -672,6 +672,59 @@ class Event extends Model
         return $this->ends_at !== null && now()->gt($this->ends_at);
     }
 
+    public function hasPastDate(): bool
+    {
+        if ($this->hasStarted()) {
+            return true;
+        }
+        if (! $this->ends_at) {
+            return false;
+        }
+        if ($this->starts_at && $this->ends_at->lt($this->starts_at)) {
+            return false;
+        }
+
+        return $this->hasEnded();
+    }
+
+    public function registrationClosed(): bool
+    {
+        if ($this->hasPastDate()) {
+            return true;
+        }
+        $now = now();
+        $closeAt = $this->registration_close_at;
+        if ($closeAt && $this->starts_at && $closeAt->gte($this->starts_at)) {
+            $closeAt = $this->starts_at->copy()->subSecond();
+        }
+        if ($closeAt && $now->gt($closeAt)) {
+            return true;
+        }
+        if (! $this->registration_close_at && $this->starts_at) {
+            $tz = $this->resolvedTimezone();
+            $lockAt = $this->starts_at->copy()->timezone($tz)->subDay()->endOfDay();
+            if ($now->gt($lockAt)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public function showPublicRegistration(): bool
+    {
+        if ($this->registrationClosed()) {
+            return false;
+        }
+
+        return $this->enabledApplyOptions() !== [] || $this->specialTicketRows() !== [];
+    }
+
+    public function showMemberJoiningFee(): bool
+    {
+        return ! $this->registrationClosed();
+    }
+
     public function showCountdown(): bool
     {
         return $this->starts_at !== null && ! $this->hasEnded();
@@ -717,23 +770,12 @@ class Event extends Model
         if (! $this->isPublished()) {
             return false;
         }
-        if ($this->hasStarted()) {
+        if ($this->registrationClosed()) {
             return false;
         }
         $now = now();
         if ($this->registration_open_at && $now->lt($this->registration_open_at)) {
             return false;
-        }
-        if ($this->registration_close_at && $now->gt($this->registration_close_at)) {
-            return false;
-        }
-        // Lock the night before event start when no explicit close date
-        if (! $this->registration_close_at && $this->starts_at) {
-            $tz = $this->resolvedTimezone();
-            $lockAt = $this->starts_at->copy()->timezone($tz)->subDay()->endOfDay();
-            if ($now->gt($lockAt)) {
-                return false;
-            }
         }
 
         return $this->enabledApplyOptions() !== [] || $this->specialTicketRows() !== [];
