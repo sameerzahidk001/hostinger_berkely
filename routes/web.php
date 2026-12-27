@@ -636,6 +636,8 @@ Route::group(['middleware' => ['admin', 'restrict.delete', 'log.admin.activity']
             Route::get('/{id}/edit', [\App\Http\Controllers\Admin\EventController::class, 'edit'])->name('edit');
             Route::post('/{id}/copy', [\App\Http\Controllers\Admin\EventController::class, 'copy'])->whereNumber('id')->name('copy');
             Route::get('/{id}/agenda', [\App\Http\Controllers\Admin\EventController::class, 'agenda'])->name('agenda.edit');
+            Route::get('/{id}/gallery', [\App\Http\Controllers\Admin\EventController::class, 'gallery'])->whereNumber('id')->name('gallery.edit');
+            Route::get('/{id}/livestreams', [\App\Http\Controllers\Admin\EventController::class, 'livestreams'])->whereNumber('id')->name('livestreams.edit');
             Route::put('/{id}', [\App\Http\Controllers\Admin\EventController::class, 'update'])->name('update');
             Route::delete('/{id}', [\App\Http\Controllers\Admin\EventController::class, 'destroy'])->name('destroy');
             Route::post('/{eventId}/speakers', [\App\Http\Controllers\Admin\EventSpeakerController::class, 'store'])->name('speakers.store');

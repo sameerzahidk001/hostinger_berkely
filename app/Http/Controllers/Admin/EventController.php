@@ -212,24 +212,14 @@ class EventController extends Controller
         if (class_exists(\App\Models\EventCompany::class)) {
             \App\Models\EventCompany::ensureTable();
         }
-        \App\Models\EventLivestream::ensureTable();
         $with = [
             'speakers',
             'partners',
             'agendaSessions',
             'topics',
             'packages',
-            'galleryItems',
-            'livestreams',
             'applications' => fn ($q) => $q->with(['user', 'package'])->orderByDesc('id'),
         ];
-        if (Schema::hasTable('event_gallery_sections')) {
-            $with[] = 'gallerySections.items';
-            if (Schema::hasColumn('event_gallery_items', 'speaker_id')) {
-                $with[] = 'gallerySections.items.speaker';
-                $with[] = 'gallerySections.items.member';
-            }
-        }
         $row = Event::query()->with($with)->findOrFail($id);
 
         return view('admin.events.form', [
@@ -251,6 +241,35 @@ class EventController extends Controller
         return view('admin.events.agenda', [
             'row' => $row,
             'speakerChoices' => \App\Models\EventSpeaker::choicesForEvent((int) $row->id),
+        ]);
+    }
+
+    public function gallery(string $id)
+    {
+        $with = ['galleryItems'];
+        if (Schema::hasTable('event_gallery_sections')) {
+            $with[] = 'gallerySections.items';
+            if (Schema::hasColumn('event_gallery_items', 'speaker_id')) {
+                $with[] = 'gallerySections.items.speaker';
+                $with[] = 'gallerySections.items.member';
+            }
+        }
+        $row = Event::query()->with($with)->findOrFail($id);
+
+        return view('admin.events.gallery', [
+            'row' => $row,
+            'speakerChoices' => \App\Models\EventSpeaker::choicesForEvent((int) $row->id),
+            'memberChoices' => $this->memberChoices(),
+        ]);
+    }
+
+    public function livestreams(string $id)
+    {
+        \App\Models\EventLivestream::ensureTable();
+        $row = Event::query()->with(['livestreams'])->findOrFail($id);
+
+        return view('admin.events.livestreams', [
+            'row' => $row,
         ]);
     }
 

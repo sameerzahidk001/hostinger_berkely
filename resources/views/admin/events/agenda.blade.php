@@ -19,6 +19,7 @@
     @if($errors->any())
         <div class="alert alert-danger"><ul>@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>
     @endif
+    @include('admin.events.partials.section-tabs', ['row' => $row, 'activeTab' => 'agenda'])
     @include('admin.events.partials.agenda', ['event' => $row, 'speakerChoices' => $speakerChoices ?? collect()])
 </div>
 @endsection
