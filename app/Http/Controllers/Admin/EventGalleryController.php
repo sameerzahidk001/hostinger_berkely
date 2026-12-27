@@ -118,6 +118,9 @@ class EventGalleryController extends Controller
                 $row->media_type = 'image';
             } elseif (trim((string) ($data['source_url'] ?? '')) !== '') {
                 $row->source_url = trim((string) $data['source_url']);
+                if (Schema::hasColumn('event_gallery_items', 'file_path')) {
+                    $row->file_path = null;
+                }
             }
             $row->title = $data['title'] ?? $row->title;
             $row->section_id = $section->id;
@@ -136,6 +139,9 @@ class EventGalleryController extends Controller
             $row->source_url = $filePath;
         } elseif ($sourceUrl !== '') {
             $row->source_url = $sourceUrl;
+            if (Schema::hasColumn('event_gallery_items', 'file_path')) {
+                $row->file_path = null;
+            }
         }
         if ($filePath === null && trim((string) ($row->source_url ?? '')) === '' && trim((string) ($row->file_path ?? '')) === '') {
             return back()->with('error', 'Upload a picture or video, or paste a Zoho Drive / YouTube URL.');
