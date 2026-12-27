@@ -52,10 +52,14 @@
                             @foreach ($siteGroups as $menuGroupRow)
                                 @php
                                     $groupName = (string) $menuGroupRow->menu_group;
-                                    $groupLabel = match (strtolower($groupName)) {
-                                        'journal', 'academic-journal' => 'Journal',
-                                        'events' => 'Events',
-                                        'consulting' => 'Consulting',
+                                    $groupKey = strtolower($groupName);
+                                    $groupLabel = match (true) {
+                                        in_array($groupKey, ['journal', 'academic-journal'], true) => 'Journal',
+                                        $groupKey === 'events' => 'Events',
+                                        $groupKey === 'consulting' => 'Consulting',
+                                        str_starts_with($groupKey, 'events') => 'Events · ' . ucfirst(trim(substr($groupName, 6), " -")),
+                                        str_starts_with($groupKey, 'journal') => 'Journal · ' . ucfirst(trim(substr($groupName, 7), " -")),
+                                        str_starts_with($groupKey, 'consulting') => 'Consulting · ' . ucfirst(trim(substr($groupName, 10), " -")),
                                         default => ucfirst($groupName),
                                     };
                                 @endphp
@@ -119,6 +123,7 @@
                                             data-link="{{ $menu->link }}"
                                             data-parent="{{ $menu->parent_id }}"
                                             data-order="{{ $menu->menu_order }}"
+                                            data-newtab="{{ !empty($menu->open_new_tab) ? '1' : '0' }}"
                                             data-action="{{ route('menu.update', $menu->id) }}">Edit</button>
                                         <form id="delete-form-{{ $menu->id }}" action="{{ route('menu.destroy', $menu->id) }}" method="POST" style="display:inline;">
                                             @csrf
@@ -201,6 +206,11 @@
                         <div class="form-group">
                             <label for="edit_menu_order">Menu Order</label>
                             <input type="number" name="menu_order" id="edit_menu_order" class="form-control" value="">
+                        </div>
+                        <div class="form-group">
+                            <label class="checkbox-inline" style="padding-left:0;">
+                                <input type="checkbox" name="open_new_tab" id="edit_open_new_tab" value="1"> Open in new tab
+                            </label>
                         </div>
                     </div>
                     <div class="modal-footer">
@@ -318,6 +328,11 @@
                             <input type="number" name="menu_order" id="menu_order" class="form-control"
                                 placeholder="Enter menu order">
                         </div>
+                        <div class="form-group">
+                            <label class="checkbox-inline" style="padding-left:0;">
+                                <input type="checkbox" name="open_new_tab" id="open_new_tab" value="1"> Open in new tab
+                            </label>
+                        </div>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
@@ -395,6 +410,8 @@
             if (name) name.value = button.getAttribute('data-name') || '';
             if (url) url.value = button.getAttribute('data-link') || '';
             if (order) order.value = button.getAttribute('data-order') || '';
+            var newTab = document.getElementById('edit_open_new_tab');
+            if (newTab) newTab.checked = button.getAttribute('data-newtab') === '1';
             if (parent) {
                 Array.prototype.forEach.call(parent.options, function (opt) {
                     opt.disabled = false;

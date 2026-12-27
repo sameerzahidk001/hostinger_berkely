@@ -83,9 +83,6 @@ class EventAgendaSession extends Model
         return EventSpeaker::query()
             ->with('user')
             ->whereIn('id', $ids->all())
-            ->where(function ($q) {
-                $q->whereNull('event_id')->orWhere('event_id', $this->event_id);
-            })
             ->orderBy('sort_order')
             ->get();
     }

@@ -512,6 +512,7 @@
                             $menuIsActive = $menuPath !== '' && ($currentMenuPath === $menuPath || ($menuPath !== 'journal' && str_starts_with($currentMenuPath, $menuPath . '/')));
                         @endphp
                         <a href="{{ $parentHref }}"
+                            @if(menu_link_target($menu) === '_blank') target="_blank" rel="noopener" @endif
                             @if($menu->children->count() > 0) aria-haspopup="true" aria-label="{{ $menu->name }} menu" @endif
                             class="active:underline decoration-crimson underline-offset-4{{ $menuIsActive ? ' is-active-menu' : '' }}">{{ $menu->name }}</a>
                         @if ($menu->children->count() > 0)
@@ -522,6 +523,7 @@
                                     @foreach ($menu->children->sortBy(fn ($child) => (int) $child->menu_order) as $child)
                                         <li>
                                             <a href="{{ public_menu_href($child->link) }}"
+                                                @if(menu_link_target($child) === '_blank') target="_blank" rel="noopener" @endif
                                                 class="flex gap-2 items-start text-black transition-colors duration-150 hover:bg-navy hover:text-white px-4 py-2 whitespace-normal">
                                                 <span aria-hidden="true" class="shrink-0 leading-snug">•</span>
                                                 <span class="text-[15px] leading-snug font-medium">{{ $child->name }}</span>
@@ -624,7 +626,7 @@
                             <div id="dropdownMenu{{ $key }}"
                                 class="{{ $keepOthersOpen ? '' : 'hidden ' }}bg-white px-3 py-2 mt-1 text-black rounded-md dropdownMenu text-[14px] leading-snug{{ $keepOthersOpen ? ' dropdown-keep-open' : '' }}">
                                 @foreach ($menu->children as $child)
-                                    <a href="{{ public_menu_href($child->link) }}" class="flex items-start gap-2 py-1.5">
+                                    <a href="{{ public_menu_href($child->link) }}" class="flex items-start gap-2 py-1.5" @if(menu_link_target($child) === '_blank') target="_blank" rel="noopener" @endif>
                                         <span aria-hidden="true" class="shrink-0">•</span>
                                         <span>{{ $child->name }}</span>
                                     </a>
@@ -632,7 +634,7 @@
                             </div>
                         </div>
                     @else
-                        <a href="{{ public_menu_href($menu->link) }}" class="text-white py-1.5">{{ $menu->name }}</a>
+                        <a href="{{ public_menu_href($menu->link) }}" class="text-white py-1.5" @if(menu_link_target($menu) === '_blank') target="_blank" rel="noopener" @endif>{{ $menu->name }}</a>
                     @endif
                 @endforeach
                 @if($showHeaderEnquire)
@@ -954,6 +956,7 @@
                                 @foreach ($filteredMenus as $menu)
                                     <li class="w-full">
                                         <a href="{{ public_menu_href($menu->link) }}"
+                                            @if(menu_link_target($menu) === '_blank') target="_blank" rel="noopener" @endif
                                             class="inline-flex items-start gap-2 font-bold text-[16px] leading-[24px] hover:underline transition-all ease-in duration-200 delay-100 underline-offset-4 text-left"
                                             style="color: {{ $footerText }}">
                                             <span aria-hidden="true" class="shrink-0 leading-[24px]">•</span>
@@ -985,6 +988,7 @@
                         @foreach ($pathFooterMenus as $menu)
                             <li class="w-full">
                                 <a href="{{ public_menu_href($menu->link) }}"
+                                    @if(menu_link_target($menu) === '_blank') target="_blank" rel="noopener" @endif
                                     class="inline-flex items-start gap-2 font-bold text-[16px] leading-[24px] hover:underline transition-all ease-in duration-200 delay-100 underline-offset-4 text-left"
                                     style="color: {{ $footerText }}">
                                     <span aria-hidden="true" class="shrink-0 leading-[24px]">•</span>
@@ -1025,6 +1029,7 @@
                             @foreach ($filteredMenus as $menu)
                                 <li class="w-full">
                                     <a href="{{ public_menu_href($menu->link) }}"
+                                        @if(menu_link_target($menu) === '_blank') target="_blank" rel="noopener" @endif
                                         class="inline-flex items-start gap-2 font-bold text-[16px] leading-[24px] hover:underline transition-all ease-in duration-200 delay-100 underline-offset-4 text-left"
                                         style="color: {{ $footerText }}">
                                         <span aria-hidden="true" class="shrink-0 leading-[24px]">•</span>

@@ -118,11 +118,8 @@ class EventSpeaker extends Model
         self::ensureNullableEventId();
 
         return static::query()
-            ->where(function ($q) use ($eventId) {
-                $q->whereNull('event_id')->orWhere('event_id', $eventId);
-            })
-            ->orderBy('sort_order')
             ->orderBy('name')
+            ->orderBy('id')
             ->get();
     }
 

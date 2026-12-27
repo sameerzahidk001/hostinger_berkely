@@ -22,7 +22,7 @@
     <div class="ibox">
         <div class="ibox-title"><h5>Speaker list</h5></div>
         <div class="ibox-content">
-            <p class="text-muted">Add each speaker once. Open a row to edit that speaker. On an event, choose speakers for a time slot.</p>
+            <p class="text-muted">Add each speaker once. Open a row to edit that speaker. On an event, choose speakers for a time slot. Copying an event keeps this same speaker list.</p>
             <form method="GET" action="{{ route('admin.events.speaker-library.index') }}" class="form-inline" style="margin-bottom:12px;">
                 <input type="text" name="q" value="{{ $search }}" class="form-control" placeholder="Search name, job title, organisation" style="min-width:280px;">
                 <button class="btn btn-white btn-sm">Search</button>

@@ -220,20 +220,11 @@ class EventController extends Controller
             $partnerCopy->event_id = $copy->id;
             $partnerCopy->save();
         }
-        $speakerMap = [];
-        foreach ($source->speakers as $speaker) {
-            $speakerCopy = $speaker->replicate();
-            $speakerCopy->event_id = $copy->id;
-            $speakerCopy->save();
-            $speakerMap[(int) $speaker->id] = (int) $speakerCopy->id;
-        }
         foreach ($source->agendaSessions as $session) {
             $sessionCopy = $session->replicate();
             $sessionCopy->event_id = $copy->id;
             $ids = is_array($session->speaker_ids) ? $session->speaker_ids : [];
-            $sessionCopy->speaker_ids = array_values(array_filter(array_map(function ($speakerId) use ($speakerMap) {
-                return $speakerMap[(int) $speakerId] ?? null;
-            }, $ids)));
+            $sessionCopy->speaker_ids = array_values(array_filter(array_map('intval', $ids)));
             $sessionCopy->save();
         }
         foreach ($source->galleryItems as $item) {
@@ -259,7 +250,7 @@ class EventController extends Controller
 
         return redirect()
             ->route('admin.events.edit', $copy->id)
-            ->with('success', 'Event copied as a draft. Update the title, dates, and SEO, then publish.');
+            ->with('success', 'Event copied as a draft. Agenda uses the existing speaker list. Update the title, dates, and SEO, then publish.');
     }
 
     public function destroy(string $id)

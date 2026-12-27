@@ -27,6 +27,9 @@ class EventRegistrationsController extends Controller
         $type = $request->query('type');
         $payment = $request->query('payment');
         $search = trim((string) $request->query('q', ''));
+        $whenFilter = trim((string) $request->query('when', ''));
+        $kindFilter = trim((string) $request->query('kind', ''));
+        $statusFilter = trim((string) $request->query('status', ''));
         $sort = (string) $request->query('sort', 'registered');
         $dir = strtolower((string) $request->query('dir', 'desc')) === 'asc' ? 'asc' : 'desc';
 
@@ -47,19 +50,73 @@ class EventRegistrationsController extends Controller
             ->groupBy('payment_status')
             ->pluck('total', 'payment_status');
 
+        $eventCounts = [
+            'applications as attend_count' => fn ($q) => $q->where('apply_as', 'attend'),
+            'applications as speak_count' => fn ($q) => $q->where('apply_as', 'speak'),
+            'applications as sponsor_count' => fn ($q) => $q->where('apply_as', 'sponsor'),
+            'applications as exhibit_count' => fn ($q) => $q->where('apply_as', 'exhibit'),
+            'applications as award_count' => fn ($q) => $q->where('apply_as', 'award'),
+            'applications as paid_count' => fn ($q) => $q->where('payment_status', 'paid'),
+            'applications as unpaid_count' => fn ($q) => $q->where('payment_status', 'unpaid'),
+            'applications as free_count' => fn ($q) => $q->where('payment_status', 'free'),
+        ];
+        if (Schema::hasColumn('event_applications', 'ticket_code')) {
+            $eventCounts['applications as ticket_issued_count'] = fn ($q) => $q->whereNotNull('ticket_code')->where('ticket_code', '!=', '');
+        }
         $perEvent = Event::query()
-            ->withCount([
-                'applications as attend_count' => fn ($q) => $q->where('apply_as', 'attend'),
-                'applications as speak_count' => fn ($q) => $q->where('apply_as', 'speak'),
-                'applications as sponsor_count' => fn ($q) => $q->where('apply_as', 'sponsor'),
-                'applications as exhibit_count' => fn ($q) => $q->where('apply_as', 'exhibit'),
-                'applications as award_count' => fn ($q) => $q->where('apply_as', 'award'),
-                'applications as paid_count' => fn ($q) => $q->where('payment_status', 'paid'),
-                'applications as unpaid_count' => fn ($q) => $q->where('payment_status', 'unpaid'),
-                'applications as free_count' => fn ($q) => $q->where('payment_status', 'free'),
-            ])
+            ->withCount($eventCounts)
             ->orderByDesc('starts_at')
-            ->get();
+            ->get()
+            ->each(function (Event $event) {
+                if (! isset($event->ticket_issued_count)) {
+                    $event->ticket_issued_count = 0;
+                }
+            });
+        if ($tab === 'events') {
+            $perEvent = $perEvent->filter(function (Event $event) use ($search, $whenFilter, $kindFilter, $statusFilter) {
+                if ($whenFilter === 'upcoming' && ! $event->isUpcoming()) {
+                    return false;
+                }
+                if ($whenFilter === 'past' && $event->isUpcoming()) {
+                    return false;
+                }
+                if ($kindFilter === 'physical' && ! $event->isPhysical()) {
+                    return false;
+                }
+                if ($kindFilter === 'online' && $event->isPhysical()) {
+                    return false;
+                }
+                if (in_array($statusFilter, ['published', 'draft', 'archived'], true) && (string) $event->status !== $statusFilter) {
+                    return false;
+                }
+                if ($search === '') {
+                    return true;
+                }
+                $haystack = strtolower(implode(' ', [
+                    (string) $event->id,
+                    (string) $event->title,
+                    (string) $event->listingDateLabel(),
+                    (string) $event->pastOrUpcomingLabel(),
+                    (string) $event->eventTypeLabel(),
+                    (string) $event->cityCountryLabel(),
+                    (string) $event->adminStatusLabel(),
+                    (string) $event->city,
+                    (string) $event->country,
+                    (string) $event->status,
+                    (string) $event->attend_count,
+                    (string) $event->speak_count,
+                    (string) $event->sponsor_count,
+                    (string) $event->exhibit_count,
+                    (string) $event->award_count,
+                    (string) $event->paid_count,
+                    (string) $event->unpaid_count,
+                    (string) $event->free_count,
+                    (string) $event->ticket_issued_count,
+                ]));
+
+                return str_contains($haystack, strtolower($search));
+            })->values();
+        }
 
         $list = $this->filteredListQuery($eventId, $type, $payment, $search, $sort, $dir)
             ->paginate(40)
@@ -76,7 +133,7 @@ class EventRegistrationsController extends Controller
         }
 
         return view('admin.events.registrations', compact(
-            'tab', 'events', 'eventId', 'type', 'payment', 'search', 'sort', 'dir', 'byType', 'byPayment', 'perEvent', 'list', 'ticketTypes'
+            'tab', 'events', 'eventId', 'type', 'payment', 'search', 'whenFilter', 'kindFilter', 'statusFilter', 'sort', 'dir', 'byType', 'byPayment', 'perEvent', 'list', 'ticketTypes'
         ));
     }
 
@@ -131,6 +188,7 @@ class EventRegistrationsController extends Controller
             'payment' => ucfirst((string) ($row->payment_status ?: 'pending')),
             'status' => $row->status === 'withdrawn' ? 'Withdrawn' : ucfirst((string) $row->status),
             'ticket' => (string) (optional($row->eventTicketApplication())->ticket_code ?: ''),
+            'ticket_issued' => $row->ticketIssuedAtLabel(),
         ];
     }
 

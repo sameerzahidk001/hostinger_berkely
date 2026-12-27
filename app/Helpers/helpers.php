@@ -4036,6 +4036,17 @@ if (! function_exists('public_menu_href')) {
     }
 }
 
+if (! function_exists('menu_link_target')) {
+    function menu_link_target($menu): string
+    {
+        if (is_object($menu) && method_exists($menu, 'opensInNewTab') && $menu->opensInNewTab()) {
+            return '_blank';
+        }
+
+        return '_self';
+    }
+}
+
 if (! function_exists('disabled_public_page_paths')) {
     /**
      * Full public paths of disabled CMS pages, used to hide those links from every site menu.

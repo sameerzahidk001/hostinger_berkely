@@ -274,6 +274,18 @@ class EventApplication extends Model
         return $when->timezone($tz)->format('d M Y, H:i') . ($tz ? ' ' . $tz : '');
     }
 
+    public function ticketIssuedAtLabel(): string
+    {
+        $ticketApp = $this->eventTicketApplication();
+        if (! $ticketApp || ! $ticketApp->hasTicket() || ! $ticketApp->ticket_issued_at) {
+            return '—';
+        }
+        $event = $this->relationLoaded('event') ? $this->event : $this->event()->first();
+        $tz = optional($event)->timezone ?: config('app.timezone');
+
+        return $ticketApp->ticket_issued_at->timezone($tz)->format('d M Y, H:i') . ($tz ? ' ' . $tz : '');
+    }
+
     public function hasTicket(): bool
     {
         return Schema::hasColumn('event_applications', 'ticket_code')
