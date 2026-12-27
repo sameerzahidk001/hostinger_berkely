@@ -26,6 +26,10 @@ class EventController extends Controller
     {
         $status = trim((string) $request->query('status', ''));
         $search = trim((string) $request->query('q', ''));
+        $typeFilter = trim((string) $request->query('type', ''));
+        $topicFilter = trim((string) $request->query('topic', ''));
+        $locationFilter = trim((string) $request->query('location', ''));
+        $applyFilter = trim((string) $request->query('apply', ''));
         $with = ['topics'];
         if (function_exists('ensure_seo_event_id_column_exists') && ensure_seo_event_id_column_exists()) {
             $with[] = 'seo';
@@ -33,6 +37,33 @@ class EventController extends Controller
         $query = Event::query()->with($with)->orderByDesc('starts_at')->orderByDesc('id');
         if (in_array($status, ['draft', 'published', 'archived'], true)) {
             $query->where('status', $status);
+        }
+        if ($typeFilter !== '') {
+            $query->where('event_type', $typeFilter);
+        }
+        if ($topicFilter !== '' && ctype_digit($topicFilter)) {
+            $query->whereHas('topics', function ($topics) use ($topicFilter) {
+                $topics->where('event_topics.id', (int) $topicFilter);
+            });
+        }
+        if ($locationFilter !== '') {
+            $query->where(function ($inner) use ($locationFilter) {
+                $like = '%' . str_replace(['%', '_'], ['\\%', '\\_'], $locationFilter) . '%';
+                foreach (['city', 'country', 'venue'] as $column) {
+                    if (Schema::hasColumn('events', $column)) {
+                        $inner->orWhere($column, 'like', $like);
+                    }
+                }
+                if (strcasecmp($locationFilter, 'Online') === 0 || strcasecmp($locationFilter, 'Online Conference') === 0) {
+                    $inner->orWhere('event_type', 'online_conference');
+                }
+            });
+        }
+        if ($applyFilter !== '' && in_array($applyFilter, \App\Models\EventApplication::TYPES, true) && $applyFilter !== 'special') {
+            $column = 'allow_apply_' . $applyFilter;
+            if (Schema::hasColumn('events', $column)) {
+                $query->where($column, true);
+            }
         }
         if ($search !== '') {
             $like = '%' . str_replace(['%', '_'], ['\\%', '\\_'], $search) . '%';
@@ -78,7 +109,37 @@ class EventController extends Controller
             $row->seo_record = $seo;
         });
 
-        return view('admin.events.index', compact('rows', 'status', 'search'));
+        $typeOptions = [];
+        foreach (Event::typeRecords() as $slug => $record) {
+            $typeOptions[$slug] = (string) ($record['name'] ?? $slug);
+        }
+        foreach (Event::TYPES as $slug => $label) {
+            if (! isset($typeOptions[$slug])) {
+                $typeOptions[$slug] = (string) $label;
+            }
+        }
+        $topicOptions = EventTopic::query()->orderBy('name')->get(['id', 'name']);
+        $locationOptions = Event::query()
+            ->orderBy('city')
+            ->orderBy('country')
+            ->get()
+            ->map(fn (Event $event) => $event->locationLabel())
+            ->filter()
+            ->unique()
+            ->values();
+
+        return view('admin.events.index', compact(
+            'rows',
+            'status',
+            'search',
+            'typeFilter',
+            'topicFilter',
+            'locationFilter',
+            'applyFilter',
+            'typeOptions',
+            'topicOptions',
+            'locationOptions'
+        ));
     }
 
     public function create()
