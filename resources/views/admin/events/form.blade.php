@@ -43,7 +43,7 @@
         @endif
     </div>
 
-    <form method="POST" action="{{ $row->exists ? route('admin.events.update', $row->id) : route('admin.events.store') }}" enctype="multipart/form-data">
+    <form method="POST" id="event-admin-form" action="{{ $row->exists ? route('admin.events.update', $row->id) : route('admin.events.store') }}" enctype="multipart/form-data">
         @csrf
         @if($row->exists) @method('PUT') @endif
 
@@ -164,18 +164,18 @@
                 <div class="row event-registrations-related" style="{{ $registrationsEnabledForDates ? '' : 'display:none;' }}">
                     <div class="col-md-4 form-group">
                         <label>Registration opens (<span class="event-timezone-label">{{ $selectedTimezone }}</span>)</label>
-                        <input type="datetime-local" name="registration_open_at" class="form-control"
+                        <input type="datetime-local" name="registration_open_at" id="event-registration-open-at" class="form-control"
                                value="{{ $eventLocalValue('registration_open_at') }}">
                     </div>
                     <div class="col-md-4 form-group">
                         <label>Registration closes (<span class="event-timezone-label">{{ $selectedTimezone }}</span>)</label>
-                        <input type="datetime-local" name="registration_close_at" class="form-control"
+                        <input type="datetime-local" name="registration_close_at" id="event-registration-close-at" class="form-control"
                                value="{{ $eventLocalValue('registration_close_at') }}">
                     </div>
                     <div class="col-md-4 form-group" style="margin-bottom:0;">
                         <label>Time zone</label>
                         <input type="text" class="form-control event-timezone-label" value="{{ $selectedTimezone }}" readonly>
-                        <p class="help-block">Registration opens and closes use the event timezone. Close time must be earlier than the event start time.</p>
+                        <p class="help-block">Registration opens and closes use the event timezone. Open time must be earlier than close time. Close time must be earlier than the event start time.</p>
                     </div>
                 </div>
             </div>
@@ -409,6 +409,22 @@
         };
         registrationsToggle.addEventListener('change', syncRegistrationsDetails);
         syncRegistrationsDetails();
+    }
+    var eventForm = document.getElementById('event-admin-form');
+    var registrationOpenAt = document.getElementById('event-registration-open-at');
+    var registrationCloseAt = document.getElementById('event-registration-close-at');
+    if (eventForm && registrationOpenAt && registrationCloseAt) {
+        eventForm.addEventListener('submit', function (event) {
+            var registrationsOn = !registrationsToggle || registrationsToggle.checked;
+            if (!registrationsOn || !registrationOpenAt.value || !registrationCloseAt.value) {
+                return;
+            }
+            if (registrationOpenAt.value >= registrationCloseAt.value) {
+                event.preventDefault();
+                alert('Registration open date must be earlier than the registration close time.');
+                registrationOpenAt.focus();
+            }
+        });
     }
     var tzSelect = document.getElementById('event-timezone');
     if (!tzSelect) return;
