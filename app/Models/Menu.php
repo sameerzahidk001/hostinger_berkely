@@ -15,8 +15,33 @@ class Menu extends Model
         'parent_id',
         'menu_order',
         'is_active',
-        'menu_group'
+        'menu_group',
+        'open_new_tab',
     ];
+
+    protected $casts = [
+        'open_new_tab' => 'boolean',
+    ];
+
+    public static function ensureOpenNewTabColumn(): void
+    {
+        try {
+            if (! \Illuminate\Support\Facades\Schema::hasTable('menus')
+                || \Illuminate\Support\Facades\Schema::hasColumn('menus', 'open_new_tab')) {
+                return;
+            }
+            \Illuminate\Support\Facades\Schema::table('menus', function (\Illuminate\Database\Schema\Blueprint $table) {
+                $table->boolean('open_new_tab')->default(false);
+            });
+        } catch (\Throwable $e) {
+            // Live schema stays usable if the host blocks ALTER.
+        }
+    }
+
+    public function opensInNewTab(): bool
+    {
+        return (bool) ($this->open_new_tab ?? false);
+    }
 
     public function scopeOrdered($query)
     {

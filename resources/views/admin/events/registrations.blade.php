@@ -47,6 +47,40 @@
     </ul>
 
     @if($tab === 'events')
+        @php
+            $whenFilter = $whenFilter ?? '';
+            $kindFilter = $kindFilter ?? '';
+            $statusFilter = $statusFilter ?? '';
+        @endphp
+        <div class="ibox">
+            <div class="ibox-title"><h5>Filters</h5></div>
+            <div class="ibox-content">
+                <form method="GET" class="form-inline">
+                    <input type="hidden" name="tab" value="events">
+                    <input type="search" name="q" class="form-control" placeholder="Search ID, date, event, city, country, status, counts" value="{{ $search }}" style="min-width:320px;">
+                    <select name="when" class="form-control js-type-find" style="margin-left:8px;">
+                        <option value="">Past or upcoming</option>
+                        <option value="upcoming" @selected($whenFilter === 'upcoming')>Upcoming</option>
+                        <option value="past" @selected($whenFilter === 'past')>Past</option>
+                    </select>
+                    <select name="kind" class="form-control js-type-find" style="margin-left:8px;">
+                        <option value="">Physical or online</option>
+                        <option value="physical" @selected($kindFilter === 'physical')>Physical</option>
+                        <option value="online" @selected($kindFilter === 'online')>Online</option>
+                    </select>
+                    <select name="status" class="form-control js-type-find" style="margin-left:8px;">
+                        <option value="">Active / draft</option>
+                        <option value="published" @selected($statusFilter === 'published')>Active</option>
+                        <option value="draft" @selected($statusFilter === 'draft')>Draft</option>
+                        <option value="archived" @selected($statusFilter === 'archived')>Archived</option>
+                    </select>
+                    <button class="btn btn-primary btn-sm" style="margin-left:8px;">Search</button>
+                    @if($search !== '' || $whenFilter !== '' || $kindFilter !== '' || $statusFilter !== '')
+                        <a href="{{ route('admin.events.registrations', ['tab' => 'events']) }}" class="btn btn-white btn-sm" style="margin-left:8px;">Clear</a>
+                    @endif
+                </form>
+            </div>
+        </div>
         <div class="ibox">
             <div class="ibox-title"><h5>All events</h5></div>
             <div class="ibox-content table-responsive">
@@ -62,6 +96,7 @@
                         <th>Active / draft</th>
                         <th>Attend</th><th>Speak</th><th>Sponsor</th><th>Exhibit</th><th>Award</th>
                         <th>Paid</th><th>Unpaid</th><th>Free</th>
+                        <th>Ticket issued</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -82,9 +117,10 @@
                             <td>{{ $ev->paid_count }}</td>
                             <td>{{ $ev->unpaid_count }}</td>
                             <td>{{ $ev->free_count }}</td>
+                            <td>{{ (int) ($ev->ticket_issued_count ?? 0) }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="15" class="text-center text-muted">No events.</td></tr>
+                        <tr><td colspan="16" class="text-center text-muted">No events match this search.</td></tr>
                     @endforelse
                     </tbody>
                 </table>
@@ -177,7 +213,7 @@
                         <th><a href="{{ $sortUrl('fee') }}">Fee</a></th>
                         <th><a href="{{ $sortUrl('payment') }}">Payment</a></th>
                         <th><a href="{{ $sortUrl('status') }}">Status</a></th>
-                        <th>Ticket</th>
+                        <th>Ticket issued</th>
                         <th></th>
                     </tr>
                     </thead>
@@ -212,7 +248,10 @@
                             <td>
                                 @php $ticketApp = $row->eventTicketApplication(); @endphp
                                 @if($ticketApp && $ticketApp->hasTicket())
+                                    <strong>Issued</strong><br>
                                     <code>{{ $ticketApp->ticket_code }}</code><br>
+                                    <small>{{ $row->ticketIssuedAtLabel() }}</small><br>
+                                    <small>{{ $row->ticketTypeLabel() }}</small><br>
                                     <a href="{{ $ticketApp->ticketVerifyUrl() }}" target="_blank" rel="noopener">Verify</a>
                                     <div style="margin-top:6px;">
                                         <a href="{{ route('admin.events.registrations.ticket-download', $row->id) }}" class="btn btn-xs btn-primary">Download ticket</a>
@@ -227,9 +266,9 @@
                                         <button class="btn btn-xs btn-primary">Issue ticket</button>
                                     </form>
                                 @elseif($row->status !== 'approved')
-                                    <span class="text-muted">Waiting for approval</span>
+                                    <span class="text-muted">Not issued · waiting for approval</span>
                                 @else
-                                    <span class="text-muted">—</span>
+                                    <span class="text-muted">Not issued</span>
                                 @endif
                             </td>
                             <td>

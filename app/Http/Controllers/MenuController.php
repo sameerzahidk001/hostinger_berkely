@@ -21,14 +21,28 @@ class MenuController extends Controller
             ->groupBy('menu_group')
             ->orderBy('menu_group')
             ->get();
+        Menu::ensureOpenNewTabColumn();
         $pathGroups = ['journal', 'academic-journal', 'events', 'consulting'];
-        $schoolGroups = $menuGroups->filter(function ($row) use ($pathGroups) {
-            return ! in_array(strtolower((string) $row->menu_group), $pathGroups, true);
+        $isPathGroup = function ($name) use ($pathGroups) {
+            $groupName = strtolower(trim((string) $name));
+            if (in_array($groupName, $pathGroups, true)) {
+                return true;
+            }
+            foreach (['journal', 'events', 'consulting'] as $prefix) {
+                if (str_starts_with($groupName, $prefix . '-') || str_starts_with($groupName, $prefix . ' ')) {
+                    return true;
+                }
+            }
+
+            return false;
+        };
+        $schoolGroups = $menuGroups->filter(function ($row) use ($isPathGroup) {
+            return ! $isPathGroup($row->menu_group);
         })->values();
-        $siteGroups = $menuGroups->filter(function ($row) use ($pathGroups) {
-            return in_array(strtolower((string) $row->menu_group), $pathGroups, true);
+        $siteGroups = $menuGroups->filter(function ($row) use ($isPathGroup) {
+            return $isPathGroup($row->menu_group);
         })->values();
-        if ($section === '' && $group !== '' && ! in_array(strtolower($group), $pathGroups, true)) {
+        if ($section === '' && $group !== '' && ! $isPathGroup($group)) {
             $section = 'school';
         }
 
@@ -128,7 +142,9 @@ class MenuController extends Controller
         'custom_url' => 'nullable|string|max:2048',
         'menu_order' => 'nullable|integer',
         'parent_id' => 'nullable|exists:menus,id',
+        'open_new_tab' => 'nullable|boolean',
     ]);
+    Menu::ensureOpenNewTabColumn();
     $parentId = $request->filled('parent_id') ? $request->input('parent_id') : null;
     // Determine if it's a custom menu or an existing page
     if ($request->filled('custom_name')) {
@@ -167,6 +183,9 @@ class MenuController extends Controller
         'is_active' => true,
         'parent_id' => $parentId,
     ]);
+    if (\Illuminate\Support\Facades\Schema::hasColumn('menus', 'open_new_tab')) {
+        $menu->open_new_tab = $request->boolean('open_new_tab');
+    }
 
     $menu->save();
 
@@ -183,7 +202,9 @@ public function update(Request $request, Menu $menu)
         'menu_order' => 'nullable|integer',
         'parent_id' => 'nullable|exists:menus,id',
         'is_active' => 'nullable|boolean',
+        'open_new_tab' => 'nullable|boolean',
     ]);
+    Menu::ensureOpenNewTabColumn();
 
     if ($request->filled('custom_name')) {
         $menu->name = trim((string) $request->input('custom_name'));
@@ -205,6 +226,9 @@ public function update(Request $request, Menu $menu)
     $menu->menu_order = $request->input('menu_order');
     $menu->is_active = $request->input('is_active', true);
     $menu->parent_id = $request->filled('parent_id') ? $request->input('parent_id') : null;
+    if (\Illuminate\Support\Facades\Schema::hasColumn('menus', 'open_new_tab')) {
+        $menu->open_new_tab = $request->boolean('open_new_tab');
+    }
 
     $menu->save();
 

@@ -44,6 +44,7 @@ class SiteSettingServiceProvider extends ServiceProvider
 
     private function menusForCurrentRequest(?SiteSettings $settings)
     {
+        Menu::ensureOpenNewTabColumn();
         $query = Menu::with('children')->whereNull('parent_id')->ordered();
 
         if (request()->is('admin') || request()->is('admin/*')) {

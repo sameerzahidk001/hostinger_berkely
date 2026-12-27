@@ -5,8 +5,8 @@
 </head>
 <body>
     <table border="1">
-        <tr><th colspan="14">Event registrations</th></tr>
-        <tr><td colspan="14">Generated at: {{ $generatedAt }}</td></tr>
+        <tr><th colspan="15">Event registrations</th></tr>
+        <tr><td colspan="15">Generated at: {{ $generatedAt }}</td></tr>
         <tr>
             <th>ID</th>
             <th>Registration date time</th>
@@ -22,6 +22,7 @@
             <th>Payment</th>
             <th>Status</th>
             <th>Ticket ID</th>
+            <th>Ticket issued</th>
         </tr>
         @forelse($rows as $row)
             <tr>
@@ -39,9 +40,10 @@
                 <td>{{ $row['payment'] }}</td>
                 <td>{{ $row['status'] }}</td>
                 <td>{{ $row['ticket'] }}</td>
+                <td>{{ $row['ticket_issued'] ?? '—' }}</td>
             </tr>
         @empty
-            <tr><td colspan="14">No registrations.</td></tr>
+            <tr><td colspan="15">No registrations.</td></tr>
         @endforelse
     </table>
 </body>

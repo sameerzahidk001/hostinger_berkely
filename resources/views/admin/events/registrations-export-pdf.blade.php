@@ -31,6 +31,7 @@
             <th>Payment</th>
             <th>Status</th>
             <th>Ticket ID</th>
+            <th>Ticket issued</th>
         </tr>
         </thead>
         <tbody>
@@ -49,9 +50,10 @@
                 <td>{{ $row['payment'] }}</td>
                 <td>{{ $row['status'] }}</td>
                 <td>{{ $row['ticket'] }}</td>
+                <td>{{ $row['ticket_issued'] ?? '—' }}</td>
             </tr>
         @empty
-            <tr><td colspan="13">No registrations.</td></tr>
+            <tr><td colspan="14">No registrations.</td></tr>
         @endforelse
         </tbody>
     </table>
