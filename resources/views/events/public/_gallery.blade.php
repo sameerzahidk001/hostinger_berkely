@@ -23,19 +23,20 @@
     .event-gallery-quote { font-style:italic; color:#333; margin:10px 0 6px; }
     .event-gallery-name { font-weight:700; color:#000435; }
     .event-gallery-role { color:#555; font-size:14px; }
+    .event-gallery-section-heading { font-size:1.5rem; font-weight:700; color:#000435; margin:0 0 1rem; }
     @media (max-width: 991px) { .event-gallery-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 575px) { .event-gallery-grid { grid-template-columns:1fr; } }
 </style>
 <section class="mb-12" id="gallery">
+    <h2 class="{{ $sectionHeading }} mb-6">Gallery</h2>
     @if($gallerySections->isEmpty() && $unsectioned->isEmpty())
-        <h2 class="{{ $sectionHeading }} mb-6">Gallery</h2>
         <p class="text-gray-500">Gallery will be added after the event.</p>
     @else
         @foreach($gallerySections as $section)
             @php $items = $section->publicItems; @endphp
             @continue($items->isEmpty())
             <div class="{{ $loop->first ? '' : 'mt-10' }} mb-8">
-                <h2 class="{{ $sectionHeading }} mb-6">{{ $section->heading }}</h2>
+                <h3 class="event-gallery-section-heading">{{ $section->heading }}</h3>
                 @if($section->isPhotos())
                     @if($section->styleKey() === 'strip')
                         <div class="event-gallery-strip">
@@ -129,7 +130,9 @@
 
         @if($unsectioned->isNotEmpty())
             <div class="{{ $gallerySections->isNotEmpty() ? 'mt-10' : '' }} mb-8">
-                <h2 class="{{ $sectionHeading }} mb-6">Gallery</h2>
+                @if($gallerySections->isNotEmpty())
+                    <h3 class="event-gallery-section-heading">Gallery</h3>
+                @endif
                 <div class="event-gallery-grid">
                     @foreach($unsectioned as $item)
                         <article class="event-gallery-card">
