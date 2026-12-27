@@ -345,7 +345,7 @@
             <div class="ibox-content">
                 <label class="checkbox-inline"><input type="checkbox" name="show_speakers" value="1" {{ old('show_speakers', $row->show_speakers) ? 'checked' : '' }}> Show Speakers card</label>
                 <label class="checkbox-inline" style="margin-left:12px;"><input type="checkbox" name="show_agenda" value="1" {{ old('show_agenda', $row->show_agenda) ? 'checked' : '' }}> Show Agenda card</label>
-                <label class="checkbox-inline" style="margin-left:12px;"><input type="checkbox" name="show_gallery" value="1" {{ old('show_gallery', $row->show_gallery) ? 'checked' : '' }}> Show Gallery (placeholder)</label>
+                <label class="checkbox-inline" style="margin-left:12px;"><input type="checkbox" name="show_gallery" value="1" {{ old('show_gallery', $row->show_gallery) ? 'checked' : '' }}> Show Gallery</label>
                 <p class="help-block" style="margin-top:6px;">These two boxes show the Agenda &amp; speakers section on the public event page. New events already have both ticked. Add the time slots on the Agenda page after the event is saved.</p>
                 @unless($row->exists)
                     <p class="text-muted" style="margin-bottom:0;">After you create the event, you can add Agenda, packages, partners, gallery, and livestream links.</p>
@@ -365,7 +365,7 @@
         </p>
         @include('admin.events.partials.packages', ['event' => $row])
         @include('admin.events.partials.partners', ['event' => $row])
-        @include('admin.events.partials.gallery', ['event' => $row])
+        @include('admin.events.partials.gallery', ['event' => $row, 'speakerChoices' => $speakerChoices ?? collect(), 'memberChoices' => $memberChoices ?? collect()])
         @include('admin.events.partials.livestreams', ['event' => $row])
         <form method="POST" action="{{ route('admin.events.destroy', $row->id) }}" onsubmit="return confirm('Delete this event and its agenda?');">
             @csrf @method('DELETE')

@@ -309,6 +309,16 @@ class Event extends Model
         return $this->galleryItems()->where('is_public', true);
     }
 
+    public function gallerySections()
+    {
+        return $this->hasMany(EventGallerySection::class, 'event_id')->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function publicGallerySections()
+    {
+        return $this->gallerySections()->where('is_public', true)->with(['publicItems.speaker', 'publicItems.member']);
+    }
+
     public function livestreams()
     {
         return $this->hasMany(EventLivestream::class, 'event_id')->orderBy('sort_order')->orderBy('id');

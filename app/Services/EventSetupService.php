@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\EventAgendaSession;
 use App\Models\EventApplication;
 use App\Models\EventGalleryItem;
+use App\Models\EventGallerySection;
 use App\Models\EventCertificate;
 use App\Models\EventLivestream;
 use App\Models\EventPackage;
@@ -41,6 +42,9 @@ class EventSetupService
             EventCompany::ensureTable();
         }
         EventGalleryItem::ensureTable();
+        if (class_exists(EventGallerySection::class)) {
+            EventGallerySection::ensureTable();
+        }
         EventLivestream::ensureTable();
         EventCertificate::ensureTable();
         EventReview::ensureTable();

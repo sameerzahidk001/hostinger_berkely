@@ -1171,32 +1171,7 @@
     @endif
 
     @if($row->show_gallery)
-        <section class="mb-12" id="gallery">
-            <h2 class="{{ $sectionHeading }} mb-6">Gallery</h2>
-            <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                @forelse($row->publicGalleryItems as $item)
-                    <figure class="border border-gray-200 bg-white overflow-hidden">
-                        @if($item->media_type === 'video')
-                            <a href="{{ $item->source_url }}" target="_blank" rel="noopener" class="block p-6 text-center text-[#1c5fb8] underline">
-                                {{ $item->title ?: 'Watch video' }}
-                            </a>
-                        @else
-                            <a href="{{ $item->source_url }}" target="_blank" rel="noopener">
-                                <img src="{{ $item->thumbnail_url ?: $item->source_url }}" alt="{{ $item->title }}" class="w-full h-40 object-cover" loading="lazy">
-                            </a>
-                        @endif
-                        @if($item->title || $item->caption)
-                            <figcaption class="p-3 text-sm text-gray-600">
-                                @if($item->title)<div class="font-semibold text-[#000435]">{{ $item->title }}</div>@endif
-                                {{ $item->caption }}
-                            </figcaption>
-                        @endif
-                    </figure>
-                @empty
-                    <p class="text-gray-500 sm:col-span-2 lg:col-span-3">Gallery will be added after the event.</p>
-                @endforelse
-            </div>
-        </section>
+        @include('events.public._gallery')
     @endif
 
     @php $eventByGroups = $row->eventByPartnersGroupedBySection(); @endphp
