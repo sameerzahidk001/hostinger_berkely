@@ -154,7 +154,7 @@ class EventGalleryController extends Controller
         }
         $row->workdrive_file_id = $data['workdrive_file_id'] ?? null;
         $row->thumbnail_url = $data['thumbnail_url'] ?? null;
-        $row->sort_order = (int) ($data['sort_order'] ?? 0);
+        $row->sort_order = (int) ($data['sort_order'] ?? $row->sort_order);
         $row->is_public = $request->boolean('is_public');
         if ($section) {
             $row->section_id = $section->id;
@@ -238,9 +238,12 @@ class EventGalleryController extends Controller
             'photo_files.*' => 'file|image|max:10240',
             'source_urls' => 'nullable|string',
             'title' => 'nullable|string|max:180',
+            'sort_order' => 'nullable|integer|min:0',
         ]);
         $added = 0;
-        $sort = $this->nextItemSort((int) $event->id, (int) $section->id);
+        $sort = $request->filled('sort_order')
+            ? (int) $request->input('sort_order')
+            : $this->nextItemSort((int) $event->id, (int) $section->id);
         foreach ((array) $request->file('photo_files', []) as $file) {
             if (! $file) {
                 continue;

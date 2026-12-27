@@ -3,6 +3,7 @@
     $unsectionedItems = ($event->galleryItems ?? collect())->filter(fn ($item) => empty($item->section_id));
     $speakerChoices = $speakerChoices ?? collect();
     $memberChoices = $memberChoices ?? collect();
+    $nextSectionSequence = ((int) $gallerySections->max('sort_order')) + 1;
 @endphp
 <style>
 .gallery-saved-grid { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:12px; margin-top:14px; }
@@ -26,11 +27,11 @@
             <form method="POST" action="{{ route('admin.events.gallery.sections.store', $event->id) }}">
                 @csrf
                 <div class="row">
-                    <div class="col-md-4 form-group">
+                    <div class="col-md-3 form-group">
                         <label>Heading</label>
                         <input name="heading" class="form-control" required placeholder="Testimonial, Media Release, Speakers">
                     </div>
-                    <div class="col-md-4 form-group">
+                    <div class="col-md-3 form-group">
                         <label>Section type</label>
                         <select name="section_type" class="form-control js-type-find" data-placeholder="Type to find section type">
                             <option value="media">Picture / video items</option>
@@ -45,6 +46,10 @@
                             @endforeach
                         </select>
                     </div>
+                    <div class="col-md-2 form-group">
+                        <label>Sequence</label>
+                        <input type="number" name="sort_order" class="form-control" value="{{ $nextSectionSequence }}" min="0">
+                    </div>
                 </div>
                 <label><input type="checkbox" name="is_public" value="1" checked> Public</label>
                 <div style="margin-top:8px;"><button class="btn btn-primary btn-sm">Add section</button></div>
@@ -53,6 +58,7 @@
 
         @forelse($gallerySections as $section)
             <div style="border:1px solid #dfe3e8;padding:14px;margin-bottom:18px;">
+                <h4 style="margin-top:0;">Sequence {{ $section->sort_order }} · {{ $section->heading }}</h4>
                 <form method="POST" action="{{ route('admin.events.gallery.sections.update', [$event->id, $section->id]) }}">
                     @csrf @method('PUT')
                     <div class="row">
@@ -76,7 +82,7 @@
                             </select>
                         </div>
                         <div class="col-md-2 form-group">
-                            <label>Order</label>
+                            <label>Sequence</label>
                             <input type="number" name="sort_order" class="form-control" value="{{ $section->sort_order }}" min="0">
                         </div>
                     </div>
@@ -89,6 +95,7 @@
                 </form>
 
                 <hr>
+                @php $nextItemSequence = ((int) $section->items->max('sort_order')) + 1; @endphp
                 @if($section->isPhotos())
                     <h5>Add pictures</h5>
                     <p class="text-muted">Upload pictures, or paste Zoho Drive links, one URL per line.</p>
@@ -97,13 +104,17 @@
                         <input type="hidden" name="section_id" value="{{ $section->id }}">
                         <input type="hidden" name="media_type" value="image">
                         <div class="row">
-                            <div class="col-md-6 form-group">
+                            <div class="col-md-5 form-group">
                                 <label>Upload pictures</label>
                                 <input type="file" name="photo_files[]" class="form-control" accept="image/*" multiple>
                             </div>
-                            <div class="col-md-6 form-group">
+                            <div class="col-md-5 form-group">
                                 <label>Zoho Drive URLs</label>
                                 <textarea name="source_urls" class="form-control" rows="3" placeholder="https://workdrive.zoho.com/..."></textarea>
+                            </div>
+                            <div class="col-md-2 form-group">
+                                <label>Sequence</label>
+                                <input type="number" name="sort_order" class="form-control" value="{{ $nextItemSequence }}" min="0">
                             </div>
                         </div>
                         <button class="btn btn-primary btn-sm">Add pictures</button>
@@ -117,6 +128,7 @@
                                     <div class="gallery-saved-fallback">Picture</div>
                                 @endif
                                 <div class="gallery-saved-title">{{ $item->title ?: 'Picture' }}</div>
+                                <div class="gallery-saved-meta">Sequence {{ $item->sort_order }}</div>
                                 <button type="button" class="btn btn-primary btn-xs js-gallery-edit" data-target="#gallery-edit-{{ $item->id }}">Edit</button>
                                 <form method="POST" action="{{ route('admin.events.gallery.destroy', [$event->id, $item->id]) }}" onsubmit="return confirm('Remove this picture?');" style="display:inline;">
                                     @csrf @method('DELETE')
@@ -135,7 +147,7 @@
                                 <div class="form-group"><label>Title</label><input name="title" class="form-control" value="{{ $item->title }}"></div>
                                 <div class="form-group"><label>Zoho Drive URL</label><input name="source_url" class="form-control" value="{{ $item->file_path ? '' : $item->source_url }}"></div>
                                 <div class="form-group"><label>Replace upload</label><input type="file" name="media_file" class="form-control" accept="image/*"></div>
-                                <div class="form-group"><label>Order</label><input type="number" name="sort_order" class="form-control" value="{{ $item->sort_order }}" min="0"></div>
+                                <div class="form-group"><label>Sequence</label><input type="number" name="sort_order" class="form-control" value="{{ $item->sort_order }}" min="0"></div>
                                 <label><input type="checkbox" name="is_public" value="1" {{ $item->is_public ? 'checked' : '' }}> Public</label>
                                 <div style="margin-top:8px;">
                                     <button class="btn btn-primary btn-sm">Save</button>
@@ -196,6 +208,12 @@
                                 <input name="thumbnail_url" class="form-control" placeholder="Optional">
                             </div>
                         </div>
+                        <div class="row">
+                            <div class="col-md-2 form-group">
+                                <label>Sequence</label>
+                                <input type="number" name="sort_order" class="form-control" value="{{ $nextItemSequence }}" min="0">
+                            </div>
+                        </div>
                         <div class="form-group">
                             <label>Description</label>
                             <textarea name="description" class="form-control text-editor" rows="4"></textarea>
@@ -213,6 +231,7 @@
                                     <div class="gallery-saved-fallback">{{ $item->media_type === 'video' ? 'Video' : 'Picture' }}</div>
                                 @endif
                                 <div class="gallery-saved-title">{{ $item->title ?: ($item->media_type === 'video' ? 'Video' : 'Picture') }}</div>
+                                <div class="gallery-saved-meta">Sequence {{ $item->sort_order }}</div>
                                 @if($item->personName() !== '')
                                     <div class="gallery-saved-meta">{{ $item->personName() }}</div>
                                 @endif
@@ -278,6 +297,12 @@
                                         <input name="thumbnail_url" class="form-control" value="{{ $item->thumbnail_url }}">
                                     </div>
                                 </div>
+                                <div class="row">
+                                    <div class="col-md-2 form-group">
+                                        <label>Sequence</label>
+                                        <input type="number" name="sort_order" class="form-control" value="{{ $item->sort_order }}" min="0">
+                                    </div>
+                                </div>
                                 <div class="form-group">
                                     <label>Description</label>
                                     <textarea name="description" class="form-control js-gallery-editor" rows="4">{{ $item->description ?: $item->caption }}</textarea>
@@ -309,6 +334,7 @@
                             <div class="gallery-saved-fallback">{{ $item->media_type === 'video' ? 'Video' : 'Picture' }}</div>
                         @endif
                         <div class="gallery-saved-title">{{ $item->title ?: ($item->media_type === 'video' ? 'Video' : 'Picture') }}</div>
+                        <div class="gallery-saved-meta">Sequence {{ $item->sort_order }}</div>
                         <button type="button" class="btn btn-primary btn-xs js-gallery-edit" data-target="#gallery-edit-{{ $item->id }}">Edit</button>
                         <form method="POST" action="{{ route('admin.events.gallery.destroy', [$event->id, $item->id]) }}" onsubmit="return confirm('Remove?');" style="display:inline;">
                             @csrf @method('DELETE')
@@ -345,6 +371,12 @@
                             <div class="col-md-3 form-group">
                                 <label>Title</label>
                                 <input name="title" class="form-control" value="{{ $item->title }}">
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-2 form-group">
+                                <label>Sequence</label>
+                                <input type="number" name="sort_order" class="form-control" value="{{ $item->sort_order }}" min="0">
                             </div>
                         </div>
                         <div class="form-group">
