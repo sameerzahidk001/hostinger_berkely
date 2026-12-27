@@ -16,7 +16,7 @@
 
         <div style="margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid #eee;">
             <h4>+ Add livestream</h4>
-            <form method="POST" action="{{ route('admin.events.livestreams.store', $event->id) }}">
+            <form method="POST" action="{{ route('admin.events.livestreams.store', $event->id) }}" enctype="multipart/form-data">
                 @csrf
                 <div class="row">
                     <div class="col-md-2 form-group">
@@ -48,11 +48,15 @@
                     </div>
                 </div>
                 <div class="row">
-                    <div class="col-md-8 form-group">
-                        <label>Thumbnail URL (optional)</label>
+                    <div class="col-md-4 form-group">
+                        <label>Upload thumbnail</label>
+                        <input type="file" name="thumbnail_file" class="form-control" accept="image/*">
+                    </div>
+                    <div class="col-md-5 form-group">
+                        <label>Or thumbnail URL (optional)</label>
                         <input name="thumbnail_url" class="form-control" placeholder="Leave blank for YouTube auto thumbnail">
                     </div>
-                    <div class="col-md-4 form-group" style="padding-top:28px;">
+                    <div class="col-md-3 form-group" style="padding-top:28px;">
                         <label><input type="checkbox" name="is_public" value="1" checked> Public</label>
                         <div style="margin-top:8px;"><button class="btn btn-primary btn-sm">Add livestream</button></div>
                     </div>
@@ -62,7 +66,7 @@
 
         @forelse($livestreams as $item)
             <div style="border:1px solid #e7eaec;padding:12px;margin-bottom:12px;">
-                <form method="POST" action="{{ route('admin.events.livestreams.update', [$event->id, $item->id]) }}">
+                <form method="POST" action="{{ route('admin.events.livestreams.update', [$event->id, $item->id]) }}" enctype="multipart/form-data">
                     @csrf @method('PUT')
                     <div class="row">
                         <div class="col-md-2 form-group">
@@ -93,19 +97,23 @@
                         </div>
                     </div>
                     <div class="row">
-                        <div class="col-md-6 form-group">
-                            <label>Thumbnail URL</label>
-                            <input name="thumbnail_url" class="form-control" value="{{ $item->thumbnail_url }}">
+                        <div class="col-md-4 form-group">
+                            <label>Upload thumbnail</label>
+                            <input type="file" name="thumbnail_file" class="form-control" accept="image/*">
                             @if($item->resolvedThumbnailUrl())
                                 <div style="margin-top:8px;">
                                     <img src="{{ $item->resolvedThumbnailUrl() }}" alt="" style="max-height:64px;max-width:120px;object-fit:cover;background:#f8f8f8;">
                                 </div>
                             @endif
                         </div>
-                        <div class="col-md-3 form-group" style="padding-top:28px;">
+                        <div class="col-md-4 form-group">
+                            <label>Or thumbnail URL</label>
+                            <input name="thumbnail_url" class="form-control" value="{{ preg_match('#^https?://#i', (string) $item->thumbnail_url) ? $item->thumbnail_url : '' }}">
+                        </div>
+                        <div class="col-md-2 form-group" style="padding-top:28px;">
                             <label><input type="checkbox" name="is_public" value="1" {{ $item->is_public ? 'checked' : '' }}> Public</label>
                         </div>
-                        <div class="col-md-3 form-group" style="padding-top:28px;">
+                        <div class="col-md-2 form-group" style="padding-top:28px;">
                             <button class="btn btn-primary btn-sm">Save</button>
                         </div>
                     </div>

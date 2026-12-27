@@ -22,6 +22,10 @@ class EventLivestreamController extends Controller
     {
         $event = Event::query()->findOrFail($eventId);
         $data = $this->validated($request);
+        $uploadedThumb = $this->storeThumbnailUpload($request);
+        if ($uploadedThumb) {
+            $data['thumbnail_url'] = $uploadedThumb;
+        }
         $data['event_id'] = $event->id;
         $data['sort_order'] = (int) ($data['sort_order'] ?? 0);
         $data['is_public'] = $request->boolean('is_public', true);
@@ -34,6 +38,12 @@ class EventLivestreamController extends Controller
     {
         $row = EventLivestream::query()->where('event_id', $eventId)->findOrFail($id);
         $data = $this->validated($request);
+        $uploadedThumb = $this->storeThumbnailUpload($request);
+        if ($uploadedThumb) {
+            $data['thumbnail_url'] = $uploadedThumb;
+        } elseif (! $request->filled('thumbnail_url') && $this->isStoredThumbnail((string) $row->thumbnail_url)) {
+            $data['thumbnail_url'] = $row->thumbnail_url;
+        }
         $row->fill($data);
         $row->sort_order = (int) ($data['sort_order'] ?? 0);
         $row->is_public = $request->boolean('is_public');
@@ -58,9 +68,11 @@ class EventLivestreamController extends Controller
             'source_url' => 'nullable|string|max:500',
             'embed_code' => 'nullable|string|max:5000',
             'thumbnail_url' => 'nullable|string|max:500',
+            'thumbnail_file' => 'nullable|file|image|max:10240',
             'sort_order' => 'nullable|integer|min:0',
             'is_public' => 'nullable|boolean',
         ]);
+        unset($data['thumbnail_file']);
         $data['title'] = trim((string) ($data['title'] ?? '')) ?: null;
         $data['thumbnail_url'] = trim((string) ($data['thumbnail_url'] ?? '')) ?: null;
         $data['source_url'] = trim((string) ($data['source_url'] ?? ''));
@@ -98,5 +110,38 @@ class EventLivestreamController extends Controller
         }
 
         return $data;
+    }
+
+    private function storeThumbnailUpload(Request $request): ?string
+    {
+        if (! $request->hasFile('thumbnail_file')) {
+            return null;
+        }
+        $file = $request->file('thumbnail_file');
+        $ext = strtolower((string) $file->getClientOriginalExtension());
+        if (! in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true)) {
+            throw ValidationException::withMessages([
+                'thumbnail_file' => 'Upload a JPG, PNG, GIF, or WebP thumbnail.',
+            ]);
+        }
+        $name = 'event-livestream-' . time() . '-' . bin2hex(random_bytes(3)) . '.' . $ext;
+        $dir = public_path('images/events/livestreams');
+        if (! is_dir($dir)) {
+            @mkdir($dir, 0775, true);
+        }
+        if (function_exists('public_upload_move')) {
+            public_upload_move($file, $dir, $name);
+        } else {
+            $file->move($dir, $name);
+        }
+
+        return 'images/events/livestreams/' . $name;
+    }
+
+    private function isStoredThumbnail(string $value): bool
+    {
+        $value = trim($value);
+
+        return $value !== '' && ! preg_match('#^https?://#i', $value);
     }
 }

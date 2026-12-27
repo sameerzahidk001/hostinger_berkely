@@ -92,6 +92,10 @@ class EventGalleryController extends Controller
         }
 
         $payload = $this->itemPayload($request, $event, $section, $data, $filePath, $sourceUrl);
+        $uploadedThumb = $this->storeUploadedFile($request, 'thumbnail_file');
+        if ($uploadedThumb) {
+            $payload['thumbnail_url'] = $uploadedThumb;
+        }
         EventGalleryItem::query()->create($payload);
 
         return $this->galleryBack($eventId, 'Gallery item added.');
@@ -153,7 +157,16 @@ class EventGalleryController extends Controller
             $row->description = $data['description'] ?? null;
         }
         $row->workdrive_file_id = $data['workdrive_file_id'] ?? null;
-        $row->thumbnail_url = $data['thumbnail_url'] ?? null;
+        $uploadedThumb = $this->storeUploadedFile($request, 'thumbnail_file');
+        if ($uploadedThumb) {
+            $row->thumbnail_url = $uploadedThumb;
+        } elseif (trim((string) ($data['thumbnail_url'] ?? '')) !== '') {
+            $row->thumbnail_url = trim((string) $data['thumbnail_url']);
+        } elseif (! preg_match('#^https?://#i', (string) $row->thumbnail_url)) {
+            // Keep an uploaded thumbnail when the URL box is left blank.
+        } else {
+            $row->thumbnail_url = null;
+        }
         $row->sort_order = (int) ($data['sort_order'] ?? $row->sort_order);
         $row->is_public = $request->boolean('is_public');
         if ($section) {
@@ -192,6 +205,7 @@ class EventGalleryController extends Controller
             'source_url' => 'nullable|string|max:500',
             'workdrive_file_id' => 'nullable|string|max:120',
             'thumbnail_url' => 'nullable|string|max:500',
+            'thumbnail_file' => 'nullable|file|image|max:10240',
             'person' => 'nullable|string|max:40',
             'sort_order' => 'nullable|integer|min:0',
             'media_file' => 'nullable|file|max:51200',
