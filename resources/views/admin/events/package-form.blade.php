@@ -38,6 +38,7 @@
                         </select>
                     </div>
                     <div class="col-md-2 form-group"><label>Amount</label><input type="number" step="0.01" min="0" name="amount" class="form-control" value="{{ old('amount', $template->amount) }}"></div>
+                    <div class="col-md-2 form-group"><label>Sequence</label><input type="number" min="0" name="sort_order" class="form-control" value="{{ old('sort_order', $template->sort_order) }}"></div>
                 </div>
                 <div class="form-group"><label>Features</label><textarea name="features" class="form-control text-editor" rows="8">{{ old('features', $template->features) }}</textarea></div>
                 <label><input type="checkbox" name="is_active" value="1" {{ old('is_active', $template->is_active) ? 'checked' : '' }}> Active</label>

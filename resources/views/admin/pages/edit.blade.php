@@ -310,7 +310,9 @@
                                         <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
                                             data-section="eventSpeakers">Speakers / Members</button>
                                         <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
-                                            data-section="eventPackages">Sponsorship exhibitor packages</button>
+                                            data-section="eventSponsorPackages">Sponsorship packages</button>
+                                        <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
+                                            data-section="eventExhibitorPackages">Exhibitor packages</button>
                                         <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
                                             data-section="eventMemberships">Memberships</button>
                                         <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
@@ -3111,6 +3113,7 @@
                                 </div>
                             @elseif (in_array($section['section_type'], ['event-packages', 'event-memberships', 'event-ticket-types', 'event-testimonials'], true))
                                 @php
+                                    $packageKind = $section['package_kind'] ?? 'both';
                                     $eventCardTitles = [
                                         'event-packages' => ['Sponsorship exhibitor packages', 'Sponsorship & exhibitor packages'],
                                         'event-memberships' => ['Memberships', 'Memberships'],
@@ -3118,6 +3121,11 @@
                                         'event-testimonials' => ['Testimonials', 'Testimonials'],
                                     ];
                                     $eventCardMeta = $eventCardTitles[$section['section_type']] ?? ['Events cards', ''];
+                                    if ($section['section_type'] === 'event-packages' && $packageKind === 'sponsor') {
+                                        $eventCardMeta = ['Sponsorship packages', 'Sponsorship packages'];
+                                    } elseif ($section['section_type'] === 'event-packages' && $packageKind === 'exhibitor') {
+                                        $eventCardMeta = ['Exhibitor packages', 'Exhibitor packages'];
+                                    }
                                 @endphp
                                 <div class="wrapper wrapper-content animated fadeInRight ibox-container" style="padding-bottom:0px;">
                                     <div class="ibox float-e-margins" style="margin-bottom: 0;">
@@ -3132,11 +3140,24 @@
                                             <input type="hidden" name="sections[{{ $i }}][section_id]"
                                                 value="{{ $page->sections[$i]->id }}">
                                             <input type="hidden" name="sections[{{ $i }}][section_type]" value="{{ $section['section_type'] }}">
+                                            @if($section['section_type'] === 'event-packages' && in_array($packageKind, ['sponsor', 'exhibitor'], true))
+                                                <input type="hidden" name="sections[{{ $i }}][package_kind]" value="{{ $packageKind }}">
+                                            @endif
                                             <div class="row">
                                                 <div class="col-md-6">
                                                     <label class="form-label">Title:</label>
                                                     <input type="text" name="sections[{{ $i }}][title]" value="{{ $section['title'] ?? $eventCardMeta[1] }}" class="form-control" placeholder="{{ $eventCardMeta[1] }}">
                                                 </div>
+                                                @if($section['section_type'] === 'event-packages' && ! in_array($packageKind, ['sponsor', 'exhibitor'], true))
+                                                    <div class="col-md-6">
+                                                        <label class="form-label">Show:</label>
+                                                        <select name="sections[{{ $i }}][package_kind]" class="form-control">
+                                                            <option value="both" @selected(($packageKind ?: 'both') === 'both')>Sponsorship and exhibitor packages</option>
+                                                            <option value="sponsor" @selected($packageKind === 'sponsor')>Sponsorship packages only</option>
+                                                            <option value="exhibitor" @selected($packageKind === 'exhibitor')>Exhibitor packages only</option>
+                                                        </select>
+                                                    </div>
+                                                @endif
                                                 <div class="col-md-12">
                                                     <label class="form-label">Text above the cards:</label>
                                                     <textarea class="form-control editor" name="sections[{{ $i }}][description]">{{ $section['description'] ?? '' }}</textarea>
@@ -4258,6 +4279,14 @@
             if (section === "eventPackages" || section === "event-packages") {
                 sectionName = "Sponsorship exhibitor packages";
                 section = "eventPackages";
+            }
+            if (section === "eventSponsorPackages" || section === "event-sponsor-packages") {
+                sectionName = "Sponsorship packages";
+                section = "eventSponsorPackages";
+            }
+            if (section === "eventExhibitorPackages" || section === "event-exhibitor-packages") {
+                sectionName = "Exhibitor packages";
+                section = "eventExhibitorPackages";
             }
             if (section === "eventMemberships" || section === "event-memberships") {
                 sectionName = "Memberships";
@@ -6029,10 +6058,17 @@
                                                             </div>
                                                         </div>
                                                     `;
-            } else if (section === "eventPackages" || section === "eventMemberships" || section === "eventTicketTypes" || section === "eventTestimonials") {
+            } else if (section === "eventPackages" || section === "eventSponsorPackages" || section === "eventExhibitorPackages" || section === "eventMemberships" || section === "eventTicketTypes" || section === "eventTestimonials") {
                 var eventCardType = "event-packages";
                 var eventCardPlaceholder = "Sponsorship & exhibitor packages";
-                if (section === "eventMemberships") {
+                var eventPackageKind = "both";
+                if (section === "eventSponsorPackages") {
+                    eventCardPlaceholder = "Sponsorship packages";
+                    eventPackageKind = "sponsor";
+                } else if (section === "eventExhibitorPackages") {
+                    eventCardPlaceholder = "Exhibitor packages";
+                    eventPackageKind = "exhibitor";
+                } else if (section === "eventMemberships") {
                     eventCardType = "event-memberships";
                     eventCardPlaceholder = "Memberships";
                 } else if (section === "eventTicketTypes") {
@@ -6054,6 +6090,7 @@
                                                                 </div>
                                                                 <div class="ibox-content">
                                                                     <input type="hidden" name="sections[${count}][section_type]" value="${eventCardType}">
+                                                                    ${eventCardType === "event-packages" ? `<input type="hidden" name="sections[${count}][package_kind]" value="${eventPackageKind}">` : ""}
                                                                     <div class="row">
                                                                         <div class="col-md-6">
                                                                             <label class="form-label">Title:</label>

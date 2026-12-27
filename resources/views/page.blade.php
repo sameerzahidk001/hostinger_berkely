@@ -248,6 +248,7 @@
             @include('events.public._package-cards', [
                 'packageHeading' => $section->data['title'] ?? 'Sponsorship & exhibitor packages',
                 'packageIntro' => $section->data['description'] ?? '',
+                'packageKind' => $section->data['package_kind'] ?? 'both',
             ])
         @elseif($section->section_type === 'event-memberships')
             @include('events.public._membership-cards', [

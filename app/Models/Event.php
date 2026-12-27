@@ -755,8 +755,10 @@ class Event extends Model
                 }
             })
             ->where('kind', $kind)
-            ->sortBy('id')
-            ->sortBy('sort_order')
+            ->sortBy([
+                ['sort_order', 'asc'],
+                ['id', 'asc'],
+            ])
             ->values();
         $seen = [];
 

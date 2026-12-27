@@ -3,7 +3,8 @@
         ->where('is_template', true)
         ->where('is_active', true)
         ->orderBy('kind')
-        ->orderBy('name')
+        ->orderBy('sort_order')
+        ->orderBy('id')
         ->get();
     $assigned = ($event->packages ?? collect())->where('is_active', true);
     $selectedTemplateIds = $assigned->pluck('copied_from_id')->filter()->map(fn ($id) => (int) $id)->unique()->all();

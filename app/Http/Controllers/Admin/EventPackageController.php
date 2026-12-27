@@ -21,7 +21,8 @@ class EventPackageController extends Controller
         $templates = EventPackage::query()
             ->where('is_template', true)
             ->orderBy('kind')
-            ->orderBy('name')
+            ->orderBy('sort_order')
+            ->orderBy('id')
             ->get();
 
         return view('admin.events.packages-library', compact('templates'));
@@ -48,6 +49,9 @@ class EventPackageController extends Controller
     {
         $template = EventPackage::query()->where('is_template', true)->findOrFail($id);
         $data = $this->validated($request);
+        if (! $request->filled('sort_order')) {
+            $data['sort_order'] = (int) $template->sort_order;
+        }
         $template->fill($data);
         $template->is_active = $request->boolean('is_active');
         $template->save();
@@ -166,7 +170,14 @@ class EventPackageController extends Controller
         ]);
         $data['slug'] = Str::slug($data['name']) ?: null;
         $data['amount'] = (float) ($data['amount'] ?? 0);
-        $data['sort_order'] = (int) ($data['sort_order'] ?? 0);
+        if (! array_key_exists('sort_order', $data) || $data['sort_order'] === null || $data['sort_order'] === '') {
+            $data['sort_order'] = ((int) EventPackage::query()
+                ->where('is_template', true)
+                ->where('kind', $data['kind'])
+                ->max('sort_order')) + 1;
+        } else {
+            $data['sort_order'] = (int) $data['sort_order'];
+        }
         $data['is_active'] = $request->boolean('is_active', true);
 
         return $data;
