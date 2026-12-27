@@ -571,11 +571,11 @@
     }
     .event-livestream-stage {
         width: 75vw;
-        max-width: 75vw;
-        margin: 0 auto 28px;
-        position: relative;
-        left: 50%;
-        transform: translateX(-50%);
+        max-width: calc(100vw - 24px);
+        margin: 0 0 28px calc(50% - 37.5vw);
+        position: static;
+        left: auto;
+        transform: none;
     }
     .event-livestream-frame {
         position: relative;
