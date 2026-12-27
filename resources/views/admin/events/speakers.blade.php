@@ -39,6 +39,7 @@
                             <th>Name</th>
                             <th>Job title</th>
                             <th>Organisation</th>
+                            <th>Assigned events</th>
                             <th>Public</th>
                             <th style="width:140px;"></th>
                         </tr>
@@ -54,12 +55,22 @@
                                 </td>
                                 <td>
                                     <a href="{{ route('admin.events.speaker-library.edit', $speaker->id) }}">{{ $speaker->name }}</a>
-                                    @if($speaker->event_id)
-                                        <div class="text-muted" style="font-size:12px;">{{ optional($speaker->event)->title ?: 'Event speaker' }}</div>
-                                    @endif
                                 </td>
                                 <td>{{ $speaker->job_title }}</td>
                                 <td>{{ $speaker->organisation }}</td>
+                                <td>
+                                    @php $assignedEvents = $speaker->assigned_events ?? collect(); @endphp
+                                    @forelse($assignedEvents as $assignedEvent)
+                                        <div style="margin-bottom:4px;">
+                                            <a href="{{ route('admin.events.edit', $assignedEvent->id) }}">{{ $assignedEvent->title }}</a>
+                                            @if($assignedEvent->slug)
+                                                · <a href="{{ route('events.show', $assignedEvent->slug) }}" target="_blank" rel="noopener">View</a>
+                                            @endif
+                                        </div>
+                                    @empty
+                                        <span class="text-muted">—</span>
+                                    @endforelse
+                                </td>
                                 <td>{{ $speaker->is_public ? 'Yes' : 'No' }}</td>
                                 <td>
                                     <a href="{{ route('admin.events.speaker-library.edit', $speaker->id) }}" class="btn btn-primary btn-xs">Edit</a>
@@ -70,7 +81,7 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="7" class="text-muted">No speakers found.</td></tr>
+                            <tr><td colspan="8" class="text-muted">No speakers found.</td></tr>
                         @endforelse
                     </tbody>
                 </table>

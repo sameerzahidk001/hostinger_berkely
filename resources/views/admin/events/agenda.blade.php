@@ -22,3 +22,4 @@
     @include('admin.events.partials.agenda', ['event' => $row, 'speakerChoices' => $speakerChoices ?? collect()])
 </div>
 @endsection
+@include('admin.partials.type-find-selects')

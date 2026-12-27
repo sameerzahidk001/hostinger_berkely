@@ -161,14 +161,25 @@ class EventSpeaker extends Model
 
     public function agendaRoleLabel(): string
     {
+        $sessionRole = trim((string) ($this->agenda_role ?? ''));
+        if ($sessionRole !== '') {
+            return EventAgendaSession::speakerTypeLabel($sessionRole);
+        }
+
         $role = strtolower(trim((string) ($this->featured_role ?? '')));
 
         return match ($role) {
             'host' => 'Host',
-            'guest_of_honour', 'guest of honour' => 'Guest of Honour',
-            'keynote' => 'Keynote Speaker',
+            'host_speaker', 'host & speaker' => 'Host & Speaker',
+            'co_host', 'co-host' => 'Co-Host',
+            'speaker' => 'Speaker',
+            'guest_speaker' => 'Guest Speaker',
+            'guest_of_honor', 'guest_of_honour', 'guest of honour', 'guest of honor' => 'Guest of Honor',
+            'sponsor_speaker' => 'Sponsor Speaker',
             'moderator' => 'Moderator',
-            default => 'Guest Speaker',
+            'panelist' => 'Panelist',
+            'keynote' => 'Keynote Speaker',
+            default => 'Speaker',
         };
     }
 

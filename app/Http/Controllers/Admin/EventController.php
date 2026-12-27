@@ -223,8 +223,10 @@ class EventController extends Controller
         foreach ($source->agendaSessions as $session) {
             $sessionCopy = $session->replicate();
             $sessionCopy->event_id = $copy->id;
-            $ids = is_array($session->speaker_ids) ? $session->speaker_ids : [];
-            $sessionCopy->speaker_ids = array_values(array_filter(array_map('intval', $ids)));
+            $sessionCopy->speaker_ids = $session->speakerIdList();
+            if (\Illuminate\Support\Facades\Schema::hasColumn('event_agenda_sessions', 'speaker_roles')) {
+                $sessionCopy->speaker_roles = $session->speakerRoleMap();
+            }
             $sessionCopy->save();
         }
         foreach ($source->galleryItems as $item) {
