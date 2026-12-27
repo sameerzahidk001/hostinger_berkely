@@ -35,7 +35,55 @@ class EventSpeakerController extends Controller
             ->paginate(25)
             ->withQueryString();
 
+        $assigned = $this->assignedEventsBySpeaker($speakers->getCollection()->pluck('id')->all());
+        $speakers->getCollection()->each(function (EventSpeaker $speaker) use ($assigned) {
+            $speaker->assigned_events = $assigned[(int) $speaker->id] ?? collect();
+        });
+
         return view('admin.events.speakers', compact('speakers', 'search'));
+    }
+
+    /**
+     * @param  list<int>  $speakerIds
+     * @return array<int, \Illuminate\Support\Collection<int, Event>>
+     */
+    private function assignedEventsBySpeaker(array $speakerIds): array
+    {
+        $speakerIds = array_values(array_unique(array_map('intval', $speakerIds)));
+        $map = [];
+        foreach ($speakerIds as $speakerId) {
+            $map[$speakerId] = [];
+        }
+        if ($speakerIds === []) {
+            return [];
+        }
+
+        \App\Models\EventAgendaSession::ensureTable();
+        foreach (\App\Models\EventAgendaSession::query()->get(['event_id', 'speaker_ids']) as $session) {
+            foreach ($session->speakerIdList() as $speakerId) {
+                if (isset($map[$speakerId])) {
+                    $map[$speakerId][] = (int) $session->event_id;
+                }
+            }
+        }
+        foreach (EventSpeaker::query()->whereIn('id', $speakerIds)->whereNotNull('event_id')->get(['id', 'event_id']) as $speaker) {
+            $map[(int) $speaker->id][] = (int) $speaker->event_id;
+        }
+
+        $eventIds = collect($map)->flatten()->unique()->filter()->values()->all();
+        $events = $eventIds === []
+            ? collect()
+            : Event::query()->whereIn('id', $eventIds)->orderByDesc('starts_at')->get(['id', 'title', 'slug', 'status', 'starts_at'])->keyBy('id');
+
+        $result = [];
+        foreach ($map as $speakerId => $ids) {
+            $result[$speakerId] = collect(array_unique($ids))
+                ->map(fn ($eventId) => $events->get($eventId))
+                ->filter()
+                ->values();
+        }
+
+        return $result;
     }
 
     public function createLibrary()

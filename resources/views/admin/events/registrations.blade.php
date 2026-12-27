@@ -55,7 +55,7 @@
         <div class="ibox">
             <div class="ibox-title"><h5>Filters</h5></div>
             <div class="ibox-content">
-                <form method="GET" class="form-inline">
+                <form method="GET" action="{{ route('admin.events.registrations') }}" class="form-inline">
                     <input type="hidden" name="tab" value="events">
                     <input type="search" name="q" class="form-control" placeholder="Search ID, date, event, city, country, status, counts" value="{{ $search }}" style="min-width:320px;">
                     <select name="when" class="form-control js-type-find" style="margin-left:8px;">
