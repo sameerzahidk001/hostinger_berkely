@@ -9,9 +9,9 @@
     </div>
     <div class="ibox-content">
         <p class="text-muted">
-            Add livestream or replay links. The public <strong>Livestream Gallery</strong> tab appears for
-            <strong>online conferences</strong> when at least one public link is saved.
-            YouTube plays inline from the thumbnail; LinkedIn and Facebook open via Watch.
+            Add a livestream or replay as a link or as embedded code. The public <strong>Livestream Gallery</strong> tab appears for
+            <strong>online conferences</strong> when at least one public item is saved.
+            The video plays in a large centered player.
         </p>
 
         <div style="margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid #eee;">
@@ -32,12 +32,19 @@
                         <input name="title" class="form-control" placeholder="Opening keynote live">
                     </div>
                     <div class="col-md-5 form-group">
-                        <label>URL *</label>
-                        <input name="source_url" class="form-control" required placeholder="https://youtube.com/watch?v=…">
+                        <label>Link</label>
+                        <input name="source_url" class="form-control" placeholder="https://youtube.com/watch?v=…">
                     </div>
                     <div class="col-md-2 form-group">
                         <label>Sort</label>
                         <input type="number" name="sort_order" class="form-control" value="0" min="0">
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-12 form-group">
+                        <label>Embedded code</label>
+                        <textarea name="embed_code" class="form-control" rows="3" placeholder="Paste iframe embed code if you have it. Use a link or embedded code."></textarea>
+                        <p class="help-block">Add either a link or embedded code. If both are added, the embedded code is used for playback.</p>
                     </div>
                 </div>
                 <div class="row">
@@ -71,12 +78,18 @@
                             <input name="title" class="form-control" value="{{ $item->title }}">
                         </div>
                         <div class="col-md-5 form-group">
-                            <label>URL</label>
-                            <input name="source_url" class="form-control" required value="{{ $item->source_url }}">
+                            <label>Link</label>
+                            <input name="source_url" class="form-control" value="{{ $item->source_url }}">
                         </div>
                         <div class="col-md-2 form-group">
                             <label>Sort</label>
                             <input type="number" name="sort_order" class="form-control" value="{{ $item->sort_order }}" min="0">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-12 form-group">
+                            <label>Embedded code</label>
+                            <textarea name="embed_code" class="form-control" rows="3">{{ method_exists($item, 'embedCode') ? $item->embedCode() : '' }}</textarea>
                         </div>
                     </div>
                     <div class="row">
@@ -97,13 +110,13 @@
                         </div>
                     </div>
                 </form>
-                <form method="POST" action="{{ route('admin.events.livestreams.destroy', [$event->id, $item->id]) }}" onsubmit="return confirm('Remove this livestream link?');" style="margin-top:6px;">
+                <form method="POST" action="{{ route('admin.events.livestreams.destroy', [$event->id, $item->id]) }}" onsubmit="return confirm('Remove this livestream?');" style="margin-top:6px;">
                     @csrf @method('DELETE')
                     <button class="btn btn-danger btn-xs">Delete</button>
                 </form>
             </div>
         @empty
-            <p class="text-muted mb-0">No livestream links yet.</p>
+            <p class="text-muted mb-0">No livestreams yet.</p>
         @endforelse
     </div>
 </div>
