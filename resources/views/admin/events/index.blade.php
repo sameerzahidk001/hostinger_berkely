@@ -121,7 +121,7 @@
                     <td>{{ $row->title }}</td>
                     <td>{{ $row->eventTypeLabel() }}</td>
                     <td class="text-muted" style="font-size:12px;">{{ $row->topics->pluck('name')->implode(', ') ?: '—' }}</td>
-                    <td>{{ $row->locationLabel() }}</td>
+                    <td>{{ $row->isPhysical() ? $row->locationLabel() : '' }}</td>
                     <td class="text-muted" style="font-size:12px;">
                         {{ collect($row->enabledApplyOptions())->keys()->map(fn ($k) => \App\Models\EventApplication::typeLabel($k))->implode(', ') ?: '—' }}
                     </td>

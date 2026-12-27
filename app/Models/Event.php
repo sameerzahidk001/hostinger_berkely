@@ -1138,7 +1138,7 @@ class Event extends Model
     public function locationLabel(): string
     {
         if (! $this->isPhysical()) {
-            return $this->eventTypeLabel();
+            return '';
         }
         $parts = array_filter([
             trim((string) ($this->venue ?? '')),
