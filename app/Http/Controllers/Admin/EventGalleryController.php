@@ -35,7 +35,7 @@ class EventGalleryController extends Controller
         $data['is_public'] = $request->boolean('is_public', true);
         EventGallerySection::query()->create($data);
 
-        return back()->with('success', 'Gallery section added.');
+        return $this->galleryBack($eventId, 'Gallery section added.');
     }
 
     public function updateSection(Request $request, string $eventId, string $id)
@@ -56,7 +56,7 @@ class EventGalleryController extends Controller
         $row->is_public = $request->boolean('is_public');
         $row->save();
 
-        return back()->with('success', 'Gallery section updated.');
+        return $this->galleryBack($eventId, 'Gallery section updated.');
     }
 
     public function destroySection(string $eventId, string $id)
@@ -65,7 +65,7 @@ class EventGalleryController extends Controller
         EventGalleryItem::query()->where('event_id', $eventId)->where('section_id', $row->id)->delete();
         $row->delete();
 
-        return back()->with('success', 'Gallery section removed.');
+        return $this->galleryBack($eventId, 'Gallery section removed.');
     }
 
     public function store(Request $request, string $eventId)
@@ -78,23 +78,23 @@ class EventGalleryController extends Controller
         if ($isPhotos) {
             $added = $this->storePhotoBatch($request, $event, $section);
             if ($added < 1) {
-                return back()->with('error', 'Add at least one picture by upload or Zoho Drive URL.');
+                return $this->galleryBack($eventId, 'Add at least one picture by upload or Zoho Drive URL.', 'error');
             }
 
-            return back()->with('success', $added === 1 ? 'Picture added.' : $added . ' pictures added.');
+            return $this->galleryBack($eventId, $added === 1 ? 'Picture added.' : $added . ' pictures added.');
         }
 
         $data = $this->validatedMedia($request, false);
         $filePath = $this->storeUploadedFile($request, 'media_file');
         $sourceUrl = trim((string) ($data['source_url'] ?? ''));
         if ($filePath === null && $sourceUrl === '') {
-            return back()->with('error', 'Upload a picture or video, or paste a Zoho Drive / YouTube URL.');
+            return $this->galleryBack($eventId, 'Upload a picture or video, or paste a Zoho Drive / YouTube URL.', 'error');
         }
 
         $payload = $this->itemPayload($request, $event, $section, $data, $filePath, $sourceUrl);
         EventGalleryItem::query()->create($payload);
 
-        return back()->with('success', 'Gallery item added.');
+        return $this->galleryBack($eventId, 'Gallery item added.');
     }
 
     public function update(Request $request, string $eventId, string $id)
@@ -128,7 +128,7 @@ class EventGalleryController extends Controller
             $row->is_public = $request->boolean('is_public');
             $row->save();
 
-            return back()->with('success', 'Picture updated.');
+            return $this->galleryBack($eventId, 'Picture updated.');
         }
 
         $data = $this->validatedMedia($request, true);
@@ -144,7 +144,7 @@ class EventGalleryController extends Controller
             }
         }
         if ($filePath === null && trim((string) ($row->source_url ?? '')) === '' && trim((string) ($row->file_path ?? '')) === '') {
-            return back()->with('error', 'Upload a picture or video, or paste a Zoho Drive / YouTube URL.');
+            return $this->galleryBack($eventId, 'Upload a picture or video, or paste a Zoho Drive / YouTube URL.', 'error');
         }
         $row->media_type = $data['media_type'];
         $row->title = $data['title'] ?? null;
@@ -164,14 +164,22 @@ class EventGalleryController extends Controller
         $this->applyPerson($row, $request->input('person'));
         $row->save();
 
-        return back()->with('success', 'Gallery item updated.');
+        return $this->galleryBack($eventId, 'Gallery item updated.');
     }
 
     public function destroy(string $eventId, string $id)
     {
         EventGalleryItem::query()->where('event_id', $eventId)->where('id', $id)->delete();
 
-        return back()->with('success', 'Gallery item removed.');
+        return $this->galleryBack($eventId, 'Gallery item removed.');
+    }
+
+    private function galleryBack(string $eventId, string $message, string $type = 'success')
+    {
+        return redirect()
+            ->route('admin.events.edit', $eventId)
+            ->withFragment('gallery')
+            ->with($type, $message);
     }
 
     private function validatedMedia(Request $request, bool $updating): array
