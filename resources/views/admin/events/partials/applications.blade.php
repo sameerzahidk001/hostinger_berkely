@@ -1,9 +1,13 @@
 <div class="ibox" id="applications">
     <div class="ibox-title">
-        <h5>Applications</h5>
+        <h5>Registrations</h5>
         <span class="pull-right text-muted">
-            Enabled:
-            {{ collect($event->enabledApplyOptions())->keys()->map(fn ($k) => \App\Models\EventApplication::typeLabel($k))->implode(', ') ?: 'none' }}
+            @if(method_exists($event, 'registrationsEnabled') && ! $event->registrationsEnabled())
+                Off
+            @else
+                Enabled:
+                {{ collect($event->enabledApplyOptions())->keys()->map(fn ($k) => \App\Models\EventApplication::typeLabel($k))->implode(', ') ?: 'none' }}
+            @endif
         </span>
     </div>
     <div class="ibox-content">
@@ -59,7 +63,7 @@
                 </div>
             </div>
         @empty
-            <p class="text-muted mb-0">No applications yet. Public apply buttons appear only for options enabled above.</p>
+            <p class="text-muted mb-0">No registrations yet. Public register buttons appear only for options enabled above.</p>
         @endforelse
     </div>
 </div>

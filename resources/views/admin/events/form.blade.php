@@ -31,7 +31,7 @@
         <a href="#event-datetime">3. Date and time</a>
         <a href="#event-location">4. Type and location</a>
         <a href="#event-listing">5. Listing card</a>
-        <a href="#event-apply">6. Applications</a>
+        <a href="#event-apply">6. Registrations</a>
         <a href="#event-contact">7. Contact</a>
         <a href="#event-display">8. Public page</a>
         @if($row->exists)
@@ -158,7 +158,10 @@
                         </select>
                     </div>
                 </div>
-                <div class="row">
+                @php
+                    $registrationsEnabledForDates = old('registrations_enabled', $row->registrationsEnabled()) ? true : false;
+                @endphp
+                <div class="row event-registrations-related" style="{{ $registrationsEnabledForDates ? '' : 'display:none;' }}">
                     <div class="col-md-4 form-group">
                         <label>Registration opens (<span class="event-timezone-label">{{ $selectedTimezone }}</span>)</label>
                         <input type="datetime-local" name="registration_open_at" class="form-control"
@@ -259,11 +262,20 @@
         </div>
 
         <div class="ibox event-form-section" id="event-apply">
-            <div class="ibox-title"><h5>6. Applications</h5></div>
+            <div class="ibox-title"><h5>6. Registrations</h5></div>
             <div class="ibox-content">
+                @php
+                    $registrationsEnabled = old('registrations_enabled', $row->registrationsEnabled()) ? true : false;
+                @endphp
+                <label class="checkbox-inline" style="margin-bottom:12px;">
+                    <input type="checkbox" name="registrations_enabled" id="event-registrations-enabled" value="1" {{ $registrationsEnabled ? 'checked' : '' }}>
+                    Enable registrations
+                </label>
+                <p class="help-block">If enabled, registrations are available for this event. If not, registration details are hidden everywhere. New events have this enabled.</p>
+                <div id="event-registrations-details" style="{{ $registrationsEnabled ? '' : 'display:none;' }}">
                 <div class="form-group" style="margin-top:0;">
-                    <label style="display:block;margin-bottom:8px;">Application options (Event Manager)</label>
-                    <p class="text-muted" style="margin-top:0;">Enable only the apply paths this event needs. Leave sponsor/exhibit/award off when not offered.</p>
+                    <label style="display:block;margin-bottom:8px;">Registration options (Event Manager)</label>
+                    <p class="text-muted" style="margin-top:0;">Enable only the registration paths this event needs. Leave sponsor/exhibit/award off when not offered.</p>
                     @foreach(\App\Models\Event::APPLY_OPTIONS as $key => $label)
                         @php $col = 'allow_apply_'.$key; $default = $key === 'award' ? false : true; @endphp
                         <label class="checkbox-inline" style="margin-right:14px;">
@@ -274,6 +286,7 @@
                 </div>
                 @include('admin.events._special-tickets')
                 @include('admin.events._apply-membership-rules')
+                </div>
             </div>
         </div>
 
@@ -384,6 +397,18 @@
                 row.style.display = !needle || hay.indexOf(needle) !== -1 ? 'block' : 'none';
             });
         });
+    }
+    var registrationsToggle = document.getElementById('event-registrations-enabled');
+    var registrationsDetails = document.getElementById('event-registrations-details');
+    if (registrationsToggle && registrationsDetails) {
+        var syncRegistrationsDetails = function () {
+            registrationsDetails.style.display = registrationsToggle.checked ? '' : 'none';
+            document.querySelectorAll('.event-registrations-related').forEach(function (row) {
+                row.style.display = registrationsToggle.checked ? '' : 'none';
+            });
+        };
+        registrationsToggle.addEventListener('change', syncRegistrationsDetails);
+        syncRegistrationsDetails();
     }
     var tzSelect = document.getElementById('event-timezone');
     if (!tzSelect) return;
