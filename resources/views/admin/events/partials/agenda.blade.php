@@ -28,7 +28,7 @@
 </style>
 <div class="ibox" id="agenda">
     <div class="ibox-title">
-        <h5>Agenda</h5>
+        <h5>9. Agenda</h5>
         <a href="#add-session" class="btn btn-primary btn-xs pull-right">+ Add</a>
     </div>
     <div class="ibox-content">

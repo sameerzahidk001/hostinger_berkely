@@ -10,7 +10,7 @@
 @endphp
 <div class="ibox" id="partners">
     <div class="ibox-title">
-        <h5>Overview / Sponsors / Exhibitors / Event by companies</h5>
+        <h5>13. Sponsors / Exhibitors / Event by companies</h5>
         <span class="pull-right text-muted">Choose a company from the list</span>
     </div>
     <div class="ibox-content">

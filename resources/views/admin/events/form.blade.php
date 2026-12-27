@@ -35,11 +35,11 @@
         <a href="#event-contact">7. Contact</a>
         <a href="#event-display">8. Public page</a>
         @if($row->exists)
-            <a href="#agenda-link">Agenda</a>
-            <a href="#packages">Packages</a>
-            <a href="#partners">Partners</a>
-            <a href="#gallery">Gallery</a>
-            <a href="#livestreams">Livestream</a>
+            <a href="#agenda-link">9. Agenda</a>
+            <a href="#livestreams">10. Livestream Gallery</a>
+            <a href="#gallery">11. Gallery</a>
+            <a href="#packages">12. Packages</a>
+            <a href="#partners">13. Sponsors / Exhibitors / Event by</a>
         @endif
     </div>
 
@@ -376,10 +376,10 @@
             <a href="{{ route('admin.events.edit', $row->id) }}" class="btn btn-primary btn-sm">Event details</a>
             <a href="{{ route('admin.events.agenda.edit', $row->id) }}" class="btn btn-white btn-sm">Agenda</a>
         </p>
+        @include('admin.events.partials.livestreams', ['event' => $row])
+        @include('admin.events.partials.gallery', ['event' => $row, 'speakerChoices' => $speakerChoices ?? collect(), 'memberChoices' => $memberChoices ?? collect()])
         @include('admin.events.partials.packages', ['event' => $row])
         @include('admin.events.partials.partners', ['event' => $row])
-        @include('admin.events.partials.gallery', ['event' => $row, 'speakerChoices' => $speakerChoices ?? collect(), 'memberChoices' => $memberChoices ?? collect()])
-        @include('admin.events.partials.livestreams', ['event' => $row])
         <form method="POST" action="{{ route('admin.events.destroy', $row->id) }}" onsubmit="return confirm('Delete this event and its agenda?');">
             @csrf @method('DELETE')
             <button class="btn btn-danger btn-sm">Delete event</button>

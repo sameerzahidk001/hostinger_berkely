@@ -4,7 +4,7 @@
 @endphp
 <div class="ibox" id="livestreams">
     <div class="ibox-title">
-        <h5>Livestream Gallery</h5>
+        <h5>10. Livestream Gallery</h5>
         <span class="pull-right text-muted">Online conferences — YouTube / LinkedIn / Facebook</span>
     </div>
     <div class="ibox-content">
