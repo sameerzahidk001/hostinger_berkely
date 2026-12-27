@@ -279,6 +279,7 @@
                 <label class="checkbox-inline"><input type="checkbox" name="show_speakers" value="1" {{ old('show_speakers', $row->show_speakers) ? 'checked' : '' }}> Show Speakers card</label>
                 <label class="checkbox-inline" style="margin-left:12px;"><input type="checkbox" name="show_agenda" value="1" {{ old('show_agenda', $row->show_agenda) ? 'checked' : '' }}> Show Agenda card</label>
                 <label class="checkbox-inline" style="margin-left:12px;"><input type="checkbox" name="show_gallery" value="1" {{ old('show_gallery', $row->show_gallery) ? 'checked' : '' }}> Show Gallery (placeholder)</label>
+                <p class="help-block" style="margin-top:6px;">These two boxes show the Agenda &amp; speakers section on the public event page. New events already have both ticked. Add the time slots on the Agenda page after the event is saved.</p>
                 <div style="margin-top:14px;">
                     <button class="btn btn-primary">{{ $row->exists ? 'Save event' : 'Create event' }}</button>
                     <a href="{{ route('admin.events.index') }}" class="btn btn-white">Back</a>

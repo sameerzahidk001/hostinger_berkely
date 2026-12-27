@@ -39,9 +39,7 @@
                     <div class="col-md-4 form-group"><label>Organisation</label><input name="organisation" class="form-control" value="{{ old('organisation', $speaker->organisation) }}"></div>
                 </div>
                 <div class="row">
-                    <div class="col-md-4 form-group"><label>Linked Event User ID</label><input type="number" name="user_id" class="form-control" value="{{ old('user_id', $speaker->user_id) }}" placeholder="Optional"></div>
                     <div class="col-md-4 form-group"><label>Credentials / education</label><input name="credentials" class="form-control" value="{{ old('credentials', $speaker->credentials) }}" placeholder="MBA, FCCA…"></div>
-                    <div class="col-md-4 form-group"><label>Featured role</label><input name="featured_role" class="form-control" value="{{ old('featured_role', $speaker->featured_role) }}" placeholder="host / guest_of_honour"></div>
                 </div>
                 @if($speaker->user_id)
                     <p class="help-block"><a href="{{ url('/events/speakers/' . $speaker->user_id) }}" target="_blank" rel="noopener">Open public profile</a></p>
@@ -65,7 +63,6 @@
                     <p><img src="{{ $speaker->photoUrl() }}" alt="" style="max-height:120px;object-fit:cover;"></p>
                 @endif
                 <label><input type="checkbox" name="is_public" value="1" {{ old('is_public', $speaker->exists ? $speaker->is_public : true) ? 'checked' : '' }}> Show on public page</label>
-                <label style="margin-left:12px;"><input type="checkbox" name="is_featured" value="1" {{ old('is_featured', $speaker->is_featured) ? 'checked' : '' }}> Featured (host / guest of honour)</label>
                 <div style="margin-top:12px;">
                     <button class="btn btn-primary btn-sm">{{ $speaker->exists ? 'Save speaker' : 'Add speaker' }}</button>
                     <a href="{{ route('admin.events.speaker-library.index') }}" class="btn btn-white btn-sm">Back to list</a>

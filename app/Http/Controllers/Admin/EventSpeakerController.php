@@ -105,10 +105,9 @@ class EventSpeakerController extends Controller
         $data = $this->validated($request);
         $data['photo'] = $this->storePhoto($request, $data['photo'] ?? null);
         $data['event_id'] = null;
-        $data['user_id'] = ! empty($data['user_id']) ? (int) $data['user_id'] : null;
+        unset($data['user_id'], $data['featured_role']);
         $data['sort_order'] = (int) ($data['sort_order'] ?? 0);
         $data['is_public'] = $request->boolean('is_public', true);
-        $data['is_featured'] = $request->boolean('is_featured');
         EventSpeaker::query()->create($data);
 
         return redirect()->route('admin.events.speaker-library.index')->with('success', 'Speaker added to the list.');
@@ -120,11 +119,10 @@ class EventSpeakerController extends Controller
         $data = $this->validated($request);
         $data['photo'] = $this->storePhoto($request, $data['photo'] ?? $row->photo);
         EventSpeaker::ensureExtraColumns();
-        $data['user_id'] = ! empty($data['user_id']) ? (int) $data['user_id'] : null;
+        unset($data['user_id'], $data['featured_role']);
         $data['sort_order'] = (int) ($data['sort_order'] ?? 0);
         $row->fill($data);
         $row->is_public = $request->boolean('is_public');
-        $row->is_featured = $request->boolean('is_featured');
         $row->save();
 
         return redirect()->route('admin.events.speaker-library.index')->with('success', 'Speaker updated.');
@@ -144,10 +142,9 @@ class EventSpeakerController extends Controller
         $data['photo'] = $this->storePhoto($request, $data['photo'] ?? null);
         EventSpeaker::ensureExtraColumns();
         $data['event_id'] = $event->id;
-        $data['user_id'] = ! empty($data['user_id']) ? (int) $data['user_id'] : null;
+        unset($data['user_id'], $data['featured_role']);
         $data['sort_order'] = (int) ($data['sort_order'] ?? 0);
         $data['is_public'] = $request->boolean('is_public', true);
-        $data['is_featured'] = $request->boolean('is_featured');
         EventSpeaker::query()->create($data);
 
         return back()->with('success', 'Speaker added.');
@@ -159,11 +156,10 @@ class EventSpeakerController extends Controller
         $data = $this->validated($request);
         $data['photo'] = $this->storePhoto($request, $data['photo'] ?? $row->photo);
         EventSpeaker::ensureExtraColumns();
-        $data['user_id'] = ! empty($data['user_id']) ? (int) $data['user_id'] : null;
+        unset($data['user_id'], $data['featured_role']);
         $data['sort_order'] = (int) ($data['sort_order'] ?? 0);
         $row->fill($data);
         $row->is_public = $request->boolean('is_public');
-        $row->is_featured = $request->boolean('is_featured');
         $row->save();
 
         return back()->with('success', 'Speaker updated.');
