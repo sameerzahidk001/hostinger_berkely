@@ -508,6 +508,12 @@ class EventController extends Controller
                 'registration_close_at' => 'Registration close time must be earlier than the event start time.',
             ]);
         }
+        if ($registrationsEnabled && ! empty($data['registration_open_at']) && ! empty($data['registration_close_at'])
+            && $data['registration_open_at'] >= $data['registration_close_at']) {
+            throw ValidationException::withMessages([
+                'registration_open_at' => 'Registration open date must be earlier than the registration close time.',
+            ]);
+        }
 
         foreach (['seo_title', 'meta_description', 'focus_keyword', 'keywords', 'thumbnail_alt', 'robots_index', 'robots_follow'] as $seoField) {
             unset($data[$seoField]);
