@@ -1,6 +1,10 @@
 @php
     $packageHeading = trim((string) ($packageHeading ?? 'Sponsorship & exhibitor packages'));
     $packageIntro = $packageIntro ?? '';
+    $packageKind = strtolower(trim((string) ($packageKind ?? 'both')));
+    if (! in_array($packageKind, ['sponsor', 'exhibitor', 'both'], true)) {
+        $packageKind = 'both';
+    }
     $sponsorPackages = collect();
     $exhibitorPackages = collect();
     try {
@@ -10,10 +14,10 @@
                 ->where('is_template', true)
                 ->where('is_active', true)
                 ->orderBy('sort_order')
-                ->orderBy('name')
+                ->orderBy('id')
                 ->get();
-            $sponsorPackages = $rows->where('kind', 'sponsor')->values();
-            $exhibitorPackages = $rows->where('kind', 'exhibitor')->values();
+            $sponsorPackages = $packageKind === 'exhibitor' ? collect() : $rows->where('kind', 'sponsor')->values();
+            $exhibitorPackages = $packageKind === 'sponsor' ? collect() : $rows->where('kind', 'exhibitor')->values();
         }
     } catch (\Throwable $e) {
         $sponsorPackages = collect();
@@ -76,7 +80,9 @@
                 <div class="text-gray-700 mb-5">{!! render_cms_html($packageIntro) !!}</div>
             @endif
             @if($sponsorPackages->isNotEmpty())
-                <h3 class="text-lg font-semibold text-[#000435] mb-3">Sponsorship packages</h3>
+                @if($packageKind === 'both')
+                    <h3 class="text-lg font-semibold text-[#000435] mb-3">Sponsorship packages</h3>
+                @endif
                 <div class="events-package-cards-grid mb-6">
                     @foreach($sponsorPackages as $pkg)
                         <article class="events-package-card">
@@ -91,7 +97,9 @@
                 </div>
             @endif
             @if($exhibitorPackages->isNotEmpty())
-                <h3 class="text-lg font-semibold text-[#000435] mb-3">Exhibitor packages</h3>
+                @if($packageKind === 'both')
+                    <h3 class="text-lg font-semibold text-[#000435] mb-3">Exhibitor packages</h3>
+                @endif
                 <div class="events-package-cards-grid">
                     @foreach($exhibitorPackages as $pkg)
                         <article class="events-package-card">

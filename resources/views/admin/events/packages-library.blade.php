@@ -33,6 +33,7 @@
                         <select name="currency" class="form-control js-type-find">@foreach(\App\Models\Event::CURRENCIES as $c)<option>{{ $c }}</option>@endforeach</select>
                     </div>
                     <div class="col-md-2 form-group"><label>Amount</label><input type="number" step="0.01" min="0" name="amount" class="form-control" value="0"></div>
+                    <div class="col-md-2 form-group"><label>Sequence</label><input type="number" min="0" name="sort_order" class="form-control" value="{{ ((int) $templates->max('sort_order')) + 1 }}"></div>
                 </div>
                 <div class="form-group"><label>Features</label><textarea name="features" class="form-control text-editor" rows="6"></textarea></div>
                 <button class="btn btn-primary btn-sm">Save package</button>
@@ -46,7 +47,7 @@
             <table class="table table-bordered">
                 <thead>
                     <tr>
-                        <th>ID</th>
+                        <th>Sequence</th>
                         <th>Kind</th>
                         <th>Name</th>
                         <th>Fee</th>
@@ -57,7 +58,7 @@
                 <tbody>
                     @forelse($templates as $tpl)
                         <tr>
-                            <td>{{ $tpl->id }}</td>
+                            <td>{{ $tpl->sort_order }}</td>
                             <td>{{ ucfirst($tpl->kind) }}</td>
                             <td>{{ $tpl->name }}</td>
                             <td>{{ $tpl->feeLabel() }}</td>
