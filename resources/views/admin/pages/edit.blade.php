@@ -688,6 +688,10 @@
                                     $eventScope = $section['event_scope'] ?? 'all';
                                     $showEventTabs = array_key_exists('show_tabs', $section) ? in_array((string) $section['show_tabs'], ['1', 'true', 'on', 'yes'], true) : true;
                                     $showEventFilters = array_key_exists('show_filters', $section) ? in_array((string) $section['show_filters'], ['1', 'true', 'on', 'yes'], true) : true;
+                                    $showTypeFilter = array_key_exists('show_type_filter', $section) ? in_array((string) $section['show_type_filter'], ['1', 'true', 'on', 'yes'], true) : $showEventFilters;
+                                    $showTopicFilter = array_key_exists('show_topic_filter', $section) ? in_array((string) $section['show_topic_filter'], ['1', 'true', 'on', 'yes'], true) : $showEventFilters;
+                                    $selectedCardTypes = $section['default_types'] ?? [];
+                                    $selectedCardTopics = $section['default_topics'] ?? [];
                                 @endphp
                                 <div class="wrapper wrapper-content animated fadeInRight ibox-container" style="padding-bottom:0px;">
                                     <div class="ibox float-e-margins" style="margin-bottom: 0;">
@@ -738,21 +742,17 @@
                                                     <input type="number" min="1" max="48" id="sections_{{ $i }}_per_page"
                                                         name="sections[{{ $i }}][per_page]" value="{{ $section['per_page'] ?? 20 }}" class="form-control">
                                                 </div>
-                                                <div class="col-md-4">
-                                                    <label for="sections_{{ $i }}_default_type" class="form-label">Default type:</label>
-                                                    <select id="sections_{{ $i }}_default_type" name="sections[{{ $i }}][default_type]" class="form-control">
-                                                        @include('events.public._type-options', ['selectedType' => $section['default_type'] ?? ''])
-                                                    </select>
-                                                </div>
-                                                <div class="col-md-4">
-                                                    <label for="sections_{{ $i }}_default_topic" class="form-label">Default topic:</label>
-                                                    <select id="sections_{{ $i }}_default_topic" name="sections[{{ $i }}][default_topic]" class="form-control">
-                                                        <option value="">All topics</option>
-                                                        @foreach($eventCardTopics as $topic)
-                                                            <option value="{{ $topic->slug }}" @selected(($section['default_topic'] ?? '') === $topic->slug)>{{ $topic->name }}</option>
-                                                        @endforeach
-                                                    </select>
-                                                </div>
+                                                @include('admin.pages._event-card-type-topic', [
+                                                    'fieldPrefix' => 'sections[' . $i . ']',
+                                                    'fieldId' => 'sections_' . $i,
+                                                    'topicOptions' => $eventCardTopics,
+                                                    'selectedTypes' => $selectedCardTypes,
+                                                    'selectedTopics' => $selectedCardTopics,
+                                                    'legacyType' => $section['default_type'] ?? '',
+                                                    'legacyTopic' => $section['default_topic'] ?? '',
+                                                    'showTypeFilter' => $showTypeFilter,
+                                                    'showTopicFilter' => $showTopicFilter,
+                                                ])
                                                 <div class="col-md-4">
                                                     <label for="sections_{{ $i }}_default_location" class="form-label">Default location:</label>
                                                     <input type="text" id="sections_{{ $i }}_default_location" name="sections[{{ $i }}][default_location]"
@@ -3486,6 +3486,41 @@
         @endphp
         window.eventCardTopicOptions = @json($eventCardTopicOptionsHtml);
         @php
+            $eventCardTopicChoices = [];
+            try {
+                if (class_exists(\App\Models\EventTopic::class) && \Illuminate\Support\Facades\Schema::hasTable('event_topics')) {
+                    foreach (\App\Models\EventTopic::query()->where('is_active', true)->orderBy('sort_order')->orderBy('name')->get() as $topicOption) {
+                        $eventCardTopicChoices[] = ['slug' => (string) $topicOption->slug, 'name' => (string) $topicOption->name];
+                    }
+                }
+            } catch (\Throwable $e) {
+                $eventCardTopicChoices = [];
+            }
+            $eventCardTypeChoices = [];
+            try {
+                foreach (\App\Models\Event::typeOptions(true) as $typeKey => $typeLabel) {
+                    $eventCardTypeChoices[] = ['slug' => (string) $typeKey, 'name' => (string) $typeLabel];
+                }
+            } catch (\Throwable $e) {
+                $eventCardTypeChoices = [
+                    ['slug' => 'physical_conference', 'name' => 'Physical conference'],
+                    ['slug' => 'online_conference', 'name' => 'Online conference'],
+                ];
+            }
+        @endphp
+        window.eventCardTopicChoices = @json($eventCardTopicChoices);
+        window.eventCardTypeChoices = @json($eventCardTypeChoices);
+        window.eventCardCheckboxHtml = function (count, field, choices, emptyLabel) {
+            var html = '';
+            (choices || []).forEach(function (choice) {
+                html += '<label class="form-check form-label" style="display:block;margin:0 0 4px;">'
+                    + '<input type="checkbox" name="sections[' + count + '][' + field + '][]" value="' + String(choice.slug || '').replace(/"/g, '&quot;') + '"> '
+                    + String(choice.name || '')
+                    + '</label>';
+            });
+            return html || '<p class="text-muted mb-0">' + emptyLabel + '</p>';
+        };
+        @php
             $eventCardTypeOptionsHtml = '<option value="">All types</option>';
             try {
                 foreach (\App\Models\Event::typeOptions(true) as $typeKey => $typeLabel) {
@@ -5948,18 +5983,29 @@
                                                                             <label for="sections_${count}_per_page" class="form-label">Events per page:</label>
                                                                             <input type="number" min="1" max="48" id="sections_${count}_per_page" name="sections[${count}][per_page]" class="form-control" value="20">
                                                                         </div>
-                                                                        <div class="col-md-4">
-                                                                            <label for="sections_${count}_default_type" class="form-label">Default type:</label>
-                                                                            <select id="sections_${count}_default_type" name="sections[${count}][default_type]" class="form-control">
-                                                                                ${window.eventCardTypeOptions || '<option value="">All types</option>'}
-                                                                            </select>
+                                                                        <div class="col-md-6">
+                                                                            <label class="form-label d-block">Type:</label>
+                                                                            <p class="text-muted mb-1" style="font-size:12px;">Tick one type, or several. Leave all unticked for every type.</p>
+                                                                            <div style="border:1px solid #e5e7eb;padding:8px 10px;max-height:180px;overflow:auto;background:#fff;">
+                                                                                ${window.eventCardCheckboxHtml(count, 'default_types', window.eventCardTypeChoices, 'No types yet.')}
+                                                                            </div>
+                                                                            <input type="hidden" name="sections[${count}][show_type_filter]" value="0">
+                                                                            <label class="form-check form-label" style="margin-top:6px;">
+                                                                                <input type="checkbox" name="sections[${count}][show_type_filter]" value="1" checked>
+                                                                                Show Type filter
+                                                                            </label>
                                                                         </div>
-                                                                        <div class="col-md-4">
-                                                                            <label for="sections_${count}_default_topic" class="form-label">Default topic:</label>
-                                                                            <select id="sections_${count}_default_topic" name="sections[${count}][default_topic]" class="form-control">
-                                                                                <option value="">All topics</option>
-                                                                                ${window.eventCardTopicOptions || ''}
-                                                                            </select>
+                                                                        <div class="col-md-6">
+                                                                            <label class="form-label d-block">Topic:</label>
+                                                                            <p class="text-muted mb-1" style="font-size:12px;">Tick one topic, or several. Leave all unticked for every topic.</p>
+                                                                            <div style="border:1px solid #e5e7eb;padding:8px 10px;max-height:180px;overflow:auto;background:#fff;">
+                                                                                ${window.eventCardCheckboxHtml(count, 'default_topics', window.eventCardTopicChoices, 'No topics yet.')}
+                                                                            </div>
+                                                                            <input type="hidden" name="sections[${count}][show_topic_filter]" value="0">
+                                                                            <label class="form-check form-label" style="margin-top:6px;">
+                                                                                <input type="checkbox" name="sections[${count}][show_topic_filter]" value="1" checked>
+                                                                                Show Topic filter
+                                                                            </label>
                                                                         </div>
                                                                         <div class="col-md-4">
                                                                             <label for="sections_${count}_default_location" class="form-label">Default location:</label>

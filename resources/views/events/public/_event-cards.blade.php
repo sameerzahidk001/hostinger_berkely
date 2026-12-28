@@ -16,6 +16,12 @@
         )));
     }
     $topics = $listing->topics();
+    $allowedTopics = array_values(array_filter((array) ($filters['allowed_topics'] ?? [])));
+    if ($allowedTopics !== []) {
+        $topics = $topics->filter(fn ($topic) => in_array((string) $topic->slug, $allowedTopics, true))->values();
+    }
+    $showTypeFilter = ! empty($filters['show_type_filter']);
+    $showTopicFilter = ! empty($filters['show_topic_filter']);
     $year = (int) now()->format('Y');
     $tab = $filters['tab'];
     $showTabs = ! empty($filters['show_tabs']);
@@ -96,9 +102,10 @@
         </div>
     @endif
 
-    @if($showFilters)
+    @if($showFilters || $showTypeFilter || $showTopicFilter)
         <form method="GET" action="{{ $currentUrl }}"
               class="mb-8 border border-gray-200 bg-white p-3 flex flex-col lg:flex-row lg:flex-nowrap lg:items-end gap-3 text-sm overflow-x-auto">
+            @if($showFilters)
             <div class="min-w-[8.5rem] flex-1">
                 <label class="block text-xs text-gray-500 mb-1">When</label>
                 <select name="year" class="js-type-find w-full border p-2" data-placeholder="Type to find year">
@@ -109,21 +116,29 @@
                     <option value="custom" @selected(($filters['year'] ?? '')==='custom')>Custom range</option>
                 </select>
             </div>
+            @endif
+            @if($showTypeFilter)
             <div class="min-w-[8.5rem] flex-1">
                 <label class="block text-xs text-gray-500 mb-1">Type</label>
                 <select name="type" class="js-type-find w-full border p-2" data-placeholder="Type to find type">
-                    @include('events.public._type-options', ['selectedType' => $filters['type'] ?? ''])
+                    @include('events.public._type-options', ['selectedType' => $filters['type'] ?? '', 'allowedTypes' => $filters['allowed_types'] ?? []])
                 </select>
             </div>
+            @endif
+            @if($showTopicFilter)
             <div class="min-w-[8.5rem] flex-1">
                 <label class="block text-xs text-gray-500 mb-1">Topic</label>
                 <select name="topic" class="js-type-find w-full border p-2" data-placeholder="Type to find topic">
-                    <option value="">All topics</option>
+                    @if($allowedTopics === [] || $topics->count() !== 1)
+                        <option value="">All topics</option>
+                    @endif
                     @foreach($topics as $topic)
                         <option value="{{ $topic->slug }}" @selected(($filters['topic'] ?? '')===$topic->slug)>{{ $topic->name }}</option>
                     @endforeach
                 </select>
             </div>
+            @endif
+            @if($showFilters)
             <div class="min-w-[9rem] flex-1">
                 <label class="block text-xs text-gray-500 mb-1">Location</label>
                 <input name="location" class="w-full border p-2" value="{{ $filters['location'] ?? '' }}" placeholder="City or country">
@@ -144,6 +159,7 @@
                 <label class="block text-xs text-gray-500 mb-1">To</label>
                 <input type="date" name="to" class="w-full border p-2" value="{{ $filters['to'] ?? '' }}">
             </div>
+            @endif
             <div class="flex items-end gap-2 shrink-0 pb-0.5">
                 <button class="bg-[#000435] text-white px-4 py-2">Filter</button>
                 <a href="{{ $resetUrl }}" class="border px-4 py-2 no-underline text-[#000435]">Reset</a>

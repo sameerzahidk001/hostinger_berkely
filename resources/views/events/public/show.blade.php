@@ -293,12 +293,32 @@
         font-weight: 700;
         line-height: 1.35;
     }
+    #agenda .agenda-slot-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 16px;
+        padding: 8px 12px 0;
+        color: #1f2937;
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.3;
+    }
+    #agenda .agenda-slot-meta span {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+    }
+    #agenda .agenda-slot-meta img {
+        width: 18px;
+        height: 18px;
+        object-fit: contain;
+        flex: 0 0 18px;
+    }
     #agenda .agenda-slot-time { flex: 0 0 auto; }
     #agenda .agenda-slot-topic {
         flex: 1 1 220px;
         min-width: 0;
-        padding-left: 14px;
-        border-left: 2px solid #f0c14b;
     }
     #agenda .agenda-slot-place { flex: 0 0 auto; margin-left: auto; text-align: right; }
     #agenda .agenda-slot-desc {
@@ -872,19 +892,18 @@
             <h2 class="{{ $sectionHeading }} mb-3">{{ $sectionNumbers['agenda'] }}. Agenda &amp; speakers</h2>
             @forelse($agendaByDay as $dayKey => $sessions)
                 <div class="mb-8">
-                    @if($agendaByDay->count() > 1)
-                        <h3 class="text-lg font-semibold text-[#1c5fb8] mb-3">
-                            {{ $dayKey === 'undated' ? 'Programme' : \Carbon\Carbon::parse($dayKey)->format('l, d M Y') }}
-                        </h3>
-                    @endif
                     <div class="flex flex-col gap-3">
                         @foreach($sessions as $session)
                             @php
                                 $linked = $session->linkedSpeakers();
                                 $topicTitle = trim((string) $session->title);
+                                $topicTitle = trim($topicTitle, " \t\n\r\0\x0B\"“”'");
                                 $topicLabel = stripos($topicTitle, 'Topic:') === 0
                                     ? $topicTitle
                                     : 'Topic: "' . $topicTitle . '"';
+                                $sessionDateLabel = method_exists($row, 'agendaDisplayDateLabel')
+                                    ? $row->agendaDisplayDateLabel($session)
+                                    : ($dayKey === 'undated' ? 'Date TBC' : \Carbon\Carbon::parse($dayKey)->format('l, d M Y'));
                                 $sessionDescription = trim((string) $session->description);
                                 $descriptionMentionsSpeaker = $linked->contains(fn ($sp) => trim((string) $sp->name) !== '' && stripos($sessionDescription, $sp->name) !== false);
                                 $descriptionIsDuplicate = $sessionDescription !== '' && (
@@ -898,8 +917,17 @@
                                 ], fn ($v) => $v !== ''));
                             @endphp
                             <article class="agenda-slot">
+                                <div class="agenda-slot-meta">
+                                    <span>
+                                        <img src="{{ asset('images/events/icon-calendar.svg') }}" alt="Date" width="18" height="18">
+                                        {{ $sessionDateLabel }}
+                                    </span>
+                                    <span>
+                                        <img src="{{ asset('images/events/icon-time.svg') }}" alt="Time" width="18" height="18">
+                                        {{ $session->timeLabel() ?: 'TBC' }} {{ $tz }}
+                                    </span>
+                                </div>
                                 <div class="agenda-slot-head">
-                                    <div class="agenda-slot-time">Time: {{ $session->timeLabel() ?: 'TBC' }} {{ $tz }}</div>
                                     <div class="agenda-slot-topic">{{ $topicLabel }}</div>
                                     @if($placeBits !== [])
                                         <div class="agenda-slot-place">{{ implode(' | ', $placeBits) }}</div>
