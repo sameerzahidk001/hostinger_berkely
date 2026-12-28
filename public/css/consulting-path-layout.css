@@ -1,0 +1,19 @@
+/* Consulting path only. Text-only banners follow the copy, same as journal/events. */
+body.consulting-path-layout .cms-banner-section.cms-banner-text-only,
+body.consulting-path-layout .cms-banner-section:not(:has(.cms-banner-media-col)) {
+  min-height: 0 !important;
+}
+body.consulting-path-layout .cms-banner-copy-col {
+  box-sizing: border-box;
+  padding: 30px 24px;
+}
+@media (min-width: 768px) {
+  body.consulting-path-layout .cms-banner-copy-col {
+    padding-right: 48px;
+  }
+}
+@media (min-width: 1200px) {
+  body.consulting-path-layout .cms-banner-copy-col {
+    padding-left: 72px;
+  }
+}
