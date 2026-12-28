@@ -679,20 +679,7 @@
             justify-content: center;
         }
         .event-livestream-side {
-            gap: 12px;
-        }
-        .event-livestream-side .event-livestream-stage {
-            flex: 1 1 0;
-            min-height: 0;
-            display: flex;
-        }
-        .event-livestream-side .event-livestream-frame {
-            padding-top: 0;
-            height: 100%;
-            width: 100%;
-        }
-        .event-livestream-side .event-livestream-meta {
-            display: none;
+            gap: 16px;
         }
     }
     .event-livestream-stage {
@@ -727,6 +714,10 @@
         border: 0;
         display: block;
         object-fit: cover;
+    }
+    .event-livestream-side .event-livestream-frame img {
+        object-fit: contain;
+        background: #0b1020;
     }
     .event-livestream-meta {
         padding: 12px 0 0;
@@ -1233,16 +1224,6 @@
                     });
                 });
 
-                function syncLivestreamHeight() {
-                    var layout = document.querySelector('.event-livestream-layout');
-                    if (!layout) return;
-                    var frame = layout.querySelector('.event-livestream-main .event-livestream-frame');
-                    var side = layout.querySelector('.event-livestream-side');
-                    if (!frame || !side) return;
-                    side.style.height = window.innerWidth < 900 ? '' : frame.getBoundingClientRect().height + 'px';
-                }
-                window.addEventListener('resize', syncLivestreamHeight);
-                syncLivestreamHeight();
             })();
         </script>
     @endif
