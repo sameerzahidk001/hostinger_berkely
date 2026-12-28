@@ -345,12 +345,15 @@ class PublicEventController extends Controller
         }
 
         $relatedEvents = collect();
+        $upcomingEvents = collect();
         $primaryTopic = $row->topics->first();
         if ($primaryTopic) {
             $now = now();
-            $relatedEvents = $primaryTopic->publishedEvents()
+            $topicEvents = $primaryTopic->publishedEvents()
                 ->with('topics')
-                ->where('events.id', '!=', $row->id)
+                ->where('events.id', '!=', $row->id);
+
+            $relatedEvents = (clone $topicEvents)
                 ->where(function ($q) use ($now) {
                     $q->whereNotNull('ends_at')->where('ends_at', '<', $now)
                         ->orWhere(function ($q2) use ($now) {
@@ -358,10 +361,22 @@ class PublicEventController extends Controller
                         });
                 })
                 ->orderByDesc('starts_at')
-                ->limit(8)
+                ->limit(12)
+                ->get();
+
+            $upcomingEvents = (clone $topicEvents)
+                ->where(function ($q) use ($now) {
+                    $q->whereNull('starts_at')
+                        ->orWhere('starts_at', '>=', $now)
+                        ->orWhere(function ($q2) use ($now) {
+                            $q2->whereNotNull('ends_at')->where('ends_at', '>=', $now);
+                        });
+                })
+                ->orderBy('starts_at')
+                ->limit(12)
                 ->get();
         }
 
-        return view('events.public.show', compact('row', 'agendaByDay', 'featured', 'regularSpeakers', 'canReview', 'myReview', 'relatedEvents'));
+        return view('events.public.show', compact('row', 'agendaByDay', 'featured', 'regularSpeakers', 'canReview', 'myReview', 'relatedEvents', 'upcomingEvents'));
     }
 }
