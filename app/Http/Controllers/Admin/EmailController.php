@@ -16,6 +16,9 @@ class EmailController extends Controller
     {
         app(StudyMaterialService::class)->ensureEmailTemplates();
         (new \Database\Seeders\LmsAssessmentEmailTemplateSeeder())->run();
+        if (class_exists(\App\Services\EventRegistrationMailer::class)) {
+            \App\Services\EventRegistrationMailer::ensureTemplates();
+        }
 
         $emails = Email::query()
             ->whereNotIn('name', Email::unusedTemplateNames())
@@ -86,6 +89,9 @@ class EmailController extends Controller
      */
     public function edit($id)
     {
+        if (class_exists(\App\Services\EventRegistrationMailer::class)) {
+            \App\Services\EventRegistrationMailer::ensureTemplates();
+        }
         $email = Email::findOrFail($id);
         return view('admin.emails.edit', compact('email'));
     }

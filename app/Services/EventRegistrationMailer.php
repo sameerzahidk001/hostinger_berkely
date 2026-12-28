@@ -16,6 +16,7 @@ class EventRegistrationMailer
                 'subject' => 'Registration confirmation — {event_title}',
                 'body' => '<p>Dear {name},</p>'
                     . '<p>Thank you for your <strong>{apply_type}</strong> registration for <strong>{event_title}</strong>.</p>'
+                    . self::eventDetailsHtml()
                     . '<p><strong>Registration fee:</strong> {fee}</p>'
                     . '<p><strong>Status:</strong> {status}</p>'
                     . '<p><strong>Payment:</strong> {payment_status}</p>'
@@ -26,6 +27,7 @@ class EventRegistrationMailer
                 'subject' => 'Your event ticket — {event_title}',
                 'body' => '<p>Dear {name},</p>'
                     . '<p>Your ticket for <strong>{event_title}</strong> is ready.</p>'
+                    . self::eventDetailsHtml()
                     . '<p><strong>Ticket type:</strong> {ticket_type}</p>'
                     . '<p><strong>Ticket code:</strong> {ticket_code}</p>'
                     . '<p><a href="{ticket_url}">Open your ticket pass</a></p>'
@@ -50,6 +52,37 @@ class EventRegistrationMailer
 
         self::ensureTicketTypePlaceholder();
         self::ensureTicketAttachedNote();
+        self::ensureEventDetailPlaceholders();
+    }
+
+    private static function eventDetailsHtml(): string
+    {
+        return '<p><strong>Event type:</strong> {event_type}</p>'
+            . '<p><strong>Date:</strong> {event_date}</p>'
+            . '<p><strong>Time:</strong> {event_time}</p>'
+            . '<p><strong>Venue:</strong> {event_venue}</p>';
+    }
+
+    private static function ensureEventDetailPlaceholders(): void
+    {
+        foreach (['event-registration-confirmation', 'event-ticket-qr'] as $name) {
+            $template = Email::query()->where('name', $name)->first();
+            if (! $template || str_contains((string) $template->body, '{event_date}')) {
+                continue;
+            }
+
+            $body = (string) $template->body;
+            $block = self::eventDetailsHtml();
+            $updated = preg_replace(
+                '/(<p\b[^>]*>.*?\{event_title\}.*?<\/p>)/is',
+                '$1' . $block,
+                $body,
+                1,
+                $count
+            );
+            $template->body = ($count && is_string($updated)) ? $updated : ($body . $block);
+            $template->save();
+        }
     }
 
     private static function ensureTicketAttachedNote(): void
@@ -167,10 +200,31 @@ class EventRegistrationMailer
             ? $application->ticketTypeLabel()
             : '—';
 
+        $eventDate = $event && method_exists($event, 'listingDateLabel') ? $event->listingDateLabel() : 'Date TBC';
+        $eventTime = $event && method_exists($event, 'listingTimeLabel') ? $event->listingTimeLabel() : 'Time TBC';
+        $eventTimezone = $event ? (string) ($event->timezone ?: config('app.timezone')) : (string) config('app.timezone');
+        $eventType = $event && method_exists($event, 'eventTypeLabel') ? $event->eventTypeLabel() : 'Conference';
+        $eventVenue = 'Venue TBC';
+        if ($event) {
+            if (method_exists($event, 'isPhysical') && ! $event->isPhysical()) {
+                $eventVenue = 'Online';
+            } elseif (method_exists($event, 'venueDisplayLabel')) {
+                $eventVenue = $event->venueDisplayLabel() ?: 'Venue TBC';
+            } else {
+                $eventVenue = trim((string) ($event->venue ?? '')) ?: 'Venue TBC';
+            }
+        }
+
         return [
             '{name}' => (string) ($user->name ?? ''),
             '{email}' => (string) ($user->email ?? ''),
             '{event_title}' => (string) ($event->title ?? 'Event'),
+            '{event_type}' => $eventType,
+            '{event_date}' => $eventDate,
+            '{event_time}' => $eventTime,
+            '{event_timezone}' => $eventTimezone,
+            '{event_datetime}' => trim($eventDate . ' ' . $eventTime),
+            '{event_venue}' => $eventVenue,
             '{apply_type}' => EventApplication::typeLabel((string) $application->apply_as),
             '{fee}' => $application->feeLabel(),
             '{status}' => ucfirst((string) $application->status),
@@ -210,6 +264,10 @@ class EventRegistrationMailer
         $subject = 'Registration confirmation — ' . $placeholders['{event_title}'];
         $body = '<p>Dear ' . e($placeholders['{name}']) . ',</p>'
             . '<p>Thank you for your <strong>' . e($placeholders['{apply_type}']) . '</strong> registration for <strong>' . e($placeholders['{event_title}']) . '</strong>.</p>'
+            . '<p><strong>Event type:</strong> ' . e($placeholders['{event_type}']) . '</p>'
+            . '<p><strong>Date:</strong> ' . e($placeholders['{event_date}']) . '</p>'
+            . '<p><strong>Time:</strong> ' . e($placeholders['{event_time}']) . '</p>'
+            . '<p><strong>Venue:</strong> ' . e($placeholders['{event_venue}']) . '</p>'
             . '<p><strong>Registration fee:</strong> ' . e($placeholders['{fee}']) . '</p>'
             . '<p><strong>Status:</strong> ' . e($placeholders['{status}']) . '</p>'
             . '<p><strong>Payment:</strong> ' . e($placeholders['{payment_status}']) . '</p>'
