@@ -312,7 +312,21 @@ class PublicEventController extends Controller
             return app(\App\Http\Controllers\WelcomeController::class)->pages('events/' . $slug);
         }
 
-        $agendaByDay = $row->agendaSessions->groupBy(function ($session) {
+        $agendaSessions = $row->agendaSessions
+            ->sortBy(function ($session) use ($row) {
+                $day = method_exists($row, 'agendaDisplayDate')
+                    ? $row->agendaDisplayDate($session)
+                    : (optional($session->day_date)->format('Y-m-d') ?: 'undated');
+                $time = trim((string) ($session->starts_at ?? '')) ?: '99:99';
+
+                return $day . ' ' . $time . ' ' . str_pad((string) $session->id, 8, '0', STR_PAD_LEFT);
+            })
+            ->values();
+        $agendaByDay = $agendaSessions->groupBy(function ($session) use ($row) {
+            if (method_exists($row, 'agendaDisplayDate')) {
+                return $row->agendaDisplayDate($session);
+            }
+
             return optional($session->day_date)->format('Y-m-d') ?: 'undated';
         });
 

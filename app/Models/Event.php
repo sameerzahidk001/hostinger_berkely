@@ -685,6 +685,29 @@ class Event extends Model
         return $this->ends_at !== null && now()->gt($this->ends_at);
     }
 
+    public function agendaDisplayDate($session): string
+    {
+        $tz = $this->timezone ?: config('app.timezone');
+        $start = $this->starts_at ? $this->starts_at->copy()->timezone($tz)->format('Y-m-d') : null;
+        $end = $this->ends_at ? $this->ends_at->copy()->timezone($tz)->format('Y-m-d') : $start;
+        $day = optional($session->day_date ?? null)->format('Y-m-d');
+        if ($start && ($day === null || $day === '' || $day < $start || ($end && $day > $end))) {
+            return $start;
+        }
+
+        return $day ?: 'undated';
+    }
+
+    public function agendaDisplayDateLabel($session): string
+    {
+        $day = $this->agendaDisplayDate($session);
+        if ($day === 'undated') {
+            return 'Date TBC';
+        }
+
+        return \Carbon\Carbon::parse($day)->format('l, d M Y');
+    }
+
     public function hasPastDate(): bool
     {
         if ($this->hasStarted()) {

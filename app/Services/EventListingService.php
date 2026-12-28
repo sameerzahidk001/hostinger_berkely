@@ -37,19 +37,29 @@ class EventListingService
             }
         }
 
-        $lockedType = trim((string) ($defaults['default_type'] ?? ''));
-        $lockedTopic = trim((string) ($defaults['default_topic'] ?? ''));
+        $allowedTypes = $this->selectedValues($defaults, 'default_types', 'default_type');
+        $allowedTopics = $this->selectedValues($defaults, 'default_topics', 'default_topic');
+        $lockedType = count($allowedTypes) === 1 ? $allowedTypes[0] : '';
+        $lockedTopic = count($allowedTopics) === 1 ? $allowedTopics[0] : '';
         $lockedLocation = trim((string) ($defaults['default_location'] ?? ''));
         $lockedYear = trim((string) ($defaults['default_year'] ?? 'all')) ?: 'all';
         $lockedFrom = trim((string) ($defaults['default_from'] ?? ''));
         $lockedTo = trim((string) ($defaults['default_to'] ?? ''));
 
-        $typeFilter = ($showFilters || $request->query->has('type'))
+        $showTypeFilter = $this->flag($defaults, 'show_type_filter', $showFilters);
+        $showTopicFilter = $this->flag($defaults, 'show_topic_filter', $showFilters);
+        $typeFilter = ($showTypeFilter || $request->query->has('type'))
             ? trim((string) $request->query('type', $lockedType))
             : $lockedType;
-        $topicSlug = ($showFilters || $request->query->has('topic'))
+        $topicSlug = ($showTopicFilter || $request->query->has('topic'))
             ? trim((string) $request->query('topic', $lockedTopic))
             : $lockedTopic;
+        if ($typeFilter !== '' && $allowedTypes !== [] && ! in_array($typeFilter, $allowedTypes, true)) {
+            $typeFilter = $lockedType;
+        }
+        if ($topicSlug !== '' && $allowedTopics !== [] && ! in_array($topicSlug, $allowedTopics, true)) {
+            $topicSlug = $lockedTopic;
+        }
         $location = ($showFilters || $request->query->has('location'))
             ? trim((string) $request->query('location', $lockedLocation))
             : $lockedLocation;
@@ -93,6 +103,10 @@ class EventListingService
             'tab' => $tab,
             'show_tabs' => $showTabs,
             'show_filters' => $showFilters,
+            'show_type_filter' => $showTypeFilter,
+            'show_topic_filter' => $showTopicFilter,
+            'allowed_types' => $allowedTypes,
+            'allowed_topics' => $allowedTopics,
             'type' => $typeFilter,
             'topic' => $topicSlug,
             'location' => $location,
@@ -134,14 +148,20 @@ class EventListingService
             $query->orderByDesc('starts_at');
         }
 
+        $allowedTypes = array_values(array_filter((array) ($filters['allowed_types'] ?? [])));
         $typeFilter = (string) ($filters['type'] ?? '');
         if ($typeFilter !== '' && array_key_exists($typeFilter, Event::typeOptions(false))) {
             $query->where('event_type', $typeFilter);
+        } elseif ($allowedTypes !== []) {
+            $query->whereIn('event_type', $allowedTypes);
         }
 
+        $allowedTopics = array_values(array_filter((array) ($filters['allowed_topics'] ?? [])));
         $topicSlug = trim((string) ($filters['topic'] ?? ''));
         if ($topicSlug !== '') {
             $query->whereHas('topics', fn ($q) => $q->where('event_topics.slug', $topicSlug));
+        } elseif ($allowedTopics !== []) {
+            $query->whereHas('topics', fn ($q) => $q->whereIn('event_topics.slug', $allowedTopics));
         }
 
         $location = trim((string) ($filters['location'] ?? ''));
@@ -251,6 +271,27 @@ class EventListingService
     /**
      * @param  array<string, mixed>  $defaults
      */
+    /**
+     * @param  array<string, mixed>  $defaults
+     * @return list<string>
+     */
+    private function selectedValues(array $defaults, string $listKey, string $singleKey): array
+    {
+        $raw = $defaults[$listKey] ?? null;
+        if (is_string($raw) && $raw !== '') {
+            $raw = preg_split('/\s*,\s*/', $raw) ?: [];
+        }
+        if (! is_array($raw) || $raw === []) {
+            $single = trim((string) ($defaults[$singleKey] ?? ''));
+
+            return $single !== '' ? [$single] : [];
+        }
+
+        return array_values(array_unique(array_filter(array_map(function ($value) {
+            return trim((string) $value);
+        }, $raw))));
+    }
+
     private function flag(array $defaults, string $key, bool $default): bool
     {
         if (! array_key_exists($key, $defaults)) {
