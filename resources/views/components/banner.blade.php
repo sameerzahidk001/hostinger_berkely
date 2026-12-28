@@ -22,11 +22,11 @@
 
 {{-- Mobile: text then image below. Desktop: 50/50 row. Nav clearance via .cms-banner-section. --}}
 <section
-    class="cms-banner-section flex flex-col md:flex-row md:items-stretch relative min-h-0 md:min-h-[491px] overflow-hidden"
+    class="cms-banner-section flex flex-col md:flex-row md:items-stretch relative min-h-0 {{ $hasImage ? 'md:min-h-[491px] cms-banner-has-image' : 'cms-banner-text-only' }} overflow-hidden"
     style="background-color: {{ $resolvedBannerBg }}"
     id="section-{{$id}}"
 >
-    <div class="cms-banner-copy-col relative z-20 flex text-white min-[1200px]:pl-[72px] md:pr-12 py-[30px] px-6 {{ $hasImage ? 'w-full md:w-1/2' : 'w-full max-w-5xl' }} m-0 flex-col justify-center{{ $bannerIsArabic ? ' arabic-copy' : '' }}">
+    <div class="cms-banner-copy-col relative z-20 flex text-white min-[1200px]:pl-[72px] md:pr-12 py-[30px] px-6 {{ $hasImage ? 'w-full md:w-1/2' : 'w-full' }} m-0 flex-col justify-center{{ $bannerIsArabic ? ' arabic-copy' : '' }}">
         @if (isset($breadcrumb) && count($breadcrumb) > 0)
             <nav aria-label="Breadcrumb" class="items-center gap-1 flex flex-wrap text-[11px] md:text-[12px] text-white/70 font-normal leading-tight tracking-wide mb-3 md:mb-4">
                 @foreach ($breadcrumb as $index => $crumb)

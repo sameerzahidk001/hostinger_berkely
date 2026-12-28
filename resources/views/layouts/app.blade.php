@@ -230,10 +230,29 @@
                 margin-top: 64px !important;
             }
         }
-        /* Desktop banner image stays locked to the banner height */
+        .cms-banner-copy-col {
+            box-sizing: border-box;
+            padding: 30px 24px;
+        }
         @media (min-width: 768px) {
-            .cms-banner-section {
+            .cms-banner-copy-col {
+                padding-right: 48px;
+            }
+        }
+        @media (min-width: 1200px) {
+            .cms-banner-copy-col {
+                padding-left: 72px;
+            }
+        }
+        /* Image banners keep the tall split layout. Text-only banners follow the copy. */
+        @media (min-width: 768px) {
+            .cms-banner-section.cms-banner-has-image,
+            .cms-banner-section:has(.cms-banner-media-col) {
                 min-height: 491px;
+            }
+            .cms-banner-section.cms-banner-text-only,
+            .cms-banner-section:not(:has(.cms-banner-media-col)) {
+                min-height: 0;
             }
             .cms-banner-media-col {
                 align-self: stretch;
@@ -445,12 +464,15 @@
         $menus = public_menus_without_disabled_pages($menus ?? []);
     }
 @endphp
-<body class="min-h-screen flex flex-col{{ $isJournalPathLayout ? ' journal-path-layout' : '' }}{{ $isEventsPathLayout ? ' events-path-layout' : '' }}">
+<body class="min-h-screen flex flex-col{{ $isJournalPathLayout ? ' journal-path-layout' : '' }}{{ $isEventsPathLayout ? ' events-path-layout' : '' }}{{ $isConsultingPathLayout ? ' consulting-path-layout' : '' }}">
     @if($isJournalPathLayout)
     <link rel="stylesheet" href="{{ asset('css/journal-path-layout.css') }}?v=7">
     @endif
     @if($isEventsPathLayout)
     <link rel="stylesheet" href="{{ asset('css/events-path-layout.css') }}?v=1">
+    @endif
+    @if($isConsultingPathLayout)
+    <link rel="stylesheet" href="{{ asset('css/consulting-path-layout.css') }}?v=1">
     @endif
     <header>
         {!! strip_waf_captcha_html($settings->header_settings ?? '') !!}
