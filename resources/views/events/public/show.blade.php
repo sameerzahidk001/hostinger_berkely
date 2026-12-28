@@ -103,12 +103,6 @@
     $relatedEvents = collect($relatedEvents ?? []);
     $showUpcomingEvents = $upcomingEvents->isNotEmpty();
     $showPastEvents = $relatedEvents->isNotEmpty();
-    if ($showUpcomingEvents) {
-        $sectionNumbers['upcoming'] = ++$sectionNo;
-    }
-    if ($showPastEvents) {
-        $sectionNumbers['related'] = ++$sectionNo;
-    }
 @endphp
 @php
     $tabBase = 'px-2 py-1 border no-underline whitespace-nowrap text-[10px] leading-none sm:text-[11px] font-semibold';
@@ -663,6 +657,27 @@
     .event-carousel-prev { left: 0; }
     .event-carousel-next { right: 0; }
     .event-carousel-slide .events-public-card { height: 100%; }
+    .event-livestream-layout {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 20px;
+        align-items: start;
+    }
+    .event-livestream-side {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+    @media (min-width: 900px) {
+        .event-livestream-layout {
+            grid-template-columns: 50% minmax(0, 1fr);
+            gap: 24px;
+        }
+        .event-livestream-layout.is-single {
+            grid-template-columns: 50%;
+            justify-content: center;
+        }
+    }
     .event-livestream-stage {
         width: 100%;
         max-width: none;
@@ -670,6 +685,13 @@
         position: static;
         left: auto;
         transform: none;
+    }
+    .event-livestream-side .event-livestream-meta h3 {
+        font-size: 15px;
+        margin-bottom: 8px;
+    }
+    .event-livestream-side .event-livestream-meta a {
+        padding: 6px 12px;
     }
     .event-livestream-frame {
         position: relative;
@@ -821,8 +843,6 @@
                 @if($showEventBy)<a href="#event-by" data-event-tab class="{{ $tabIdle }}">{{ $sectionNumbers['eventBy'] }}. Event by</a>@endif
                 <a href="#contact" data-event-tab class="{{ $tabIdle }}">{{ $sectionNumbers['contact'] }}. Contact</a>
                 <a href="#reviews" data-event-tab class="{{ $tabIdle }}">{{ $sectionNumbers['reviews'] }}. Reviews</a>
-                @if($showUpcomingEvents)<a href="#upcoming-events" data-event-tab class="{{ $tabIdle }}">{{ $sectionNumbers['upcoming'] }}. Upcoming Events</a>@endif
-                @if($showPastEvents)<a href="#related-events" data-event-tab class="{{ $tabIdle }}">{{ $sectionNumbers['related'] }}. Past Events</a>@endif
             </nav>
         </div>
         @if($row->showCountdown())
@@ -1154,61 +1174,21 @@
     @if($showLivestreamTab)
         <section class="mb-12" id="livestream-gallery">
             <h2 class="{{ $sectionHeading }} mb-6" style="text-align:center;">{{ $sectionNumbers['livestream'] }}. Livestream Gallery</h2>
-            <div class="event-carousel" data-event-carousel data-visible="3">
-                <button type="button" class="event-carousel-btn event-carousel-prev" data-carousel-prev aria-label="Previous videos">‹</button>
-                <div class="event-carousel-viewport">
-                    <div class="event-carousel-track" data-carousel-track>
-            @foreach($livestreams as $stream)
-                @php
-                    $thumb = $stream->resolvedThumbnailUrl();
-                    $embed = method_exists($stream, 'playerEmbedUrl') ? $stream->playerEmbedUrl() : $stream->youtubeEmbedUrl();
-                    $watchUrl = $stream->watchUrl();
-                    $streamTitle = $stream->title ?: $stream->platformLabel() . ' livestream';
-                @endphp
-                <div class="event-carousel-slide">
-                <article class="event-livestream-stage" data-livestream-card>
-                    <div class="event-livestream-frame">
-                        @if($embed)
-                            <button type="button"
-                                data-yt-play
-                                data-embed="{{ $embed }}"
-                                aria-label="Play {{ $streamTitle }}"
-                                style="position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;cursor:pointer;background:transparent;">
-                                @if($thumb)
-                                    <img src="{{ $thumb }}" alt="{{ $streamTitle }}" loading="lazy">
-                                @else
-                                    <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;">{{ $stream->platformLabel() }}</div>
-                                @endif
-                                <span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;">
-                                    <span style="display:inline-flex;align-items:center;justify-content:center;width:72px;height:72px;border-radius:999px;background:#c41e3a;color:#fff;font-size:28px;box-shadow:0 8px 20px rgba(0,0,0,0.28);">▶</span>
-                                </span>
-                            </button>
-                            <div class="hidden" data-yt-frame-wrap style="position:absolute;inset:0;"></div>
-                        @else
-                            <a href="{{ $watchUrl }}" target="_blank" rel="noopener noreferrer" style="position:absolute;inset:0;display:block;text-decoration:none;">
-                                @if($thumb)
-                                    <img src="{{ $thumb }}" alt="{{ $streamTitle }}" loading="lazy">
-                                @else
-                                    <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;">{{ $stream->platformLabel() }} stream</div>
-                                @endif
-                                <span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;">
-                                    <span style="display:inline-flex;align-items:center;justify-content:center;width:72px;height:72px;border-radius:999px;background:#c41e3a;color:#fff;font-size:28px;">▶</span>
-                                </span>
-                            </a>
-                        @endif
+            @php
+                $mainStream = $livestreams->first();
+                $sideStreams = $livestreams->slice(1)->values();
+            @endphp
+            <div class="event-livestream-layout {{ $sideStreams->isEmpty() ? 'is-single' : '' }}">
+                @if($mainStream)
+                    @include('events.public._livestream-card', ['stream' => $mainStream])
+                @endif
+                @if($sideStreams->isNotEmpty())
+                    <div class="event-livestream-side">
+                        @foreach($sideStreams as $stream)
+                            @include('events.public._livestream-card', ['stream' => $stream])
+                        @endforeach
                     </div>
-                    <div class="event-livestream-meta">
-                        <p class="text-xs uppercase tracking-wide text-crimson font-semibold mb-1">{{ $stream->platformLabel() }}</p>
-                        <h3 class="text-lg font-semibold text-[#000435] mb-3">{{ $streamTitle }}</h3>
-                        <a href="{{ $watchUrl }}" target="_blank" rel="noopener noreferrer"
-                           class="inline-block text-center bg-crimson text-white px-4 py-2 no-underline text-sm font-semibold">Watch</a>
-                    </div>
-                </article>
-                </div>
-            @endforeach
-                    </div>
-                </div>
-                <button type="button" class="event-carousel-btn event-carousel-next" data-carousel-next aria-label="Next videos">›</button>
+                @endif
             </div>
         </section>
         <script>
@@ -1438,7 +1418,7 @@
 
     @if($showUpcomingEvents)
     <section class="mb-12" id="upcoming-events">
-        <h2 class="{{ $sectionHeading }}">{{ $sectionNumbers['upcoming'] }}. Upcoming Events</h2>
+        <h2 class="{{ $sectionHeading }}">Upcoming Events</h2>
         <div class="event-carousel event-carousel--events" data-event-carousel data-visible="5">
             <button type="button" class="event-carousel-btn event-carousel-prev" data-carousel-prev aria-label="Previous upcoming events">‹</button>
             <div class="event-carousel-viewport">
@@ -1457,7 +1437,7 @@
 
     @if($showPastEvents)
     <section class="mb-12" id="related-events">
-        <h2 class="{{ $sectionHeading }}">{{ $sectionNumbers['related'] }}. Past Events</h2>
+        <h2 class="{{ $sectionHeading }}">Past Events</h2>
         <div class="event-carousel event-carousel--events" data-event-carousel data-visible="5">
             <button type="button" class="event-carousel-btn event-carousel-prev" data-carousel-prev aria-label="Previous past events">‹</button>
             <div class="event-carousel-viewport">
