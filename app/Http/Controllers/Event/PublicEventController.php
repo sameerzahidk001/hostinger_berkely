@@ -331,16 +331,12 @@ class PublicEventController extends Controller
         }
 
         $relatedEvents = collect();
-        $topicIds = $row->topics->pluck('id')->filter()->values()->all();
-        if ($topicIds !== []) {
+        $primaryTopic = $row->topics->first();
+        if ($primaryTopic) {
             $now = now();
-            $relatedEvents = Event::query()
+            $relatedEvents = $primaryTopic->publishedEvents()
                 ->with('topics')
-                ->where('status', 'published')
-                ->where('id', '!=', $row->id)
-                ->whereHas('topics', function ($topics) use ($topicIds) {
-                    $topics->whereIn('event_topics.id', $topicIds);
-                })
+                ->where('events.id', '!=', $row->id)
                 ->where(function ($q) use ($now) {
                     $q->whereNotNull('ends_at')->where('ends_at', '<', $now)
                         ->orWhere(function ($q2) use ($now) {
