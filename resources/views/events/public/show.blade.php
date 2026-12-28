@@ -99,7 +99,9 @@
     }
     $sectionNumbers['contact'] = ++$sectionNo;
     $sectionNumbers['reviews'] = ++$sectionNo;
+    $upcomingEvents = collect($upcomingEvents ?? []);
     $relatedEvents = collect($relatedEvents ?? []);
+    $sectionNumbers['upcoming'] = ++$sectionNo;
     $sectionNumbers['related'] = ++$sectionNo;
 @endphp
 @php
@@ -600,37 +602,63 @@
     }
     /* Clear the fixed site nav when jumping to section tabs */
     #overview, #agenda, #venue, #register, #sponsors, #exhibitors,
-    #livestream-gallery, #gallery, #event-by, #reviews, #contact, #related-events {
+    #livestream-gallery, #gallery, #event-by, #reviews, #contact, #upcoming-events, #related-events {
         scroll-margin-top: 80px;
     }
-    .event-related-grid {
-        display: grid;
-        grid-template-columns: 1fr;
-        gap: 20px;
+    .event-carousel {
+        position: relative;
+        padding: 0 46px;
     }
-    @media (min-width: 640px) {
-        .event-related-grid {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
+    .event-carousel-viewport {
+        overflow: hidden;
+    }
+    .event-carousel-track {
+        display: flex;
+        gap: 20px;
+        transition: transform 0.28s ease;
+    }
+    .event-carousel-slide {
+        flex: 0 0 100%;
+        min-width: 0;
+    }
+    @media (min-width: 768px) {
+        .event-carousel-slide {
+            flex-basis: calc((100% - 20px) / 2);
         }
     }
     @media (min-width: 1024px) {
-        .event-related-grid {
-            grid-template-columns: repeat(4, minmax(0, 1fr));
+        .event-carousel-slide {
+            flex-basis: calc((100% - 40px) / 3);
         }
     }
+    .event-carousel-btn {
+        position: absolute;
+        top: 38%;
+        width: 36px;
+        height: 36px;
+        border: 0;
+        border-radius: 999px;
+        background: #000435;
+        color: #fff;
+        font-size: 22px;
+        line-height: 1;
+        cursor: pointer;
+        z-index: 2;
+    }
+    .event-carousel-btn[disabled] {
+        opacity: 0.35;
+        cursor: default;
+    }
+    .event-carousel-prev { left: 0; }
+    .event-carousel-next { right: 0; }
+    .event-carousel-slide .events-public-card { height: 100%; }
     .event-livestream-stage {
-        width: 50%;
-        max-width: 50%;
-        margin: 0 auto 28px;
+        width: 100%;
+        max-width: none;
+        margin: 0;
         position: static;
         left: auto;
         transform: none;
-    }
-    @media (max-width: 767px) {
-        .event-livestream-stage {
-            width: 92%;
-            max-width: 92%;
-        }
     }
     .event-livestream-frame {
         position: relative;
@@ -782,7 +810,8 @@
                 @if($showEventBy)<a href="#event-by" data-event-tab class="{{ $tabIdle }}">{{ $sectionNumbers['eventBy'] }}. Event by</a>@endif
                 <a href="#contact" data-event-tab class="{{ $tabIdle }}">{{ $sectionNumbers['contact'] }}. Contact</a>
                 <a href="#reviews" data-event-tab class="{{ $tabIdle }}">{{ $sectionNumbers['reviews'] }}. Reviews</a>
-                <a href="#related-events" data-event-tab class="{{ $tabIdle }}">{{ $sectionNumbers['related'] }}. Related Events</a>
+                <a href="#upcoming-events" data-event-tab class="{{ $tabIdle }}">{{ $sectionNumbers['upcoming'] }}. Upcoming Events</a>
+                <a href="#related-events" data-event-tab class="{{ $tabIdle }}">{{ $sectionNumbers['related'] }}. Past Events</a>
             </nav>
         </div>
         @if($row->showCountdown())
@@ -1114,6 +1143,10 @@
     @if($showLivestreamTab)
         <section class="mb-12" id="livestream-gallery">
             <h2 class="{{ $sectionHeading }} mb-6" style="text-align:center;">{{ $sectionNumbers['livestream'] }}. Livestream Gallery</h2>
+            <div class="event-carousel" data-event-carousel data-visible="3">
+                <button type="button" class="event-carousel-btn event-carousel-prev" data-carousel-prev aria-label="Previous videos">‹</button>
+                <div class="event-carousel-viewport">
+                    <div class="event-carousel-track" data-carousel-track>
             @foreach($livestreams as $stream)
                 @php
                     $thumb = $stream->resolvedThumbnailUrl();
@@ -1121,6 +1154,7 @@
                     $watchUrl = $stream->watchUrl();
                     $streamTitle = $stream->title ?: $stream->platformLabel() . ' livestream';
                 @endphp
+                <div class="event-carousel-slide">
                 <article class="event-livestream-stage" data-livestream-card>
                     <div class="event-livestream-frame">
                         @if($embed)
@@ -1159,7 +1193,12 @@
                            class="inline-block text-center bg-crimson text-white px-4 py-2 no-underline text-sm font-semibold">Watch</a>
                     </div>
                 </article>
+                </div>
             @endforeach
+                    </div>
+                </div>
+                <button type="button" class="event-carousel-btn event-carousel-next" data-carousel-next aria-label="Next videos">›</button>
+            </div>
         </section>
         <script>
             (function () {
@@ -1386,13 +1425,42 @@
         @endforelse
     </section>
 
+    <section class="mb-12" id="upcoming-events">
+        <h2 class="{{ $sectionHeading }}">{{ $sectionNumbers['upcoming'] }}. Upcoming Events</h2>
+        @if($upcomingEvents->isNotEmpty())
+            <div class="event-carousel" data-event-carousel data-visible="3">
+                <button type="button" class="event-carousel-btn event-carousel-prev" data-carousel-prev aria-label="Previous upcoming events">‹</button>
+                <div class="event-carousel-viewport">
+                    <div class="event-carousel-track" data-carousel-track>
+                        @foreach($upcomingEvents as $event)
+                            <div class="event-carousel-slide">
+                                @include('events.public._event-card', ['event' => $event])
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+                <button type="button" class="event-carousel-btn event-carousel-next" data-carousel-next aria-label="Next upcoming events">›</button>
+            </div>
+        @else
+            <p class="text-gray-500">No upcoming events in this topic yet.</p>
+        @endif
+    </section>
+
     <section class="mb-12" id="related-events">
-        <h2 class="{{ $sectionHeading }}">{{ $sectionNumbers['related'] }}. Related Events</h2>
+        <h2 class="{{ $sectionHeading }}">{{ $sectionNumbers['related'] }}. Past Events</h2>
         @if($relatedEvents->isNotEmpty())
-            <div class="event-related-grid">
-                @foreach($relatedEvents as $event)
-                    @include('events.public._event-card', ['event' => $event])
-                @endforeach
+            <div class="event-carousel" data-event-carousel data-visible="3">
+                <button type="button" class="event-carousel-btn event-carousel-prev" data-carousel-prev aria-label="Previous past events">‹</button>
+                <div class="event-carousel-viewport">
+                    <div class="event-carousel-track" data-carousel-track>
+                        @foreach($relatedEvents as $event)
+                            <div class="event-carousel-slide">
+                                @include('events.public._event-card', ['event' => $event])
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+                <button type="button" class="event-carousel-btn event-carousel-next" data-carousel-next aria-label="Next past events">›</button>
             </div>
         @else
             <p class="text-gray-500">No past events in this topic yet.</p>
@@ -1403,5 +1471,57 @@
 </div>
 
 @include('events.public._upgrade-register-popup', ['eventRow' => $row])
+
+<script>
+    (function () {
+        function visibleCount() {
+            if (window.innerWidth >= 1024) return 3;
+            if (window.innerWidth >= 768) return 2;
+            return 1;
+        }
+
+        function setupCarousel(root) {
+            var track = root.querySelector('[data-carousel-track]');
+            var prev = root.querySelector('[data-carousel-prev]');
+            var next = root.querySelector('[data-carousel-next]');
+            if (!track || !prev || !next) return;
+
+            var index = 0;
+
+            function slideStep() {
+                var slide = track.querySelector('.event-carousel-slide');
+                if (!slide) return 0;
+                var gap = 20;
+                return slide.getBoundingClientRect().width + gap;
+            }
+
+            function maxIndex() {
+                return Math.max(0, track.querySelectorAll('.event-carousel-slide').length - visibleCount());
+            }
+
+            function render() {
+                var max = maxIndex();
+                if (index > max) index = max;
+                if (index < 0) index = 0;
+                track.style.transform = 'translateX(' + (-index * slideStep()) + 'px)';
+                prev.disabled = index <= 0;
+                next.disabled = index >= max;
+            }
+
+            prev.addEventListener('click', function () {
+                index -= 1;
+                render();
+            });
+            next.addEventListener('click', function () {
+                index += 1;
+                render();
+            });
+            window.addEventListener('resize', render);
+            render();
+        }
+
+        document.querySelectorAll('[data-event-carousel]').forEach(setupCarousel);
+    })();
+</script>
 
 @endsection
