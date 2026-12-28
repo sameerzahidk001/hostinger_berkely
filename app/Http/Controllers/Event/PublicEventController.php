@@ -361,7 +361,7 @@ class PublicEventController extends Controller
                         });
                 })
                 ->orderByDesc('starts_at')
-                ->limit(12)
+                ->limit(20)
                 ->get();
 
             $upcomingEvents = (clone $topicEvents)
@@ -373,7 +373,7 @@ class PublicEventController extends Controller
                         });
                 })
                 ->orderBy('starts_at')
-                ->limit(12)
+                ->limit(20)
                 ->get();
         }
 

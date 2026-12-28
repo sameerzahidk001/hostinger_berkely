@@ -101,8 +101,14 @@
     $sectionNumbers['reviews'] = ++$sectionNo;
     $upcomingEvents = collect($upcomingEvents ?? []);
     $relatedEvents = collect($relatedEvents ?? []);
-    $sectionNumbers['upcoming'] = ++$sectionNo;
-    $sectionNumbers['related'] = ++$sectionNo;
+    $showUpcomingEvents = $upcomingEvents->isNotEmpty();
+    $showPastEvents = $relatedEvents->isNotEmpty();
+    if ($showUpcomingEvents) {
+        $sectionNumbers['upcoming'] = ++$sectionNo;
+    }
+    if ($showPastEvents) {
+        $sectionNumbers['related'] = ++$sectionNo;
+    }
 @endphp
 @php
     $tabBase = 'px-2 py-1 border no-underline whitespace-nowrap text-[10px] leading-none sm:text-[11px] font-semibold';
@@ -631,6 +637,11 @@
             flex-basis: calc((100% - 40px) / 3);
         }
     }
+    @media (min-width: 1280px) {
+        .event-carousel--events .event-carousel-slide {
+            flex-basis: calc((100% - 80px) / 5);
+        }
+    }
     .event-carousel-btn {
         position: absolute;
         top: 38%;
@@ -810,8 +821,8 @@
                 @if($showEventBy)<a href="#event-by" data-event-tab class="{{ $tabIdle }}">{{ $sectionNumbers['eventBy'] }}. Event by</a>@endif
                 <a href="#contact" data-event-tab class="{{ $tabIdle }}">{{ $sectionNumbers['contact'] }}. Contact</a>
                 <a href="#reviews" data-event-tab class="{{ $tabIdle }}">{{ $sectionNumbers['reviews'] }}. Reviews</a>
-                <a href="#upcoming-events" data-event-tab class="{{ $tabIdle }}">{{ $sectionNumbers['upcoming'] }}. Upcoming Events</a>
-                <a href="#related-events" data-event-tab class="{{ $tabIdle }}">{{ $sectionNumbers['related'] }}. Past Events</a>
+                @if($showUpcomingEvents)<a href="#upcoming-events" data-event-tab class="{{ $tabIdle }}">{{ $sectionNumbers['upcoming'] }}. Upcoming Events</a>@endif
+                @if($showPastEvents)<a href="#related-events" data-event-tab class="{{ $tabIdle }}">{{ $sectionNumbers['related'] }}. Past Events</a>@endif
             </nav>
         </div>
         @if($row->showCountdown())
@@ -1425,47 +1436,43 @@
         @endforelse
     </section>
 
+    @if($showUpcomingEvents)
     <section class="mb-12" id="upcoming-events">
         <h2 class="{{ $sectionHeading }}">{{ $sectionNumbers['upcoming'] }}. Upcoming Events</h2>
-        @if($upcomingEvents->isNotEmpty())
-            <div class="event-carousel" data-event-carousel data-visible="3">
-                <button type="button" class="event-carousel-btn event-carousel-prev" data-carousel-prev aria-label="Previous upcoming events">‹</button>
-                <div class="event-carousel-viewport">
-                    <div class="event-carousel-track" data-carousel-track>
-                        @foreach($upcomingEvents as $event)
-                            <div class="event-carousel-slide">
-                                @include('events.public._event-card', ['event' => $event])
-                            </div>
-                        @endforeach
-                    </div>
+        <div class="event-carousel event-carousel--events" data-event-carousel data-visible="5">
+            <button type="button" class="event-carousel-btn event-carousel-prev" data-carousel-prev aria-label="Previous upcoming events">‹</button>
+            <div class="event-carousel-viewport">
+                <div class="event-carousel-track" data-carousel-track>
+                    @foreach($upcomingEvents as $event)
+                        <div class="event-carousel-slide">
+                            @include('events.public._event-card', ['event' => $event])
+                        </div>
+                    @endforeach
                 </div>
-                <button type="button" class="event-carousel-btn event-carousel-next" data-carousel-next aria-label="Next upcoming events">›</button>
             </div>
-        @else
-            <p class="text-gray-500">No upcoming events in this topic yet.</p>
-        @endif
+            <button type="button" class="event-carousel-btn event-carousel-next" data-carousel-next aria-label="Next upcoming events">›</button>
+        </div>
     </section>
+    @endif
 
+    @if($showPastEvents)
     <section class="mb-12" id="related-events">
         <h2 class="{{ $sectionHeading }}">{{ $sectionNumbers['related'] }}. Past Events</h2>
-        @if($relatedEvents->isNotEmpty())
-            <div class="event-carousel" data-event-carousel data-visible="3">
-                <button type="button" class="event-carousel-btn event-carousel-prev" data-carousel-prev aria-label="Previous past events">‹</button>
-                <div class="event-carousel-viewport">
-                    <div class="event-carousel-track" data-carousel-track>
-                        @foreach($relatedEvents as $event)
-                            <div class="event-carousel-slide">
-                                @include('events.public._event-card', ['event' => $event])
-                            </div>
-                        @endforeach
-                    </div>
+        <div class="event-carousel event-carousel--events" data-event-carousel data-visible="5">
+            <button type="button" class="event-carousel-btn event-carousel-prev" data-carousel-prev aria-label="Previous past events">‹</button>
+            <div class="event-carousel-viewport">
+                <div class="event-carousel-track" data-carousel-track>
+                    @foreach($relatedEvents as $event)
+                        <div class="event-carousel-slide">
+                            @include('events.public._event-card', ['event' => $event])
+                        </div>
+                    @endforeach
                 </div>
-                <button type="button" class="event-carousel-btn event-carousel-next" data-carousel-next aria-label="Next past events">›</button>
             </div>
-        @else
-            <p class="text-gray-500">No past events in this topic yet.</p>
-        @endif
+            <button type="button" class="event-carousel-btn event-carousel-next" data-carousel-next aria-label="Next past events">›</button>
+        </div>
     </section>
+    @endif
 
     <p class="text-sm"><a href="{{ route('events.index') }}" class="text-[#1c5fb8] underline">← All events</a></p>
 </div>
@@ -1474,10 +1481,12 @@
 
 <script>
     (function () {
-        function visibleCount() {
-            if (window.innerWidth >= 1024) return 3;
-            if (window.innerWidth >= 768) return 2;
-            return 1;
+        function visibleCount(root) {
+            var max = parseInt(root.getAttribute('data-visible') || '3', 10) || 3;
+            if (window.innerWidth < 768) return 1;
+            if (window.innerWidth < 1024) return Math.min(2, max);
+            if (max >= 5 && window.innerWidth < 1280) return Math.min(3, max);
+            return max;
         }
 
         function setupCarousel(root) {
@@ -1496,7 +1505,7 @@
             }
 
             function maxIndex() {
-                return Math.max(0, track.querySelectorAll('.event-carousel-slide').length - visibleCount());
+                return Math.max(0, track.querySelectorAll('.event-carousel-slide').length - visibleCount(root));
             }
 
             function render() {
