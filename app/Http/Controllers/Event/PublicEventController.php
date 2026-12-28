@@ -330,6 +330,28 @@ class PublicEventController extends Controller
                 ->first();
         }
 
-        return view('events.public.show', compact('row', 'agendaByDay', 'featured', 'regularSpeakers', 'canReview', 'myReview'));
+        $relatedEvents = collect();
+        $topicIds = $row->topics->pluck('id')->filter()->values()->all();
+        if ($topicIds !== []) {
+            $now = now();
+            $relatedEvents = Event::query()
+                ->with('topics')
+                ->where('status', 'published')
+                ->where('id', '!=', $row->id)
+                ->whereHas('topics', function ($topics) use ($topicIds) {
+                    $topics->whereIn('event_topics.id', $topicIds);
+                })
+                ->where(function ($q) use ($now) {
+                    $q->whereNotNull('ends_at')->where('ends_at', '<', $now)
+                        ->orWhere(function ($q2) use ($now) {
+                            $q2->whereNull('ends_at')->whereNotNull('starts_at')->where('starts_at', '<', $now);
+                        });
+                })
+                ->orderByDesc('starts_at')
+                ->limit(8)
+                ->get();
+        }
+
+        return view('events.public.show', compact('row', 'agendaByDay', 'featured', 'regularSpeakers', 'canReview', 'myReview', 'relatedEvents'));
     }
 }

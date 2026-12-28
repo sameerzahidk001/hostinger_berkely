@@ -99,6 +99,8 @@
     }
     $sectionNumbers['contact'] = ++$sectionNo;
     $sectionNumbers['reviews'] = ++$sectionNo;
+    $relatedEvents = collect($relatedEvents ?? []);
+    $sectionNumbers['related'] = ++$sectionNo;
 @endphp
 @php
     $tabBase = 'px-2 py-1 border no-underline whitespace-nowrap text-[10px] leading-none sm:text-[11px] font-semibold';
@@ -139,7 +141,8 @@
         background: rgba(0, 0, 0, 0.64);
         -webkit-backdrop-filter: blur(8px);
         backdrop-filter: blur(8px);
-        top: 64px;
+        position: relative;
+        top: auto;
     }
     #event-hero-pin {
         display: none;
@@ -266,22 +269,8 @@
             display: inline;
         }
         #event-hero-pin {
-            display: block;
+            display: none;
             height: 0;
-        }
-        #event-sticky-hero.is-pinned {
-            position: fixed;
-            top: 64px;
-            left: 0;
-            right: 0;
-            width: 100%;
-            z-index: 30;
-            transform: translateY(0);
-            transition: transform 0.28s ease;
-        }
-        #event-sticky-hero.is-pinned.is-collapsed {
-            transform: translateY(calc(-100% - 4px));
-            pointer-events: none;
         }
     }
     #event-sticky-hero h1 {
@@ -587,17 +576,26 @@
     }
     @media (min-width: 768px) {
         #event-hero-spacer { height: 64px; }
-        #event-sticky-hero { top: 64px; }
+        #event-sticky-hero { top: auto; }
     }
-    /* Clear sticky event header + site nav when jumping to section tabs */
+    /* Clear the fixed site nav when jumping to section tabs */
     #overview, #agenda, #venue, #register, #sponsors, #exhibitors,
-    #livestream-gallery, #gallery, #event-by, #reviews, #contact {
-        scroll-margin-top: 22rem;
+    #livestream-gallery, #gallery, #event-by, #reviews, #contact, #related-events {
+        scroll-margin-top: 80px;
     }
-    @media (min-width: 768px) {
-        #overview, #agenda, #venue, #register, #sponsors, #exhibitors,
-        #livestream-gallery, #gallery, #event-by, #reviews, #contact {
-            scroll-margin-top: 20rem;
+    .event-related-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+    @media (min-width: 640px) {
+        .event-related-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+    @media (min-width: 1024px) {
+        .event-related-grid {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
         }
     }
     .event-livestream-stage {
@@ -697,10 +695,10 @@
         cursor: not-allowed;
     }
 </style>
-{{-- Spacer clears fixed site nav; sticky navy freezes flush under it --}}
+{{-- Spacer clears fixed site nav; event header scrolls with the page --}}
 <div id="event-hero-spacer" aria-hidden="true"></div>
 <div id="event-hero-pin" aria-hidden="true"></div>
-<div id="event-sticky-hero" class="sticky z-30 text-white shadow-md w-full">
+<div id="event-sticky-hero" class="text-white shadow-md w-full">
     <div class="event-page-shell pt-5 pb-5">
         <div class="event-hero-layout">
         <div class="event-hero-main">
@@ -764,6 +762,7 @@
                 @if($showEventBy)<a href="#event-by" data-event-tab class="{{ $tabIdle }}">{{ $sectionNumbers['eventBy'] }}. Event by</a>@endif
                 <a href="#contact" data-event-tab class="{{ $tabIdle }}">{{ $sectionNumbers['contact'] }}. Contact</a>
                 <a href="#reviews" data-event-tab class="{{ $tabIdle }}">{{ $sectionNumbers['reviews'] }}. Reviews</a>
+                <a href="#related-events" data-event-tab class="{{ $tabIdle }}">{{ $sectionNumbers['related'] }}. Related Events</a>
             </nav>
         </div>
         @if($row->showCountdown())
@@ -797,43 +796,15 @@
             a.className = (target === hash) ? activeCls : idleCls;
         });
     }
-    var jumping = false;
-    var lastY = window.pageYOffset || 0;
-    function revealHero() {
-        var stickyEl = document.getElementById('event-sticky-hero');
-        if (stickyEl) stickyEl.classList.remove('is-collapsed');
-    }
     function softScroll(a) {
         var href = a.getAttribute('href') || '';
         if (href.charAt(0) !== '#') return;
         var el = document.getElementById(href.slice(1));
         if (!el) return;
-        var stickyEl = document.getElementById('event-sticky-hero');
         var targetTop = el.getBoundingClientRect().top + window.pageYOffset;
-        var phone = window.matchMedia('(max-width: 767px)').matches;
-        var goingDown = targetTop > (window.pageYOffset + 24);
-        var offset;
-        if (phone && goingDown && href !== '#overview') {
-            if (stickyEl) stickyEl.classList.add('is-collapsed');
-            offset = navOffset() + 16;
-        } else {
-            revealHero();
-            var stickyH = stickyEl ? stickyEl.offsetHeight : 0;
-            offset = stickyH + navOffset() + 16;
-        }
+        var offset = navOffset() + 16;
         var dest = Math.max(0, targetTop - offset);
-        jumping = true;
         window.scrollTo({ top: dest, behavior: 'smooth' });
-        var started = Date.now();
-        (function waitJump() {
-            var now = window.pageYOffset || 0;
-            if (Math.abs(now - dest) < 2 || Date.now() - started > 1400) {
-                jumping = false;
-                lastY = now;
-                return;
-            }
-            window.requestAnimationFrame(waitJump);
-        })();
         if (window.history && window.history.replaceState) {
             window.history.replaceState(null, '', window.location.pathname + window.location.search);
         }
@@ -848,58 +819,6 @@
         });
     });
 
-    var hero = document.getElementById('event-sticky-hero');
-    var pin = document.getElementById('event-hero-pin');
-    var scrollTick = false;
-    function mobileHero() {
-        return window.matchMedia('(max-width: 767px)').matches;
-    }
-    function syncHeroPin() {
-        if (!hero) return;
-        if (!mobileHero()) {
-            hero.classList.remove('is-pinned', 'is-collapsed');
-            if (pin) pin.style.height = '0px';
-            return;
-        }
-        var hidden = hero.classList.contains('is-collapsed');
-        hero.classList.add('is-pinned');
-        if (hidden) hero.classList.remove('is-collapsed');
-        var height = hero.offsetHeight;
-        if (hidden) hero.classList.add('is-collapsed');
-        if (pin) pin.style.height = height + 'px';
-    }
-    function onHeroScroll() {
-        if (!hero) return;
-        if (!mobileHero()) {
-            syncHeroPin();
-            lastY = window.pageYOffset || 0;
-            return;
-        }
-        var y = window.pageYOffset || 0;
-        if (jumping) {
-            lastY = y;
-            return;
-        }
-        var delta = y - lastY;
-        if (y < 24) {
-            hero.classList.remove('is-collapsed');
-        } else if (delta > 8) {
-            hero.classList.add('is-collapsed');
-        } else if (delta < -8) {
-            hero.classList.remove('is-collapsed');
-        }
-        lastY = y;
-    }
-    syncHeroPin();
-    window.addEventListener('scroll', function () {
-        if (scrollTick) return;
-        scrollTick = true;
-        window.requestAnimationFrame(function () {
-            onHeroScroll();
-            scrollTick = false;
-        });
-    }, { passive: true });
-    window.addEventListener('resize', syncHeroPin);
 })();
 </script>
 <script>
@@ -1437,6 +1356,19 @@
                 <p class="text-gray-500">No published reviews yet.</p>
             @endif
         @endforelse
+    </section>
+
+    <section class="mb-12" id="related-events">
+        <h2 class="{{ $sectionHeading }}">{{ $sectionNumbers['related'] }}. Related Events</h2>
+        @if($relatedEvents->isNotEmpty())
+            <div class="event-related-grid">
+                @foreach($relatedEvents as $event)
+                    @include('events.public._event-card', ['event' => $event])
+                @endforeach
+            </div>
+        @else
+            <p class="text-gray-500">No past events in this topic yet.</p>
+        @endif
     </section>
 
     <p class="text-sm"><a href="{{ route('events.index') }}" class="text-[#1c5fb8] underline">← All events</a></p>
