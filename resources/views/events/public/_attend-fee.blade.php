@@ -13,7 +13,7 @@
 <div class="event-attend-fee" style="margin:0 0 10px;color:#1f2937;font-size:14px;line-height:1.3;">
     <strong>{{ $feeLabel }}:</strong>
     @if($showFeeLines)
-        <div style="margin-top:4px;">
+        <div style="margin-top:4px;font-size:12px;font-weight:400;line-height:1.35;">
             @foreach($feeBreakdown['rows'] as $feeRow)
                 @php
                     $feeRowName = trim((string) ($feeRow['name'] ?? ''));
@@ -21,9 +21,9 @@
                 @endphp
                 <div style="display:flex;align-items:center;gap:6px;margin:0 0 3px;">
                     @if(!empty($feeRow['badge']))
-                        <img src="{{ $feeRow['badge'] }}" alt="{{ $feeRowName }}" style="width:22px;height:22px;object-fit:contain;flex:0 0 22px;">
+                        <img src="{{ $feeRow['badge'] }}" alt="{{ $feeRowName }}" style="width:18px;height:18px;object-fit:contain;flex:0 0 18px;">
                     @endif
-                    <span>{{ $feeRowName }}: <strong>{{ $feeRow['fee'] }}</strong></span>
+                    <span style="font-weight:400;">{{ $feeRowName }}: {{ $feeRow['fee'] }}</span>
                 </div>
             @endforeach
         </div>
@@ -38,7 +38,7 @@
                     <img src="{{ $feeRow['badge'] }}" alt="{{ $feeRowName }}" title="{{ $feeRowName }}" style="width:22px;height:22px;object-fit:contain;">
                 @endif
             @endforeach
-            <strong>{{ $feeBreakdown['amount'] ?? '—' }}</strong>
+            <span style="font-weight:400;">{{ $feeBreakdown['amount'] ?? '—' }}</span>
         </div>
     @endif
 </div>
