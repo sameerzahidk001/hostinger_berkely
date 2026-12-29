@@ -3991,35 +3991,49 @@ if (! function_exists('public_menu_href')) {
             return $link;
         }
 
-        $preferredHost = parse_url((string) config('app.url'), PHP_URL_HOST);
-        $linkHost = parse_url($link, PHP_URL_HOST);
-        if ($preferredHost && $linkHost && strcasecmp((string) $linkHost, $preferredHost) !== 0) {
+        $preferredHost = strtolower((string) parse_url((string) config('app.url'), PHP_URL_HOST));
+        $linkHost = strtolower((string) parse_url($link, PHP_URL_HOST));
+        $barePreferred = preg_replace('/^www\./', '', $preferredHost) ?: $preferredHost;
+        $ownHosts = array_values(array_unique(array_filter([
+            $preferredHost,
+            $barePreferred,
+            $barePreferred !== '' ? 'www.' . $barePreferred : '',
+            'eduberkeley.com',
+            'www.eduberkeley.com',
+            'berkeleyschool.org',
+            'www.berkeleyschool.org',
+        ])));
+        $isOwnHost = $linkHost === '' || in_array($linkHost, $ownHosts, true);
+
+        if ($preferredHost && $linkHost && strcasecmp($linkHost, $preferredHost) !== 0 && in_array($linkHost, $ownHosts, true)) {
             $scheme = parse_url((string) config('app.url'), PHP_URL_SCHEME) ?: 'https';
             $urlPath = parse_url($link, PHP_URL_PATH) ?: '/';
             $query = parse_url($link, PHP_URL_QUERY);
             $link = $scheme . '://' . $preferredHost . $urlPath . ($query ? '?' . $query : '');
         }
 
-        $path = parse_url($link, PHP_URL_PATH);
-        $path = ltrim(strtolower((string) ($path !== null && $path !== '' ? $path : $link)), '/');
+        if ($isOwnHost) {
+            $path = parse_url($link, PHP_URL_PATH);
+            $path = ltrim(strtolower((string) ($path !== null && $path !== '' ? $path : $link)), '/');
 
-        if ($path === 'home' || $path === 'index.php' || $path === 'index.html') {
-            return url('/');
-        }
-        if ($path === 'legal' || $path === 'course/legal') {
-            return url('/legal');
-        }
-        if ($path === 'berkeley-girls/sixth-form' || $path === 'berkeley-girls/sixth-form/') {
-            return url('/sixth-form');
-        }
-        if ($path === 'search-courses' || $path === 'search_courses') {
-            return url('/search');
-        }
-        if ($path === 'course-index') {
-            return url('/courses');
-        }
-        if ($path === 'igcse') {
-            return url('/category/igcse');
+            if ($path === 'home' || $path === 'index.php' || $path === 'index.html') {
+                return url('/');
+            }
+            if ($path === 'legal' || $path === 'course/legal') {
+                return url('/legal');
+            }
+            if ($path === 'berkeley-girls/sixth-form' || $path === 'berkeley-girls/sixth-form/') {
+                return url('/sixth-form');
+            }
+            if ($path === 'search-courses' || $path === 'search_courses') {
+                return url('/search');
+            }
+            if ($path === 'course-index') {
+                return url('/courses');
+            }
+            if ($path === 'igcse') {
+                return url('/category/igcse');
+            }
         }
 
         $isAbsolute = str_starts_with($link, '/')
