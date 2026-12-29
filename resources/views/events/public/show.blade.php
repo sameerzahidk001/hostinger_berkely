@@ -680,6 +680,24 @@
         }
         .event-livestream-side {
             gap: 16px;
+            justify-content: space-between;
+        }
+        .event-livestream-side .event-livestream-stage {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .event-livestream-side .event-livestream-frame {
+            padding-top: 0;
+        }
+        .event-livestream-side .event-livestream-meta {
+            width: 100%;
+            padding-top: 8px;
+        }
+        .event-livestream-side .event-livestream-frame span span {
+            width: 48px !important;
+            height: 48px !important;
+            font-size: 20px !important;
         }
     }
     .event-livestream-stage {
@@ -1224,6 +1242,55 @@
                     });
                 });
 
+                function syncLivestreamLayout() {
+                    var layout = document.querySelector('.event-livestream-layout');
+                    if (!layout) return;
+                    var main = layout.querySelector('.event-livestream-main');
+                    var side = layout.querySelector('.event-livestream-side');
+                    if (!main || !side) return;
+                    var stages = side.querySelectorAll('.event-livestream-stage');
+                    stages.forEach(function (stage) {
+                        stage.style.height = '';
+                        var frame = stage.querySelector('.event-livestream-frame');
+                        if (!frame) return;
+                        frame.style.width = '';
+                        frame.style.height = '';
+                        frame.style.paddingTop = '';
+                        frame.style.margin = '';
+                    });
+                    side.style.height = '';
+                    if (window.innerWidth < 900 || !stages.length) return;
+
+                    var mainH = main.getBoundingClientRect().height;
+                    var gap = 16;
+                    side.style.height = mainH + 'px';
+                    var cardH = (mainH - gap * (stages.length - 1)) / stages.length;
+                    var maxW = side.getBoundingClientRect().width;
+                    stages.forEach(function (stage) {
+                        stage.style.height = cardH + 'px';
+                        var meta = stage.querySelector('.event-livestream-meta');
+                        var frame = stage.querySelector('.event-livestream-frame');
+                        if (!frame) return;
+                        var metaH = meta ? meta.getBoundingClientRect().height : 0;
+                        var frameH = Math.max(72, cardH - metaH);
+                        var frameW = frameH * 16 / 9;
+                        if (frameW > maxW) {
+                            frameW = maxW;
+                            frameH = frameW * 9 / 16;
+                        }
+                        frame.style.width = frameW + 'px';
+                        frame.style.height = frameH + 'px';
+                        frame.style.paddingTop = '0';
+                        frame.style.margin = '0 auto';
+                    });
+                }
+                window.addEventListener('resize', syncLivestreamLayout);
+                window.addEventListener('load', syncLivestreamLayout);
+                document.querySelectorAll('.event-livestream-side img').forEach(function (img) {
+                    if (img.complete) return;
+                    img.addEventListener('load', syncLivestreamLayout);
+                });
+                syncLivestreamLayout();
             })();
         </script>
     @endif
