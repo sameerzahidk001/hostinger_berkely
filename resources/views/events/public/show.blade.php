@@ -670,7 +670,7 @@
     }
     @media (min-width: 900px) {
         .event-livestream-layout {
-            grid-template-columns: 50% minmax(0, 1fr);
+            grid-template-columns: minmax(0, 1.7fr) minmax(220px, 0.72fr);
             gap: 24px;
             align-items: start;
         }
@@ -681,18 +681,28 @@
         .event-livestream-side {
             gap: 16px;
             justify-content: space-between;
+            align-items: stretch;
         }
         .event-livestream-side .event-livestream-stage {
             display: flex;
             flex-direction: column;
-            align-items: center;
+            align-items: stretch;
+            width: 100%;
         }
         .event-livestream-side .event-livestream-frame {
             padding-top: 0;
+            width: 100%;
         }
         .event-livestream-side .event-livestream-meta {
-            width: 100%;
             padding-top: 8px;
+            width: 100%;
+        }
+        .event-livestream-side .event-livestream-meta p {
+            margin-bottom: 4px;
+        }
+        .event-livestream-side .event-livestream-meta h3 {
+            font-size: 14px;
+            margin-bottom: 8px;
         }
         .event-livestream-side .event-livestream-frame span span {
             width: 48px !important;
@@ -1248,10 +1258,13 @@
                     var main = layout.querySelector('.event-livestream-main');
                     var side = layout.querySelector('.event-livestream-side');
                     if (!main || !side) return;
-                    var stages = side.querySelectorAll('.event-livestream-stage');
+                    var stages = Array.prototype.slice.call(side.querySelectorAll('.event-livestream-stage'));
                     stages.forEach(function (stage) {
                         stage.style.height = '';
+                        stage.style.width = '';
                         var frame = stage.querySelector('.event-livestream-frame');
+                        var meta = stage.querySelector('.event-livestream-meta');
+                        if (meta) meta.style.width = '';
                         if (!frame) return;
                         frame.style.width = '';
                         frame.style.height = '';
@@ -1259,13 +1272,55 @@
                         frame.style.margin = '';
                     });
                     side.style.height = '';
+                    layout.style.gridTemplateColumns = '';
                     if (window.innerWidth < 900 || !stages.length) return;
 
+                    var layoutGap = 24;
+                    var sideGap = 16;
+                    var count = stages.length;
+                    var layoutW = layout.getBoundingClientRect().width;
+                    var rightW = Math.round((layoutW - layoutGap) * (count === 1 ? 0.5 : 0.34));
+
+                    function placeSideFrames(columnW) {
+                        var leftW = Math.max(280, layoutW - layoutGap - columnW);
+                        layout.style.gridTemplateColumns = leftW + 'px ' + columnW + 'px';
+                        stages.forEach(function (stage) {
+                            stage.style.width = '100%';
+                            var frame = stage.querySelector('.event-livestream-frame');
+                            var meta = stage.querySelector('.event-livestream-meta');
+                            if (!frame) return;
+                            frame.style.width = columnW + 'px';
+                            frame.style.height = Math.round(columnW * 9 / 16) + 'px';
+                            frame.style.paddingTop = '0';
+                            frame.style.margin = '0';
+                            if (meta) meta.style.width = '100%';
+                        });
+                    }
+
+                    for (var pass = 0; pass < 6; pass++) {
+                        placeSideFrames(rightW);
+                        var measuredMainH = main.getBoundingClientRect().height;
+                        var slotH = (measuredMainH - sideGap * (count - 1)) / count;
+                        var nextW = Infinity;
+                        stages.forEach(function (stage) {
+                            var meta = stage.querySelector('.event-livestream-meta');
+                            var metaH = meta ? meta.getBoundingClientRect().height : 0;
+                            var fitted = Math.max(180, (slotH - metaH) * 16 / 9);
+                            if (fitted < nextW) nextW = fitted;
+                        });
+                        var maxRight = (layoutW - layoutGap) * (count === 1 ? 0.5 : 0.46);
+                        if (nextW > maxRight) nextW = maxRight;
+                        if (Math.abs(nextW - rightW) < 1.5) {
+                            rightW = nextW;
+                            break;
+                        }
+                        rightW = nextW;
+                    }
+
+                    placeSideFrames(rightW);
                     var mainH = main.getBoundingClientRect().height;
-                    var gap = 16;
                     side.style.height = mainH + 'px';
-                    var cardH = (mainH - gap * (stages.length - 1)) / stages.length;
-                    var maxW = side.getBoundingClientRect().width;
+                    var cardH = (mainH - sideGap * (count - 1)) / count;
                     stages.forEach(function (stage) {
                         stage.style.height = cardH + 'px';
                         var meta = stage.querySelector('.event-livestream-meta');
@@ -1274,18 +1329,22 @@
                         var metaH = meta ? meta.getBoundingClientRect().height : 0;
                         var frameH = Math.max(72, cardH - metaH);
                         var frameW = frameH * 16 / 9;
-                        if (frameW > maxW) {
-                            frameW = maxW;
+                        if (frameW > rightW) {
+                            frameW = rightW;
                             frameH = frameW * 9 / 16;
                         }
                         frame.style.width = frameW + 'px';
                         frame.style.height = frameH + 'px';
                         frame.style.paddingTop = '0';
                         frame.style.margin = '0 auto';
+                        if (meta) meta.style.width = frameW + 'px';
                     });
                 }
                 window.addEventListener('resize', syncLivestreamLayout);
                 window.addEventListener('load', syncLivestreamLayout);
+                if (document.fonts && document.fonts.ready) {
+                    document.fonts.ready.then(syncLivestreamLayout);
+                }
                 document.querySelectorAll('.event-livestream-side img').forEach(function (img) {
                     if (img.complete) return;
                     img.addEventListener('load', syncLivestreamLayout);
