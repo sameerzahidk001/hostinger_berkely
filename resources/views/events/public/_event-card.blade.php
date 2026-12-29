@@ -15,9 +15,9 @@
     <div class="p-4 flex flex-col flex-1" style="padding:14px 16px 16px;display:flex;flex-direction:column;flex:1;background:#F5F3F1;">
         <h2 class="text-base font-semibold text-[#000435] mb-2 leading-snug" style="margin:0 0 4px;color:#000435;font-family:Georgia,'Times New Roman',serif;font-size:18px;font-weight:700;line-height:1.2;">{{ $event->title }}</h2>
         @if($event->cpdCreditsLabel())
-            <p class="text-sm text-gray-800 mb-1" style="margin:0 0 4px;color:#1f2937;font-size:14px;line-height:1.2;display:flex;align-items:center;gap:7px;">
-                <img src="{{ asset('images/events/icon-cpd.svg') }}" alt="CPD" width="18" height="18" style="width:18px;height:18px;object-fit:contain;flex:0 0 18px;">
-                <span><strong>CPD:</strong> {{ $event->cpdCreditsLabel() }}</span>
+            <p class="text-sm text-gray-800 mb-1" style="margin:0 0 4px;color:#1f2937;font-size:12px;font-weight:400;line-height:1.2;display:flex;align-items:center;gap:7px;">
+                <img src="{{ asset('images/events/icon-cpd.svg') }}" alt="CPD" width="16" height="16" style="width:16px;height:16px;object-fit:contain;flex:0 0 16px;">
+                <span style="font-weight:400;">CPD: {{ $event->cpdCreditsLabel() }}</span>
             </p>
         @endif
         <p class="text-sm text-gray-800 mb-1" style="margin:0 0 4px;color:#1f2937;font-size:14px;line-height:1.2;display:flex;align-items:center;gap:7px;">
