@@ -6,6 +6,7 @@
   $landscape = $template && method_exists($template, 'paperOrientation') && $template->paperOrientation() === 'landscape';
   $pageW = $landscape ? '297mm' : '210mm';
   $pageH = $landscape ? '210mm' : '297mm';
+  $landscapeSignerTop = (!empty($signerLeftSrc) || !empty($signerRightSrc)) ? '128mm' : '153.5mm';
 @endphp
 <style>
   @page { size: A4 {{ $landscape ? 'landscape' : 'portrait' }}; margin: 0; }
@@ -53,7 +54,7 @@
   }
   .heading {
     position: absolute;
-    top: {{ $landscape ? '30mm' : '46mm' }};
+    top: {{ $landscape ? '32mm' : '46mm' }};
     left: 18mm;
     right: 18mm;
     text-align: center;
@@ -61,11 +62,11 @@
     text-transform: uppercase;
     letter-spacing: 2px;
   }
-  .heading .h1 { font-size: {{ $landscape ? '28px' : '32px' }}; font-weight: bold; margin: 0; }
+  .heading .h1 { font-size: {{ $landscape ? '26px' : '32px' }}; font-weight: bold; margin: 0; }
   .heading .h2 { font-size: {{ $landscape ? '16px' : '18px' }}; font-weight: bold; margin: 4px 0 0; letter-spacing: 3px; }
   .student {
     position: absolute;
-    top: {{ $landscape ? '58mm' : '78mm' }};
+    top: {{ $landscape ? '52mm' : '78mm' }};
     left: 18mm;
     right: 18mm;
     text-align: center;
@@ -75,7 +76,7 @@
   }
   .body-text {
     position: absolute;
-    top: {{ $landscape ? '74mm' : '96mm' }};
+    top: {{ $landscape ? '66mm' : '96mm' }};
     left: {{ $landscape ? '36mm' : '28mm' }};
     right: {{ $landscape ? '36mm' : '28mm' }};
     text-align: center;
@@ -85,17 +86,17 @@
   }
   .course {
     position: absolute;
-    top: {{ $landscape ? '86mm' : '118mm' }};
+    top: {{ $landscape ? '78mm' : '118mm' }};
     left: 18mm;
     right: 18mm;
     text-align: center;
     color: #1e3a5f;
   }
-  .course .main { font-size: {{ $landscape ? '16px' : '19px' }}; font-weight: bold; margin: 0; }
+  .course .main { font-size: {{ $landscape ? '18px' : '19px' }}; font-weight: bold; margin: 0; }
   .course .sub { font-size: 12px; margin: 4px 0 0; color: #374151; }
   .meta {
     position: absolute;
-    top: {{ $landscape ? '104mm' : '142mm' }};
+    top: {{ $landscape ? '98mm' : '142mm' }};
     left: {{ $landscape ? '28mm' : '22mm' }};
     right: {{ $landscape ? '28mm' : '22mm' }};
     text-align: center;
@@ -179,14 +180,14 @@
   .sig-art img { height: {{ $landscape ? '16mm' : '16mm' }}; max-width: 52mm; background: transparent; border: 0; }
   .signer {
     position: absolute;
-    top: {{ $landscape ? '146mm' : '216.2mm' }};
+    top: {{ $landscape ? $landscapeSignerTop : '216.2mm' }};
     width: {{ $landscape ? '70mm' : '62mm' }};
     text-align: center;
   }
   .signer.left { left: {{ $landscape ? '28mm' : '22mm' }}; }
   .signer.right { right: {{ $landscape ? '28mm' : '22mm' }}; }
   .signer img { height: 14mm; max-width: 48mm; background: transparent; border: 0; }
-  .signer .line { border-top: {{ $landscape ? '0.4px solid #c5a46a' : '0.8px solid #c5a46a' }}; margin: {{ $landscape ? '2px 10mm 3px' : '0 7mm 1.6mm' }}; height: auto; }
+  .signer .line { border-top: {{ $landscape ? '0' : '0.8px solid #c5a46a' }}; margin: {{ $landscape ? '0 0 1.4mm' : '0 7mm 1.6mm' }}; height: {{ $landscape ? '0' : 'auto' }}; }
   .signer .name { font-size: 11px; font-style: italic; margin-top: 0; }
   .signer .role { font-size: 9px; color: #4b5563; }
   .verify {
@@ -246,8 +247,12 @@
     @endif
 
     <div class="heading">
-      <p class="h1">{{ $headingMain }}</p>
-      <p class="h2">{{ $headingSub }}</p>
+      @if($landscape)
+        <p class="h1">{{ $headingMain }} {{ $headingSub }}</p>
+      @else
+        <p class="h1">{{ $headingMain }}</p>
+        <p class="h2">{{ $headingSub }}</p>
+      @endif
     </div>
 
     <div class="student">{{ $certificate->student_name }}</div>

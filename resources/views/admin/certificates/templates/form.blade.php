@@ -35,8 +35,8 @@
                     <div class="col-md-3 form-group">
                         <label>Orientation *</label>
                         <select name="orientation" class="form-control" required>
-                            <option value="portrait" @selected(old('orientation', $template->orientation ?: 'portrait') === 'portrait')>Portrait (A4)</option>
-                            <option value="landscape" @selected(old('orientation', $template->orientation) === 'landscape')>Landscape</option>
+                            <option value="portrait" @selected(old('orientation', $template->paperOrientation()) === 'portrait')>Portrait (A4)</option>
+                            <option value="landscape" @selected(old('orientation', $template->paperOrientation()) === 'landscape')>Landscape</option>
                         </select>
                     </div>
                     <div class="col-md-3 form-group">
