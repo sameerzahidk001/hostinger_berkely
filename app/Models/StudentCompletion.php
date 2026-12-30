@@ -108,7 +108,7 @@ class StudentCompletion extends Model
 
     public function certificates()
     {
-        return $this->hasMany(LmsCertificate::class, 'completion_id')->orderByDesc('id');
+        return $this->hasMany(LmsCertificate::class, 'completion_id')->orderByDesc('issued_at')->orderByDesc('id');
     }
 
     public function issuedCertificates()

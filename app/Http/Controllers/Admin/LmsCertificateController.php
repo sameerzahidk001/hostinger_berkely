@@ -80,7 +80,14 @@ class LmsCertificateController extends Controller
             $q->whereDoesntHave('certificates');
         }
 
-        $rows = $q->orderByDesc('completed_at')->orderByDesc('id')->paginate(20)->withQueryString();
+        $rows = $q->orderByDesc(
+            LmsCertificate::query()
+                ->select('issued_at')
+                ->whereColumn('lms_certificates.completion_id', 'student_completions.id')
+                ->orderByDesc('issued_at')
+                ->orderByDesc('id')
+                ->limit(1)
+        )->orderByDesc('id')->paginate(20)->withQueryString();
         $courses = Course::query()->orderBy('title')->limit(500)->get(['id', 'title']);
 
         return view('admin.certificates.index', [

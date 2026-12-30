@@ -79,29 +79,45 @@ class CertificateTemplateController extends Controller
             $mime = 'image/gif';
         }
 
-        if ($slot === 'background' && function_exists('imagecreatefromstring') && function_exists('imagejpeg')) {
+        if (function_exists('imagecreatefromstring')) {
             $src = @imagecreatefromstring($raw);
             if ($src) {
                 $w = imagesx($src);
                 $h = imagesy($src);
-                $maxW = 900;
-                $maxH = 640;
+                $maxW = $slot === 'background' ? 900 : 480;
+                $maxH = $slot === 'background' ? 640 : 240;
                 $scale = min(1, $maxW / max(1, $w), $maxH / max(1, $h));
                 $nw = max(1, (int) round($w * $scale));
                 $nh = max(1, (int) round($h * $scale));
                 $dst = imagecreatetruecolor($nw, $nh);
-                $white = imagecolorallocate($dst, 255, 255, 255);
-                imagefilledrectangle($dst, 0, 0, $nw, $nh, $white);
-                imagecopyresampled($dst, $src, 0, 0, 0, 0, $nw, $nh, $w, $h);
-                ob_start();
-                imagejpeg($dst, null, 84);
-                $jpeg = ob_get_clean();
+                if ($slot === 'background' && function_exists('imagejpeg')) {
+                    $white = imagecolorallocate($dst, 255, 255, 255);
+                    imagefilledrectangle($dst, 0, 0, $nw, $nh, $white);
+                    imagecopyresampled($dst, $src, 0, 0, 0, 0, $nw, $nh, $w, $h);
+                    ob_start();
+                    imagejpeg($dst, null, 84);
+                    $jpeg = ob_get_clean();
+                    if (is_string($jpeg) && $jpeg !== '') {
+                        $raw = $jpeg;
+                        $mime = 'image/jpeg';
+                    }
+                } elseif (function_exists('imagepng')) {
+                    imagealphablending($dst, false);
+                    imagesavealpha($dst, true);
+                    $clear = imagecolorallocatealpha($dst, 0, 0, 0, 127);
+                    imagefilledrectangle($dst, 0, 0, $nw, $nh, $clear);
+                    imagealphablending($dst, true);
+                    imagecopyresampled($dst, $src, 0, 0, 0, 0, $nw, $nh, $w, $h);
+                    ob_start();
+                    imagepng($dst);
+                    $png = ob_get_clean();
+                    if (is_string($png) && $png !== '') {
+                        $raw = $png;
+                        $mime = 'image/png';
+                    }
+                }
                 imagedestroy($src);
                 imagedestroy($dst);
-                if (is_string($jpeg) && $jpeg !== '') {
-                    $raw = $jpeg;
-                    $mime = 'image/jpeg';
-                }
             }
         }
 

@@ -336,11 +336,18 @@ class CertificateTemplate extends Model
         if ($path === '') {
             return null;
         }
-        if (! $this->absolutePublicFile($path)) {
+        $absolute = $this->absolutePublicFile($path);
+        if (! $absolute) {
             return null;
         }
 
-        return asset($path);
+        $url = '/' . ltrim($path, '/');
+        $mtime = (int) (@filemtime($absolute) ?: 0);
+        if ($mtime > 0) {
+            $url .= '?v=' . $mtime;
+        }
+
+        return $url;
     }
 
     public function adminImageUrl(string $slot): ?string
