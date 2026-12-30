@@ -278,7 +278,9 @@ class LmsCertificateController extends Controller
             'course_title' => 'required|string|max:500',
             'course_subtitle' => 'nullable|string|max:500',
             'programme_duration' => 'nullable|string|max:255',
+            'total_hours' => 'nullable|string|max:100',
             'cpd_hours' => 'nullable|string|max:100',
+            'cpe_credits' => 'nullable|string|max:100',
             'completion_date' => 'nullable|date',
             'template_id' => 'nullable|integer',
             'regenerate_pdf' => 'nullable|boolean',
@@ -287,8 +289,21 @@ class LmsCertificateController extends Controller
         $cert->student_name = $data['student_name'];
         $cert->course_title = $data['course_title'];
         $cert->course_subtitle = $data['course_subtitle'] ?? null;
+        $credits = function_exists('certificate_normalize_credits')
+            ? certificate_normalize_credits($data)
+            : [
+                'total_hours' => $data['total_hours'] ?? null,
+                'cpd_hours' => $data['cpd_hours'] ?? null,
+                'cpe_credits' => $data['cpe_credits'] ?? null,
+            ];
         $cert->programme_duration = $data['programme_duration'] ?? null;
-        $cert->cpd_hours = $data['cpd_hours'] ?? null;
+        $cert->cpd_hours = $credits['cpd_hours'];
+        if (Schema::hasColumn('lms_certificates', 'total_hours')) {
+            $cert->total_hours = $credits['total_hours'];
+        }
+        if (Schema::hasColumn('lms_certificates', 'cpe_credits')) {
+            $cert->cpe_credits = $credits['cpe_credits'];
+        }
         $cert->completion_date = $data['completion_date'] ?? $cert->completion_date;
         if (! empty($data['template_id'])) {
             $cert->template_id = (int) $data['template_id'];

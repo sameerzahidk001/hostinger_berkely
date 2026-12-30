@@ -29,6 +29,8 @@ class LmsCertificate extends Model
         'course_subtitle',
         'programme_duration',
         'cpd_hours',
+        'total_hours',
+        'cpe_credits',
         'completion_date',
         'pdf_path',
         'qr_payload',
@@ -66,6 +68,8 @@ class LmsCertificate extends Model
                 $table->string('course_subtitle', 500)->nullable();
                 $table->string('programme_duration', 255)->nullable();
                 $table->string('cpd_hours', 100)->nullable();
+                $table->string('total_hours', 100)->nullable();
+                $table->string('cpe_credits', 100)->nullable();
                 $table->date('completion_date')->nullable();
                 $table->string('pdf_path', 500)->nullable();
                 $table->string('qr_payload', 500)->nullable();
@@ -85,6 +89,8 @@ class LmsCertificate extends Model
                 'course_subtitle' => fn (Blueprint $t) => $t->string('course_subtitle', 500)->nullable(),
                 'programme_duration' => fn (Blueprint $t) => $t->string('programme_duration', 255)->nullable(),
                 'cpd_hours' => fn (Blueprint $t) => $t->string('cpd_hours', 100)->nullable(),
+                'total_hours' => fn (Blueprint $t) => $t->string('total_hours', 100)->nullable(),
+                'cpe_credits' => fn (Blueprint $t) => $t->string('cpe_credits', 100)->nullable(),
                 'reissued_at' => fn (Blueprint $t) => $t->timestamp('reissued_at')->nullable(),
             ] as $col => $cb) {
                 if (! Schema::hasColumn('lms_certificates', $col)) {

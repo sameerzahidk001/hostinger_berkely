@@ -125,7 +125,14 @@
                                         <div><strong>Course Name:</strong> {{ $latest->course_title ?? ($row->course->title ?? '—') }}</div>
                                         <div><strong>Sub Title:</strong> {{ $latest->course_subtitle ?? $row->course_subtitle ?: '—' }}</div>
                                         <div><strong>Duration:</strong> {{ $latest->programme_duration ?? $row->programme_duration ?: '—' }}</div>
-                                        <div><strong>CPD:</strong> {{ $latest->cpd_hours ?? $row->cpd_hours ?: '—' }}</div>
+                                        @php
+                                            $credits = function_exists('certificate_credit_display')
+                                                ? certificate_credit_display($latest ?: $row)
+                                                : ['total_hours' => '', 'cpd_credits' => $latest->cpd_hours ?? $row->cpd_hours, 'cpe_credits' => ''];
+                                        @endphp
+                                        <div><strong>Total Hours:</strong> {{ $credits['total_hours'] !== '' ? $credits['total_hours'] : '—' }}</div>
+                                        <div><strong>CPD Credits:</strong> {{ $credits['cpd_credits'] !== '' ? $credits['cpd_credits'] : '—' }}</div>
+                                        <div><strong>CPE Credits:</strong> {{ $credits['cpe_credits'] !== '' ? $credits['cpe_credits'] : '—' }}</div>
                                     </div>
                                 </td>
                                 <td>{{ optional($latest->completion_date ?? $row->completed_at)->format('d M Y') ?: '—' }}</td>

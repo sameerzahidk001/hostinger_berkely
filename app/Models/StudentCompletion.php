@@ -19,6 +19,9 @@ class StudentCompletion extends Model
         'completed_at',
         'programme_duration',
         'cpd_hours',
+        'total_hours',
+        'cpe_credits',
+        'course_title',
         'course_subtitle',
         'student_number',
         'marked_by',
@@ -43,6 +46,9 @@ class StudentCompletion extends Model
                 $table->timestamp('completed_at')->nullable()->index();
                 $table->string('programme_duration', 255)->nullable();
                 $table->string('cpd_hours', 100)->nullable();
+                $table->string('total_hours', 100)->nullable();
+                $table->string('cpe_credits', 100)->nullable();
+                $table->string('course_title', 500)->nullable();
                 $table->string('course_subtitle', 500)->nullable();
                 $table->string('student_number', 100)->nullable();
                 $table->unsignedBigInteger('marked_by')->nullable()->index();
@@ -59,6 +65,9 @@ class StudentCompletion extends Model
             foreach ([
                 'programme_duration' => fn (Blueprint $t) => $t->string('programme_duration', 255)->nullable(),
                 'cpd_hours' => fn (Blueprint $t) => $t->string('cpd_hours', 100)->nullable(),
+                'total_hours' => fn (Blueprint $t) => $t->string('total_hours', 100)->nullable(),
+                'cpe_credits' => fn (Blueprint $t) => $t->string('cpe_credits', 100)->nullable(),
+                'course_title' => fn (Blueprint $t) => $t->string('course_title', 500)->nullable(),
                 'course_subtitle' => fn (Blueprint $t) => $t->string('course_subtitle', 500)->nullable(),
                 'student_number' => fn (Blueprint $t) => $t->string('student_number', 100)->nullable(),
             ] as $col => $cb) {

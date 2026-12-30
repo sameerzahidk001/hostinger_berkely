@@ -17,7 +17,7 @@
     @endif
     <div class="ibox">
         <div class="ibox-content">
-            <p class="text-muted">Per-student values filled at issue time: student name, student ID, course, duration, CPD hours, awarded date, Certification ID, QR.</p>
+            <p class="text-muted">Per-student values filled at issue time: student name, student ID, course, duration, Total Hours, CPD Credits, CPE Credits, awarded date, Certification ID, QR.</p>
             <form method="POST" action="{{ $mode === 'edit' ? route('admin.certificates.templates.update', $template->id) : route('admin.certificates.templates.store') }}" enctype="multipart/form-data">
                 @csrf
                 @if($mode === 'edit') @method('PUT') @endif
@@ -58,13 +58,21 @@
                         <label>School name</label>
                         <input type="text" name="school_name" class="form-control" value="{{ old('school_name', $template->school_name) }}" maxlength="255">
                     </div>
-                    <div class="col-md-4 form-group">
+                    <div class="col-md-3 form-group">
                         <label>Default programme duration</label>
                         <input type="text" name="default_duration" class="form-control" value="{{ old('default_duration', $template->default_duration) }}" placeholder="e.g. 6 Months">
                     </div>
-                    <div class="col-md-4 form-group">
-                        <label>Default CPD hours</label>
-                        <input type="text" name="default_cpd_hours" class="form-control" value="{{ old('default_cpd_hours', $template->default_cpd_hours) }}" placeholder="e.g. 30">
+                    <div class="col-md-3 form-group">
+                        <label>Default Total Hours</label>
+                        <input type="text" name="default_total_hours" class="form-control js-cert-total-hours" value="{{ old('default_total_hours', $template->default_total_hours ?: $template->default_cpd_hours) }}" placeholder="e.g. 30">
+                    </div>
+                    <div class="col-md-3 form-group">
+                        <label>Default CPD Credits</label>
+                        <input type="text" name="default_cpd_hours" class="form-control js-cert-cpd-credits" value="{{ old('default_cpd_hours', $template->default_cpd_hours) }}" placeholder="e.g. 30">
+                    </div>
+                    <div class="col-md-3 form-group">
+                        <label>Default CPE Credits</label>
+                        <input type="text" name="default_cpe_credits" class="form-control js-cert-cpe-credits" value="{{ old('default_cpe_credits', $template->default_cpe_credits) }}" placeholder="e.g. 36">
                     </div>
                     <div class="col-md-2 form-group">
                         <label>Primary colour</label>
@@ -217,3 +225,6 @@
     </div>
 </div>
 @endsection
+@push('script')
+@include('admin.certificates.partials.credit-script')
+@endpush

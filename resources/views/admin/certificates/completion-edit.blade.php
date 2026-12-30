@@ -26,7 +26,7 @@
             <div class="row" style="margin-bottom:12px;">
                 <div class="col-md-4"><strong>Student:</strong> {{ $student->name ?? ('#'.$completion->user_id) }}</div>
                 <div class="col-md-4"><strong>Student ID:</strong> {{ $sid }}</div>
-                <div class="col-md-4"><strong>Course:</strong> {{ $completion->course->title ?? ('#'.$completion->course_id) }}</div>
+                <div class="col-md-4"><strong>Course:</strong> {{ $completion->course_title ?: ($completion->course->title ?? ('#'.$completion->course_id)) }}</div>
             </div>
             <form method="POST" action="{{ route('admin.certificates.completions.update', $completion->id) }}">
                 @csrf
@@ -45,17 +45,23 @@
                         </select>
                     </div>
                     <div class="col-md-6 form-group">
+                        <label>Course title on certificate</label>
+                        <input type="text" name="course_title" class="form-control" value="{{ old('course_title', $completion->course_title ?: ($completion->course->title ?? '')) }}" maxlength="500">
+                    </div>
+                    <div class="col-md-6 form-group">
                         <label>Course subtitle</label>
                         <input type="text" name="course_subtitle" class="form-control" value="{{ old('course_subtitle', $completion->course_subtitle) }}">
                     </div>
-                    <div class="col-md-3 form-group">
+                    <div class="col-md-12 form-group">
                         <label>Programme duration</label>
                         <input type="text" name="programme_duration" class="form-control" value="{{ old('programme_duration', $completion->programme_duration) }}">
                     </div>
-                    <div class="col-md-3 form-group">
-                        <label>CPD hours</label>
-                        <input type="text" name="cpd_hours" class="form-control" value="{{ old('cpd_hours', $completion->cpd_hours) }}">
-                    </div>
+                    @php $completionCredits = function_exists('certificate_credit_display') ? certificate_credit_display($completion) : ['total_hours' => $completion->total_hours ?? '', 'cpd_credits' => $completion->cpd_hours ?? '', 'cpe_credits' => $completion->cpe_credits ?? '']; @endphp
+                    @include('admin.certificates.partials.credit-fields', [
+                        'totalHours' => $completionCredits['total_hours'],
+                        'cpdCredits' => $completionCredits['cpd_credits'],
+                        'cpeCredits' => $completionCredits['cpe_credits'],
+                    ])
                     <div class="col-md-12 form-group">
                         <label>Notes (internal)</label>
                         <input type="text" name="notes" class="form-control" value="{{ old('notes', $completion->notes) }}" maxlength="2000">
@@ -87,4 +93,5 @@ $(function () {
     $('.js-search-select').select2({ placeholder: 'Type to find template', allowClear: true, width: '100%' });
 });
 </script>
+@include('admin.certificates.partials.credit-script')
 @endpush

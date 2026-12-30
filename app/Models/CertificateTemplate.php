@@ -41,6 +41,8 @@ class CertificateTemplate extends Model
         'verify_heading',
         'default_duration',
         'default_cpd_hours',
+        'default_total_hours',
+        'default_cpe_credits',
         'is_active',
         'is_default',
     ];
@@ -81,6 +83,8 @@ class CertificateTemplate extends Model
                 $table->string('verify_heading', 255)->nullable();
                 $table->string('default_duration', 255)->nullable();
                 $table->string('default_cpd_hours', 100)->nullable();
+                $table->string('default_total_hours', 100)->nullable();
+                $table->string('default_cpe_credits', 100)->nullable();
                 $table->boolean('is_active')->default(true)->index();
                 $table->boolean('is_default')->default(false)->index();
                 $table->timestamps();
@@ -117,6 +121,8 @@ class CertificateTemplate extends Model
             'verify_heading' => fn (Blueprint $t) => $t->string('verify_heading', 255)->nullable(),
             'default_duration' => fn (Blueprint $t) => $t->string('default_duration', 255)->nullable(),
             'default_cpd_hours' => fn (Blueprint $t) => $t->string('default_cpd_hours', 100)->nullable(),
+            'default_total_hours' => fn (Blueprint $t) => $t->string('default_total_hours', 100)->nullable(),
+            'default_cpe_credits' => fn (Blueprint $t) => $t->string('default_cpe_credits', 100)->nullable(),
             'module' => fn (Blueprint $t) => $t->string('module', 20)->default('school')->index(),
             'cert_type' => fn (Blueprint $t) => $t->string('cert_type', 80)->nullable(),
         ];

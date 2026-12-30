@@ -6209,6 +6209,116 @@ if (!function_exists('activity_ip_location_display')) {
     }
 }
 
+if (!function_exists('certificate_parse_hours')) {
+    function certificate_parse_hours($value): ?float
+    {
+        $raw = trim((string) $value);
+        if ($raw === '') {
+            return null;
+        }
+        if (! preg_match('/-?\d+(?:\.\d+)?/', $raw, $match)) {
+            return null;
+        }
+        $hours = (float) $match[0];
+
+        return $hours >= 0 ? $hours : null;
+    }
+}
+
+if (!function_exists('certificate_format_credit')) {
+    function certificate_format_credit($value): string
+    {
+        if ($value === null || $value === '') {
+            return '';
+        }
+        if (! is_numeric($value)) {
+            return trim((string) $value);
+        }
+        $number = round((float) $value, 2);
+        if (abs($number - round($number)) < 0.001) {
+            return (string) (int) round($number);
+        }
+
+        return rtrim(rtrim(number_format($number, 2, '.', ''), '0'), '.');
+    }
+}
+
+if (!function_exists('certificate_credits_from_hours')) {
+    function certificate_credits_from_hours($hours): ?array
+    {
+        $parsed = certificate_parse_hours($hours);
+        if ($parsed === null) {
+            return null;
+        }
+        $minutes = $parsed * 60;
+
+        return [
+            'total_hours' => certificate_format_credit($parsed),
+            'cpd_credits' => certificate_format_credit($minutes / 60),
+            'cpe_credits' => certificate_format_credit($minutes / 50),
+        ];
+    }
+}
+
+if (!function_exists('certificate_normalize_credits')) {
+    function certificate_normalize_credits(array $data): array
+    {
+        $hours = trim((string) ($data['total_hours'] ?? ''));
+        $cpd = trim((string) ($data['cpd_hours'] ?? $data['cpd_credits'] ?? ''));
+        $cpe = trim((string) ($data['cpe_credits'] ?? ''));
+        $calc = $hours !== '' ? certificate_credits_from_hours($hours) : null;
+        if ($calc) {
+            if ($hours === '' || certificate_parse_hours($hours) !== null) {
+                $hours = $calc['total_hours'];
+            }
+            if ($cpd === '') {
+                $cpd = $calc['cpd_credits'];
+            }
+            if ($cpe === '') {
+                $cpe = $calc['cpe_credits'];
+            }
+        }
+
+        return [
+            'total_hours' => $hours !== '' ? $hours : null,
+            'cpd_hours' => $cpd !== '' ? $cpd : null,
+            'cpe_credits' => $cpe !== '' ? $cpe : null,
+        ];
+    }
+}
+
+if (!function_exists('certificate_credit_display')) {
+    function certificate_credit_display($source): array
+    {
+        $total = '';
+        $cpd = '';
+        $cpe = '';
+        if (is_array($source)) {
+            $total = trim((string) ($source['total_hours'] ?? ''));
+            $cpd = trim((string) ($source['cpd_hours'] ?? $source['cpd_credits'] ?? ''));
+            $cpe = trim((string) ($source['cpe_credits'] ?? ''));
+        } elseif (is_object($source)) {
+            $total = trim((string) ($source->total_hours ?? ''));
+            $cpd = trim((string) ($source->cpd_hours ?? ''));
+            $cpe = trim((string) ($source->cpe_credits ?? ''));
+        }
+
+        if ($total === '' && certificate_parse_hours($cpd) !== null && ! preg_match('/[A-Za-z]/', $cpd)) {
+            $total = certificate_format_credit(certificate_parse_hours($cpd));
+        }
+        if ($cpe === '' && $total !== '') {
+            $calc = certificate_credits_from_hours($total);
+            $cpe = $calc['cpe_credits'] ?? '';
+        }
+
+        return [
+            'total_hours' => $total,
+            'cpd_credits' => $cpd,
+            'cpe_credits' => $cpe,
+        ];
+    }
+}
+
 if (!function_exists('invoice_footer_settings')) {
     function invoice_footer_settings(): array
     {

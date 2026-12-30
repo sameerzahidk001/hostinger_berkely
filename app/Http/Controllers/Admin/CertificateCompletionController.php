@@ -65,10 +65,14 @@ class CertificateCompletionController extends Controller
             'user_id' => 'nullable|integer|exists:users,id',
             'batch_id' => 'nullable|integer|exists:class_batches,id',
             'course_id' => 'nullable|integer|exists:courses,id',
+            'course_mode' => 'nullable|in:select,custom',
+            'course_title' => 'nullable|string|max:500',
             'template_id' => 'required|integer|exists:certificate_templates,id',
             'completed_at' => 'nullable|date',
             'programme_duration' => 'nullable|string|max:255',
-            'cpd_hours' => 'nullable|string|max:100',
+            'total_hours' => 'required|string|max:100',
+            'cpd_hours' => 'required|string|max:100',
+            'cpe_credits' => 'required|string|max:100',
             'course_subtitle' => 'nullable|string|max:500',
             'notes' => 'nullable|string|max:2000',
             'issue_now' => 'nullable|boolean',
@@ -79,6 +83,16 @@ class CertificateCompletionController extends Controller
         if (! $template->is_active) {
             throw ValidationException::withMessages(['template_id' => 'Selected template is inactive.']);
         }
+
+        $credits = function_exists('certificate_normalize_credits')
+            ? certificate_normalize_credits($data)
+            : [
+                'total_hours' => $data['total_hours'] ?? null,
+                'cpd_hours' => $data['cpd_hours'] ?? null,
+                'cpe_credits' => $data['cpe_credits'] ?? null,
+            ];
+        $courseMode = ($data['course_mode'] ?? 'select') === 'custom' ? 'custom' : 'select';
+        $customTitle = trim((string) ($data['course_title'] ?? ''));
 
         $admin = Auth::guard('admin')->user() ?: Auth::user();
         $issueNow = $request->boolean('issue_now', true);
@@ -95,12 +109,17 @@ class CertificateCompletionController extends Controller
             if (empty($data['user_id'])) {
                 throw ValidationException::withMessages(['user_id' => 'Select a student.']);
             }
-            if (empty($data['course_id'])) {
+            if ($courseMode === 'custom') {
+                if ($customTitle === '') {
+                    throw ValidationException::withMessages(['course_title' => 'Type a course title.']);
+                }
+            } elseif (empty($data['course_id'])) {
                 throw ValidationException::withMessages(['course_id' => 'Select a course.']);
             }
             $targets[] = [
                 'user_id' => (int) $data['user_id'],
-                'course_id' => (int) $data['course_id'],
+                'course_id' => $courseMode === 'custom' ? null : (int) $data['course_id'],
+                'course_title' => $courseMode === 'custom' ? $customTitle : null,
                 'batch_id' => null,
             ];
         } else {
@@ -120,6 +139,7 @@ class CertificateCompletionController extends Controller
                 $targets[] = [
                     'user_id' => (int) $sid,
                     'course_id' => $courseId,
+                    'course_title' => $customTitle !== '' ? $customTitle : null,
                     'batch_id' => (int) $batch->id,
                 ];
             }
@@ -130,7 +150,7 @@ class CertificateCompletionController extends Controller
         $codes = [];
 
         foreach ($targets as $target) {
-            $completion = StudentCompletion::query()->create([
+            $completionRow = [
                 'user_id' => $target['user_id'],
                 'course_id' => $target['course_id'],
                 'batch_id' => $target['batch_id'],
@@ -138,12 +158,22 @@ class CertificateCompletionController extends Controller
                 'status' => 'completed',
                 'completed_at' => $completedAt,
                 'programme_duration' => $data['programme_duration'] ?? null,
-                'cpd_hours' => $data['cpd_hours'] ?? null,
+                'cpd_hours' => $credits['cpd_hours'],
                 'course_subtitle' => $data['course_subtitle'] ?? null,
                 'marked_by' => $markedBy,
                 'marked_by_name' => $markedByName,
                 'notes' => $notes,
-            ]);
+            ];
+            if (Schema::hasColumn('student_completions', 'course_title')) {
+                $completionRow['course_title'] = $target['course_title'] ?? null;
+            }
+            if (Schema::hasColumn('student_completions', 'total_hours')) {
+                $completionRow['total_hours'] = $credits['total_hours'];
+            }
+            if (Schema::hasColumn('student_completions', 'cpe_credits')) {
+                $completionRow['cpe_credits'] = $credits['cpe_credits'];
+            }
+            $completion = StudentCompletion::query()->create($completionRow);
             $created++;
 
             if ($issueNow) {
@@ -230,20 +260,41 @@ class CertificateCompletionController extends Controller
     public function update(Request $request, int $id, CertificateIssuerService $issuer)
     {
         StudentCompletion::ensureTable();
+        LmsCertificate::ensureTable();
         $completion = StudentCompletion::query()->findOrFail($id);
         $data = $request->validate([
             'completed_at' => 'nullable|date',
             'programme_duration' => 'nullable|string|max:255',
+            'course_title' => 'nullable|string|max:500',
+            'total_hours' => 'nullable|string|max:100',
             'cpd_hours' => 'nullable|string|max:100',
+            'cpe_credits' => 'nullable|string|max:100',
             'course_subtitle' => 'nullable|string|max:500',
             'template_id' => 'nullable|integer',
             'notes' => 'nullable|string|max:2000',
             'apply_to_certificate' => 'nullable|boolean',
         ]);
 
+        $credits = function_exists('certificate_normalize_credits')
+            ? certificate_normalize_credits($data)
+            : [
+                'total_hours' => $data['total_hours'] ?? null,
+                'cpd_hours' => $data['cpd_hours'] ?? null,
+                'cpe_credits' => $data['cpe_credits'] ?? null,
+            ];
+
         $completion->completed_at = $data['completed_at'] ?? $completion->completed_at;
         $completion->programme_duration = $data['programme_duration'] ?? null;
-        $completion->cpd_hours = $data['cpd_hours'] ?? null;
+        $completion->cpd_hours = $credits['cpd_hours'];
+        if (Schema::hasColumn('student_completions', 'total_hours')) {
+            $completion->total_hours = $credits['total_hours'];
+        }
+        if (Schema::hasColumn('student_completions', 'cpe_credits')) {
+            $completion->cpe_credits = $credits['cpe_credits'];
+        }
+        if (array_key_exists('course_title', $data) && Schema::hasColumn('student_completions', 'course_title')) {
+            $completion->course_title = trim((string) ($data['course_title'] ?? '')) ?: null;
+        }
         $completion->course_subtitle = $data['course_subtitle'] ?? null;
         $completion->notes = $data['notes'] ?? $completion->notes;
         if (! empty($data['template_id'])) {
@@ -257,9 +308,18 @@ class CertificateCompletionController extends Controller
                 ->orderByDesc('id')
                 ->first();
             if ($latest && ! $latest->isRevoked()) {
+                if (trim((string) ($completion->course_title ?? '')) !== '') {
+                    $latest->course_title = $completion->course_title;
+                }
                 $latest->course_subtitle = $completion->course_subtitle;
                 $latest->programme_duration = $completion->programme_duration;
                 $latest->cpd_hours = $completion->cpd_hours;
+                if (Schema::hasColumn('lms_certificates', 'total_hours')) {
+                    $latest->total_hours = $completion->total_hours;
+                }
+                if (Schema::hasColumn('lms_certificates', 'cpe_credits')) {
+                    $latest->cpe_credits = $completion->cpe_credits;
+                }
                 $latest->completion_date = optional($completion->completed_at)->toDateString() ?: $latest->completion_date;
                 if ($completion->template_id) {
                     $latest->template_id = $completion->template_id;

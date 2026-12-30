@@ -86,7 +86,7 @@
                                     <code>{{ $sid ?: '—' }}</code>
                                 </td>
                                 <td>
-                                    {{ $row->course->title ?? ('#'.$row->course_id) }}
+                                    {{ $row->course_title ?: ($row->course->title ?? ('#'.$row->course_id)) }}
                                     @if($row->course_subtitle)
                                         <div class="text-muted small">{{ $row->course_subtitle }}</div>
                                     @endif
@@ -99,7 +99,10 @@
                                 </td>
                                 <td>
                                     {{ $row->programme_duration ?: '—' }}
-                                    <div class="text-muted small">CPD: {{ $row->cpd_hours ?: '—' }}</div>
+                                    @php $rowCredits = function_exists('certificate_credit_display') ? certificate_credit_display($row) : ['total_hours' => '', 'cpd_credits' => $row->cpd_hours, 'cpe_credits' => '']; @endphp
+                                    <div class="text-muted small">Total Hours: {{ $rowCredits['total_hours'] !== '' ? $rowCredits['total_hours'] : '—' }}</div>
+                                    <div class="text-muted small">CPD Credits: {{ $rowCredits['cpd_credits'] !== '' ? $rowCredits['cpd_credits'] : '—' }}</div>
+                                    <div class="text-muted small">CPE Credits: {{ $rowCredits['cpe_credits'] !== '' ? $rowCredits['cpe_credits'] : '—' }}</div>
                                 </td>
                                 <td>{{ optional($row->completed_at)->format('d M Y H:i') ?: '—' }}</td>
                                 <td>

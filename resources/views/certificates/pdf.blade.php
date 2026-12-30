@@ -90,13 +90,32 @@
   .course .sub { font-size: 12px; margin: 4px 0 0; color: #374151; }
   .meta {
     position: absolute;
-    top: 148mm;
+    top: 146mm;
     left: 18mm;
     right: 18mm;
     text-align: center;
     font-size: 12px;
     color: #374151;
     line-height: 1.5;
+  }
+  .credit-row {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 2mm;
+  }
+  .credit-row td {
+    width: 33.33%;
+    text-align: center;
+    font-size: 11px;
+    color: #374151;
+    padding: 1mm 2mm;
+    vertical-align: top;
+  }
+  .credit-row strong {
+    display: block;
+    margin-top: 1mm;
+    font-size: 13px;
+    color: #111;
   }
   .date {
     position: absolute;
@@ -198,8 +217,19 @@
       @if($certificate->programme_duration)
         Programme Duration: {{ $certificate->programme_duration }}<br>
       @endif
-      @if($certificate->cpd_hours)
-        CPD Hours: {{ $certificate->cpd_hours }}
+      @php
+        $credits = function_exists('certificate_credit_display')
+          ? certificate_credit_display($certificate)
+          : ['total_hours' => $certificate->total_hours ?? '', 'cpd_credits' => $certificate->cpd_hours ?? '', 'cpe_credits' => $certificate->cpe_credits ?? ''];
+      @endphp
+      @if(($credits['total_hours'] ?? '') !== '' || ($credits['cpd_credits'] ?? '') !== '' || ($credits['cpe_credits'] ?? '') !== '')
+        <table class="credit-row">
+          <tr>
+            <td>Total Hours<strong>{{ ($credits['total_hours'] ?? '') !== '' ? $credits['total_hours'] : '—' }}</strong></td>
+            <td>CPD Credits<strong>{{ ($credits['cpd_credits'] ?? '') !== '' ? $credits['cpd_credits'] : '—' }}</strong></td>
+            <td>CPE Credits<strong>{{ ($credits['cpe_credits'] ?? '') !== '' ? $credits['cpe_credits'] : '—' }}</strong></td>
+          </tr>
+        </table>
       @endif
     </div>
 
