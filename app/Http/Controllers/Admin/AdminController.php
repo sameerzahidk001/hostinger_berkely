@@ -875,17 +875,25 @@ class AdminController extends Controller
 
     public function saveActivityGapComment(Request $request)
     {
+        $scope = (string) $request->input('scope', '');
         $validated = $request->validate([
             'scope' => 'required|in:staff,student',
             'from_ts' => 'required|integer',
             'to_ts' => 'required|integer',
-            'comment' => 'required|string|max:500',
+            'comment' => ($scope === 'staff' ? 'required' : 'nullable') . '|string|max:500',
         ]);
+        $comment = trim((string) ($validated['comment'] ?? ''));
+        if ($scope === 'staff' && $comment === '') {
+            return back()->withErrors(['comment' => 'Reason or comment is required.']);
+        }
+        if ($comment === '') {
+            return back();
+        }
         app(ActivityGapCommentService::class)->save(
             $validated['scope'],
             (int) $validated['from_ts'],
             (int) $validated['to_ts'],
-            trim($validated['comment'])
+            $comment
         );
 
         return back()->with('success', 'Gap comment saved.');
