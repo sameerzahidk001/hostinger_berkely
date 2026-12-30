@@ -1,11 +1,25 @@
 @php
     $selectedTypes = $selectedTypes ?? [];
-    if (! is_array($selectedTypes) || $selectedTypes === []) {
+    if (is_string($selectedTypes) && trim($selectedTypes) !== '') {
+        $selectedTypes = [trim($selectedTypes)];
+    } elseif (is_array($selectedTypes)) {
+        $selectedTypes = array_values(array_filter(array_map(static fn ($value) => trim((string) $value), $selectedTypes)));
+    } else {
+        $selectedTypes = [];
+    }
+    if ($selectedTypes === []) {
         $legacyType = trim((string) ($legacyType ?? ''));
         $selectedTypes = $legacyType !== '' ? [$legacyType] : [];
     }
     $selectedTopics = $selectedTopics ?? [];
-    if (! is_array($selectedTopics) || $selectedTopics === []) {
+    if (is_string($selectedTopics) && trim($selectedTopics) !== '') {
+        $selectedTopics = [trim($selectedTopics)];
+    } elseif (is_array($selectedTopics)) {
+        $selectedTopics = array_values(array_filter(array_map(static fn ($value) => trim((string) $value), $selectedTopics)));
+    } else {
+        $selectedTopics = [];
+    }
+    if ($selectedTopics === []) {
         $legacyTopic = trim((string) ($legacyTopic ?? ''));
         $selectedTopics = $legacyTopic !== '' ? [$legacyTopic] : [];
     }
