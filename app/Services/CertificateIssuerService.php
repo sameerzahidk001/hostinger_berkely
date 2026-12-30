@@ -459,9 +459,10 @@ class CertificateIssuerService
             $this->paintOntoCanvas($canvas, $bgFile, 0, 0, $width, $height, false);
         }
 
-        $defaultLandscapeBg = $landscape && str_replace('\\', '/', (string) $bgRel) === CertificateTemplate::DEFAULT_BG_LANDSCAPE;
+        $bgNorm = str_replace('\\', '/', (string) $bgRel);
+        $defaultArtworkBg = $bgNorm === CertificateTemplate::DEFAULT_BG_LANDSCAPE || $bgNorm === CertificateTemplate::DEFAULT_BG;
         if ($template) {
-            if (! $defaultLandscapeBg) {
+            if (! $defaultArtworkBg) {
             $logoW = (int) round(($landscape ? 78 : 70) * $mm);
             $logoH = (int) round(($landscape ? 20 : 22) * $mm);
             $this->paintOntoCanvas(
@@ -489,7 +490,7 @@ class CertificateIssuerService
 
             $sigW = (int) round(($landscape ? 70 : 58) * $mm);
             $sigH = (int) round(($landscape ? 16 : 16) * $mm);
-            $sigY = (int) round(($landscape ? 132 : 198) * $mm);
+            $sigY = (int) round(($landscape ? 128 : 198) * $mm);
             $sideMm = $landscape ? 28 : 22;
             $this->paintOntoCanvas(
                 $canvas,

@@ -96,8 +96,8 @@ class EventCertificateIssuerService
             ],
             'qrSrc' => $qrPath ? $this->pdfFileSrc($qrPath) : null,
             'bgSrc' => $this->pdfFileSrc($template->absolutePublicFile($template->resolvedBackgroundPath())),
-            'logoSrc' => $template->resolvedBackgroundPath() === CertificateTemplate::DEFAULT_BG_LANDSCAPE ? null : $this->pdfFileSrc($template->absolutePublicFile($template->logo_path)),
-            'sealSrc' => $template->resolvedBackgroundPath() === CertificateTemplate::DEFAULT_BG_LANDSCAPE ? null : $this->pdfFileSrc($template->absolutePublicFile($template->seal_path)),
+            'logoSrc' => in_array($template->resolvedBackgroundPath(), [CertificateTemplate::DEFAULT_BG, CertificateTemplate::DEFAULT_BG_LANDSCAPE], true) ? null : $this->pdfFileSrc($template->absolutePublicFile($template->logo_path)),
+            'sealSrc' => in_array($template->resolvedBackgroundPath(), [CertificateTemplate::DEFAULT_BG, CertificateTemplate::DEFAULT_BG_LANDSCAPE], true) ? null : $this->pdfFileSrc($template->absolutePublicFile($template->seal_path)),
             'signerLeftSrc' => $this->pdfFileSrc($template->absolutePublicFile($template->signer_left_signature)),
             'signerRightSrc' => $this->pdfFileSrc($template->absolutePublicFile($template->signer_right_signature)),
         ])->render();
