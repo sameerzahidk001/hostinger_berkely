@@ -173,8 +173,19 @@
                                 @if($certificate->programme_duration)
                                     <div><strong>Programme duration:</strong> {{ $certificate->programme_duration }}</div>
                                 @endif
-                                @if($certificate->cpd_hours)
-                                    <div><strong>CPD hours:</strong> {{ $certificate->cpd_hours }}</div>
+                                @php
+                                    $credits = function_exists('certificate_credit_display')
+                                        ? certificate_credit_display($certificate)
+                                        : ['total_hours' => $certificate->total_hours ?? '', 'cpd_credits' => $certificate->cpd_hours ?? '', 'cpe_credits' => $certificate->cpe_credits ?? ''];
+                                @endphp
+                                @if(($credits['total_hours'] ?? '') !== '')
+                                    <div><strong>Total Hours:</strong> {{ $credits['total_hours'] }}</div>
+                                @endif
+                                @if(($credits['cpd_credits'] ?? '') !== '')
+                                    <div><strong>CPD Credits:</strong> {{ $credits['cpd_credits'] }}</div>
+                                @endif
+                                @if(($credits['cpe_credits'] ?? '') !== '')
+                                    <div><strong>CPE Credits:</strong> {{ $credits['cpe_credits'] }}</div>
                                 @endif
                                 <div><strong>Completion date:</strong> {{ optional($certificate->completion_date)->format('d M Y') ?: '—' }}</div>
                                 <div><strong>Issued:</strong> {{ optional($certificate->issued_at)->format('d M Y') ?: '—' }}</div>

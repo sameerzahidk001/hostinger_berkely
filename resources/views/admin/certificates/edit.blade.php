@@ -45,14 +45,16 @@
                         <label>Course subtitle</label>
                         <input type="text" name="course_subtitle" class="form-control" value="{{ old('course_subtitle', $cert->course_subtitle) }}">
                     </div>
-                    <div class="col-md-3 form-group">
+                    <div class="col-md-6 form-group">
                         <label>Programme duration</label>
                         <input type="text" name="programme_duration" class="form-control" value="{{ old('programme_duration', $cert->programme_duration) }}">
                     </div>
-                    <div class="col-md-3 form-group">
-                        <label>CPD hours</label>
-                        <input type="text" name="cpd_hours" class="form-control" value="{{ old('cpd_hours', $cert->cpd_hours) }}">
-                    </div>
+                    @php $certCredits = function_exists('certificate_credit_display') ? certificate_credit_display($cert) : ['total_hours' => $cert->total_hours ?? '', 'cpd_credits' => $cert->cpd_hours ?? '', 'cpe_credits' => $cert->cpe_credits ?? '']; @endphp
+                    @include('admin.certificates.partials.credit-fields', [
+                        'totalHours' => $certCredits['total_hours'],
+                        'cpdCredits' => $certCredits['cpd_credits'],
+                        'cpeCredits' => $certCredits['cpe_credits'],
+                    ])
                     <div class="col-md-4 form-group">
                         <label>Awarded / completion date</label>
                         @php
@@ -97,4 +99,5 @@ $(function () {
     $('.js-search-select').select2({ placeholder: 'Type to find template', allowClear: true, width: '100%' });
 });
 </script>
+@include('admin.certificates.partials.credit-script')
 @endpush

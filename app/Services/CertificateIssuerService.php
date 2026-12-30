@@ -64,7 +64,10 @@ class CertificateIssuerService
             $studentName = 'Student';
         }
 
-        $courseTitle = trim((string) ($course?->title ?? $course?->name ?? 'Course'));
+        $courseTitle = trim((string) ($completion->course_title ?? ''));
+        if ($courseTitle === '') {
+            $courseTitle = trim((string) ($course?->title ?? $course?->name ?? 'Course'));
+        }
         if ($courseTitle === '') {
             $courseTitle = 'Course';
         }
@@ -73,7 +76,18 @@ class CertificateIssuerService
         if ($duration === '' && $course) {
             $duration = trim((string) ($course->course_duration ?? '') . ' ' . (string) ($course->duration_unit ?? ''));
         }
-        $cpd = trim((string) ($completion->cpd_hours ?: ($template?->default_cpd_hours ?? '')));
+        $credits = function_exists('certificate_normalize_credits')
+            ? certificate_normalize_credits([
+                'total_hours' => $completion->total_hours ?: ($template?->default_total_hours ?? ''),
+                'cpd_hours' => $completion->cpd_hours ?: ($template?->default_cpd_hours ?? ''),
+                'cpe_credits' => $completion->cpe_credits ?: ($template?->default_cpe_credits ?? ''),
+            ])
+            : [
+                'total_hours' => $completion->total_hours ?? null,
+                'cpd_hours' => $completion->cpd_hours ?: ($template?->default_cpd_hours ?? null),
+                'cpe_credits' => $completion->cpe_credits ?? null,
+            ];
+        $cpd = trim((string) ($credits['cpd_hours'] ?? ''));
         $studentNumber = $this->resolveStudentNumber($student);
         if ($studentNumber !== '' && (string) ($completion->student_number ?? '') !== $studentNumber) {
             $completion->student_number = $studentNumber;
@@ -86,7 +100,7 @@ class CertificateIssuerService
             $verifyUrl .= '?sid=' . rawurlencode($studentNumber);
         }
 
-        $cert = LmsCertificate::query()->create([
+        $certPayload = [
             'completion_id' => $completion->id,
             'user_id' => (int) $completion->user_id,
             'course_id' => $completion->course_id ? (int) $completion->course_id : null,
@@ -106,7 +120,15 @@ class CertificateIssuerService
             'issued_by_name' => $issuer
                 ? trim((string) ($issuer->name ?? $issuer->email ?? 'Admin'))
                 : (function_exists('audit_user_name') ? audit_user_name(null) : 'Admin'),
-        ]);
+        ];
+        if (Schema::hasColumn('lms_certificates', 'total_hours')) {
+            $certPayload['total_hours'] = Str::limit((string) ($credits['total_hours'] ?? ''), 100, '') ?: null;
+        }
+        if (Schema::hasColumn('lms_certificates', 'cpe_credits')) {
+            $certPayload['cpe_credits'] = Str::limit((string) ($credits['cpe_credits'] ?? ''), 100, '') ?: null;
+        }
+
+        $cert = LmsCertificate::query()->create($certPayload);
 
         if ($template && (! $completion->template_id || (int) $completion->template_id !== (int) $template->id)) {
             $completion->template_id = $template->id;

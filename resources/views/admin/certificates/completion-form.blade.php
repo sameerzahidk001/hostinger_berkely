@@ -58,12 +58,25 @@
 
                     <div class="col-md-6 form-group js-target-student">
                         <label>Course *</label>
-                        <select name="course_id" class="form-control js-search-select" id="courseSelect" data-placeholder="Type to find course">
-                            <option value="">Select course</option>
-                            @foreach($courses as $course)
-                                <option value="{{ $course->id }}" @selected((string)old('course_id') === (string)$course->id)>{{ $course->title }}</option>
-                            @endforeach
-                        </select>
+                        <div style="margin-bottom:8px;">
+                            <label class="radio-inline" style="margin-right:18px;">
+                                <input type="radio" name="course_mode" value="select" @checked(old('course_mode', 'select') === 'select')> Select course
+                            </label>
+                            <label class="radio-inline">
+                                <input type="radio" name="course_mode" value="custom" @checked(old('course_mode') === 'custom')> Type course title
+                            </label>
+                        </div>
+                        <div class="js-course-select">
+                            <select name="course_id" class="form-control js-search-select" id="courseSelect" data-placeholder="Type to find course">
+                                <option value="">Select course</option>
+                                @foreach($courses as $course)
+                                    <option value="{{ $course->id }}" @selected((string)old('course_id') === (string)$course->id)>{{ $course->title }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="js-course-custom" style="display:none;">
+                            <input type="text" name="course_title" class="form-control" value="{{ old('course_title') }}" maxlength="500" placeholder="Type the course title to print on the certificate">
+                        </div>
                     </div>
 
                     <div class="col-md-12 form-group js-target-batch" style="display:none;">
@@ -83,6 +96,10 @@
                             @endforeach
                         </select>
                         <p class="help-block text-muted m-b-none">Every student currently on this batch roster will be marked complete for the batch course.</p>
+                        <div style="margin-top:10px;">
+                            <label>Certificate course title (optional)</label>
+                            <input type="text" name="course_title" class="form-control js-batch-course-title" value="{{ old('target_type') === 'batch' ? old('course_title') : '' }}" maxlength="500" placeholder="Leave blank to use the batch course title">
+                        </div>
                     </div>
 
                     <div class="col-md-6 form-group">
@@ -97,16 +114,22 @@
                         <label>Programme duration</label>
                         <input type="text" name="programme_duration" class="form-control" value="{{ old('programme_duration') }}" placeholder="e.g. 6 Months">
                     </div>
-                    <div class="col-md-6 form-group">
-                        <label>CPD hours</label>
-                        <input type="text" name="cpd_hours" class="form-control" value="{{ old('cpd_hours') }}" placeholder="e.g. 30">
-                    </div>
+                    @include('admin.certificates.partials.credit-fields', [
+                        'totalHours' => old('total_hours'),
+                        'cpdCredits' => old('cpd_hours'),
+                        'cpeCredits' => old('cpe_credits'),
+                        'creditsRequired' => true,
+                    ])
                     <div class="col-md-12 form-group">
                         <label>Certificate template *</label>
                         <select name="template_id" id="templateSelect" class="form-control js-search-select" required @disabled($templates->isEmpty()) data-placeholder="Type to find template">
                             <option value="">Select template</option>
                             @foreach($templates as $tpl)
-                                <option value="{{ $tpl->id }}" @selected((string)old('template_id', optional($templates->firstWhere('is_default', true))->id) === (string)$tpl->id)>
+                                <option value="{{ $tpl->id }}"
+                                    data-total-hours="{{ $tpl->default_total_hours ?: $tpl->default_cpd_hours }}"
+                                    data-cpd-credits="{{ $tpl->default_cpd_hours }}"
+                                    data-cpe-credits="{{ $tpl->default_cpe_credits }}"
+                                    @selected((string)old('template_id', optional($templates->firstWhere('is_default', true))->id) === (string)$tpl->id)>
                                     {{ $tpl->name }}@if($tpl->is_default) (default)@endif
                                 </option>
                             @endforeach
@@ -169,11 +192,51 @@ $(function () {
         var type = $('input[name="target_type"]:checked').val() || 'student';
         $('.js-target-student').toggle(type === 'student');
         $('.js-target-batch').toggle(type === 'batch');
+        $('.js-target-student').find('input, select').prop('disabled', type !== 'student');
+        $('.js-target-batch').find('input, select').prop('disabled', type !== 'batch');
+        syncCourseMode();
         initSearchSelects();
     }
 
+    function syncCourseMode() {
+        var type = $('input[name="target_type"]:checked').val() || 'student';
+        var mode = $('input[name="course_mode"]:checked').val() || 'select';
+        var custom = type === 'student' && mode === 'custom';
+        $('.js-course-select').toggle(!custom);
+        $('.js-course-custom').toggle(custom);
+        $('#courseSelect').prop('disabled', type !== 'student' || custom);
+        $('.js-course-custom input').prop('disabled', !custom);
+    }
+
+    function applyTemplateDefaults() {
+        var $opt = $('#templateSelect option:selected');
+        var hours = $opt.data('total-hours') || '';
+        var cpd = $opt.data('cpd-credits') || '';
+        var cpe = $opt.data('cpe-credits') || '';
+        var $hours = $('.js-cert-total-hours');
+        var $cpd = $('.js-cert-cpd-credits');
+        var $cpe = $('.js-cert-cpe-credits');
+        if ($hours.val() === '' && hours !== '') $hours.val(hours);
+        if ($cpd.val() === '' && cpd !== '') $cpd.val(cpd);
+        if ($cpe.val() === '' && cpe !== '') $cpe.val(cpe);
+        if ($hours.val() !== '' && ($cpd.val() === '' || $cpe.val() === '')) {
+            var parsed = String($hours.val()).match(/-?\d+(?:\.\d+)?/);
+            if (parsed) {
+                var minutes = parseFloat(parsed[0]) * 60;
+                if ($cpd.val() === '') $cpd.val(String(Math.round((minutes / 60) * 100) / 100));
+                if ($cpe.val() === '') $cpe.val(String(Math.round((minutes / 50) * 100) / 100));
+            }
+        }
+    }
+
     $('input[name="target_type"]').on('change', syncTarget);
+    $('input[name="course_mode"]').on('change', syncCourseMode);
+    $('#templateSelect').on('change', applyTemplateDefaults);
     syncTarget();
+    if (!$('.js-cert-total-hours').val()) {
+        applyTemplateDefaults();
+    }
 });
 </script>
+@include('admin.certificates.partials.credit-script')
 @endpush
