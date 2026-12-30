@@ -270,11 +270,6 @@ class CertificateTemplate extends Model
 
     public function paperOrientation(): string
     {
-        $module = strtolower(trim((string) ($this->module ?? '')));
-        if ($module === '' || $module === 'school') {
-            return 'landscape';
-        }
-
         return strtolower((string) $this->orientation) === 'landscape' ? 'landscape' : 'portrait';
     }
 

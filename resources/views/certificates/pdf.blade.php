@@ -190,12 +190,20 @@
   .signer .line { border-top: {{ $landscape ? '0' : '0.8px solid #c5a46a' }}; margin: {{ $landscape ? '0 0 1.4mm' : '0 7mm 1.6mm' }}; height: {{ $landscape ? '0' : 'auto' }}; }
   .signer .name { font-size: 11px; font-style: italic; margin-top: 0; }
   .signer .role { font-size: 9px; color: #4b5563; }
+  .verify-cover {
+    position: absolute;
+    left: 20mm;
+    right: 20mm;
+    top: 243.5mm;
+    height: 36mm;
+    background: #ffffff;
+  }
   .verify {
     position: absolute;
-    left: {{ $landscape ? '16mm' : '18mm' }};
-    right: {{ $landscape ? '16mm' : '18mm' }};
-    bottom: {{ $landscape ? '8mm' : '14mm' }};
-    height: {{ $landscape ? '26mm' : '32mm' }};
+    left: {{ $landscape ? '16mm' : '20mm' }};
+    right: {{ $landscape ? '16mm' : '20mm' }};
+    bottom: {{ $landscape ? '14mm' : '20mm' }};
+    height: {{ $landscape ? '24mm' : '30mm' }};
   }
   .verify-title {
     font-size: 10px;
@@ -209,16 +217,26 @@
     color: #374151;
     margin-left: 6mm;
     line-height: 1.45;
-    width: {{ $landscape ? '210mm' : '135mm' }};
+    width: {{ $landscape ? '195mm' : '128mm' }};
   }
   .qr {
     position: absolute;
     right: 8mm;
-    top: 3mm;
-    width: 26mm;
+    top: 1mm;
+    width: 24mm;
     text-align: center;
   }
-  .qr img { width: 24mm; height: 24mm; }
+  .qr img { width: 22mm; height: 22mm; }
+  .qr-caption {
+    position: absolute;
+    right: 34mm;
+    top: 6mm;
+    width: 28mm;
+    text-align: right;
+    font-size: 8px;
+    line-height: 1.25;
+    color: #6b7280;
+  }
 </style>
 </head>
 <body>
@@ -308,6 +326,10 @@
       <div class="role">{{ $template->signer_right_title ?? '' }}</div>
     </div>
 
+    @if(!$landscape)
+      <div class="verify-cover"></div>
+    @endif
+
     <div class="verify">
       <div class="verify-title">{{ $template->verify_heading ?: 'CERTIFICATE VERIFICATION' }}</div>
       <div class="verify-meta">
@@ -321,6 +343,7 @@
         Scan QR code or visit {{ url('/ecert-verify') }} to authenticate e-Certificate
       </div>
       @if(!empty($qrSrc))
+        <div class="qr-caption">Scan to visit<br>Verification page</div>
         <div class="qr"><img src="{{ $qrSrc }}" alt="Verify QR"></div>
       @endif
     </div>
