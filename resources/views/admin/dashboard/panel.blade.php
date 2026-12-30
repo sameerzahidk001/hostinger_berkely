@@ -616,27 +616,8 @@
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    @php
-                                        $prevStudentActAt = null;
-                                        $studentColspan = 6 + (($showSessionColumn ?? false) ? 1 : 0);
-                                    @endphp
                                     @forelse($studentActivities ?? [] as $activity)
-                                        @php
-                                            $curStudentAt = $activity['occurred_at'] ?? null;
-                                            $gapFromStudent = $prevStudentActAt;
-                                            $studentHasGap = $gapFromStudent && $curStudentAt && abs($curStudentAt->getTimestamp() - $gapFromStudent->getTimestamp()) > 600;
-                                            $prevStudentActAt = $curStudentAt ?: $prevStudentActAt;
-                                        @endphp
-                                        @if(!empty($studentHasGap))
-                                            @include('admin.dashboard.partials.activity-gap-row', [
-                                                'scope' => 'student',
-                                                'fromAt' => $gapFromStudent,
-                                                'toAt' => $curStudentAt,
-                                                'colspan' => $studentColspan,
-                                                'activityGapComments' => $activityGapComments ?? [],
-                                            ])
-                                        @endif
-                                        <tr class="{{ !empty($studentHasGap) ? 'activity-gap-row' : '' }}">
+                                        <tr>
                                             <td data-sort="{{ $activity['occurred_at']->timestamp }}">{{ format_in_viewer_tz($activity['occurred_at']) }}</td>
                                             <td>{{ $activity['user_name'] ?? '—' }}</td>
                                             <td>

@@ -1451,7 +1451,7 @@ class AdminController extends Controller
                 }
 
                 $ts = optional($activity['occurred_at'] ?? null)?->timestamp;
-                if ($prevTs !== null && $ts !== null && abs($ts - $prevTs) > 10 * 60) {
+                if ($exportScope !== 'student' && $prevTs !== null && $ts !== null && abs($ts - $prevTs) > 10 * 60) {
                     $gk = app(ActivityGapCommentService::class)->key($exportScope, (int) $prevTs, (int) $ts);
                     $gapNote = $gapComments[$gk] ?? '';
                     fputcsv($handle, ['---------- 10+ min gap ----------' . ($gapNote !== '' ? (' — ' . $gapNote) : ''), '', '', '', '', '', '']);

@@ -55,7 +55,7 @@
                     }
                     $curAt = $activity['occurred_at'] ?? null;
                     $gapFrom = $prevActivityAt;
-                    $hasGap = $gapFrom && $curAt && abs($curAt->getTimestamp() - $gapFrom->getTimestamp()) > ($gapMins * 60);
+                    $hasGap = ($exportScope ?? 'staff') !== 'student' && $gapFrom && $curAt && abs($curAt->getTimestamp() - $gapFrom->getTimestamp()) > ($gapMins * 60);
                     $prevActivityAt = $curAt ?: $prevActivityAt;
                     $gapComment = '';
                     if ($hasGap && $gapFrom && $curAt) {
