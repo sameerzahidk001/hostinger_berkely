@@ -378,61 +378,48 @@ if (! function_exists('media_url_with_mtime')) {
     }
 }
 
+if (! function_exists('course_banner_is_seo_image')) {
+    /**
+     * SEO / social images live in images/seo and must not be used as the course hero.
+     */
+    function course_banner_is_seo_image(mixed $path): bool
+    {
+        $rel = function_exists('normalize_public_media_relative_path')
+            ? normalize_public_media_relative_path($path)
+            : ltrim(str_replace('\\', '/', (string) $path), '/');
+        if (! is_string($rel) || $rel === '') {
+            return false;
+        }
+
+        return str_starts_with(strtolower($rel), 'images/seo/');
+    }
+}
+
 if (! function_exists('course_banner_should_prefer_seo_thumbnail')) {
     /**
-     * True when the hero still points at another course's art (common after clones)
-     * while SEO Thumbnail already has the course-specific image admins expect.
+     * SEO Thumbnail is for social/meta tags only. It must not replace the course banner.
      */
     function course_banner_should_prefer_seo_thumbnail(?string $bannerRel, ?string $seoRel, mixed $course): bool
     {
-        $seoRel = $seoRel ? normalize_public_media_relative_path($seoRel) : null;
-        if ($seoRel === null || ! local_media_exists($seoRel)) {
-            return false;
-        }
-
-        $bannerRel = $bannerRel ? normalize_public_media_relative_path($bannerRel) : null;
-        if ($bannerRel === null) {
-            return true;
-        }
-
-        // A saved course banner that is still on disk is what staff just updated.
-        // Do not replace it with the SEO thumbnail just because the filenames differ.
-        if (local_media_exists($bannerRel)) {
-            return false;
-        }
-
-        return true;
+        return false;
     }
 }
 
 if (! function_exists('course_banner_media_url')) {
     /**
      * Course hero banner URL — same file admin expects (no WebP swap), with mtime
-     * cache-bust. Falls back to SEO Thumbnail only when the banner file is missing.
+     * cache-bust. The SEO thumbnail is never used as the banner.
      */
     function course_banner_media_url(mixed $path, mixed $course = null): ?string
     {
-        $seoThumb = null;
-        if (is_object($course)) {
-            try {
-                $seo = $course->relationLoaded('seo') ? $course->seo : ($course->seo()->first() ?? null);
-                $seoThumb = is_object($seo) ? ($seo->thumbnail ?? null) : null;
-            } catch (\Throwable $e) {
-                $seoThumb = null;
-            }
-        }
-
-        $bannerRel = normalize_public_media_relative_path($path);
-        $seoRel = normalize_public_media_relative_path($seoThumb);
-
-        if (course_banner_should_prefer_seo_thumbnail($bannerRel, $seoRel, $course)) {
-            $path = $seoRel;
+        if (course_banner_is_seo_image($path)) {
+            return null;
         }
 
         restore_public_upload_if_missing($path);
 
         $rel = normalize_public_media_relative_path($path);
-        if ($rel === null) {
+        if ($rel === null || course_banner_is_seo_image($rel)) {
             return null;
         }
 
@@ -443,6 +430,9 @@ if (! function_exists('course_banner_media_url')) {
             }
             restore_public_upload_if_missing($alternate);
             $rel = ltrim(str_replace('\\', '/', $alternate), '/');
+            if (course_banner_is_seo_image($rel)) {
+                return null;
+            }
         }
 
         // Do not prefer_compressed / WebP here — that is why admin JPG/PNG thumbnails
