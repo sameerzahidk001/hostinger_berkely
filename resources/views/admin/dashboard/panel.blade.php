@@ -304,8 +304,8 @@
     if (! ($showStudentTable ?? false)) {
         $activityTab = 'staff';
     }
-    // Date, Activity, Description, Links (+ optional User / Session).
-    $staffColspan = 4
+    // Date, Activity, Description, Links, IP/Location (+ optional User / Session).
+    $staffColspan = 5
         + (($showUserColumn ?? false) ? 1 : 0)
         + (($showSessionColumn ?? false) ? 1 : 0);
     $preserveReportUser = request('report_user');
@@ -460,6 +460,7 @@
                                             $staffDescCol = $staffActCol + 1;
                                             $staffSessionCol = $staffDescCol + 1;
                                             $staffVisitCol = ($showSessionColumn ?? false) ? ($staffSessionCol + 1) : $staffDescCol + 1;
+                                            $staffIpCol = $staffVisitCol + 1;
                                         @endphp
                                         <th data-sort-col="{{ $staffActCol }}" style="width: 160px;cursor:pointer;">Activity <span class="sort-ind"></span></th>
                                         <th data-sort-col="{{ $staffDescCol }}" style="cursor:pointer;">Description <span class="sort-ind"></span></th>
@@ -467,6 +468,7 @@
                                             <th data-sort-col="{{ $staffSessionCol }}" style="width: 140px;cursor:pointer;">Session <span class="sort-ind"></span></th>
                                         @endif
                                         <th data-sort-col="{{ $staffVisitCol }}" style="width: 110px;cursor:pointer;">Links <span class="sort-ind"></span></th>
+                                        <th data-sort-col="{{ $staffIpCol }}" style="width: 180px;cursor:pointer;">IP / Location <span class="sort-ind"></span></th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -530,6 +532,7 @@
                                                     <span class="text-muted">—</span>
                                                 @endif
                                             </td>
+                                            @include('partials.activity-ip-location', ['activity' => $activity])
                                         </tr>
                                     @empty
                                         <tr>
@@ -609,12 +612,13 @@
                                             <th data-sort-col="4" style="width: 140px;cursor:pointer;">Session <span class="sort-ind"></span></th>
                                         @endif
                                         <th data-sort-col="{{ ($showSessionColumn ?? false) ? 5 : 4 }}" style="width: 90px;cursor:pointer;">Link <span class="sort-ind"></span></th>
+                                        <th data-sort-col="{{ ($showSessionColumn ?? false) ? 6 : 5 }}" style="width: 180px;cursor:pointer;">IP / Location <span class="sort-ind"></span></th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     @php
                                         $prevStudentActAt = null;
-                                        $studentColspan = 5 + (($showSessionColumn ?? false) ? 1 : 0);
+                                        $studentColspan = 6 + (($showSessionColumn ?? false) ? 1 : 0);
                                     @endphp
                                     @forelse($studentActivities ?? [] as $activity)
                                         @php
@@ -659,10 +663,11 @@
                                                     <span class="text-muted">—</span>
                                                 @endif
                                             </td>
+                                            @include('partials.activity-ip-location', ['activity' => $activity])
                                         </tr>
                                     @empty
                                         <tr>
-                                            <td colspan="{{ ($showSessionColumn ?? false) ? 6 : 5 }}" class="text-center text-muted">
+                                            <td colspan="{{ $studentColspan }}" class="text-center text-muted">
                                                 No student activity found for the selected filters.
                                             </td>
                                         </tr>

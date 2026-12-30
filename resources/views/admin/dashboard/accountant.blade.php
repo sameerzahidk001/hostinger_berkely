@@ -310,6 +310,7 @@
                             <th style="width:140px;">Contact Number</th>
                             <th>Activity</th>
                             <th>Details</th>
+                            <th>IP / Location</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -332,10 +333,11 @@
                                         {{ $activity['item'] ?? '—' }}
                                     @endif
                                 </td>
+                                @include('partials.activity-ip-location', ['activity' => $activity])
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="text-center text-muted">No accountant activities for this range.</td>
+                                <td colspan="6" class="text-center text-muted">No accountant activities for this range.</td>
                             </tr>
                         @endforelse
                     </tbody>

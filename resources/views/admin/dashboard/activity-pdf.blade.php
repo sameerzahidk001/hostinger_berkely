@@ -32,6 +32,7 @@
                 <th>Description</th>
                 <th>Visit Page</th>
                 <th>Edit Page</th>
+                <th>IP / Location</th>
             </tr>
         </thead>
         <tbody>
@@ -64,7 +65,7 @@
                 @endphp
                 @if($hasGap)
                     <tr>
-                        <td colspan="6" class="gap-line">…………………… 10+ minute gap ……………………@if($gapComment !== '') — {{ $gapComment }}@endif</td>
+                        <td colspan="7" class="gap-line">…………………… 10+ minute gap ……………………@if($gapComment !== '') — {{ $gapComment }}@endif</td>
                     </tr>
                 @endif
                 <tr class="{{ $hasGap ? 'activity-gap' : '' }}">
@@ -86,10 +87,19 @@
                             —
                         @endif
                     </td>
+                    @php
+                        $activityIpLocation = function_exists('activity_ip_location_display')
+                            ? activity_ip_location_display($activity, false)
+                            : ['ip' => '—', 'location' => '—'];
+                    @endphp
+                    <td>
+                        IP: {{ $activityIpLocation['ip'] }}<br>
+                        Location: {{ $activityIpLocation['location'] }}
+                    </td>
                 </tr>
             @empty
                 <tr>
-                    <td colspan="6">No activity found.</td>
+                    <td colspan="7">No activity found.</td>
                 </tr>
             @endforelse
         </tbody>
