@@ -45,7 +45,7 @@
     <div style="border:1px solid #e5e7eb;padding:8px 10px;max-height:180px;overflow:auto;background:#fff;">
         @foreach($typeOptions as $typeKey => $typeLabel)
             <label class="form-check form-label" style="display:block;margin:0 0 4px;">
-                <input type="checkbox" name="{{ $fieldPrefix }}[default_types][]" value="{{ $typeKey }}" @checked(in_array((string) $typeKey, $selectedTypes, true))>
+                <input type="checkbox" name="{{ $fieldPrefix }}[default_types][]" value="{{ $typeKey }}" @checked(in_array((string) $typeKey, $selectedTypes, true) || in_array((string) $typeLabel, $selectedTypes, true))>
                 {{ $typeLabel }}
             </label>
         @endforeach
