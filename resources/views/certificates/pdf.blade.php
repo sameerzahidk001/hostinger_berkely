@@ -54,7 +54,7 @@
   }
   .heading {
     position: absolute;
-    top: {{ $landscape ? '32mm' : '46mm' }};
+    top: {{ $landscape ? '40.5mm' : '54mm' }};
     left: 18mm;
     right: 18mm;
     text-align: center;
@@ -66,7 +66,7 @@
   .heading .h2 { font-size: {{ $landscape ? '16px' : '18px' }}; font-weight: bold; margin: 4px 0 0; letter-spacing: 3px; }
   .student {
     position: absolute;
-    top: {{ $landscape ? '52mm' : '78mm' }};
+    top: {{ $landscape ? '56.5mm' : '80mm' }};
     left: 18mm;
     right: 18mm;
     text-align: center;
@@ -76,7 +76,7 @@
   }
   .body-text {
     position: absolute;
-    top: {{ $landscape ? '66mm' : '96mm' }};
+    top: {{ $landscape ? '70mm' : '98mm' }};
     left: {{ $landscape ? '36mm' : '28mm' }};
     right: {{ $landscape ? '36mm' : '28mm' }};
     text-align: center;
@@ -86,7 +86,7 @@
   }
   .course {
     position: absolute;
-    top: {{ $landscape ? '78mm' : '118mm' }};
+    top: {{ $landscape ? '82mm' : '120mm' }};
     left: 18mm;
     right: 18mm;
     text-align: center;
@@ -96,7 +96,7 @@
   .course .sub { font-size: 12px; margin: 4px 0 0; color: #374151; }
   .meta {
     position: absolute;
-    top: {{ $landscape ? '98mm' : '142mm' }};
+    top: {{ $landscape ? '102mm' : '144mm' }};
     left: {{ $landscape ? '28mm' : '22mm' }};
     right: {{ $landscape ? '28mm' : '22mm' }};
     text-align: center;
@@ -180,7 +180,7 @@
   .sig-art img { height: {{ $landscape ? '16mm' : '16mm' }}; max-width: 52mm; background: transparent; border: 0; }
   .signer {
     position: absolute;
-    top: {{ $landscape ? $landscapeSignerTop : '216.2mm' }};
+    top: {{ $landscape ? $landscapeSignerTop : '218.4mm' }};
     width: {{ $landscape ? '70mm' : '62mm' }};
     text-align: center;
   }
@@ -204,9 +204,7 @@
     right: {{ $landscape ? '16mm' : '20mm' }};
     bottom: {{ $landscape ? '12mm' : '20mm' }};
     height: {{ $landscape ? '26mm' : '30mm' }};
-    @if($landscape)
     border-top: 0.6px solid #c5a46a;
-    @endif
   }
   .verify-title {
     font-size: 10px;
@@ -295,7 +293,7 @@
           <td class="div"><span></span></td>
           <td>CPD Hours<strong>{{ ($credits['cpd_credits'] ?? '') !== '' ? $credits['cpd_credits'] : '—' }}</strong></td>
           <td class="div"><span></span></td>
-          <td>CPE Credits*<strong>{{ ($credits['cpe_credits'] ?? '') !== '' ? $credits['cpe_credits'] : '—' }}</strong></td>
+          <td>CPE Credits<strong>{{ ($credits['cpe_credits'] ?? '') !== '' ? $credits['cpe_credits'] : '—' }}</strong></td>
         </tr>
       </table>
       <div class="award-date">Awarded on {{ $awarded }}</div>
@@ -328,10 +326,6 @@
       <div class="name">{{ $template->signer_right_name ?? '' }}</div>
       <div class="role">{{ $template->signer_right_title ?? '' }}</div>
     </div>
-
-    @if(!$landscape)
-      <div class="verify-cover"></div>
-    @endif
 
     <div class="verify">
       <div class="verify-title">{{ $template->verify_heading ?: 'CERTIFICATE VERIFICATION' }}</div>
