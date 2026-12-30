@@ -138,6 +138,20 @@
     @endphp
     <form action="{{ route('pages.update.post', $page->id) }}" method="POST" enctype="multipart/form-data">
         @csrf
+        @if(session('success'))
+            <div class="alert alert-success" style="margin-bottom:12px;">{{ session('success') }}</div>
+        @endif
+        @if(session('fail'))
+            <div class="alert alert-danger" style="margin-bottom:12px;">{{ session('fail') }}</div>
+        @endif
+        @if(session('error'))
+            <div class="alert alert-danger" style="margin-bottom:12px;">{{ session('error') }}</div>
+        @endif
+        @if($errors->any())
+            <div class="alert alert-danger" style="margin-bottom:12px;">
+                {{ $errors->first() }}
+            </div>
+        @endif
         <input type="hidden" name="sections_submitted" value="1">
         <input type="hidden" name="sections_payload" id="sections_payload" value="">
         <input type="hidden" name="sections_editor_complete" id="sections_editor_complete" value="0">
