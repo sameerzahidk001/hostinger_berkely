@@ -514,6 +514,10 @@ class CertificateIssuerService
             );
         }
 
+        if (! $landscape) {
+            $this->drawFittedPortraitFrame($canvas, $width, $height, $mm);
+        }
+
         ob_start();
         imagejpeg($canvas, null, 86);
         $jpeg = ob_get_clean();
@@ -523,6 +527,100 @@ class CertificateIssuerService
         }
 
         return 'data:image/jpeg;base64,' . base64_encode($jpeg);
+    }
+
+    /**
+     * The portrait artwork frame can arrive with corner blocks that do not meet
+     * the side rules. Repaint a joined frame so the certificate sits evenly on A4.
+     */
+    private function drawFittedPortraitFrame($canvas, int $width, int $height, float $mm): void
+    {
+        $paper = $this->sampleCanvasPaper($canvas, $width, $height);
+        $paperColor = imagecolorallocate($canvas, $paper[0], $paper[1], $paper[2]);
+        $gold = imagecolorallocate($canvas, 184, 148, 74);
+        $goldSoft = imagecolorallocate($canvas, 201, 172, 112);
+        $navy = imagecolorallocate($canvas, 27, 42, 74);
+
+        $inset = (int) round(7.2 * $mm);
+        $clearTop = (int) round(16.0 * $mm);
+        $clearSide = (int) round(18.8 * $mm);
+        $clearBottom = (int) round(21.5 * $mm);
+        imagefilledrectangle($canvas, 0, 0, $width, $clearTop, $paperColor);
+        imagefilledrectangle($canvas, 0, $height - $clearBottom, $width, $height, $paperColor);
+        imagefilledrectangle($canvas, 0, 0, $clearSide, $height, $paperColor);
+        imagefilledrectangle($canvas, $width - $clearSide, 0, $width, $height, $paperColor);
+
+        $outer = $inset;
+        $rule = max(3, (int) round(0.7 * $mm));
+        $goldW = max(2, (int) round(0.38 * $mm));
+        $corner = (int) round(9.2 * $mm);
+        $right = $width - $outer - 1;
+        $bottom = $height - $outer - 1;
+
+        imagefilledrectangle($canvas, $outer, $outer, $right, $outer + $rule - 1, $navy);
+        imagefilledrectangle($canvas, $outer, $bottom - $rule + 1, $right, $bottom, $navy);
+        imagefilledrectangle($canvas, $outer, $outer, $outer + $rule - 1, $bottom, $navy);
+        imagefilledrectangle($canvas, $right - $rule + 1, $outer, $right, $bottom, $navy);
+
+        $inner1 = $outer + (int) round(2.4 * $mm);
+        $inner2 = $outer + (int) round(3.7 * $mm);
+        $this->strokeRect($canvas, $inner1, $inner1, $width - $inner1 - 1, $height - $inner1 - 1, $goldW, $gold);
+        $this->strokeRect($canvas, $inner2, $inner2, $width - $inner2 - 1, $height - $inner2 - 1, max(1, $goldW - 1), $goldSoft);
+
+        $this->drawCornerBracket($canvas, $outer, $outer, $corner, $rule + 2, $gold, false, false);
+        $this->drawCornerBracket($canvas, $right, $outer, $corner, $rule + 2, $gold, true, false);
+        $this->drawCornerBracket($canvas, $outer, $bottom, $corner, $rule + 2, $gold, false, true);
+        $this->drawCornerBracket($canvas, $right, $bottom, $corner, $rule + 2, $gold, true, true);
+    }
+
+    private function sampleCanvasPaper($canvas, int $width, int $height): array
+    {
+        $points = [
+            [(int) round($width * 0.18), (int) round($height * 0.22)],
+            [(int) round($width * 0.82), (int) round($height * 0.22)],
+            [(int) round($width * 0.50), (int) round($height * 0.48)],
+            [(int) round($width * 0.22), (int) round($height * 0.62)],
+        ];
+        $rs = $gs = $bs = $n = 0;
+        foreach ($points as [$x, $y]) {
+            $rgb = imagecolorat($canvas, max(0, min($width - 1, $x)), max(0, min($height - 1, $y)));
+            $r = ($rgb >> 16) & 255;
+            $g = ($rgb >> 8) & 255;
+            $b = $rgb & 255;
+            if ($r > 210 && $g > 210 && $b > 200) {
+                $rs += $r;
+                $gs += $g;
+                $bs += $b;
+                $n++;
+            }
+        }
+        if ($n < 1) {
+            return [255, 255, 255];
+        }
+
+        return [(int) round($rs / $n), (int) round($gs / $n), (int) round($bs / $n)];
+    }
+
+    private function strokeRect($canvas, int $x1, int $y1, int $x2, int $y2, int $thickness, int $color): void
+    {
+        for ($i = 0; $i < $thickness; $i++) {
+            imagerectangle($canvas, $x1 + $i, $y1 + $i, $x2 - $i, $y2 - $i, $color);
+        }
+    }
+
+    private function drawCornerBracket($canvas, int $x, int $y, int $length, int $thickness, int $color, bool $right, bool $bottom): void
+    {
+        $x1 = $right ? $x - $length : $x;
+        $x2 = $right ? $x : $x + $length;
+        $y1 = $bottom ? $y - $thickness : $y;
+        $y2 = $bottom ? $y : $y + $thickness;
+        imagefilledrectangle($canvas, $x1, $y1, $x2, $y2, $color);
+
+        $vx1 = $right ? $x - $thickness : $x;
+        $vx2 = $right ? $x : $x + $thickness;
+        $vy1 = $bottom ? $y - $length : $y;
+        $vy2 = $bottom ? $y : $y + $length;
+        imagefilledrectangle($canvas, $vx1, $vy1, $vx2, $vy2, $color);
     }
 
     private function paintOntoCanvas($canvas, ?string $absolute, int $x, int $y, int $boxW, int $boxH, bool $keepRatio, string $vAlign = 'center'): void
