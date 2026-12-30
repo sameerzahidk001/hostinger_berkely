@@ -6212,16 +6212,81 @@ if (!function_exists('activity_ip_location_display')) {
 if (!function_exists('certificate_parse_hours')) {
     function certificate_parse_hours($value): ?float
     {
+        $minutes = certificate_parse_duration_minutes($value);
+        if ($minutes === null) {
+            return null;
+        }
+
+        return $minutes / 60;
+    }
+}
+
+if (!function_exists('certificate_parse_duration_minutes')) {
+    function certificate_parse_duration_minutes($value): ?int
+    {
         $raw = trim((string) $value);
         if ($raw === '') {
             return null;
         }
-        if (! preg_match('/-?\d+(?:\.\d+)?/', $raw, $match)) {
+
+        if (preg_match('/(\d+)\s*:\s*(\d{1,2})/', $raw, $clock)) {
+            return ((int) $clock[1] * 60) + min(59, (int) $clock[2]);
+        }
+
+        $hours = 0;
+        $minutes = 0;
+        $found = false;
+        if (preg_match('/(\d+(?:\.\d+)?)\s*(?:hours?|hrs?|h)\b/i', $raw, $hourMatch)) {
+            $hours = (float) $hourMatch[1];
+            $found = true;
+        }
+        if (preg_match('/(\d+)\s*(?:minutes?|mins?|m)\b/i', $raw, $minuteMatch)) {
+            $minutes = (int) $minuteMatch[1];
+            $found = true;
+        }
+        if ($found) {
+            return (int) round(($hours * 60) + $minutes);
+        }
+
+        if (! preg_match('/^\d+(?:\.\d+)?$/', $raw)) {
             return null;
         }
-        $hours = (float) $match[0];
 
-        return $hours >= 0 ? $hours : null;
+        return (int) round(((float) $raw) * 60);
+    }
+}
+
+if (!function_exists('certificate_duration_parts')) {
+    function certificate_duration_parts($value): array
+    {
+        $minutes = certificate_parse_duration_minutes($value);
+        if ($minutes === null) {
+            return ['hours' => '', 'minutes' => ''];
+        }
+
+        return [
+            'hours' => (string) intdiv($minutes, 60),
+            'minutes' => (string) ($minutes % 60),
+        ];
+    }
+}
+
+if (!function_exists('certificate_format_duration')) {
+    function certificate_format_duration($value): string
+    {
+        $minutes = is_int($value) ? $value : certificate_parse_duration_minutes($value);
+        if ($minutes === null) {
+            return trim((string) $value);
+        }
+        $hours = intdiv($minutes, 60);
+        $mins = $minutes % 60;
+        $hourLabel = $hours === 1 ? 'Hour' : 'Hours';
+        if ($mins === 0) {
+            return $hours . ' ' . $hourLabel;
+        }
+        $minuteLabel = $mins === 1 ? 'Minute' : 'Minutes';
+
+        return $hours . ' ' . $hourLabel . ' ' . $mins . ' ' . $minuteLabel;
     }
 }
 
@@ -6246,14 +6311,13 @@ if (!function_exists('certificate_format_credit')) {
 if (!function_exists('certificate_credits_from_hours')) {
     function certificate_credits_from_hours($hours): ?array
     {
-        $parsed = certificate_parse_hours($hours);
-        if ($parsed === null) {
+        $minutes = certificate_parse_duration_minutes($hours);
+        if ($minutes === null) {
             return null;
         }
-        $minutes = $parsed * 60;
 
         return [
-            'total_hours' => certificate_format_credit($parsed),
+            'total_hours' => certificate_format_duration($minutes),
             'cpd_credits' => certificate_format_credit($minutes / 60),
             'cpe_credits' => certificate_format_credit($minutes / 50),
         ];
@@ -6264,13 +6328,18 @@ if (!function_exists('certificate_normalize_credits')) {
     function certificate_normalize_credits(array $data): array
     {
         $hours = trim((string) ($data['total_hours'] ?? ''));
+        if ($hours === '' && (isset($data['total_hour_part']) || isset($data['total_minute_part']))) {
+            $hourPart = (int) ($data['total_hour_part'] ?? 0);
+            $minutePart = (int) ($data['total_minute_part'] ?? 0);
+            if ($hourPart > 0 || $minutePart > 0) {
+                $hours = certificate_format_duration(($hourPart * 60) + $minutePart);
+            }
+        }
         $cpd = trim((string) ($data['cpd_hours'] ?? $data['cpd_credits'] ?? ''));
         $cpe = trim((string) ($data['cpe_credits'] ?? ''));
         $calc = $hours !== '' ? certificate_credits_from_hours($hours) : null;
         if ($calc) {
-            if ($hours === '' || certificate_parse_hours($hours) !== null) {
-                $hours = $calc['total_hours'];
-            }
+            $hours = $calc['total_hours'];
             if ($cpd === '') {
                 $cpd = $calc['cpd_credits'];
             }
@@ -6303,8 +6372,11 @@ if (!function_exists('certificate_credit_display')) {
             $cpe = trim((string) ($source->cpe_credits ?? ''));
         }
 
-        if ($total === '' && certificate_parse_hours($cpd) !== null && ! preg_match('/[A-Za-z]/', $cpd)) {
-            $total = certificate_format_credit(certificate_parse_hours($cpd));
+        if ($total === '' && certificate_parse_duration_minutes($cpd) !== null && ! preg_match('/[A-Za-z]/', $cpd)) {
+            $total = (string) $cpd;
+        }
+        if ($total !== '') {
+            $total = certificate_format_duration($total);
         }
         if ($cpe === '' && $total !== '') {
             $calc = certificate_credits_from_hours($total);

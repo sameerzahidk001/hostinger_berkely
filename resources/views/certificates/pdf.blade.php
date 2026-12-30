@@ -117,11 +117,8 @@
     font-size: 13px;
     color: #111;
   }
-  .date {
-    position: absolute;
-    top: 168mm;
-    left: 18mm;
-    right: 18mm;
+  .award-date {
+    margin-top: 8mm;
     text-align: center;
     font-size: 13px;
     color: #111;
@@ -231,9 +228,8 @@
           </tr>
         </table>
       @endif
+      <div class="award-date">Date: {{ $awarded }}</div>
     </div>
-
-    <div class="date">{{ $awarded }}</div>
 
     @if(!empty($sealSrc))
       <div class="seal"><img src="{{ $sealSrc }}" alt=""></div>

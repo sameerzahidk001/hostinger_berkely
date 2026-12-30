@@ -171,6 +171,7 @@
 </style>
 @endpush
 @push('script')
+@include('admin.certificates.partials.credit-script')
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script>
 $(function () {
@@ -216,27 +217,20 @@ $(function () {
         var $hours = $('.js-cert-total-hours');
         var $cpd = $('.js-cert-cpd-credits');
         var $cpe = $('.js-cert-cpe-credits');
-        if ($hours.val() === '' && hours !== '') $hours.val(hours);
+        if ($hours.val() === '' && hours !== '' && window.berkeleySetCertificateDuration) {
+            window.berkeleySetCertificateDuration(hours);
+        }
         if ($cpd.val() === '' && cpd !== '') $cpd.val(cpd);
         if ($cpe.val() === '' && cpe !== '') $cpe.val(cpe);
-        if ($hours.val() !== '' && ($cpd.val() === '' || $cpe.val() === '')) {
-            var parsed = String($hours.val()).match(/-?\d+(?:\.\d+)?/);
-            if (parsed) {
-                var minutes = parseFloat(parsed[0]) * 60;
-                if ($cpd.val() === '') $cpd.val(String(Math.round((minutes / 60) * 100) / 100));
-                if ($cpe.val() === '') $cpe.val(String(Math.round((minutes / 50) * 100) / 100));
-            }
-        }
     }
 
     $('input[name="target_type"]').on('change', syncTarget);
     $('input[name="course_mode"]').on('change', syncCourseMode);
     $('#templateSelect').on('change', applyTemplateDefaults);
     syncTarget();
-    if (!$('.js-cert-total-hours').val()) {
+    if (!$('.js-cert-hour-part').val()) {
         applyTemplateDefaults();
     }
 });
 </script>
-@include('admin.certificates.partials.credit-script')
 @endpush

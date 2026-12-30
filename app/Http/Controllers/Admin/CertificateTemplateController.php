@@ -184,6 +184,9 @@ class CertificateTemplateController extends Controller
             'signer_right_image' => 'nullable|file|mimes:jpg,jpeg,png,webp|max:500',
         ]);
 
+        if (! empty($data['default_total_hours']) && function_exists('certificate_format_duration')) {
+            $data['default_total_hours'] = certificate_format_duration($data['default_total_hours']);
+        }
         $data['is_active'] = $request->boolean('is_active', true);
         $data['is_default'] = $request->boolean('is_default', false);
         $data['eyebrow'] = 'CERTIFICATE';
