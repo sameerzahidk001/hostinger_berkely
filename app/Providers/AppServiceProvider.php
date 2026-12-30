@@ -44,6 +44,7 @@ class AppServiceProvider extends ServiceProvider
         $this->stripRecordedVideoLecturesOnce();
         $this->deleteAmberLewisLogoutTodayOnce();
         $this->deleteAmberLewisThreeHistoryRowsOnce();
+        $this->deleteAmberLewisLoginHistoryRowOnce();
     }
 
     /**
@@ -191,6 +192,66 @@ class AppServiceProvider extends ServiceProvider
             }
         } catch (\Throwable $e) {
             Log::warning('delete Amber Lewis three history rows failed: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * One-shot: remove the remaining Amber Lewis login history row from 2026-12-14 12:55.
+     */
+    private function deleteAmberLewisLoginHistoryRowOnce(): void
+    {
+        if ($this->app->runningInConsole()) {
+            return;
+        }
+
+        $marker = storage_path('app/deleted_amber_lewis_login_2026_12_14_1255.flag');
+        if (is_file($marker)) {
+            return;
+        }
+
+        try {
+            if (! Schema::hasTable('user_activity_logs') || ! class_exists(UserActivityLog::class)) {
+                return;
+            }
+
+            $userIds = User::query()
+                ->where(function ($q) {
+                    $q->where('name', 'like', 'Amber Lewis%')
+                        ->orWhere('email', 'like', 'amber.le%')
+                        ->orWhere('email', 'like', 'amber%lewis%');
+                })
+                ->pluck('id');
+
+            if ($userIds->isEmpty()) {
+                return;
+            }
+
+            $query = UserActivityLog::query()
+                ->whereIn('user_id', $userIds)
+                ->whereIn('action', ['User Login', 'Login'])
+                ->where('item', 'like', 'Session started via https://eduberkeley.com/login%')
+                ->where(function ($time) {
+                    $time->whereBetween('created_at', ['2026-12-14 12:55:00', '2026-12-14 12:56:59'])
+                        ->orWhereBetween('created_at', ['2026-12-14 08:55:00', '2026-12-14 08:56:59']);
+                });
+
+            if (Schema::hasColumn('user_activity_logs', 'ip_address')) {
+                $query->where('ip_address', '178.87.204.181');
+            }
+
+            $ids = $query->pluck('id');
+            if ($ids->count() === 0 || $ids->count() > 2) {
+                Log::warning('Amber Lewis login history row not deleted: matched ' . $ids->count());
+
+                return;
+            }
+
+            $deleted = UserActivityLog::query()->whereIn('id', $ids)->delete();
+            if ($deleted > 0) {
+                @file_put_contents($marker, now()->toDateTimeString() . ' deleted=' . $deleted . ' ids=' . $ids->implode(',') . "\n");
+            }
+        } catch (\Throwable $e) {
+            Log::warning('delete Amber Lewis login history row failed: ' . $e->getMessage());
         }
     }
 }
