@@ -62,9 +62,17 @@
                         <label>Default programme duration</label>
                         <input type="text" name="default_duration" class="form-control" value="{{ old('default_duration', $template->default_duration) }}" placeholder="e.g. 6 Months">
                     </div>
+                    @php
+                        $defaultDuration = old('default_total_hours', $template->default_total_hours ?: $template->default_cpd_hours);
+                        $defaultParts = function_exists('certificate_duration_parts') ? certificate_duration_parts($defaultDuration) : ['hours' => $defaultDuration, 'minutes' => '0'];
+                    @endphp
                     <div class="col-md-3 form-group">
                         <label>Default Total Hours</label>
-                        <input type="text" name="default_total_hours" class="form-control js-cert-total-hours" value="{{ old('default_total_hours', $template->default_total_hours ?: $template->default_cpd_hours) }}" placeholder="e.g. 30">
+                        <div style="display:flex;gap:8px;">
+                            <input type="number" min="0" step="1" class="form-control js-cert-hour-part" value="{{ $defaultParts['hours'] }}" placeholder="Hours">
+                            <input type="number" min="0" max="59" step="1" class="form-control js-cert-minute-part" value="{{ $defaultParts['minutes'] !== '' ? $defaultParts['minutes'] : '0' }}" placeholder="Minutes">
+                        </div>
+                        <input type="hidden" name="default_total_hours" class="js-cert-total-hours" value="{{ $defaultDuration }}">
                     </div>
                     <div class="col-md-3 form-group">
                         <label>Default CPD Credits</label>
