@@ -480,7 +480,7 @@ class CertificateIssuerService
                 $canvas,
                 $this->resolvePublicFile((string) $template->seal_path),
                 (int) round(($width - $sealW) / 2),
-                (int) round(($landscape ? 142 : 188) * $mm),
+                (int) round(($landscape ? 136 : 188) * $mm),
                 $sealW,
                 $sealH,
                 true

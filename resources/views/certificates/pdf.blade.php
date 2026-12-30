@@ -202,27 +202,30 @@
     position: absolute;
     left: {{ $landscape ? '16mm' : '20mm' }};
     right: {{ $landscape ? '16mm' : '20mm' }};
-    bottom: {{ $landscape ? '14mm' : '20mm' }};
-    height: {{ $landscape ? '24mm' : '30mm' }};
+    bottom: {{ $landscape ? '12mm' : '20mm' }};
+    height: {{ $landscape ? '26mm' : '30mm' }};
+    @if($landscape)
+    border-top: 0.6px solid #c5a46a;
+    @endif
   }
   .verify-title {
     font-size: 10px;
     font-weight: bold;
     letter-spacing: 1px;
     text-transform: uppercase;
-    margin: 3mm 0 2mm 6mm;
+    margin: {{ $landscape ? '2.2mm 0 1.4mm 4mm' : '3mm 0 2mm 6mm' }};
   }
   .verify-meta {
     font-size: 9px;
     color: #374151;
-    margin-left: 6mm;
-    line-height: 1.45;
+    margin-left: {{ $landscape ? '4mm' : '6mm' }};
+    line-height: {{ $landscape ? '1.4' : '1.45' }};
     width: {{ $landscape ? '195mm' : '128mm' }};
   }
   .qr {
     position: absolute;
     right: 8mm;
-    top: 1mm;
+    top: {{ $landscape ? '2.4mm' : '1mm' }};
     width: 24mm;
     text-align: center;
   }
@@ -230,7 +233,7 @@
   .qr-caption {
     position: absolute;
     right: 34mm;
-    top: 6mm;
+    top: {{ $landscape ? '7mm' : '6mm' }};
     width: 28mm;
     text-align: right;
     font-size: 8px;
