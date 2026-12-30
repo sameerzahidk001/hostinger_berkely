@@ -292,7 +292,22 @@ class CertificateTemplate extends Model
             return $candidate;
         }
 
-        return $v !== '' ? $v : self::DEFAULT_BG;
+        $candidate = $v !== '' ? $v : self::DEFAULT_BG;
+        if ($candidate === self::DEFAULT_BG_LANDSCAPE) {
+            return self::DEFAULT_BG;
+        }
+        $absolute = $this->absolutePublicFile($candidate);
+        if (! $absolute) {
+            return self::DEFAULT_BG;
+        }
+        if (function_exists('getimagesize')) {
+            $size = @getimagesize($absolute);
+            if (is_array($size) && (($size[0] ?? 0) > ($size[1] ?? 0))) {
+                return self::DEFAULT_BG;
+            }
+        }
+
+        return $candidate;
     }
 
     public static function ensureDefaultBackgroundFile(): void

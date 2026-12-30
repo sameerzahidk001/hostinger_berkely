@@ -11,6 +11,7 @@
 <style>
   @page { size: A4 {{ $landscape ? 'landscape' : 'portrait' }}; margin: 0; }
   * { box-sizing: border-box; }
+  img { border: 0; }
   html, body {
     font-family: DejaVu Serif, DejaVu Sans, serif;
     color: #1f1f1f;
@@ -29,9 +30,11 @@
   }
   .bg {
     position: absolute;
-    top: 0; left: 0;
+    top: 0;
+    left: 0;
     width: {{ $pageW }};
     height: {{ $pageH }};
+    border: 0;
     z-index: 0;
   }
   .logo {
