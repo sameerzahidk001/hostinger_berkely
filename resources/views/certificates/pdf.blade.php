@@ -2,21 +2,26 @@
 <html>
 <head>
 <meta charset="utf-8">
+@php
+  $landscape = $template && method_exists($template, 'paperOrientation') && $template->paperOrientation() === 'landscape';
+  $pageW = $landscape ? '297mm' : '210mm';
+  $pageH = $landscape ? '210mm' : '297mm';
+@endphp
 <style>
-  @page { size: A4 portrait; margin: 0; }
+  @page { size: A4 {{ $landscape ? 'landscape' : 'portrait' }}; margin: 0; }
   * { box-sizing: border-box; }
   html, body {
-    font-family: DejaVu Sans, sans-serif;
+    font-family: DejaVu Serif, DejaVu Sans, serif;
     color: #1f1f1f;
     margin: 0;
     padding: 0;
-    width: 210mm;
-    height: 297mm;
+    width: {{ $pageW }};
+    height: {{ $pageH }};
   }
   .page {
     position: relative;
-    width: 210mm;
-    height: 297mm;
+    width: {{ $pageW }};
+    height: {{ $pageH }};
     overflow: hidden;
     page-break-after: avoid;
     page-break-inside: avoid;
@@ -24,21 +29,21 @@
   .bg {
     position: absolute;
     top: 0; left: 0;
-    width: 210mm;
-    height: 297mm;
+    width: {{ $pageW }};
+    height: {{ $pageH }};
     z-index: 0;
   }
   .logo {
     position: absolute;
-    top: 10mm;
+    top: {{ $landscape ? '8mm' : '10mm' }};
     left: 0;
-    width: 210mm;
+    width: {{ $pageW }};
     text-align: center;
     z-index: 2;
   }
   .logo img {
-    width: 70mm;
-    height: 22mm;
+    width: {{ $landscape ? '78mm' : '70mm' }};
+    height: {{ $landscape ? '20mm' : '22mm' }};
     display: inline-block;
     background: transparent;
     border: 0;
@@ -48,31 +53,31 @@
   }
   .heading {
     position: absolute;
-    top: 46mm;
+    top: {{ $landscape ? '30mm' : '46mm' }};
     left: 18mm;
     right: 18mm;
     text-align: center;
-    color: {{ optional($template)->primary_color ?: '#6b1d2a' }};
+    color: {{ optional($template)->primary_color ?: '#1e3a5f' }};
     text-transform: uppercase;
     letter-spacing: 2px;
   }
-  .heading .h1 { font-size: 32px; font-weight: bold; margin: 0; }
-  .heading .h2 { font-size: 18px; font-weight: bold; margin: 4px 0 0; letter-spacing: 3px; }
+  .heading .h1 { font-size: {{ $landscape ? '28px' : '32px' }}; font-weight: bold; margin: 0; }
+  .heading .h2 { font-size: {{ $landscape ? '16px' : '18px' }}; font-weight: bold; margin: 4px 0 0; letter-spacing: 3px; }
   .student {
     position: absolute;
-    top: 78mm;
+    top: {{ $landscape ? '58mm' : '78mm' }};
     left: 18mm;
     right: 18mm;
     text-align: center;
-    font-size: 24px;
+    font-size: {{ $landscape ? '26px' : '24px' }};
     font-weight: bold;
-    color: #111;
+    color: #1e3a5f;
   }
   .body-text {
     position: absolute;
-    top: 96mm;
-    left: 28mm;
-    right: 28mm;
+    top: {{ $landscape ? '74mm' : '96mm' }};
+    left: {{ $landscape ? '36mm' : '28mm' }};
+    right: {{ $landscape ? '36mm' : '28mm' }};
     text-align: center;
     font-size: 12px;
     line-height: 1.45;
@@ -80,75 +85,94 @@
   }
   .course {
     position: absolute;
-    top: 118mm;
+    top: {{ $landscape ? '86mm' : '118mm' }};
     left: 18mm;
     right: 18mm;
     text-align: center;
-    color: #111;
+    color: #1e3a5f;
   }
-  .course .main { font-size: 16px; font-weight: bold; text-transform: uppercase; margin: 0; }
+  .course .main { font-size: {{ $landscape ? '16px' : '16px' }}; font-weight: bold; margin: 0; }
   .course .sub { font-size: 12px; margin: 4px 0 0; color: #374151; }
   .meta {
     position: absolute;
-    top: 146mm;
-    left: 18mm;
-    right: 18mm;
+    top: {{ $landscape ? '104mm' : '142mm' }};
+    left: {{ $landscape ? '28mm' : '22mm' }};
+    right: {{ $landscape ? '28mm' : '22mm' }};
     text-align: center;
     font-size: 12px;
     color: #374151;
-    line-height: 1.5;
+    line-height: 1.55;
+  }
+  .detail-line {
+    text-align: center;
+    font-size: 13px;
+    color: #111;
+    margin: 0;
+    line-height: 1.55;
   }
   .credit-row {
     width: 100%;
     border-collapse: collapse;
-    margin-top: 2mm;
+    margin-top: 1mm;
+    border-top: 0.6px solid #c5a46a;
+    border-bottom: 0.6px solid #c5a46a;
   }
   .credit-row td {
-    width: 33.33%;
+    width: 25%;
     text-align: center;
-    font-size: 11px;
-    color: #374151;
-    padding: 1mm 2mm;
+    font-size: 10px;
+    color: #8a8175;
+    padding: 2.4mm 2mm 2.6mm;
     vertical-align: top;
+    font-family: DejaVu Serif, DejaVu Sans, serif;
   }
   .credit-row strong {
     display: block;
-    margin-top: 1mm;
-    font-size: 13px;
-    color: #111;
+    margin-top: 1.2mm;
+    font-size: {{ $landscape ? '13px' : '11px' }};
+    color: #1e3a5f;
+    font-weight: bold;
+    white-space: nowrap;
   }
   .award-date {
-    margin-top: 8mm;
+    margin-top: {{ $landscape ? '4mm' : '5mm' }};
     text-align: center;
-    font-size: 13px;
-    color: #111;
+    font-size: 12px;
+    color: #4b5563;
+    font-family: DejaVu Serif, DejaVu Sans, serif;
+  }
+  .cpe-note {
+    margin-top: 1.5mm;
+    text-align: center;
+    font-size: 8px;
+    color: #6b7280;
   }
   .seal {
     position: absolute;
-    top: 188mm;
+    top: {{ $landscape ? '142mm' : '188mm' }};
     left: 0;
-    width: 210mm;
+    width: {{ $pageW }};
     text-align: center;
   }
-  .seal img { height: 28mm; background: transparent; border: 0; }
+  .seal img { height: {{ $landscape ? '24mm' : '28mm' }}; background: transparent; border: 0; }
   .signer {
     position: absolute;
-    top: 196mm;
-    width: 62mm;
+    top: {{ $landscape ? '146mm' : '211mm' }};
+    width: {{ $landscape ? '70mm' : '62mm' }};
     text-align: center;
   }
-  .signer.left { left: 22mm; }
-  .signer.right { right: 22mm; }
-  .signer img { height: 16mm; max-width: 50mm; background: transparent; border: 0; }
-  .signer .line { border-top: 0.4px solid #c5a46a; margin: 2px 10mm 3px; }
-  .signer .name { font-size: 11px; font-style: italic; }
+  .signer.left { left: {{ $landscape ? '28mm' : '22mm' }}; }
+  .signer.right { right: {{ $landscape ? '28mm' : '22mm' }}; }
+  .signer img { height: 14mm; max-width: 48mm; background: transparent; border: 0; }
+  .signer .line { border-top: 0; margin: 0; height: 0; }
+  .signer .name { font-size: 11px; font-style: italic; margin-top: 0; }
   .signer .role { font-size: 9px; color: #4b5563; }
   .verify {
     position: absolute;
-    left: 18mm;
-    right: 18mm;
-    bottom: 14mm;
-    height: 32mm;
+    left: {{ $landscape ? '16mm' : '18mm' }};
+    right: {{ $landscape ? '16mm' : '18mm' }};
+    bottom: {{ $landscape ? '8mm' : '14mm' }};
+    height: {{ $landscape ? '26mm' : '32mm' }};
   }
   .verify-title {
     font-size: 10px;
@@ -162,7 +186,7 @@
     color: #374151;
     margin-left: 6mm;
     line-height: 1.45;
-    width: 135mm;
+    width: {{ $landscape ? '210mm' : '135mm' }};
   }
   .qr {
     position: absolute;
@@ -185,6 +209,10 @@
       $headingSub = isset($bits[1]) ? 'OF ' . $bits[1] : $headingSub;
   }
   $awarded = optional($certificate->completion_date)->format('d F Y') ?: optional($certificate->issued_at)->format('d F Y');
+  $credits = function_exists('certificate_credit_display')
+    ? certificate_credit_display($certificate)
+    : ['total_hours' => $certificate->total_hours ?? '', 'cpd_credits' => $certificate->cpd_hours ?? '', 'cpe_credits' => $certificate->cpe_credits ?? ''];
+  $duration = trim((string) ($certificate->programme_duration ?? ''));
 @endphp
   <div class="page">
     @if(!empty($bgSrc))
@@ -211,24 +239,15 @@
     </div>
 
     <div class="meta">
-      @if($certificate->programme_duration)
-        Programme Duration: {{ $certificate->programme_duration }}<br>
-      @endif
-      @php
-        $credits = function_exists('certificate_credit_display')
-          ? certificate_credit_display($certificate)
-          : ['total_hours' => $certificate->total_hours ?? '', 'cpd_credits' => $certificate->cpd_hours ?? '', 'cpe_credits' => $certificate->cpe_credits ?? ''];
-      @endphp
-      @if(($credits['total_hours'] ?? '') !== '' || ($credits['cpd_credits'] ?? '') !== '' || ($credits['cpe_credits'] ?? '') !== '')
-        <table class="credit-row">
-          <tr>
-            <td>Total Hours<strong>{{ ($credits['total_hours'] ?? '') !== '' ? $credits['total_hours'] : '—' }}</strong></td>
-            <td>CPD Credits<strong>{{ ($credits['cpd_credits'] ?? '') !== '' ? $credits['cpd_credits'] : '—' }}</strong></td>
-            <td>CPE Credits<strong>{{ ($credits['cpe_credits'] ?? '') !== '' ? $credits['cpe_credits'] : '—' }}</strong></td>
-          </tr>
-        </table>
-      @endif
-      <div class="award-date">Date: {{ $awarded }}</div>
+      <table class="credit-row">
+        <tr>
+          <td>Programme Duration<strong>{{ $duration !== '' ? $duration : '—' }}</strong></td>
+          <td>Learning Hours<strong>{{ ($credits['total_hours'] ?? '') !== '' ? $credits['total_hours'] : '—' }}</strong></td>
+          <td>CPD Hours<strong>{{ ($credits['cpd_credits'] ?? '') !== '' ? $credits['cpd_credits'] : '—' }}</strong></td>
+          <td>CPE Credits*<strong>{{ ($credits['cpe_credits'] ?? '') !== '' ? $credits['cpe_credits'] : '—' }}</strong></td>
+        </tr>
+      </table>
+      <div class="award-date">Awarded on {{ $awarded }}</div>
     </div>
 
     @if(!empty($sealSrc))

@@ -108,7 +108,10 @@ class EventCertificateIssuerService
         }
         $relative = 'certificates/events/' . $cert->certificate_code . '.pdf';
         $absolute = public_path($relative);
-        Pdf::loadHTML($html)->setPaper('a4', 'portrait')->save($absolute);
+        $orientation = $template && method_exists($template, 'paperOrientation')
+            ? $template->paperOrientation()
+            : 'portrait';
+        Pdf::loadHTML($html)->setPaper('a4', $orientation === 'landscape' ? 'landscape' : 'portrait')->save($absolute);
         $cert->pdf_path = $relative;
         $cert->save();
 

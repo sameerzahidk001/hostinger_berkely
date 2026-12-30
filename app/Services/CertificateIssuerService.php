@@ -307,7 +307,10 @@ class CertificateIssuerService
         }
 
         $qrPath = $this->ensureQrImage($cert);
-        $artwork = $this->certificateArtworkJpeg($template);
+        $orientation = $template && method_exists($template, 'paperOrientation')
+            ? $template->paperOrientation()
+            : 'portrait';
+        $artwork = $this->certificateArtworkJpeg($template, $orientation);
         $html = view('certificates.pdf', [
             'certificate' => $cert,
             'template' => $template,
@@ -320,9 +323,7 @@ class CertificateIssuerService
             'schoolName' => $template ? $template->schoolName() : 'Berkeley School of Business, Arts & Sciences',
         ])->render();
 
-        // Artwork and HTML are A4 portrait. Landscape paper leaves a white strip
-        // and spills the footer onto a second page in Zoho/Gmail PDF preview.
-        $pdf = Pdf::loadHTML($html)->setPaper('a4', 'portrait');
+        $pdf = Pdf::loadHTML($html)->setPaper('a4', $orientation === 'landscape' ? 'landscape' : 'portrait');
         try {
             $dompdf = $pdf->getDomPDF();
             $options = $dompdf->getOptions();
@@ -430,54 +431,67 @@ class CertificateIssuerService
         return $user->ensureFixedStudentId();
     }
 
-    public function certificateArtworkJpeg(?CertificateTemplate $template): ?string
+    public function certificateArtworkJpeg(?CertificateTemplate $template, string $orientation = 'portrait'): ?string
     {
         if (! function_exists('imagecreatetruecolor') || ! function_exists('imagejpeg')) {
             return null;
         }
         CertificateTemplate::ensureDefaultBackgroundFile();
 
-        $width = 1240;
-        $height = 1754;
-        $mm = $width / 210;
+        $landscape = strtolower($orientation) === 'landscape';
+        $width = $landscape ? 1754 : 1240;
+        $height = $landscape ? 1240 : 1754;
+        $pageWidthMm = $landscape ? 297 : 210;
+        $mm = $width / $pageWidthMm;
         $canvas = imagecreatetruecolor($width, $height);
         imagefilledrectangle($canvas, 0, 0, $width, $height, imagecolorallocate($canvas, 255, 255, 255));
 
         $bgRel = $template ? $template->resolvedBackgroundPath() : CertificateTemplate::DEFAULT_BG;
-        $this->paintOntoCanvas($canvas, $this->resolvePublicFile($bgRel), 0, 0, $width, $height, false);
+        $bgFile = $this->resolvePublicFile($bgRel);
+        $bgIsPortrait = false;
+        if ($bgFile && function_exists('getimagesize')) {
+            $bgSize = @getimagesize($bgFile);
+            $bgIsPortrait = is_array($bgSize) && ($bgSize[1] ?? 0) > ($bgSize[0] ?? 0);
+        }
+        if ($landscape && $bgIsPortrait) {
+            $this->paintOntoCanvas($canvas, $bgFile, 0, 0, $width, $height, true);
+        } else {
+            $this->paintOntoCanvas($canvas, $bgFile, 0, 0, $width, $height, false);
+        }
 
         if ($template) {
-            $logoW = (int) round(70 * $mm);
-            $logoH = (int) round(22 * $mm);
+            $logoW = (int) round(($landscape ? 78 : 70) * $mm);
+            $logoH = (int) round(($landscape ? 20 : 22) * $mm);
             $this->paintOntoCanvas(
                 $canvas,
                 $this->resolvePublicFile((string) $template->logo_path),
                 (int) round(($width - $logoW) / 2),
-                (int) round(10 * $mm),
+                (int) round(($landscape ? 8 : 10) * $mm),
                 $logoW,
                 $logoH,
                 true
             );
 
-            $sealH = (int) round(28 * $mm);
+            $sealH = (int) round(($landscape ? 24 : 28) * $mm);
             $sealW = (int) round(40 * $mm);
             $this->paintOntoCanvas(
                 $canvas,
                 $this->resolvePublicFile((string) $template->seal_path),
                 (int) round(($width - $sealW) / 2),
-                (int) round(188 * $mm),
+                (int) round(($landscape ? 142 : 188) * $mm),
                 $sealW,
                 $sealH,
                 true
             );
 
-            $sigW = (int) round(62 * $mm);
-            $sigH = (int) round(20 * $mm);
-            $sigY = (int) round(174 * $mm);
+            $sigW = (int) round(($landscape ? 70 : 58) * $mm);
+            $sigH = (int) round(($landscape ? 18 : 16) * $mm);
+            $sigY = (int) round(($landscape ? 128 : 178) * $mm);
+            $sideMm = $landscape ? 28 : 22;
             $this->paintOntoCanvas(
                 $canvas,
                 $this->resolvePublicFile((string) $template->signer_left_signature),
-                (int) round(22 * $mm),
+                (int) round($sideMm * $mm),
                 $sigY,
                 $sigW,
                 $sigH,
@@ -487,7 +501,7 @@ class CertificateIssuerService
             $this->paintOntoCanvas(
                 $canvas,
                 $this->resolvePublicFile((string) $template->signer_right_signature),
-                (int) round(210 * $mm - 22 * $mm - $sigW),
+                (int) round($pageWidthMm * $mm - $sideMm * $mm - $sigW),
                 $sigY,
                 $sigW,
                 $sigH,

@@ -95,21 +95,38 @@
                 <h4>Images</h4>
                 <div class="row">
                     @php
-                        $bgView = $template->adminImageUrl('background') ?: $template->imageViewUrl($template->resolvedBackgroundPath());
-                        $logoView = $template->adminImageUrl('logo') ?: $template->imageViewUrl($template->logo_path);
-                        $sealView = $template->adminImageUrl('seal') ?: $template->imageViewUrl($template->seal_path);
-                        $leftView = $template->adminImageUrl('signer_left') ?: $template->imageViewUrl($template->signer_left_signature);
-                        $rightView = $template->adminImageUrl('signer_right') ?: $template->imageViewUrl($template->signer_right_signature);
+                        $bgPublic = $template->imageViewUrl($template->resolvedBackgroundPath());
+                        $logoPublic = $template->imageViewUrl($template->logo_path);
+                        $sealPublic = $template->imageViewUrl($template->seal_path);
+                        $leftPublic = $template->imageViewUrl($template->signer_left_signature);
+                        $rightPublic = $template->imageViewUrl($template->signer_right_signature);
+                        $bgAdmin = $template->adminImageUrl('background');
+                        $logoAdmin = $template->adminImageUrl('logo');
+                        $sealAdmin = $template->adminImageUrl('seal');
+                        $leftAdmin = $template->adminImageUrl('signer_left');
+                        $rightAdmin = $template->adminImageUrl('signer_right');
+                        $bgView = $bgPublic ?: $bgAdmin;
+                        $logoView = $logoPublic ?: $logoAdmin;
+                        $sealView = $sealPublic ?: $sealAdmin;
+                        $leftView = $leftPublic ?: $leftAdmin;
+                        $rightView = $rightPublic ?: $rightAdmin;
+                        $previewFallback = function (?string $public, ?string $admin): string {
+                            if ($public && $admin && $public !== $admin) {
+                                return 'this.onerror=null;this.src=' . json_encode($admin) . ';';
+                            }
+
+                            return '';
+                        };
                     @endphp
                     <div class="col-md-4 form-group">
                         <label>Background</label>
                         <input type="file" name="background_image" class="form-control" accept="image/*">
-                        <p class="help-block m-b-none">Leave empty to use the Berkeley background. PNG/JPG up to 2 MB.</p>
+                        <p class="help-block m-b-none">Leave empty to use the Berkeley background. PNG/JPG up to 2 MB. For Landscape, upload a landscape background.</p>
                         @if($bgView)
                             <p class="help-block m-b-none" style="margin-top:8px;">
                                 <a href="{{ $bgView }}" target="_blank" rel="noopener">View</a>
                             </p>
-                            <img src="{{ $bgView }}" alt="Background" style="max-width:100%;max-height:180px;border:1px solid #cbd5e1;margin-top:4px;background:#eef1f5;padding:6px;display:block;">
+                            <img src="{{ $bgView }}" alt="Background" style="max-width:100%;max-height:180px;border:1px solid #cbd5e1;margin-top:4px;background:#eef1f5;padding:6px;display:block;" @if($previewFallback($bgPublic, $bgAdmin) !== '') onerror="{{ $previewFallback($bgPublic, $bgAdmin) }}" @endif>
                             @if($template->exists && $template->background_path)
                                 <label class="checkbox-inline" style="display:block;margin-top:8px;">
                                     <input type="checkbox" name="remove_background_image" value="1"> Remove this image
@@ -124,7 +141,7 @@
                             <p class="help-block m-b-none" style="margin-top:8px;">
                                 <a href="{{ $logoView }}" target="_blank" rel="noopener">View</a>
                             </p>
-                            <img src="{{ $logoView }}" alt="Logo" style="max-width:100%;max-height:80px;border:1px solid #e5e7eb;margin-top:4px;">
+                            <img src="{{ $logoView }}" alt="Logo" style="max-width:100%;max-height:80px;border:1px solid #e5e7eb;margin-top:4px;" @if($previewFallback($logoPublic, $logoAdmin) !== '') onerror="{{ $previewFallback($logoPublic, $logoAdmin) }}" @endif>
                             <label class="checkbox-inline" style="display:block;margin-top:8px;">
                                 <input type="checkbox" name="remove_logo_image" value="1"> Remove this image
                             </label>
@@ -137,7 +154,7 @@
                             <p class="help-block m-b-none" style="margin-top:8px;">
                                 <a href="{{ $sealView }}" target="_blank" rel="noopener">View</a>
                             </p>
-                            <img src="{{ $sealView }}" alt="Seal" style="max-width:100%;max-height:80px;border:1px solid #e5e7eb;margin-top:4px;">
+                            <img src="{{ $sealView }}" alt="Seal" style="max-width:100%;max-height:80px;border:1px solid #e5e7eb;margin-top:4px;" @if($previewFallback($sealPublic, $sealAdmin) !== '') onerror="{{ $previewFallback($sealPublic, $sealAdmin) }}" @endif>
                             <label class="checkbox-inline" style="display:block;margin-top:8px;">
                                 <input type="checkbox" name="remove_seal_image" value="1"> Remove this image
                             </label>
@@ -165,7 +182,7 @@
                                     <p class="help-block m-b-none" style="margin-top:8px;">
                                         <a href="{{ $leftView }}" target="_blank" rel="noopener">View</a>
                                     </p>
-                                    <img src="{{ $leftView }}" alt="Left signature" style="max-height:48px;max-width:100%;margin-top:4px;">
+                                    <img src="{{ $leftView }}" alt="Left signature" style="max-height:48px;max-width:100%;margin-top:4px;" @if($previewFallback($leftPublic, $leftAdmin) !== '') onerror="{{ $previewFallback($leftPublic, $leftAdmin) }}" @endif>
                                     <label class="checkbox-inline" style="display:block;margin-top:8px;">
                                         <input type="checkbox" name="remove_signer_left_image" value="1"> Remove this image
                                     </label>
@@ -191,7 +208,7 @@
                                     <p class="help-block m-b-none" style="margin-top:8px;">
                                         <a href="{{ $rightView }}" target="_blank" rel="noopener">View</a>
                                     </p>
-                                    <img src="{{ $rightView }}" alt="Right signature" style="max-height:48px;max-width:100%;margin-top:4px;">
+                                    <img src="{{ $rightView }}" alt="Right signature" style="max-height:48px;max-width:100%;margin-top:4px;" @if($previewFallback($rightPublic, $rightAdmin) !== '') onerror="{{ $previewFallback($rightPublic, $rightAdmin) }}" @endif>
                                     <label class="checkbox-inline" style="display:block;margin-top:8px;">
                                         <input type="checkbox" name="remove_signer_right_image" value="1"> Remove this image
                                     </label>
