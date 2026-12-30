@@ -125,6 +125,10 @@
     padding: 2.4mm 2mm 2.6mm;
     vertical-align: top;
     font-family: DejaVu Serif, DejaVu Sans, serif;
+    border-right: 0.6px solid #c5a46a;
+  }
+  .credit-row td.last {
+    border-right: 0;
   }
   .credit-row strong {
     display: block;
@@ -254,7 +258,7 @@
           <td>Programme Duration<strong>{{ $duration !== '' ? $duration : '—' }}</strong></td>
           <td>Learning Hours<strong>{{ ($credits['total_hours'] ?? '') !== '' ? $credits['total_hours'] : '—' }}</strong></td>
           <td>CPD Hours<strong>{{ ($credits['cpd_credits'] ?? '') !== '' ? $credits['cpd_credits'] : '—' }}</strong></td>
-          <td>CPE Credits*<strong>{{ ($credits['cpe_credits'] ?? '') !== '' ? $credits['cpe_credits'] : '—' }}</strong></td>
+          <td class="last">CPE Credits*<strong>{{ ($credits['cpe_credits'] ?? '') !== '' ? $credits['cpe_credits'] : '—' }}</strong></td>
         </tr>
       </table>
       <div class="award-date">Awarded on {{ $awarded }}</div>
