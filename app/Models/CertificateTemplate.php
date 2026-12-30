@@ -12,6 +12,8 @@ class CertificateTemplate extends Model
 
     public const DEFAULT_BG = 'certificates/assets/berkeley-certificate-bg.png';
 
+    public const DEFAULT_BG_LANDSCAPE = 'certificates/assets/berkeley-certificate-bg-landscape.png';
+
     protected $fillable = [
         'name',
         'module',
@@ -157,7 +159,7 @@ class CertificateTemplate extends Model
             'intro_line' => '',
             'completion_line' => '',
             'body_text' => 'having attended and successfully completed the training programme, has been awarded this certificate in',
-            'orientation' => 'portrait',
+            'orientation' => 'landscape',
             'primary_color' => '#6b1d2a',
             'accent_color' => '#c5a46a',
             'background_path' => self::DEFAULT_BG,
@@ -268,6 +270,11 @@ class CertificateTemplate extends Model
 
     public function paperOrientation(): string
     {
+        $module = strtolower(trim((string) ($this->module ?? '')));
+        if ($module === '' || $module === 'school') {
+            return 'landscape';
+        }
+
         return strtolower((string) $this->orientation) === 'landscape' ? 'landscape' : 'portrait';
     }
 
@@ -275,6 +282,20 @@ class CertificateTemplate extends Model
     {
         static::ensureDefaultBackgroundFile();
         $v = trim((string) $this->background_path);
+        if ($this->paperOrientation() === 'landscape') {
+            $candidate = $v !== '' ? $v : self::DEFAULT_BG;
+            $absolute = $this->absolutePublicFile($candidate);
+            $portraitFile = false;
+            if ($absolute && function_exists('getimagesize')) {
+                $size = @getimagesize($absolute);
+                $portraitFile = is_array($size) && (($size[1] ?? 0) > ($size[0] ?? 0));
+            }
+            if ($candidate === self::DEFAULT_BG || $portraitFile || ! $absolute) {
+                return self::DEFAULT_BG_LANDSCAPE;
+            }
+
+            return $candidate;
+        }
 
         return $v !== '' ? $v : self::DEFAULT_BG;
     }

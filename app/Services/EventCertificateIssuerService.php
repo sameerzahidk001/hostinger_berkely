@@ -95,9 +95,9 @@ class EventCertificateIssuerService
                 'issued_at' => $cert->issued_at,
             ],
             'qrSrc' => $qrPath ? $this->pdfFileSrc($qrPath) : null,
-            'bgSrc' => $this->pdfFileSrc($template->absolutePublicFile($template->background_path ?: CertificateTemplate::DEFAULT_BG)),
-            'logoSrc' => $this->pdfFileSrc($template->absolutePublicFile($template->logo_path)),
-            'sealSrc' => $this->pdfFileSrc($template->absolutePublicFile($template->seal_path)),
+            'bgSrc' => $this->pdfFileSrc($template->absolutePublicFile($template->resolvedBackgroundPath())),
+            'logoSrc' => $template->resolvedBackgroundPath() === CertificateTemplate::DEFAULT_BG_LANDSCAPE ? null : $this->pdfFileSrc($template->absolutePublicFile($template->logo_path)),
+            'sealSrc' => $template->resolvedBackgroundPath() === CertificateTemplate::DEFAULT_BG_LANDSCAPE ? null : $this->pdfFileSrc($template->absolutePublicFile($template->seal_path)),
             'signerLeftSrc' => $this->pdfFileSrc($template->absolutePublicFile($template->signer_left_signature)),
             'signerRightSrc' => $this->pdfFileSrc($template->absolutePublicFile($template->signer_right_signature)),
         ])->render();
