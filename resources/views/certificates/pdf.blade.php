@@ -91,7 +91,7 @@
     text-align: center;
     color: #1e3a5f;
   }
-  .course .main { font-size: {{ $landscape ? '16px' : '16px' }}; font-weight: bold; margin: 0; }
+  .course .main { font-size: {{ $landscape ? '16px' : '19px' }}; font-weight: bold; margin: 0; }
   .course .sub { font-size: 12px; margin: 4px 0 0; color: #374151; }
   .meta {
     position: absolute;
@@ -167,14 +167,14 @@
   .sig-art img { height: {{ $landscape ? '16mm' : '16mm' }}; max-width: 52mm; background: transparent; border: 0; }
   .signer {
     position: absolute;
-    top: {{ $landscape ? '146mm' : '219mm' }};
+    top: {{ $landscape ? '146mm' : '216.2mm' }};
     width: {{ $landscape ? '70mm' : '62mm' }};
     text-align: center;
   }
   .signer.left { left: {{ $landscape ? '28mm' : '22mm' }}; }
   .signer.right { right: {{ $landscape ? '28mm' : '22mm' }}; }
   .signer img { height: 14mm; max-width: 48mm; background: transparent; border: 0; }
-  .signer .line { border-top: {{ $landscape ? '0.4px solid #c5a46a' : '0' }}; margin: {{ $landscape ? '2px 10mm 3px' : '0' }}; height: {{ $landscape ? 'auto' : '0' }}; }
+  .signer .line { border-top: {{ $landscape ? '0.4px solid #c5a46a' : '0.8px solid #c5a46a' }}; margin: {{ $landscape ? '2px 10mm 3px' : '0 7mm 1.6mm' }}; height: auto; }
   .signer .name { font-size: 11px; font-style: italic; margin-top: 0; }
   .signer .role { font-size: 9px; color: #4b5563; }
   .verify {
