@@ -486,7 +486,7 @@ class CertificateIssuerService
 
             $sigW = (int) round(($landscape ? 70 : 58) * $mm);
             $sigH = (int) round(($landscape ? 18 : 16) * $mm);
-            $sigY = (int) round(($landscape ? 128 : 178) * $mm);
+            $sigY = (int) round(($landscape ? 128 : 198) * $mm);
             $sideMm = $landscape ? 28 : 22;
             $this->paintOntoCanvas(
                 $canvas,
