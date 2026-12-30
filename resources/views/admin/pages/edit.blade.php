@@ -3706,7 +3706,9 @@
                             continue;
                         }
 
-                        const parts = el.name.replace(/\]/g, '').split('[').slice(1);
+                        const isList = el.name.endsWith('[]');
+                        const fieldName = isList ? el.name.slice(0, -2) : el.name;
+                        const parts = fieldName.replace(/\]/g, '').split('[').slice(1);
                         let cur = sections;
                         for (let i = 0; i < parts.length - 1; i++) {
                             const key = parts[i];
@@ -3716,7 +3718,15 @@
                             }
                             cur = cur[key];
                         }
-                        cur[parts[parts.length - 1]] = el.value;
+                        const last = parts[parts.length - 1];
+                        if (isList) {
+                            if (!Array.isArray(cur[last])) {
+                                cur[last] = [];
+                            }
+                            cur[last].push(el.value);
+                        } else {
+                            cur[last] = el.value;
+                        }
                     }
 
                     const payloadInput = document.getElementById('sections_payload');
