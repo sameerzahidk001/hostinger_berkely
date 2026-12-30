@@ -151,9 +151,9 @@ class EventListingService
         $allowedTypes = array_values(array_filter((array) ($filters['allowed_types'] ?? [])));
         $typeFilter = (string) ($filters['type'] ?? '');
         if ($typeFilter !== '' && array_key_exists($typeFilter, Event::typeOptions(false))) {
-            $query->where('event_type', $typeFilter);
+            $this->constrainEventTypes($query, [$typeFilter]);
         } elseif ($allowedTypes !== []) {
-            $query->whereIn('event_type', $allowedTypes);
+            $this->constrainEventTypes($query, $allowedTypes);
         }
 
         $allowedTopics = array_values(array_filter((array) ($filters['allowed_topics'] ?? [])));
@@ -269,12 +269,46 @@ class EventListingService
     }
 
     /**
-     * @param  array<string, mixed>  $defaults
+     * Match the type shown on the event card, including older rows with a blank event_type.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder<\App\Models\Event>  $query
+     * @param  list<string>  $types
      */
-    /**
-     * @param  array<string, mixed>  $defaults
-     * @return list<string>
-     */
+    private function constrainEventTypes($query, array $types): void
+    {
+        $types = array_values(array_unique(array_filter(array_map(static fn ($type) => trim((string) $type), $types))));
+        if ($types === []) {
+            return;
+        }
+
+        $known = array_keys(Event::typeOptions(false));
+        $hasLocationType = \Illuminate\Support\Facades\Schema::hasColumn('events', 'location_type');
+        $query->where(function ($q) use ($types, $known, $hasLocationType) {
+            $q->whereIn('event_type', $types);
+            if (! $hasLocationType) {
+                return;
+            }
+            foreach ($types as $type) {
+                $online = Event::locationModeForType($type) === 'online';
+                $q->orWhere(function ($inner) use ($known, $online) {
+                    $inner->where(function ($empty) use ($known) {
+                        $empty->whereNull('event_type')->orWhere('event_type', '');
+                        if ($known !== []) {
+                            $empty->orWhereNotIn('event_type', $known);
+                        }
+                    });
+                    if ($online) {
+                        $inner->where('location_type', 'online');
+                    } else {
+                        $inner->where(function ($loc) {
+                            $loc->whereNull('location_type')->orWhere('location_type', '!=', 'online');
+                        });
+                    }
+                });
+            }
+        });
+    }
+
     private function selectedValues(array $defaults, string $listKey, string $singleKey): array
     {
         $raw = $defaults[$listKey] ?? null;

@@ -489,6 +489,10 @@ class PagesController extends Controller
             }
 
             $section = normalize_section_backgrounds(strip_waf_captcha_html($section));
+            if (($section['section_type'] ?? '') === 'event-cards') {
+                $section['default_types'] = $this->normalizeEventCardChoices($section['default_types'] ?? []);
+                $section['default_topics'] = $this->normalizeEventCardChoices($section['default_topics'] ?? []);
+            }
 
             $sectionPayload = [
                 'order' => $order,
@@ -572,8 +576,31 @@ class PagesController extends Controller
     }
 
     /**
-     * @return array<string, mixed>
+     * @return list<string>
      */
+    private function normalizeEventCardChoices(mixed $raw): array
+    {
+        if (is_string($raw) && trim($raw) !== '') {
+            $raw = preg_split('/\s*,\s*/', $raw) ?: [];
+        }
+        if (! is_array($raw)) {
+            return [];
+        }
+
+        $values = [];
+        foreach ($raw as $value) {
+            if (is_array($value)) {
+                continue;
+            }
+            $value = trim((string) $value);
+            if ($value !== '') {
+                $values[] = $value;
+            }
+        }
+
+        return array_values(array_unique($values));
+    }
+
     private function decodeSectionData(mixed $raw): array
     {
         if (is_array($raw)) {

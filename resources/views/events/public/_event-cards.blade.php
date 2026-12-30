@@ -3,18 +3,6 @@
     $cardConfig = is_array($cardConfig ?? null) ? $cardConfig : [];
     $filters = $listing->resolveFilters(request(), $cardConfig);
     $rows = $listing->paginate($filters);
-    if (! isset($GLOBALS['berkeley_shown_event_card_ids']) || ! is_array($GLOBALS['berkeley_shown_event_card_ids'])) {
-        $GLOBALS['berkeley_shown_event_card_ids'] = [];
-    }
-    $pageEventIds = collect($rows->items())->map(fn ($event) => (int) $event->id)->all();
-    $freshEventIds = array_values(array_diff($pageEventIds, $GLOBALS['berkeley_shown_event_card_ids']));
-    $skipDuplicateEventCards = $pageEventIds !== [] && $freshEventIds === [];
-    if (! $skipDuplicateEventCards) {
-        $GLOBALS['berkeley_shown_event_card_ids'] = array_values(array_unique(array_merge(
-            $GLOBALS['berkeley_shown_event_card_ids'],
-            $pageEventIds
-        )));
-    }
     $topics = $listing->topics();
     $allowedTopics = array_values(array_filter((array) ($filters['allowed_topics'] ?? [])));
     if ($allowedTopics !== []) {
@@ -80,7 +68,6 @@
         }
     }
 </style>
-@if(empty($skipDuplicateEventCards))
 <div class="events-listing-shell {{ $needsOffset ? 'is-offset' : '' }}">
     @if($heading !== '')
         <h2 class="text-3xl font-bold text-[#000435] mb-5">{{ $heading }}</h2>
@@ -177,4 +164,3 @@
     <div class="mb-4">{{ $rows->links() }}</div>
 </div>
 @include('journal.portal._type-find')
-@endif
