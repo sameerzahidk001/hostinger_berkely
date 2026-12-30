@@ -545,18 +545,9 @@ class PagesController extends Controller
             $request
         );
 
-        $disabled = pages_status_enabled() && normalize_page_status($request->input('status')) === 0;
-
-        return $this->redirectToPagesList($page, $disabled)->with('success', 'Page saved successfully!');
-    }
-
-    private function redirectToPagesList(Page $page, bool $disabled = false)
-    {
-        $section = function_exists('cms_page_section') ? cms_page_section($page) : 'school';
-        $params = $section === 'school' ? [] : ['section' => $section];
-        $route = $disabled ? 'admin.pages.disabled' : 'pages.index';
-
-        return redirect()->route($route, $params);
+        return redirect()
+            ->route('pages.edit', $page->id)
+            ->with('success', 'Page saved successfully.');
     }
 
     private function normalizePageUrlInput(Request $request): void
