@@ -5142,6 +5142,10 @@ if (!function_exists('record_user_activity')) {
             $sessionId = $request->session()->getId();
         }
 
+        $ipAddress = function_exists('visitor_client_ip')
+            ? (visitor_client_ip($request) ?: $request?->ip())
+            : $request?->ip();
+
         app(\App\Services\UserActivityLogService::class)->log(
             $action,
             $audience ?? 'staff',
@@ -5149,8 +5153,9 @@ if (!function_exists('record_user_activity')) {
             $url,
             $userId,
             $adminId,
-            $request?->ip(),
+            $ipAddress,
             $sessionId,
+            function_exists('activity_log_location_meta') ? activity_log_location_meta($ipAddress, $request) : null,
         );
     }
 }
@@ -5993,6 +5998,214 @@ if (!function_exists('resolve_ip_location')) {
         }
 
         return $resolved;
+    }
+}
+
+if (!function_exists('activity_country_display_name')) {
+    function activity_country_display_name(?string $country): ?string
+    {
+        $country = trim((string) $country);
+        if ($country === '') {
+            return null;
+        }
+
+        if (strlen($country) === 2) {
+            static $names = [];
+            $iso = strtoupper($country);
+            if (! array_key_exists($iso, $names)) {
+                $names[$iso] = null;
+                try {
+                    if (class_exists(\App\Models\Country::class)) {
+                        $names[$iso] = \App\Models\Country::where('iso_code', $iso)->value('name') ?: null;
+                    }
+                } catch (\Throwable $e) {
+                    $names[$iso] = null;
+                }
+            }
+            if (! empty($names[$iso])) {
+                return $names[$iso];
+            }
+        }
+
+        return $country;
+    }
+}
+
+if (!function_exists('activity_place_label')) {
+    function activity_place_label(?string $city, ?string $country): string
+    {
+        $city = trim((string) $city);
+        $country = trim((string) (activity_country_display_name($country) ?? ''));
+        $parts = array_values(array_filter([$city, $country], fn ($part) => $part !== ''));
+
+        return $parts !== [] ? implode(', ', $parts) : '—';
+    }
+}
+
+if (!function_exists('activity_local_ip_location')) {
+    function activity_local_ip_location(?string $ip): array
+    {
+        $empty = ['city' => null, 'country' => null];
+        $ip = trim((string) $ip);
+        if ($ip === '' || in_array($ip, ['127.0.0.1', '::1'], true)) {
+            return $empty;
+        }
+        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+            return $empty;
+        }
+
+        $mmdb = storage_path('app/geoip.mmdb');
+        if (! is_file($mmdb) || ! class_exists(\Torann\GeoIP\Facades\GeoIP::class)) {
+            return $empty;
+        }
+
+        try {
+            $loc = \Torann\GeoIP\Facades\GeoIP::getLocation($ip);
+            $isDefault = is_object($loc) ? ! empty($loc->default) : ! empty($loc['default']);
+            $iso = is_object($loc) ? ($loc->iso_code ?? null) : ($loc['iso_code'] ?? null);
+            if ($isDefault || ! $iso) {
+                return $empty;
+            }
+
+            return [
+                'city' => is_object($loc) ? ($loc->city ?? null) : ($loc['city'] ?? null),
+                'country' => activity_country_display_name((string) $iso),
+            ];
+        } catch (\Throwable $e) {
+            return $empty;
+        }
+    }
+}
+
+if (!function_exists('activity_location_for_ip')) {
+    function activity_location_for_ip(?string $ip, bool $allowLookup = true): array
+    {
+        static $memo = [];
+        static $lookups = 0;
+
+        $empty = ['city' => null, 'country' => null];
+        $ip = trim((string) $ip);
+        if ($ip === '') {
+            return $empty;
+        }
+        if (isset($memo[$ip])) {
+            return $memo[$ip];
+        }
+
+        try {
+            $cached = \Illuminate\Support\Facades\Cache::get('ip_location:' . $ip);
+            if (is_array($cached) && (! empty($cached['city']) || ! empty($cached['country']))) {
+                return $memo[$ip] = [
+                    'city' => $cached['city'] ?? null,
+                    'country' => activity_country_display_name($cached['country'] ?? null),
+                ];
+            }
+            if (\Illuminate\Support\Facades\Cache::get('ip_location_miss:' . $ip)) {
+                return $memo[$ip] = $empty;
+            }
+        } catch (\Throwable $e) {
+            // Cache may be unavailable; continue with local lookup.
+        }
+
+        $local = activity_local_ip_location($ip);
+        if (! empty($local['city']) || ! empty($local['country'])) {
+            return $memo[$ip] = $local;
+        }
+
+        if (! $allowLookup || $lookups >= 3 || ! function_exists('resolve_ip_location')) {
+            return $empty;
+        }
+
+        $lookups++;
+        $resolved = resolve_ip_location($ip);
+
+        return $memo[$ip] = [
+            'city' => $resolved['city'] ?? null,
+            'country' => activity_country_display_name($resolved['country'] ?? null),
+        ];
+    }
+}
+
+if (!function_exists('activity_log_location_meta')) {
+    function activity_log_location_meta(?string $ip, $request = null): ?array
+    {
+        $request = $request ?? request();
+        $city = '';
+        $country = null;
+
+        if ($request) {
+            $city = trim((string) $request->header('CF-IPCity'));
+            $headerCountry = function_exists('visitor_country_header') ? visitor_country_header($request) : null;
+            if ($headerCountry) {
+                $country = activity_country_display_name($headerCountry);
+            }
+        }
+
+        $place = activity_location_for_ip($ip, false);
+        if ($city === '' && ! empty($place['city'])) {
+            $city = trim((string) $place['city']);
+        }
+        if (! empty($place['country'])) {
+            $country = $place['country'];
+        }
+
+        $meta = array_filter([
+            'city' => $city !== '' ? $city : null,
+            'country' => $country ?: null,
+        ], fn ($value) => $value !== null && $value !== '');
+
+        return $meta !== [] ? $meta : null;
+    }
+}
+
+if (!function_exists('activity_ip_location_display')) {
+    function activity_ip_location_display($source, bool $allowLookup = true): array
+    {
+        $ip = '';
+        $city = '';
+        $country = '';
+        $meta = [];
+
+        if (is_array($source)) {
+            $ip = trim((string) ($source['ip_address'] ?? $source['ip'] ?? ''));
+            $city = trim((string) ($source['location_city'] ?? ''));
+            $country = trim((string) ($source['location_country'] ?? ''));
+            $meta = is_array($source['meta'] ?? null) ? $source['meta'] : [];
+        } elseif (is_object($source)) {
+            $ip = trim((string) ($source->ip_address ?? $source->ip ?? ''));
+            $meta = $source->meta ?? [];
+            if (is_string($meta)) {
+                $decoded = json_decode($meta, true);
+                $meta = is_array($decoded) ? $decoded : [];
+            }
+            if (! is_array($meta)) {
+                $meta = [];
+            }
+            $city = trim((string) ($source->location_city ?? ''));
+            $country = trim((string) ($source->location_country ?? ''));
+        }
+
+        if ($city === '') {
+            $city = trim((string) ($meta['city'] ?? $meta['location_city'] ?? ''));
+        }
+        if ($country === '') {
+            $country = trim((string) ($meta['country'] ?? $meta['location_country'] ?? ''));
+        }
+
+        if (($city === '' || $country === '') && $ip !== '') {
+            $place = activity_location_for_ip($ip, $allowLookup);
+            if ($city === '') {
+                $city = trim((string) ($place['city'] ?? ''));
+            }
+            if ($country === '') {
+                $country = trim((string) ($place['country'] ?? ''));
+            }
+        }
+
+        return [
+            'ip' => $ip !== '' ? $ip : '—',
+            'location' => activity_place_label($city, $country),
+        ];
     }
 }
 

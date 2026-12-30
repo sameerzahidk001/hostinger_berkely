@@ -33,6 +33,7 @@
                     <th style="padding:10px 12px;">Activity</th>
                     <th style="padding:10px 12px;">Item</th>
                     <th style="padding:10px 12px;">Link</th>
+                    <th style="padding:10px 12px;">IP / Location</th>
                 </tr>
             </thead>
             <tbody>
@@ -57,9 +58,10 @@
                                 —
                             @endif
                         </td>
+                        @include('partials.activity-ip-location', ['activity' => $activity, 'cellStyle' => 'padding:10px 12px;'])
                     </tr>
                 @empty
-                    <tr><td colspan="4" style="padding:16px 12px;color:#6b7280;">No Journal activity recorded yet.</td></tr>
+                    <tr><td colspan="5" style="padding:16px 12px;color:#6b7280;">No Journal activity recorded yet.</td></tr>
                 @endforelse
             </tbody>
         </table>

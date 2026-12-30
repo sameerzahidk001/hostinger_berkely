@@ -106,7 +106,7 @@ class UserActivityLogService
         }
 
         try {
-            UserActivityLog::create([
+            $row = [
                 'user_id' => $userId,
                 'admin_id' => $adminId,
                 'audience' => $audience,
@@ -115,9 +115,21 @@ class UserActivityLogService
                 'url' => $url,
                 'ip_address' => $ipAddress,
                 'session_id' => $sessionId,
-                'meta' => $meta,
                 'created_at' => now(),
-            ]);
+            ];
+
+            static $hasMeta = null;
+            if ($hasMeta === null) {
+                $hasMeta = Schema::hasColumn('user_activity_logs', 'meta');
+            }
+            if ($hasMeta) {
+                if ($meta === null && function_exists('activity_log_location_meta')) {
+                    $meta = activity_log_location_meta($ipAddress);
+                }
+                $row['meta'] = $meta;
+            }
+
+            UserActivityLog::create($row);
         } catch (\Throwable $e) {
             Log::warning('user_activity_logs insert failed: ' . $e->getMessage());
         }
@@ -211,6 +223,7 @@ class UserActivityLogService
                 || preg_match('#/pages/\d+/fees#i', $url)
             );
 
+            $meta = is_array($log->meta) ? $log->meta : [];
             $row = [
                 'action' => activity_action_label($log->action),
                 'item' => $log->item ?? '',
@@ -222,6 +235,10 @@ class UserActivityLogService
                 'user_name' => $this->resolveActorName($log),
                 'contact_number' => $this->resolveActorContact($log),
                 'occurred_at' => Carbon::parse($log->created_at),
+                'ip_address' => $log->ip_address,
+                'location_city' => $meta['city'] ?? null,
+                'location_country' => $meta['country'] ?? null,
+                'meta' => $meta,
             ];
 
             return $this->withInferredContentLinks($row);

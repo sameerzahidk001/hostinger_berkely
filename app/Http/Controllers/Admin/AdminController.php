@@ -486,7 +486,7 @@ class AdminController extends Controller
 
             $title = 'Accountant Activity Report';
             $fileStamp = 'accountant-activity_' . now()->format('Y-m-d');
-            $headers = ['Date & Time', 'Name', 'Contact Number', 'Activity', 'Details', 'URL'];
+            $headers = ['Date & Time', 'Name', 'Contact Number', 'Activity', 'Details', 'URL', 'IP / Location'];
 
             if ($format === 'pdf') {
                 $pdf = Pdf::loadView('admin.dashboard.activity-pdf', [
@@ -509,6 +509,9 @@ class AdminController extends Controller
                 fputcsv($handle, []);
                 fputcsv($handle, $headers);
                 foreach ($rows as $activity) {
+                    $place = function_exists('activity_ip_location_display')
+                        ? activity_ip_location_display($activity, false)
+                        : ['ip' => '—', 'location' => '—'];
                     fputcsv($handle, [
                         ! empty($activity['occurred_at']) && is_object($activity['occurred_at'])
                             ? $activity['occurred_at']->format('Y-m-d H:i:s')
@@ -518,6 +521,7 @@ class AdminController extends Controller
                         activity_action_label($activity['action'] ?? ''),
                         $activity['item'] ?? '',
                         $activity['url'] ?? '',
+                        'IP: ' . $place['ip'] . ' | Location: ' . $place['location'],
                     ]);
                 }
                 fclose($handle);
@@ -1346,6 +1350,18 @@ class AdminController extends Controller
                         if (empty($preferred['url']) && ! empty($row['url'])) {
                             $preferred['url'] = $row['url'];
                         }
+                        if (empty($preferred['ip_address']) && ! empty($row['ip_address'])) {
+                            $preferred['ip_address'] = $row['ip_address'];
+                        }
+                        if (empty($preferred['location_city']) && ! empty($row['location_city'])) {
+                            $preferred['location_city'] = $row['location_city'];
+                        }
+                        if (empty($preferred['location_country']) && ! empty($row['location_country'])) {
+                            $preferred['location_country'] = $row['location_country'];
+                        }
+                        if (empty($preferred['meta']) && ! empty($row['meta'])) {
+                            $preferred['meta'] = $row['meta'];
+                        }
                     }
 
                     return $preferred;
@@ -1399,7 +1415,7 @@ class AdminController extends Controller
             return $pdf->download($fileStamp . '.pdf');
         }
 
-        $headers = ['Date & Time', 'User', 'Activity', 'Description', 'Visit Page', 'Edit Page'];
+        $headers = ['Date & Time', 'User', 'Activity', 'Description', 'Visit Page', 'Edit Page', 'IP / Location'];
         $callback = function () use ($rows, $headers, $title, $dateFrom, $dateTo, $username, $gapComments, $exportScope, $tzName, $tzLabel) {
             $handle = fopen('php://output', 'w');
             fputcsv($handle, ['Report', $title]);
@@ -1430,12 +1446,15 @@ class AdminController extends Controller
                 if ($prevTs !== null && $ts !== null && abs($ts - $prevTs) > 10 * 60) {
                     $gk = app(ActivityGapCommentService::class)->key($exportScope, (int) $prevTs, (int) $ts);
                     $gapNote = $gapComments[$gk] ?? '';
-                    fputcsv($handle, ['---------- 10+ min gap ----------' . ($gapNote !== '' ? (' — ' . $gapNote) : ''), '', '', '', '', '']);
+                    fputcsv($handle, ['---------- 10+ min gap ----------' . ($gapNote !== '' ? (' — ' . $gapNote) : ''), '', '', '', '', '', '']);
                 }
                 if ($ts !== null) {
                     $prevTs = $ts;
                 }
 
+                $place = function_exists('activity_ip_location_display')
+                    ? activity_ip_location_display($activity, false)
+                    : ['ip' => '—', 'location' => '—'];
                 fputcsv($handle, [
                     format_in_viewer_tz($activity['occurred_at'] ?? null),
                     $activity['user_name'] ?? '—',
@@ -1443,6 +1462,7 @@ class AdminController extends Controller
                     $activity['item'] ?? '',
                     $visitUrl !== '' ? $visitUrl : '—',
                     $editUrl !== '' ? $editUrl : '—',
+                    'IP: ' . $place['ip'] . ' | Location: ' . $place['location'],
                 ]);
             }
 

@@ -60,6 +60,7 @@
                             <th>Activity</th>
                             <th>Item</th>
                             <th>Link</th>
+                            <th>IP / Location</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -92,10 +93,11 @@
                                         —
                                     @endif
                                 </td>
+                                @include('partials.activity-ip-location', ['activity' => $activity])
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="text-center text-muted">No activity recorded yet.</td>
+                                <td colspan="6" class="text-center text-muted">No activity recorded yet.</td>
                             </tr>
                         @endforelse
                     </tbody>

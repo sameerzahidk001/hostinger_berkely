@@ -902,6 +902,18 @@ class PanelActivityService
                     if (empty($preferred['url']) && ! empty($row['url'])) {
                         $preferred['url'] = $row['url'];
                     }
+                    if (empty($preferred['ip_address']) && ! empty($row['ip_address'])) {
+                        $preferred['ip_address'] = $row['ip_address'];
+                    }
+                    if (empty($preferred['location_city']) && ! empty($row['location_city'])) {
+                        $preferred['location_city'] = $row['location_city'];
+                    }
+                    if (empty($preferred['location_country']) && ! empty($row['location_country'])) {
+                        $preferred['location_country'] = $row['location_country'];
+                    }
+                    if (empty($preferred['meta']) && ! empty($row['meta'])) {
+                        $preferred['meta'] = $row['meta'];
+                    }
                 }
 
                 return $preferred;
