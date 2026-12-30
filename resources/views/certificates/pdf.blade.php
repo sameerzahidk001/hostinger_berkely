@@ -155,16 +155,26 @@
     text-align: center;
   }
   .seal img { height: {{ $landscape ? '24mm' : '28mm' }}; background: transparent; border: 0; }
+  .sig-art {
+    position: absolute;
+    top: {{ $landscape ? '128mm' : '198mm' }};
+    width: {{ $landscape ? '70mm' : '62mm' }};
+    height: {{ $landscape ? '18mm' : '16mm' }};
+    text-align: center;
+  }
+  .sig-art.left { left: {{ $landscape ? '28mm' : '22mm' }}; }
+  .sig-art.right { right: {{ $landscape ? '28mm' : '22mm' }}; }
+  .sig-art img { height: {{ $landscape ? '16mm' : '16mm' }}; max-width: 52mm; background: transparent; border: 0; }
   .signer {
     position: absolute;
-    top: {{ $landscape ? '146mm' : '211mm' }};
+    top: {{ $landscape ? '146mm' : '219mm' }};
     width: {{ $landscape ? '70mm' : '62mm' }};
     text-align: center;
   }
   .signer.left { left: {{ $landscape ? '28mm' : '22mm' }}; }
   .signer.right { right: {{ $landscape ? '28mm' : '22mm' }}; }
   .signer img { height: 14mm; max-width: 48mm; background: transparent; border: 0; }
-  .signer .line { border-top: 0; margin: 0; height: 0; }
+  .signer .line { border-top: {{ $landscape ? '0.4px solid #c5a46a' : '0' }}; margin: {{ $landscape ? '2px 10mm 3px' : '0' }}; height: {{ $landscape ? 'auto' : '0' }}; }
   .signer .name { font-size: 11px; font-style: italic; margin-top: 0; }
   .signer .role { font-size: 9px; color: #4b5563; }
   .verify {
@@ -254,8 +264,15 @@
       <div class="seal"><img src="{{ $sealSrc }}" alt=""></div>
     @endif
 
+    @if(!$landscape && !empty($signerLeftSrc))
+      <div class="sig-art left"><img src="{{ $signerLeftSrc }}" alt=""></div>
+    @endif
+    @if(!$landscape && !empty($signerRightSrc))
+      <div class="sig-art right"><img src="{{ $signerRightSrc }}" alt=""></div>
+    @endif
+
     <div class="signer left">
-      @if(!empty($signerLeftSrc))
+      @if($landscape && !empty($signerLeftSrc))
         <img src="{{ $signerLeftSrc }}" alt="">
       @endif
       <div class="line"></div>
@@ -263,7 +280,7 @@
       <div class="role">{{ $template->signer_left_title ?? '' }}</div>
     </div>
     <div class="signer right">
-      @if(!empty($signerRightSrc))
+      @if($landscape && !empty($signerRightSrc))
         <img src="{{ $signerRightSrc }}" alt="">
       @endif
       <div class="line"></div>
