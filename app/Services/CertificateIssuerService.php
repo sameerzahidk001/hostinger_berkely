@@ -475,22 +475,14 @@ class CertificateIssuerService
                 true
             );
 
-            $sealH = (int) round(($landscape ? 24 : 28) * $mm);
-            $sealW = (int) round(40 * $mm);
-            $this->paintOntoCanvas(
-                $canvas,
-                $this->resolvePublicFile((string) $template->seal_path),
-                (int) round(($width - $sealW) / 2),
-                (int) round(($landscape ? 136 : 188) * $mm),
-                $sealW,
-                $sealH,
-                true
-            );
             }
+
+            $this->paintCertificateSeal($canvas, $template, $landscape, $width, $height, $mm);
+            $this->clearSignatureGuideLines($canvas, $landscape, $width, $height, $mm);
 
             $sigW = (int) round(($landscape ? 70 : 58) * $mm);
             $sigH = (int) round(($landscape ? 16 : 16) * $mm);
-            $sigY = (int) round(($landscape ? 128 : 198) * $mm);
+            $sigY = (int) round(($landscape ? 128 : 201) * $mm);
             $sideMm = $landscape ? 28 : 22;
             $this->paintOntoCanvas(
                 $canvas,
@@ -512,6 +504,11 @@ class CertificateIssuerService
                 true,
                 'bottom'
             );
+        }
+
+        if (! $template) {
+            $this->paintCertificateSeal($canvas, null, $landscape, $width, $height, $mm);
+            $this->clearSignatureGuideLines($canvas, $landscape, $width, $height, $mm);
         }
 
         if (! $landscape) {
@@ -571,6 +568,133 @@ class CertificateIssuerService
         $this->drawCornerBracket($canvas, $right, $outer, $corner, $rule + 2, $gold, true, false);
         $this->drawCornerBracket($canvas, $outer, $bottom, $corner, $rule + 2, $gold, false, true);
         $this->drawCornerBracket($canvas, $right, $bottom, $corner, $rule + 2, $gold, true, true);
+    }
+
+    /**
+     * The saved background can still carry the earlier seal. Cover that seal and
+     * paint the larger certificate seal in the same place.
+     */
+    private function paintCertificateSeal($canvas, ?CertificateTemplate $template, bool $landscape, int $width, int $height, float $mm): void
+    {
+        $sealFile = null;
+        if ($template) {
+            $sealFile = $this->resolvePublicFile(trim((string) $template->seal_path));
+        }
+        if (! $sealFile) {
+            $sealFile = $this->resolvePublicFile('certificates/assets/berkeley-certificate-seal.png');
+        }
+        if (! $sealFile) {
+            return;
+        }
+
+        $box = $this->detectSealBox($canvas, $width, $height);
+        $sealH = (int) round(($landscape ? 35 : 38) * $mm);
+        $sealW = (int) round($sealH * 0.96);
+        $sealTop = (int) round(($landscape ? 134 : 183) * $mm);
+        $centerX = (int) round($width / 2);
+        $paper = $this->sampleCanvasPaper($canvas, $width, $height);
+        $paperColor = imagecolorallocate($canvas, $paper[0], $paper[1], $paper[2]);
+
+        $coverPad = (int) round(2.4 * $mm);
+        $coverLeft = ($box ? min($box[0], $centerX - (int) round($sealW / 2)) : $centerX - (int) round($sealW / 2)) - $coverPad;
+        $coverTop = ($box ? min($box[1], $sealTop) : $sealTop) - $coverPad;
+        $coverRight = ($box ? max($box[2], $centerX + (int) round($sealW / 2)) : $centerX + (int) round($sealW / 2)) + $coverPad;
+        $coverBottom = ($box ? max($box[3], $sealTop + $sealH) : $sealTop + $sealH) + $coverPad;
+        imagefilledrectangle(
+            $canvas,
+            max(0, $coverLeft),
+            max(0, $coverTop),
+            min($width - 1, $coverRight),
+            min($height - 1, $coverBottom),
+            $paperColor
+        );
+
+        $this->paintOntoCanvas(
+            $canvas,
+            $sealFile,
+            $centerX - (int) round($sealW / 2),
+            $sealTop,
+            $sealW,
+            $sealH,
+            true,
+            'top'
+        );
+    }
+
+    /**
+     * @return array{0:int,1:int,2:int,3:int}|null
+     */
+    private function detectSealBox($canvas, int $width, int $height): ?array
+    {
+        $x0 = (int) round($width * 0.36);
+        $x1 = (int) round($width * 0.64);
+        $y0 = (int) round($height * 0.55);
+        $y1 = (int) round($height * 0.86);
+        $minX = $width;
+        $minY = $height;
+        $maxX = 0;
+        $maxY = 0;
+        $found = false;
+        for ($y = $y0; $y < $y1; $y += 2) {
+            for ($x = $x0; $x < $x1; $x += 2) {
+                $rgb = imagecolorat($canvas, $x, $y);
+                $r = ($rgb >> 16) & 255;
+                $g = ($rgb >> 8) & 255;
+                $b = $rgb & 255;
+                $navy = $r < 85 && $b > $r + 12 && $b < 160 && $g < 120;
+                if (! $navy) {
+                    continue;
+                }
+                $found = true;
+                $minX = min($minX, $x);
+                $minY = min($minY, $y);
+                $maxX = max($maxX, $x);
+                $maxY = max($maxY, $y);
+            }
+        }
+        if (! $found || ($maxX - $minX) < 20 || ($maxY - $minY) < 20) {
+            return null;
+        }
+
+        $padX = (int) round(($maxX - $minX) * 0.28);
+        $padTop = (int) round(($maxY - $minY) * 0.18);
+        $padBottom = (int) round(($maxY - $minY) * 0.08);
+
+        return [
+            max(0, $minX - $padX),
+            max(0, $minY - $padTop),
+            min($width - 1, $maxX + $padX),
+            min($height - 1, $maxY + $padBottom),
+        ];
+    }
+
+    private function clearSignatureGuideLines($canvas, bool $landscape, int $width, int $height, float $mm): void
+    {
+        $paper = $this->sampleCanvasPaper($canvas, $width, $height);
+        $paperColor = imagecolorallocate($canvas, $paper[0], $paper[1], $paper[2]);
+        $y0 = (int) round(($landscape ? 118 : 198) * $mm);
+        $y1 = (int) round(($landscape ? 156 : 232) * $mm);
+        $sealGap = (int) round(($landscape ? 24 : 26) * $mm);
+        $center = (int) round($width / 2);
+        for ($y = $y0; $y <= $y1; $y++) {
+            $goldXs = [];
+            for ($x = (int) round(18 * $mm); $x < $width - (int) round(18 * $mm); $x++) {
+                if (abs($x - $center) < $sealGap) {
+                    continue;
+                }
+                $rgb = imagecolorat($canvas, $x, $y);
+                $r = ($rgb >> 16) & 255;
+                $g = ($rgb >> 8) & 255;
+                $b = $rgb & 255;
+                if ($r > 150 && $g > 115 && $r > $b + 18 && $g > $b + 8 && $r < 230) {
+                    $goldXs[] = $x;
+                }
+            }
+            if (count($goldXs) < 18) {
+                continue;
+            }
+            imagefilledrectangle($canvas, min($goldXs) - 1, $y - 1, max($goldXs) + 1, $y + 1, $paperColor);
+        }
     }
 
     private function sampleCanvasPaper($canvas, int $width, int $height): array
