@@ -868,15 +868,7 @@
                 <!-- <img src="{{ isset($course->dynamicLabel) && $course->dynamicLabel->practice_session_img ? $course->dynamicLabel->practice_session_img : asset('frontend/images/jpg/practice-session.jpg') }}"
                     class="h-full transition-all delay-300 duration-400 ease-in w-full absolute group-hover:scale-105 object-cover"> -->
                 @if (isset($course->dynamicLabel) &&
-                        $course->dynamicLabel->lectures_img &&
-                        (in_array($course->dynamicLabel->lectures_img_file_type, ['jpg', 'jpeg', 'png', 'gif']) ||
-                            ($course->dynamicLabel->lectures_img_file_type === null &&
-                                in_array(pathinfo($course->dynamicLabel->lectures_img, PATHINFO_EXTENSION), [
-                                    'jpg',
-                                    'jpeg',
-                                    'png',
-                                    'gif',
-                                ]))))
+                        course_section_media_kind($course->dynamicLabel->lectures_img, $course->dynamicLabel->lectures_img_file_type) === 'image')
                     <img src="{{ course_section_media_url($course->dynamicLabel->lectures_img) }}"
                         class="h-full transition-all delay-300 duration-400 ease-in w-full absolute group-hover:scale-105 object-cover"
                         alt="{{ course_image_alt($course, 'lectures_img', $course->dynamicLabel?->lectures ?? 'Lectures') }}">
@@ -891,13 +883,12 @@
                         class="absolute transition-all duration-400 ease-in bg-gradient-to-b from-transparent to-black min-h-[650px] text-white bottom-0 group-hover:bottom-0 group-hover:min-h-[900px] w-full z-30">
                     </div>
                 @elseif(isset($course->dynamicLabel) &&
-                        $course->dynamicLabel->lectures_img &&
-                        in_array($course->dynamicLabel->lectures_img_file_type, ['mp4', 'webm', 'ogg']))
+                        course_section_media_kind($course->dynamicLabel->lectures_img, $course->dynamicLabel->lectures_img_file_type) === 'video')
                     <video
                         class="h-full transition-all delay-300 duration-400 ease-in w-full absolute group-hover:scale-105 object-cover"
                         autoplay="autoplay" muted>
                         <source src="{{ media_url($course->dynamicLabel->lectures_img) }}"
-                            type="video/{{ $course->dynamicLabel->lectures_img_file_type }}">
+                            type="video/{{ pathinfo($course->dynamicLabel->lectures_img, PATHINFO_EXTENSION) ?: $course->dynamicLabel->lectures_img_file_type }}">
                         Your browser does not support the video tag.
                     </video>
                 @else
@@ -926,15 +917,7 @@
             <div class="relative overflow-hidden group h-[600px] bg-primary">
 
                 @if (isset($course->dynamicLabel) &&
-                        $course->dynamicLabel->practice_session_img &&
-                        (in_array($course->dynamicLabel->practice_session_img_file_type, ['jpg', 'jpeg', 'png', 'gif']) ||
-                            ($course->dynamicLabel->practice_session_img_file_type === null &&
-                                in_array(pathinfo($course->dynamicLabel->practice_session_img, PATHINFO_EXTENSION), [
-                                    'jpg',
-                                    'jpeg',
-                                    'png',
-                                    'gif',
-                                ]))))
+                        course_section_media_kind($course->dynamicLabel->practice_session_img, $course->dynamicLabel->practice_session_img_file_type) === 'image')
                     <img src="{{ course_section_media_url($course->dynamicLabel->practice_session_img) }}"
                         class="h-full transition-all delay-300 duration-400 ease-in w-full absolute group-hover:scale-105 object-cover"
                         alt="{{ course_image_alt($course, 'practice_session_img', $course->dynamicLabel?->practice_session ?? 'Practice session') }}">
@@ -949,13 +932,12 @@
                         class="absolute transition-all duration-400 ease-in bg-gradient-to-b from-transparent to-black min-h-[650px] text-white bottom-0 group-hover:bottom-0 group-hover:min-h-[900px] w-full z-30">
                     </div>
                 @elseif(isset($course->dynamicLabel) &&
-                        $course->dynamicLabel->practice_session_img &&
-                        in_array($course->dynamicLabel->practice_session_img_file_type, ['mp4', 'webm', 'ogg']))
+                        course_section_media_kind($course->dynamicLabel->practice_session_img, $course->dynamicLabel->practice_session_img_file_type) === 'video')
                     <video
                         class="h-full transition-all delay-300 duration-400 ease-in w-full absolute group-hover:scale-105 object-cover"
                         autoplay="autoplay" muted>
                         <source src="{{ media_url($course->dynamicLabel->practice_session_img) }}"
-                            type="video/{{ $course->dynamicLabel->practice_session_img_file_type }}">
+                            type="video/{{ pathinfo($course->dynamicLabel->practice_session_img, PATHINFO_EXTENSION) ?: $course->dynamicLabel->practice_session_img_file_type }}">
                         Your browser does not support the video tag.
                     </video>
                 @else
@@ -982,15 +964,7 @@
             <div class="relative overflow-hidden group h-[600px] bg-primary">
 
                 @if (isset($course->dynamicLabel) &&
-                        $course->dynamicLabel->mock_examination_img &&
-                        (in_array($course->dynamicLabel->mock_examination_img_file_type, ['jpg', 'jpeg', 'png', 'gif']) ||
-                            ($course->dynamicLabel->mock_examination_img_file_type === null &&
-                                in_array(pathinfo($course->dynamicLabel->mock_examination_img, PATHINFO_EXTENSION), [
-                                    'jpg',
-                                    'jpeg',
-                                    'png',
-                                    'gif',
-                                ]))))
+                        course_section_media_kind($course->dynamicLabel->mock_examination_img, $course->dynamicLabel->mock_examination_img_file_type) === 'image')
                     <img src="{{ course_section_media_url($course->dynamicLabel->mock_examination_img) }}"
                         class="h-full transition-all delay-300 duration-400 ease-in w-full absolute group-hover:scale-105 object-cover"
                         alt="{{ course_image_alt($course, 'mock_examination_img', $course->dynamicLabel?->mock_examination ?? 'Mock examination') }}">
@@ -1005,13 +979,12 @@
                         class="absolute transition-all duration-400 ease-in bg-gradient-to-b from-transparent to-black min-h-[650px] text-white bottom-0 group-hover:bottom-0 group-hover:min-h-[900px] w-full z-30">
                     </div>
                 @elseif(isset($course->dynamicLabel) &&
-                        $course->dynamicLabel->mock_examination_img &&
-                        in_array($course->dynamicLabel->mock_examination_img_file_type, ['mp4', 'webm', 'ogg']))
+                        course_section_media_kind($course->dynamicLabel->mock_examination_img, $course->dynamicLabel->mock_examination_img_file_type) === 'video')
                     <video
                         class="h-full transition-all delay-300 duration-400 ease-in w-full absolute group-hover:scale-105 object-cover"
                         autoplay="autoplay" muted>
                         <source src="{{ media_url($course->dynamicLabel->mock_examination_img) }}"
-                            type="video/{{ $course->dynamicLabel->mock_examination_img_file_type }}">
+                            type="video/{{ pathinfo($course->dynamicLabel->mock_examination_img, PATHINFO_EXTENSION) ?: $course->dynamicLabel->mock_examination_img_file_type }}">
                         Your browser does not support the video tag.
                     </video>
                 @else

@@ -862,13 +862,13 @@
 
                                     <div id="lectures_img_preview" class="picker-preview" style="margin-top:6px;">
                                         @if($course->dynamicLabel?->lectures_img)
-                                            <img src="{{ asset($course->dynamicLabel->lectures_img) }}"
+                                            <img src="{{ course_section_media_url($course->dynamicLabel->lectures_img) }}"
                                                 style="max-height:60px;border-radius:4px;">
                                         @endif
                                     </div>
 
                                     @if($course->dynamicLabel?->lectures_img)
-                                        <a href="{{ asset($course->dynamicLabel->lectures_img) }}" target="_blank">Current
+                                        <a href="{{ course_section_media_url($course->dynamicLabel->lectures_img) }}" target="_blank">Current
                                             Image</a>
                                     @endif
                                     @include('admin.partials.image-alt-input', [
@@ -918,13 +918,13 @@
 
                                     <div id="practice_session_img_preview" class="picker-preview" style="margin-top:6px;">
                                         @if($course->dynamicLabel?->practice_session_img)
-                                            <img src="{{ asset($course->dynamicLabel->practice_session_img) }}"
+                                            <img src="{{ course_section_media_url($course->dynamicLabel->practice_session_img) }}"
                                                 style="max-height:60px;border-radius:4px;">
                                         @endif
                                     </div>
 
                                     @if($course->dynamicLabel?->practice_session_img)
-                                        <a href="{{ asset($course->dynamicLabel->practice_session_img) }}"
+                                        <a href="{{ course_section_media_url($course->dynamicLabel->practice_session_img) }}"
                                             target="_blank">Current
                                             Image</a>
                                     @endif
@@ -974,13 +974,13 @@
 
                                     <div id="mock_examination_img_preview" class="picker-preview" style="margin-top:6px;">
                                         @if($course->dynamicLabel?->mock_examination_img)
-                                            <img src="{{ asset($course->dynamicLabel->mock_examination_img) }}"
+                                            <img src="{{ course_section_media_url($course->dynamicLabel->mock_examination_img) }}"
                                                 style="max-height:60px;border-radius:4px;">
                                         @endif
                                     </div>
 
                                     @if($course->dynamicLabel?->mock_examination_img)
-                                        <a href="{{ asset($course->dynamicLabel->mock_examination_img) }}"
+                                        <a href="{{ course_section_media_url($course->dynamicLabel->mock_examination_img) }}"
                                             target="_blank">Current
                                             Image</a>
                                     @endif

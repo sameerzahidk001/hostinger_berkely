@@ -644,6 +644,15 @@ if (!function_exists('restore_public_upload_if_missing')) {
                 $src = public_path($legacy);
             }
         }
+        if (! is_file($src) && str_starts_with($relative, 'admin/courses/')) {
+            $moved = 'images/courses/' . substr($relative, strlen('admin/courses/'));
+            $movedSrc = persistent_uploads_root() . DIRECTORY_SEPARATOR . 'public' . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $moved);
+            if (is_file(public_path($moved))) {
+                $src = public_path($moved);
+            } elseif (is_file($movedSrc)) {
+                $src = $movedSrc;
+            }
+        }
 
         if (! is_file($src)) {
             return false;
@@ -763,6 +772,12 @@ if (!function_exists('local_media_exists')) {
         if (str_starts_with($relative, 'images/courses/')) {
             $legacy = 'admin/courses/' . substr($relative, strlen('images/courses/'));
             if (is_file(public_path($legacy))) {
+                return true;
+            }
+        }
+        if (str_starts_with($relative, 'admin/courses/')) {
+            $moved = 'images/courses/' . substr($relative, strlen('admin/courses/'));
+            if (is_file(public_path($moved))) {
                 return true;
             }
         }
@@ -1367,6 +1382,9 @@ if (! function_exists('resolve_course_media_alternate')) {
     function resolve_course_media_alternate(mixed $path): ?string
     {
         $relative = normalize_public_media_relative_path($path);
+        if (is_string($relative) && str_starts_with($relative, 'admin/courses/')) {
+            $relative = 'images/courses/' . substr($relative, strlen('admin/courses/'));
+        }
         if ($relative === null || ! str_starts_with($relative, 'images/courses/')) {
             return null;
         }
@@ -1419,6 +1437,40 @@ if (! function_exists('resolve_course_media_alternate')) {
         $best = basename((string) $matches[0]);
 
         return $dir . '/' . $best;
+    }
+}
+
+if (! function_exists('course_section_media_kind')) {
+    /**
+     * Lecture, Practice, and Mock media. The saved path wins over a stale file type,
+     * so a newly uploaded image is not hidden by the previous image or video type.
+     */
+    function course_section_media_kind(mixed $path, mixed $storedType = null): ?string
+    {
+        if (! is_string($path) || trim($path) === '' || $path === 'null') {
+            return null;
+        }
+
+        $pathOnly = (string) (parse_url($path, PHP_URL_PATH) ?: $path);
+        $ext = strtolower((string) pathinfo($pathOnly, PATHINFO_EXTENSION));
+        $imageExts = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'avif'];
+        $videoExts = ['mp4', 'webm', 'ogg'];
+        if (in_array($ext, $imageExts, true)) {
+            return 'image';
+        }
+        if (in_array($ext, $videoExts, true)) {
+            return 'video';
+        }
+
+        $stored = strtolower(trim((string) $storedType));
+        if (in_array($stored, $imageExts, true)) {
+            return 'image';
+        }
+        if (in_array($stored, $videoExts, true)) {
+            return 'video';
+        }
+
+        return 'image';
     }
 }
 
