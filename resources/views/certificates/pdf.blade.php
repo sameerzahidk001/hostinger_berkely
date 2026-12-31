@@ -70,7 +70,7 @@
   .heading .h2 { font-size: {{ $landscape ? '16px' : '18px' }}; font-weight: bold; margin: 4px 0 0; letter-spacing: 3px; }
   .certify {
     position: absolute;
-    top: {{ $landscape ? ($schoolCertificate ? '49.8mm' : '50.2mm') : ($schoolCertificate ? '55.4mm' : '73.5mm') }};
+    top: {{ $landscape ? ($schoolCertificate ? '49.8mm' : '50.2mm') : ($schoolCertificate ? '63.5mm' : '73.5mm') }};
     left: 18mm;
     right: 18mm;
     text-align: center;
@@ -99,7 +99,7 @@
   }
   .course {
     position: absolute;
-    top: {{ $landscape ? ($schoolCertificate ? '82.5mm' : '82mm') : ($schoolCertificate ? '120.8mm' : '120mm') }};
+    top: {{ $landscape ? ($schoolCertificate ? '82.5mm' : '82mm') : ($schoolCertificate ? '105.8mm' : '120mm') }};
     left: 18mm;
     right: 18mm;
     text-align: center;
@@ -161,7 +161,7 @@
     white-space: nowrap;
   }
   .award-date {
-    margin-top: {{ $landscape ? ($schoolCertificate ? '8.5mm' : '4mm') : ($schoolCertificate ? '8.8mm' : '5mm') }};
+    margin-top: {{ $landscape ? ($schoolCertificate ? '1.5mm' : '4mm') : ($schoolCertificate ? '8.8mm' : '5mm') }};
     text-align: center;
     font-size: 12px;
     color: #4b5563;
