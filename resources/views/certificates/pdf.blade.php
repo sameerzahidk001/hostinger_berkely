@@ -40,7 +40,7 @@
   }
   .logo {
     position: absolute;
-    top: {{ $landscape ? '8mm' : '10mm' }};
+    top: {{ $schoolCertificate ? ($landscape ? '10.6mm' : '12.6mm') : ($landscape ? '8mm' : '10mm') }};
     left: 0;
     width: {{ $pageW }};
     text-align: center;
@@ -79,7 +79,7 @@
   }
   .student {
     position: absolute;
-    top: {{ $landscape ? ($schoolCertificate ? '59.5mm' : '56.5mm') : ($schoolCertificate ? '84mm' : '80mm') }};
+    top: {{ $landscape ? ($schoolCertificate ? '54.2mm' : '56.5mm') : ($schoolCertificate ? '78.7mm' : '80mm') }};
     left: 18mm;
     right: 18mm;
     text-align: center;
@@ -175,7 +175,7 @@
   }
   .seal {
     position: absolute;
-    top: {{ $landscape ? '142mm' : '188mm' }};
+    top: {{ $schoolCertificate ? ($landscape ? '144.2mm' : '193.3mm') : ($landscape ? '142mm' : '188mm') }};
     left: 0;
     width: {{ $pageW }};
     text-align: center;
@@ -288,7 +288,7 @@
     </div>
 
     @if($schoolCertificate)
-      <div class="certify">This is to certify</div>
+      <div class="certify">{{ $template ? $template->certifyText() : 'This is to certify' }}</div>
     @endif
     <div class="student">{{ $certificate->student_name }}</div>
     <div class="body-text">{{ $template ? $template->bodyText() : 'having attended and successfully completed the training programme, has been awarded this certificate in' }}</div>

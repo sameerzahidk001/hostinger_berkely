@@ -51,6 +51,10 @@
                         <input type="text" name="heading_line" class="form-control" value="{{ old('heading_line', $template->heading_line ?: $template->headingText()) }}" maxlength="255">
                     </div>
                     <div class="col-md-12 form-group">
+                        <label>This is to certify</label>
+                        <input type="text" name="certify_line" class="form-control" value="{{ old('certify_line', $template->certifyText()) }}" maxlength="255">
+                    </div>
+                    <div class="col-md-12 form-group">
                         <label>Body text (under student name)</label>
                         <textarea name="body_text" class="form-control" rows="2" maxlength="2000">{{ old('body_text', $template->body_text ?: $template->bodyText()) }}</textarea>
                     </div>

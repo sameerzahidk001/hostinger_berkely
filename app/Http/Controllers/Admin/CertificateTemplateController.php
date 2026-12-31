@@ -174,6 +174,7 @@ class CertificateTemplateController extends Controller
         $data = $request->validate([
             'name' => 'required|string|max:255',
             'heading_line' => 'nullable|string|max:255',
+            'certify_line' => 'nullable|string|max:255',
             'body_text' => 'nullable|string|max:2000',
             'school_name' => 'nullable|string|max:255',
             'orientation' => 'required|in:landscape,portrait',
