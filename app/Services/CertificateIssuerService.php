@@ -461,25 +461,11 @@ class CertificateIssuerService
 
         $bgNorm = str_replace('\\', '/', (string) $bgRel);
         $defaultArtworkBg = $bgNorm === CertificateTemplate::DEFAULT_BG_LANDSCAPE || $bgNorm === CertificateTemplate::DEFAULT_BG;
+        $logoCut = null;
         if (! $template || $defaultArtworkBg) {
-            $this->shiftCertificateLogo($canvas, $width, $height, $mm);
+            $logoCut = $this->cutCertificateLogo($canvas, $width, $height, $mm);
         }
         if ($template) {
-            if (! $defaultArtworkBg) {
-            $logoW = (int) round(($landscape ? 78 : 70) * $mm);
-            $logoH = (int) round(($landscape ? 20 : 22) * $mm);
-            $this->paintOntoCanvas(
-                $canvas,
-                $this->resolvePublicFile((string) $template->logo_path),
-                (int) round(($width - $logoW) / 2),
-                (int) round(($landscape ? 19.5 : 22.0) * $mm),
-                $logoW,
-                $logoH,
-                true
-            );
-
-            }
-
             $this->clearSignatureGuideLines($canvas, $landscape, $width, $height, $mm);
             $this->paintCertificateSeal($canvas, $template, $landscape, $width, $height, $mm);
 
@@ -515,6 +501,23 @@ class CertificateIssuerService
         }
 
         $this->drawFittedPortraitFrame($canvas, $width, $height, $mm);
+        if (is_array($logoCut)) {
+            $this->pasteCertificateLogo($canvas, $logoCut, $width, $height, $mm);
+        } elseif ($template && ! $defaultArtworkBg) {
+            $logoW = (int) round(($landscape ? 78 : 70) * $mm);
+            $logoH = (int) round(($landscape ? 20 : 22) * $mm);
+            $frame = $this->certificateFrameMetrics($mm);
+            $this->paintOntoCanvas(
+                $canvas,
+                $this->resolvePublicFile((string) $template->logo_path),
+                (int) round(($width - $logoW) / 2),
+                $frame['logoInkTop'],
+                $logoW,
+                $logoH,
+                true,
+                'top'
+            );
+        }
 
         ob_start();
         imagejpeg($canvas, null, 86);
@@ -539,7 +542,6 @@ class CertificateIssuerService
         $goldSoft = imagecolorallocate($canvas, 201, 172, 112);
         $navy = imagecolorallocate($canvas, 27, 42, 74);
 
-        $inset = (int) round(7.2 * $mm);
         $clearTop = (int) round(16.0 * $mm);
         $clearSide = (int) round(18.8 * $mm);
         $clearBottom = (int) round(21.5 * $mm);
@@ -548,10 +550,10 @@ class CertificateIssuerService
         imagefilledrectangle($canvas, 0, 0, $clearSide, $height, $paperColor);
         imagefilledrectangle($canvas, $width - $clearSide, 0, $width, $height, $paperColor);
 
-        $outer = $inset;
-        $rule = max(3, (int) round(0.7 * $mm));
-        $goldW = max(2, (int) round(0.38 * $mm));
-        $lineGap = max(8, (int) round(2.4 * $mm));
+        $frame = $this->certificateFrameMetrics($mm);
+        $outer = $frame['outer'];
+        $rule = $frame['rule'];
+        $goldW = $frame['goldW'];
         $corner = (int) round(9.2 * $mm);
         $right = $width - $outer - 1;
         $bottom = $height - $outer - 1;
@@ -561,8 +563,8 @@ class CertificateIssuerService
         imagefilledrectangle($canvas, $outer, $outer, $outer + $rule - 1, $bottom, $navy);
         imagefilledrectangle($canvas, $right - $rule + 1, $outer, $right, $bottom, $navy);
 
-        $inner1 = $outer + $rule + $lineGap;
-        $inner2 = $inner1 + $goldW + $lineGap;
+        $inner1 = $frame['inner1'];
+        $inner2 = $frame['inner2'];
         $this->strokeRect($canvas, $inner1, $inner1, $width - $inner1 - 1, $height - $inner1 - 1, $goldW, $gold);
         $this->strokeRect($canvas, $inner2, $inner2, $width - $inner2 - 1, $height - $inner2 - 1, max(1, $goldW - 1), $goldSoft);
 
@@ -573,18 +575,45 @@ class CertificateIssuerService
     }
 
     /**
+     * Shared frame spacing so the navy rule, both gold rules, and the logo
+     * keep the same padding.
+     *
+     * @return array{outer:int,rule:int,goldW:int,lineGap:int,inner1:int,inner2:int,logoInkTop:int}
+     */
+    private function certificateFrameMetrics(float $mm): array
+    {
+        $outer = (int) round(7.2 * $mm);
+        $rule = max(3, (int) round(0.7 * $mm));
+        $goldW = max(2, (int) round(0.38 * $mm));
+        $lineGap = max(8, (int) round(2.4 * $mm));
+        $inner1 = $outer + $rule + $lineGap;
+        $inner2 = $inner1 + $goldW + $lineGap;
+        $thirdThickness = max(1, $goldW - 1);
+
+        return [
+            'outer' => $outer,
+            'rule' => $rule,
+            'goldW' => $goldW,
+            'lineGap' => $lineGap,
+            'inner1' => $inner1,
+            'inner2' => $inner2,
+            'logoInkTop' => $inner2 + $thirdThickness + $lineGap,
+        ];
+    }
+
+    /**
      * The saved background can still carry the earlier seal. Cover that seal and
      * paint the larger certificate seal in the same place.
      */
     /**
-     * The default background already carries the logo. Place that logo at the sample gap
-     * below the top frame lines.
+     * Lift the background logo before the frame is redrawn, so the top clear
+     * cannot erase it and the frame lines cannot be mistaken for logo ink.
+     *
+     * @return array{image:\GdImage,x:int,inkOffset:int,height:int}|null
      */
-    private function shiftCertificateLogo($canvas, int $width, int $height, float $mm): void
+    private function cutCertificateLogo($canvas, int $width, int $height, float $mm): ?array
     {
         $landscape = $width > $height;
-        $targetTop = (int) round(($landscape ? 19.5 : 20.0) * $mm);
-
         $x0 = (int) round($width * 0.22);
         $x1 = (int) round($width * 0.78);
         $y0 = (int) round(($landscape ? 12.2 : 18.0) * $mm);
@@ -607,27 +636,54 @@ class CertificateIssuerService
             }
         }
         if (! $found || ($maxX - $minX) < 20 || ($maxY - $minY) < 8) {
-            return;
+            return null;
         }
 
+        $inkTop = $minY;
+        for ($y = $minY; $y <= $maxY; $y++) {
+            $solid = 0;
+            for ($x = $minX; $x <= $maxX; $x++) {
+                if ($this->certificateLogoSolidPixel($canvas, $x, $y)) {
+                    $solid++;
+                }
+            }
+            if ($solid >= 40) {
+                $inkTop = $y;
+                break;
+            }
+        }
         $pad = 2;
         $minX = max(0, $minX - $pad);
         $maxX = min($width - 1, $maxX + $pad);
         $maxY = min($height - 1, $maxY + $pad);
         $boxW = $maxX - $minX + 1;
         $boxH = $maxY - $minY + 1;
-        $shift = $targetTop - $minY;
-        if ($shift === 0 || $targetTop < 0 || $targetTop + $boxH >= $height) {
-            return;
-        }
 
         $copy = imagecreatetruecolor($boxW, $boxH);
         imagecopy($copy, $canvas, 0, 0, $minX, $minY, $boxW, $boxH);
         $paper = $this->sampleCanvasPaper($canvas, $width, $height);
         $paperColor = imagecolorallocate($canvas, $paper[0], $paper[1], $paper[2]);
         imagefilledrectangle($canvas, $minX, $minY, $maxX, $maxY, $paperColor);
-        imagecopy($canvas, $copy, $minX, $targetTop, 0, 0, $boxW, $boxH);
-        imagedestroy($copy);
+
+        return [
+            'image' => $copy,
+            'x' => $minX,
+            'inkOffset' => $inkTop - $minY,
+            'height' => $boxH,
+        ];
+    }
+
+    /**
+     * @param array{image:\GdImage,x:int,inkOffset:int,height:int} $logoCut
+     */
+    private function pasteCertificateLogo($canvas, array $logoCut, int $width, int $height, float $mm): void
+    {
+        $frame = $this->certificateFrameMetrics($mm);
+        $targetTop = $frame['logoInkTop'] - $logoCut['inkOffset'];
+        if ($targetTop >= 0 && $targetTop + $logoCut['height'] < $height) {
+            imagecopy($canvas, $logoCut['image'], $logoCut['x'], $targetTop, 0, 0, imagesx($logoCut['image']), $logoCut['height']);
+        }
+        imagedestroy($logoCut['image']);
     }
 
     private function certificateLogoPixel($canvas, int $x, int $y): bool
@@ -642,6 +698,19 @@ class CertificateIssuerService
         $gold = $r > 150 && $g > 105 && $b < 125 && $r > $b + 30 && $g > $b + 10;
 
         return $navy || $blue || $red || $gold;
+    }
+
+    private function certificateLogoSolidPixel($canvas, int $x, int $y): bool
+    {
+        $rgb = imagecolorat($canvas, $x, $y);
+        $r = ($rgb >> 16) & 255;
+        $g = ($rgb >> 8) & 255;
+        $b = $rgb & 255;
+        $navy = $r < 80 && $g < 90 && $b < 140;
+        $blue = $b > $r + 25 && $b > 80 && $r < 120;
+        $red = $r > 140 && $g < 90 && $b < 90;
+
+        return $navy || $blue || $red;
     }
 
     private function paintCertificateSeal($canvas, ?CertificateTemplate $template, bool $landscape, int $width, int $height, float $mm): void
