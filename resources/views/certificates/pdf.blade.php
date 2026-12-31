@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 @php
   $landscape = $template && method_exists($template, 'paperOrientation') && $template->paperOrientation() === 'landscape';
+  $schoolCertificate = ! $template || strtolower(trim((string) ($template->module ?? ''))) !== 'events';
   $pageW = $landscape ? '297mm' : '210mm';
   $pageH = $landscape ? '210mm' : '297mm';
-  $landscapeSignerTop = (!empty($signerLeftSrc) || !empty($signerRightSrc)) ? '128mm' : '153.5mm';
+  $landscapeSignerTop = (!empty($signerLeftSrc) || !empty($signerRightSrc)) ? '128mm' : '145.6mm';
 @endphp
 <style>
   @page { size: A4 {{ $landscape ? 'landscape' : 'portrait' }}; margin: 0; }
@@ -52,12 +53,12 @@
     background: transparent;
     border: 0;
   }
-  .heading, .student, .body-text, .course, .meta, .date, .seal, .signer, .verify, .cert-no {
+  .heading, .certify, .student, .body-text, .course, .meta, .date, .seal, .signer, .verify, .cert-no {
     z-index: 2;
   }
   .heading {
     position: absolute;
-    top: {{ $landscape ? '40.5mm' : '54mm' }};
+    top: {{ $landscape ? ($schoolCertificate ? '38.5mm' : '40.5mm') : ($schoolCertificate ? '52mm' : '54mm') }};
     left: 18mm;
     right: 18mm;
     text-align: center;
@@ -67,9 +68,18 @@
   }
   .heading .h1 { font-size: {{ $landscape ? '26px' : '32px' }}; font-weight: bold; margin: 0; }
   .heading .h2 { font-size: {{ $landscape ? '16px' : '18px' }}; font-weight: bold; margin: 4px 0 0; letter-spacing: 3px; }
+  .certify {
+    position: absolute;
+    top: {{ $landscape ? '50.2mm' : '73.5mm' }};
+    left: 18mm;
+    right: 18mm;
+    text-align: center;
+    font-size: 13px;
+    color: #4b5563;
+  }
   .student {
     position: absolute;
-    top: {{ $landscape ? '56.5mm' : '80mm' }};
+    top: {{ $landscape ? ($schoolCertificate ? '59.5mm' : '56.5mm') : ($schoolCertificate ? '84mm' : '80mm') }};
     left: 18mm;
     right: 18mm;
     text-align: center;
@@ -79,7 +89,7 @@
   }
   .body-text {
     position: absolute;
-    top: {{ $landscape ? '70mm' : '98mm' }};
+    top: {{ $landscape ? ($schoolCertificate ? '72.5mm' : '70mm') : ($schoolCertificate ? '101mm' : '98mm') }};
     left: {{ $landscape ? '36mm' : '28mm' }};
     right: {{ $landscape ? '36mm' : '28mm' }};
     text-align: center;
@@ -89,7 +99,7 @@
   }
   .course {
     position: absolute;
-    top: {{ $landscape ? '82mm' : '120mm' }};
+    top: {{ $landscape ? ($schoolCertificate ? '84.5mm' : '82mm') : ($schoolCertificate ? '123mm' : '120mm') }};
     left: 18mm;
     right: 18mm;
     text-align: center;
@@ -99,7 +109,7 @@
   .course .sub { font-size: 12px; margin: 4px 0 0; color: #374151; }
   .meta {
     position: absolute;
-    top: {{ $landscape ? '102mm' : '144mm' }};
+    top: {{ $landscape ? ($schoolCertificate ? '104mm' : '102mm') : ($schoolCertificate ? '147mm' : '144mm') }};
     left: {{ $landscape ? '28mm' : '22mm' }};
     right: {{ $landscape ? '28mm' : '22mm' }};
     text-align: center;
@@ -173,7 +183,7 @@
   .seal img { height: {{ $landscape ? '24mm' : '28mm' }}; background: transparent; border: 0; }
   .sig-art {
     position: absolute;
-    top: {{ $landscape ? '128mm' : '198mm' }};
+    top: {{ $landscape ? '128mm' : '201mm' }};
     width: {{ $landscape ? '70mm' : '62mm' }};
     height: {{ $landscape ? '18mm' : '16mm' }};
     text-align: center;
@@ -183,14 +193,14 @@
   .sig-art img { height: {{ $landscape ? '16mm' : '16mm' }}; max-width: 52mm; background: transparent; border: 0; }
   .signer {
     position: absolute;
-    top: {{ $landscape ? $landscapeSignerTop : '218.4mm' }};
+    top: {{ $landscape ? $landscapeSignerTop : '216.2mm' }};
     width: {{ $landscape ? '70mm' : '62mm' }};
     text-align: center;
   }
   .signer.left { left: {{ $landscape ? '28mm' : '22mm' }}; }
   .signer.right { right: {{ $landscape ? '28mm' : '22mm' }}; }
   .signer img { height: 14mm; max-width: 48mm; background: transparent; border: 0; }
-  .signer .line { border-top: {{ $landscape ? '0' : '0.8px solid #c5a46a' }}; margin: {{ $landscape ? '0 0 1.4mm' : '0 7mm 1.6mm' }}; height: {{ $landscape ? '0' : 'auto' }}; }
+  .signer .line { border-top: 0.8px solid #c5a46a; margin: {{ $landscape ? '1.2mm 14mm 1.5mm' : '0 12mm 1.6mm' }}; height: auto; }
   .signer .name { font-size: 11px; font-style: italic; margin-top: 0; }
   .signer .role { font-size: 9px; color: #4b5563; }
   .verify-cover {
@@ -226,7 +236,7 @@
   .qr {
     position: absolute;
     right: 8mm;
-    top: {{ $landscape ? '2.4mm' : '1mm' }};
+    top: {{ $landscape ? '2.4mm' : '4.2mm' }};
     width: 24mm;
     text-align: center;
   }
@@ -234,7 +244,7 @@
   .qr-caption {
     position: absolute;
     right: 34mm;
-    top: {{ $landscape ? '7mm' : '6mm' }};
+    top: {{ $landscape ? '7mm' : '9mm' }};
     width: 28mm;
     text-align: right;
     font-size: 8px;
@@ -277,6 +287,9 @@
       @endif
     </div>
 
+    @if($schoolCertificate)
+      <div class="certify">This is to certify</div>
+    @endif
     <div class="student">{{ $certificate->student_name }}</div>
     <div class="body-text">{{ $template ? $template->bodyText() : 'having attended and successfully completed the training programme, has been awarded this certificate in' }}</div>
 

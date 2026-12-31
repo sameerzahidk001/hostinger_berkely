@@ -308,6 +308,8 @@
     $staffColspan = 5
         + (($showUserColumn ?? false) ? 1 : 0)
         + (($showSessionColumn ?? false) ? 1 : 0);
+    // Date, User, Activity, Description, Link, IP/Location (+ optional Session).
+    $studentColspan = 6 + (($showSessionColumn ?? false) ? 1 : 0);
     $preserveReportUser = request('report_user');
     $activityRoleFilter = $activityRoleFilter ?? request('role');
     $staffClearQuery = array_filter([
