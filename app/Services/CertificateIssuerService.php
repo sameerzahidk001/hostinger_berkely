@@ -472,7 +472,7 @@ class CertificateIssuerService
                 $canvas,
                 $this->resolvePublicFile((string) $template->logo_path),
                 (int) round(($width - $logoW) / 2),
-                (int) round(($landscape ? 10.6 : 12.6) * $mm),
+                (int) round(($landscape ? 17.5 : 20.0) * $mm),
                 $logoW,
                 $logoH,
                 true
@@ -514,9 +514,7 @@ class CertificateIssuerService
             $this->paintCertificateSeal($canvas, null, $landscape, $width, $height, $mm);
         }
 
-        if (! $landscape) {
-            $this->drawFittedPortraitFrame($canvas, $width, $height, $mm);
-        }
+        $this->drawFittedPortraitFrame($canvas, $width, $height, $mm);
 
         ob_start();
         imagejpeg($canvas, null, 86);
@@ -578,32 +576,26 @@ class CertificateIssuerService
      * paint the larger certificate seal in the same place.
      */
     /**
-     * The default background already carries the logo. Move that logo down by 10px.
+     * The default background already carries the logo. Place that logo at the sample gap
+     * below the top frame lines.
      */
     private function shiftCertificateLogo($canvas, int $width, int $height, float $mm): void
     {
-        $shift = (int) round(10 * 25.4 / 96 * $mm);
-        if ($shift < 1) {
-            return;
-        }
+        $landscape = $width > $height;
+        $targetTop = (int) round(($landscape ? 17.5 : 18.0) * $mm);
 
-        $x0 = (int) round($width * 0.18);
-        $x1 = (int) round($width * 0.82);
-        $y1 = (int) round($height * 0.16);
+        $x0 = (int) round($width * 0.22);
+        $x1 = (int) round($width * 0.78);
+        $y0 = (int) round(($landscape ? 12.2 : 18.0) * $mm);
+        $y1 = (int) round($height * 0.22);
         $minX = $width;
         $minY = $height;
         $maxX = 0;
         $maxY = 0;
         $found = false;
-        for ($y = 0; $y < $y1; $y++) {
+        for ($y = $y0; $y < $y1; $y++) {
             for ($x = $x0; $x < $x1; $x++) {
-                $rgb = imagecolorat($canvas, $x, $y);
-                $r = ($rgb >> 16) & 255;
-                $g = ($rgb >> 8) & 255;
-                $b = $rgb & 255;
-                $dark = $r < 190 || $g < 170 || $b < 160;
-                $colored = ($b > $r + 15 && $b > 60) || ($r > 140 && $r > $g + 20 && $r > $b + 20);
-                if (! $dark && ! $colored) {
+                if (! $this->certificateLogoPixel($canvas, $x, $y)) {
                     continue;
                 }
                 $found = true;
@@ -617,41 +609,14 @@ class CertificateIssuerService
             return;
         }
 
-        // Drop a thin gold frame rule if it was included above the logo.
-        while ($minY < $maxY) {
-            $gold = 0;
-            $ink = 0;
-            for ($x = $minX; $x <= $maxX; $x++) {
-                $rgb = imagecolorat($canvas, $x, $minY);
-                $r = ($rgb >> 16) & 255;
-                $g = ($rgb >> 8) & 255;
-                $b = $rgb & 255;
-                $dark = $r < 190 || $g < 170 || $b < 160;
-                $colored = ($b > $r + 15 && $b > 60) || ($r > 140 && $r > $g + 20 && $r > $b + 20);
-                if (! $dark && ! $colored) {
-                    continue;
-                }
-                $ink++;
-                if ($r > 150 && $g > 115 && $r > $b + 18 && $g > $b + 8 && $r < 230) {
-                    $gold++;
-                }
-            }
-            if ($ink < 8 || $gold < (int) round($ink * 0.8)) {
-                break;
-            }
-            $minY++;
-        }
-        if (($maxY - $minY) < 8) {
-            return;
-        }
-
         $pad = 2;
         $minX = max(0, $minX - $pad);
         $maxX = min($width - 1, $maxX + $pad);
         $maxY = min($height - 1, $maxY + $pad);
         $boxW = $maxX - $minX + 1;
         $boxH = $maxY - $minY + 1;
-        if ($minY + $shift + $boxH >= $height) {
+        $shift = $targetTop - $minY;
+        if ($shift === 0 || $targetTop < 0 || $targetTop + $boxH >= $height) {
             return;
         }
 
@@ -660,8 +625,22 @@ class CertificateIssuerService
         $paper = $this->sampleCanvasPaper($canvas, $width, $height);
         $paperColor = imagecolorallocate($canvas, $paper[0], $paper[1], $paper[2]);
         imagefilledrectangle($canvas, $minX, $minY, $maxX, $maxY, $paperColor);
-        imagecopy($canvas, $copy, $minX, $minY + $shift, 0, 0, $boxW, $boxH);
+        imagecopy($canvas, $copy, $minX, $targetTop, 0, 0, $boxW, $boxH);
         imagedestroy($copy);
+    }
+
+    private function certificateLogoPixel($canvas, int $x, int $y): bool
+    {
+        $rgb = imagecolorat($canvas, $x, $y);
+        $r = ($rgb >> 16) & 255;
+        $g = ($rgb >> 8) & 255;
+        $b = $rgb & 255;
+        $navy = $r < 70 && $g < 80 && $b < 125;
+        $blue = $b > $r + 20 && $b > 70 && $r < 130;
+        $red = $r > 130 && $r > $g + 30 && $r > $b + 25 && $g < 120;
+        $gold = $r > 150 && $g > 105 && $b < 125 && $r > $b + 30 && $g > $b + 10;
+
+        return $navy || $blue || $red || $gold;
     }
 
     private function paintCertificateSeal($canvas, ?CertificateTemplate $template, bool $landscape, int $width, int $height, float $mm): void
