@@ -109,7 +109,7 @@
   .course .sub { font-size: 12px; margin: 4px 0 0; color: #374151; }
   .meta {
     position: absolute;
-    top: {{ $landscape ? ($schoolCertificate ? '110.2mm' : '102mm') : ($schoolCertificate ? '144mm' : '144mm') }};
+    top: {{ $landscape ? ($schoolCertificate ? '105mm' : '102mm') : ($schoolCertificate ? '144mm' : '144mm') }};
     left: {{ $landscape ? '28mm' : '22mm' }};
     right: {{ $landscape ? '28mm' : '22mm' }};
     text-align: center;
