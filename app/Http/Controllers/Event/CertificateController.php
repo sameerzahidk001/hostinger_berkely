@@ -32,11 +32,12 @@ class CertificateController extends Controller
         $cert = EventCertificate::query()
             ->where('user_id', Auth::id())
             ->findOrFail($id);
-        $path = public_path((string) $cert->pdf_path);
-        if (! is_file($path)) {
-            app(EventCertificateIssuerService::class)->refreshPdf($cert);
-            $path = public_path((string) $cert->pdf_path);
+        try {
+            $cert = app(EventCertificateIssuerService::class)->refreshPdf($cert);
+        } catch (\Throwable $e) {
+            // Fall back to any existing file.
         }
+        $path = public_path((string) $cert->pdf_path);
         if (! is_file($path)) {
             return back()->with('fail', 'PDF not available.');
         }

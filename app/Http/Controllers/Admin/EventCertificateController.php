@@ -155,11 +155,12 @@ class EventCertificateController extends Controller
     public function download(string $id)
     {
         $cert = EventCertificate::query()->findOrFail($id);
-        $path = public_path((string) $cert->pdf_path);
-        if (! is_file($path)) {
-            app(EventCertificateIssuerService::class)->refreshPdf($cert);
-            $path = public_path((string) $cert->pdf_path);
+        try {
+            $cert = app(EventCertificateIssuerService::class)->refreshPdf($cert);
+        } catch (\Throwable $e) {
+            // Fall back to any existing file.
         }
+        $path = public_path((string) $cert->pdf_path);
         if (! is_file($path)) {
             return back()->with('fail', 'PDF not available.');
         }
@@ -173,6 +174,7 @@ class EventCertificateController extends Controller
             'name' => 'required|string|max:255',
             'cert_type' => 'nullable|string|max:80',
             'heading_line' => 'nullable|string|max:255',
+            'certify_line' => 'nullable|string|max:255',
             'body_text' => 'nullable|string|max:2000',
             'school_name' => 'nullable|string|max:255',
             'orientation' => 'required|in:landscape,portrait',
@@ -189,6 +191,9 @@ class EventCertificateController extends Controller
             'default_cpd_hours' => 'nullable|string|max:100',
             'is_active' => 'nullable|boolean',
         ]);
+        if (! \Illuminate\Support\Facades\Schema::hasColumn('certificate_templates', 'certify_line')) {
+            unset($data['certify_line']);
+        }
         $data['is_active'] = $request->boolean('is_active', true);
         $data['is_default'] = false;
         $data['eyebrow'] = 'CERTIFICATE';
