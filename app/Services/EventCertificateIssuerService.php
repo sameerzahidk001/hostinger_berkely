@@ -77,8 +77,10 @@ class EventCertificateIssuerService
 
     public function refreshPdf(EventCertificate $cert): EventCertificate
     {
-        $cert->loadMissing('template');
+        $cert->loadMissing(['template', 'event']);
         $template = $cert->template ?: CertificateTemplate::ensureDefault();
+        $event = $cert->event;
+        $credits = $this->eventCreditValues($cert, $event, $template);
         $qrPath = $this->ensureQrImage($cert);
         $orientation = $template && method_exists($template, 'paperOrientation')
             ? $template->paperOrientation()
@@ -93,7 +95,12 @@ class EventCertificateIssuerService
                 'course_title' => $cert->event_title,
                 'course_subtitle' => $cert->cert_type,
                 'programme_duration' => '',
-                'cpd_hours' => $cert->cpd_hours,
+                'total_hours' => $credits['total_hours'],
+                'cpd_hours' => $credits['cpd_hours'],
+                'cpe_credits' => $credits['cpe_credits'],
+                'event_type_label' => $event ? $event->eventTypeLabel() : '',
+                'event_date_label' => $this->eventDateLabel($event),
+                'event_venue_label' => $this->eventVenueLabel($event),
                 'student_number' => '',
                 'certificate_code' => $cert->certificate_code,
                 'completion_date' => $cert->completion_date,
@@ -186,6 +193,85 @@ class EventCertificateIssuerService
         }
 
         return null;
+    }
+
+    /**
+     * @return array{total_hours: string, cpd_hours: string, cpe_credits: string}
+     */
+    private function eventCreditValues(EventCertificate $cert, ?\App\Models\Event $event, CertificateTemplate $template): array
+    {
+        $hours = \Illuminate\Support\Facades\Schema::hasColumn('certificate_templates', 'default_total_hours')
+            ? trim((string) ($template->default_total_hours ?? ''))
+            : '';
+        if ($hours === '' && $event && $event->starts_at && $event->ends_at && $event->ends_at->gt($event->starts_at)) {
+            $minutes = $event->starts_at->diffInMinutes($event->ends_at);
+            if ($minutes > 0 && function_exists('certificate_format_duration')) {
+                $hours = certificate_format_duration($minutes);
+            }
+        }
+
+        $cpd = $event ? trim((string) ($event->cpdCreditsLabel() ?? '')) : '';
+        if ($cpd === '') {
+            $cpd = trim((string) ($cert->cpd_hours ?? ''));
+        }
+        if ($cpd === '') {
+            $cpd = trim((string) ($template->default_cpd_hours ?? ''));
+        }
+
+        $cpe = \Illuminate\Support\Facades\Schema::hasColumn('certificate_templates', 'default_cpe_credits')
+            ? trim((string) ($template->default_cpe_credits ?? ''))
+            : '';
+        if ($hours !== '' && function_exists('certificate_credits_from_hours')) {
+            $calc = certificate_credits_from_hours($hours);
+            if (is_array($calc)) {
+                $hours = (string) ($calc['total_hours'] ?? $hours);
+                if ($cpd === '') {
+                    $cpd = (string) ($calc['cpd_credits'] ?? '');
+                }
+                if ($cpe === '') {
+                    $cpe = (string) ($calc['cpe_credits'] ?? '');
+                }
+            }
+        }
+
+        return [
+            'total_hours' => $hours,
+            'cpd_hours' => $cpd,
+            'cpe_credits' => $cpe,
+        ];
+    }
+
+    private function eventDateLabel(?\App\Models\Event $event): string
+    {
+        if (! $event || ! $event->starts_at) {
+            return '';
+        }
+        $tz = $event->timezone ?: config('app.timezone');
+        $start = $event->starts_at->copy()->timezone($tz);
+        if ($event->ends_at) {
+            $end = $event->ends_at->copy()->timezone($tz);
+            if (! $start->isSameDay($end)) {
+                return $start->format('d F Y') . ' – ' . $end->format('d F Y');
+            }
+        }
+
+        return $start->format('d F Y');
+    }
+
+    private function eventVenueLabel(?\App\Models\Event $event): string
+    {
+        if (! $event || ! $event->isPhysical()) {
+            return '';
+        }
+        $parts = [];
+        foreach ([$event->venue ?? '', $event->city ?? '', $event->country ?? ''] as $part) {
+            $part = trim((string) $part);
+            if ($part !== '' && ! in_array($part, $parts, true)) {
+                $parts[] = $part;
+            }
+        }
+
+        return implode(', ', $parts);
     }
 
     private function pdfFileSrc(?string $absoluteOrRelative): ?string

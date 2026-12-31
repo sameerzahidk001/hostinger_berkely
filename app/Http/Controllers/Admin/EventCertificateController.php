@@ -189,10 +189,17 @@ class EventCertificateController extends Controller
             'footer_website' => 'nullable|string|max:255',
             'verify_heading' => 'nullable|string|max:255',
             'default_cpd_hours' => 'nullable|string|max:100',
+            'default_total_hours' => 'nullable|string|max:100',
+            'default_cpe_credits' => 'nullable|string|max:100',
             'is_active' => 'nullable|boolean',
         ]);
         if (! \Illuminate\Support\Facades\Schema::hasColumn('certificate_templates', 'certify_line')) {
             unset($data['certify_line']);
+        }
+        foreach (['default_total_hours', 'default_cpe_credits'] as $column) {
+            if (! \Illuminate\Support\Facades\Schema::hasColumn('certificate_templates', $column)) {
+                unset($data[$column]);
+            }
         }
         $data['is_active'] = $request->boolean('is_active', true);
         $data['is_default'] = false;

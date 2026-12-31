@@ -58,12 +58,30 @@
                     <label>Organisation name</label>
                     <input name="school_name" class="form-control" value="{{ old('school_name', $template->school_name) }}">
                 </div>
-                <div class="col-md-3 form-group">
-                    <label>Default CPD hours</label>
-                    <input name="default_cpd_hours" class="form-control" value="{{ old('default_cpd_hours', $template->default_cpd_hours) }}">
-                </div>
                 <div class="col-md-3 form-group" style="padding-top:28px;">
                     <label><input type="checkbox" name="is_active" value="1" {{ old('is_active', $template->is_active ? 1 : 0) ? 'checked' : '' }}> Active</label>
+                </div>
+            </div>
+            @php
+                $defaultDuration = old('default_total_hours', $template->default_total_hours ?: '');
+                $defaultParts = function_exists('certificate_duration_parts') ? certificate_duration_parts($defaultDuration) : ['hours' => $defaultDuration, 'minutes' => '0'];
+            @endphp
+            <div class="row">
+                <div class="col-md-4 form-group">
+                    <label>Default Total Hours</label>
+                    <div style="display:flex;gap:8px;">
+                        <input type="number" min="0" step="1" class="form-control js-cert-hour-part" value="{{ $defaultParts['hours'] }}" placeholder="Hours">
+                        <input type="number" min="0" max="59" step="1" class="form-control js-cert-minute-part" value="{{ $defaultParts['minutes'] !== '' ? $defaultParts['minutes'] : '0' }}" placeholder="Minutes">
+                    </div>
+                    <input type="hidden" name="default_total_hours" class="js-cert-total-hours" value="{{ $defaultDuration }}">
+                </div>
+                <div class="col-md-4 form-group">
+                    <label>Default CPD Credits</label>
+                    <input type="text" name="default_cpd_hours" class="form-control js-cert-cpd-credits" value="{{ old('default_cpd_hours', $template->default_cpd_hours) }}" placeholder="e.g. 30">
+                </div>
+                <div class="col-md-4 form-group">
+                    <label>Default CPE Credits</label>
+                    <input type="text" name="default_cpe_credits" class="form-control js-cert-cpe-credits" value="{{ old('default_cpe_credits', $template->default_cpe_credits) }}" placeholder="e.g. 36">
                 </div>
             </div>
             <div class="row">
@@ -88,4 +106,5 @@
     </div></div>
 </div>
 @include('admin.partials.type-find-selects')
+@include('admin.certificates.partials.credit-script')
 @endsection
