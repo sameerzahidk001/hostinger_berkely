@@ -24,6 +24,7 @@ class CertificateTemplate extends Model
         'intro_line',
         'completion_line',
         'heading_line',
+        'certify_line',
         'body_text',
         'orientation',
         'primary_color',
@@ -66,6 +67,7 @@ class CertificateTemplate extends Model
                 $table->string('intro_line', 500)->nullable();
                 $table->string('completion_line', 500)->nullable();
                 $table->string('heading_line', 255)->nullable();
+                $table->string('certify_line', 255)->nullable();
                 $table->text('body_text')->nullable();
                 $table->string('orientation', 20)->default('portrait');
                 $table->string('primary_color', 20)->nullable();
@@ -107,6 +109,7 @@ class CertificateTemplate extends Model
 
         $adds = [
             'heading_line' => fn (Blueprint $t) => $t->string('heading_line', 255)->nullable(),
+            'certify_line' => fn (Blueprint $t) => $t->string('certify_line', 255)->nullable(),
             'body_text' => fn (Blueprint $t) => $t->text('body_text')->nullable(),
             'background_path' => fn (Blueprint $t) => $t->string('background_path', 500)->nullable(),
             'logo_path' => fn (Blueprint $t) => $t->string('logo_path', 500)->nullable(),
@@ -155,6 +158,7 @@ class CertificateTemplate extends Model
             'eyebrow' => 'CERTIFICATE',
             'title' => 'OF COMPLETION',
             'heading_line' => 'CERTIFICATE OF COMPLETION',
+            'certify_line' => 'This is to certify',
             'school_name' => 'Berkeley School of Business, Arts & Sciences',
             'intro_line' => '',
             'completion_line' => '',
@@ -253,6 +257,16 @@ class CertificateTemplate extends Model
     public function titleText(): string
     {
         return $this->headingText();
+    }
+
+    public function certifyText(): string
+    {
+        if (! Schema::hasColumn('certificate_templates', 'certify_line')) {
+            return 'This is to certify';
+        }
+        $v = trim((string) $this->certify_line);
+
+        return $v !== '' ? $v : 'This is to certify';
     }
 
     public function bodyText(): string

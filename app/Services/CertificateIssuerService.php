@@ -461,6 +461,9 @@ class CertificateIssuerService
 
         $bgNorm = str_replace('\\', '/', (string) $bgRel);
         $defaultArtworkBg = $bgNorm === CertificateTemplate::DEFAULT_BG_LANDSCAPE || $bgNorm === CertificateTemplate::DEFAULT_BG;
+        if (! $template || $defaultArtworkBg) {
+            $this->shiftCertificateLogo($canvas, $width, $height, $mm);
+        }
         if ($template) {
             if (! $defaultArtworkBg) {
             $logoW = (int) round(($landscape ? 78 : 70) * $mm);
@@ -469,7 +472,7 @@ class CertificateIssuerService
                 $canvas,
                 $this->resolvePublicFile((string) $template->logo_path),
                 (int) round(($width - $logoW) / 2),
-                (int) round(($landscape ? 8 : 10) * $mm),
+                (int) round(($landscape ? 10.6 : 12.6) * $mm),
                 $logoW,
                 $logoH,
                 true
@@ -574,6 +577,93 @@ class CertificateIssuerService
      * The saved background can still carry the earlier seal. Cover that seal and
      * paint the larger certificate seal in the same place.
      */
+    /**
+     * The default background already carries the logo. Move that logo down by 10px.
+     */
+    private function shiftCertificateLogo($canvas, int $width, int $height, float $mm): void
+    {
+        $shift = (int) round(10 * 25.4 / 96 * $mm);
+        if ($shift < 1) {
+            return;
+        }
+
+        $x0 = (int) round($width * 0.18);
+        $x1 = (int) round($width * 0.82);
+        $y1 = (int) round($height * 0.16);
+        $minX = $width;
+        $minY = $height;
+        $maxX = 0;
+        $maxY = 0;
+        $found = false;
+        for ($y = 0; $y < $y1; $y++) {
+            for ($x = $x0; $x < $x1; $x++) {
+                $rgb = imagecolorat($canvas, $x, $y);
+                $r = ($rgb >> 16) & 255;
+                $g = ($rgb >> 8) & 255;
+                $b = $rgb & 255;
+                $dark = $r < 190 || $g < 170 || $b < 160;
+                $colored = ($b > $r + 15 && $b > 60) || ($r > 140 && $r > $g + 20 && $r > $b + 20);
+                if (! $dark && ! $colored) {
+                    continue;
+                }
+                $found = true;
+                $minX = min($minX, $x);
+                $minY = min($minY, $y);
+                $maxX = max($maxX, $x);
+                $maxY = max($maxY, $y);
+            }
+        }
+        if (! $found || ($maxX - $minX) < 20 || ($maxY - $minY) < 8) {
+            return;
+        }
+
+        // Drop a thin gold frame rule if it was included above the logo.
+        while ($minY < $maxY) {
+            $gold = 0;
+            $ink = 0;
+            for ($x = $minX; $x <= $maxX; $x++) {
+                $rgb = imagecolorat($canvas, $x, $minY);
+                $r = ($rgb >> 16) & 255;
+                $g = ($rgb >> 8) & 255;
+                $b = $rgb & 255;
+                $dark = $r < 190 || $g < 170 || $b < 160;
+                $colored = ($b > $r + 15 && $b > 60) || ($r > 140 && $r > $g + 20 && $r > $b + 20);
+                if (! $dark && ! $colored) {
+                    continue;
+                }
+                $ink++;
+                if ($r > 150 && $g > 115 && $r > $b + 18 && $g > $b + 8 && $r < 230) {
+                    $gold++;
+                }
+            }
+            if ($ink < 8 || $gold < (int) round($ink * 0.8)) {
+                break;
+            }
+            $minY++;
+        }
+        if (($maxY - $minY) < 8) {
+            return;
+        }
+
+        $pad = 2;
+        $minX = max(0, $minX - $pad);
+        $maxX = min($width - 1, $maxX + $pad);
+        $maxY = min($height - 1, $maxY + $pad);
+        $boxW = $maxX - $minX + 1;
+        $boxH = $maxY - $minY + 1;
+        if ($minY + $shift + $boxH >= $height) {
+            return;
+        }
+
+        $copy = imagecreatetruecolor($boxW, $boxH);
+        imagecopy($copy, $canvas, 0, 0, $minX, $minY, $boxW, $boxH);
+        $paper = $this->sampleCanvasPaper($canvas, $width, $height);
+        $paperColor = imagecolorallocate($canvas, $paper[0], $paper[1], $paper[2]);
+        imagefilledrectangle($canvas, $minX, $minY, $maxX, $maxY, $paperColor);
+        imagecopy($canvas, $copy, $minX, $minY + $shift, 0, 0, $boxW, $boxH);
+        imagedestroy($copy);
+    }
+
     private function paintCertificateSeal($canvas, ?CertificateTemplate $template, bool $landscape, int $width, int $height, float $mm): void
     {
         $sealFile = null;
@@ -590,7 +680,7 @@ class CertificateIssuerService
         $box = $this->detectSealBox($canvas, $width, $height);
         $sealH = (int) round(($landscape ? 35 : 38) * $mm);
         $sealW = (int) round($sealH * 0.96);
-        $sealTop = (int) round(($landscape ? 134 : 183) * $mm);
+        $sealTop = (int) round(($landscape ? 136.4 : 188.3) * $mm);
         $centerX = (int) round($width / 2);
         $paper = $this->sampleCanvasPaper($canvas, $width, $height);
         $paperColor = imagecolorallocate($canvas, $paper[0], $paper[1], $paper[2]);
