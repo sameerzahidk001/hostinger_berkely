@@ -471,7 +471,7 @@ class CertificateIssuerService
 
             $sigW = (int) round(($landscape ? 70 : 58) * $mm);
             $sigH = (int) round(($landscape ? 16 : 16) * $mm);
-            $sigY = (int) round(($landscape ? 128 : 201) * $mm);
+            $sigY = (int) round(($landscape ? 133.5 : 201) * $mm);
             $sideMm = $landscape ? 28 : 22;
             $this->paintOntoCanvas(
                 $canvas,
@@ -506,12 +506,11 @@ class CertificateIssuerService
         } elseif ($template && ! $defaultArtworkBg) {
             $logoW = (int) round(($landscape ? 78 : 70) * $mm);
             $logoH = (int) round(($landscape ? 20 : 22) * $mm);
-            $frame = $this->certificateFrameMetrics($mm);
             $this->paintOntoCanvas(
                 $canvas,
                 $this->resolvePublicFile((string) $template->logo_path),
                 (int) round(($width - $logoW) / 2),
-                $frame['logoInkTop'],
+                (int) round(($landscape ? 16.2 : 20.0) * $mm),
                 $logoW,
                 $logoH,
                 true,
@@ -575,29 +574,24 @@ class CertificateIssuerService
     }
 
     /**
-     * Shared frame spacing so the navy rule, both gold rules, and the logo
-     * keep the same padding.
+     * Frame positions taken from the sample certificates.
      *
-     * @return array{outer:int,rule:int,goldW:int,lineGap:int,inner1:int,inner2:int,logoInkTop:int}
+     * @return array{outer:int,rule:int,goldW:int,inner1:int,inner2:int}
      */
     private function certificateFrameMetrics(float $mm): array
     {
-        $outer = (int) round(7.2 * $mm);
+        $outer = (int) round(6.5 * $mm);
         $rule = max(3, (int) round(0.7 * $mm));
         $goldW = max(2, (int) round(0.38 * $mm));
-        $lineGap = max(8, (int) round(2.4 * $mm));
-        $inner1 = $outer + $rule + $lineGap;
-        $inner2 = $inner1 + $goldW + $lineGap;
-        $thirdThickness = max(1, $goldW - 1);
+        $inner1 = (int) round(9.3 * $mm);
+        $inner2 = (int) round(10.9 * $mm);
 
         return [
             'outer' => $outer,
             'rule' => $rule,
             'goldW' => $goldW,
-            'lineGap' => $lineGap,
             'inner1' => $inner1,
             'inner2' => $inner2,
-            'logoInkTop' => $inner2 + $thirdThickness + $lineGap,
         ];
     }
 
@@ -678,8 +672,8 @@ class CertificateIssuerService
      */
     private function pasteCertificateLogo($canvas, array $logoCut, int $width, int $height, float $mm): void
     {
-        $frame = $this->certificateFrameMetrics($mm);
-        $targetTop = $frame['logoInkTop'] - $logoCut['inkOffset'];
+        $landscape = $width > $height;
+        $targetTop = (int) round(($landscape ? 16.2 : 20.0) * $mm) - $logoCut['inkOffset'];
         if ($targetTop >= 0 && $targetTop + $logoCut['height'] < $height) {
             imagecopy($canvas, $logoCut['image'], $logoCut['x'], $targetTop, 0, 0, imagesx($logoCut['image']), $logoCut['height']);
         }
@@ -729,7 +723,7 @@ class CertificateIssuerService
         $box = $this->detectSealBox($canvas, $width, $height);
         $sealH = (int) round(($landscape ? 35 : 38) * $mm);
         $sealW = (int) round($sealH * 0.96);
-        $sealTop = (int) round(($landscape ? 136.4 : 188.3) * $mm);
+        $sealTop = (int) round(($landscape ? 136.4 : 190.3) * $mm);
         $centerX = (int) round($width / 2);
         $paper = $this->sampleCanvasPaper($canvas, $width, $height);
         $paperColor = imagecolorallocate($canvas, $paper[0], $paper[1], $paper[2]);

@@ -7,7 +7,7 @@
   $schoolCertificate = ! $template || strtolower(trim((string) ($template->module ?? ''))) !== 'events';
   $pageW = $landscape ? '297mm' : '210mm';
   $pageH = $landscape ? '210mm' : '297mm';
-  $landscapeSignerTop = (!empty($signerLeftSrc) || !empty($signerRightSrc)) ? '128mm' : '145.6mm';
+  $landscapeSignerTop = (!empty($signerLeftSrc) || !empty($signerRightSrc)) ? '133.5mm' : '152.1mm';
 @endphp
 <style>
   @page { size: A4 {{ $landscape ? 'landscape' : 'portrait' }}; margin: 0; }
@@ -40,7 +40,7 @@
   }
   .logo {
     position: absolute;
-    top: {{ $schoolCertificate ? '15.6mm' : ($landscape ? '8mm' : '10mm') }};
+    top: {{ $schoolCertificate ? ($landscape ? '16.2mm' : '20mm') : ($landscape ? '8mm' : '10mm') }};
     left: 0;
     width: {{ $pageW }};
     text-align: center;
@@ -58,7 +58,7 @@
   }
   .heading {
     position: absolute;
-    top: {{ $landscape ? ($schoolCertificate ? '38.5mm' : '40.5mm') : ($schoolCertificate ? '52mm' : '54mm') }};
+    top: {{ $landscape ? ($schoolCertificate ? '33.8mm' : '40.5mm') : ($schoolCertificate ? '41.4mm' : '54mm') }};
     left: 18mm;
     right: 18mm;
     text-align: center;
@@ -70,7 +70,7 @@
   .heading .h2 { font-size: {{ $landscape ? '16px' : '18px' }}; font-weight: bold; margin: 4px 0 0; letter-spacing: 3px; }
   .certify {
     position: absolute;
-    top: {{ $landscape ? '50.2mm' : '73.5mm' }};
+    top: {{ $landscape ? ($schoolCertificate ? '49.8mm' : '50.2mm') : ($schoolCertificate ? '55.4mm' : '73.5mm') }};
     left: 18mm;
     right: 18mm;
     text-align: center;
@@ -79,7 +79,7 @@
   }
   .student {
     position: absolute;
-    top: {{ $landscape ? ($schoolCertificate ? '54.2mm' : '56.5mm') : ($schoolCertificate ? '78.7mm' : '80mm') }};
+    top: {{ $landscape ? ($schoolCertificate ? '56.8mm' : '56.5mm') : ($schoolCertificate ? '71.1mm' : '80mm') }};
     left: 18mm;
     right: 18mm;
     text-align: center;
@@ -89,7 +89,7 @@
   }
   .body-text {
     position: absolute;
-    top: {{ $landscape ? ($schoolCertificate ? '72.5mm' : '70mm') : ($schoolCertificate ? '101mm' : '98mm') }};
+    top: {{ $landscape ? ($schoolCertificate ? '69.4mm' : '70mm') : ($schoolCertificate ? '84.4mm' : '98mm') }};
     left: {{ $landscape ? '36mm' : '28mm' }};
     right: {{ $landscape ? '36mm' : '28mm' }};
     text-align: center;
@@ -99,7 +99,7 @@
   }
   .course {
     position: absolute;
-    top: {{ $landscape ? ($schoolCertificate ? '84.5mm' : '82mm') : ($schoolCertificate ? '123mm' : '120mm') }};
+    top: {{ $landscape ? ($schoolCertificate ? '82.5mm' : '82mm') : ($schoolCertificate ? '120.8mm' : '120mm') }};
     left: 18mm;
     right: 18mm;
     text-align: center;
@@ -161,7 +161,7 @@
     white-space: nowrap;
   }
   .award-date {
-    margin-top: {{ $landscape ? '4mm' : '5mm' }};
+    margin-top: {{ $landscape ? ($schoolCertificate ? '8.5mm' : '4mm') : ($schoolCertificate ? '8.8mm' : '5mm') }};
     text-align: center;
     font-size: 12px;
     color: #4b5563;
@@ -183,7 +183,7 @@
   .seal img { height: {{ $landscape ? '24mm' : '28mm' }}; background: transparent; border: 0; }
   .sig-art {
     position: absolute;
-    top: {{ $landscape ? '128mm' : '201mm' }};
+    top: {{ $landscape ? '133.5mm' : '201mm' }};
     width: {{ $landscape ? '70mm' : '62mm' }};
     height: {{ $landscape ? '18mm' : '16mm' }};
     text-align: center;
@@ -193,7 +193,7 @@
   .sig-art img { height: {{ $landscape ? '16mm' : '16mm' }}; max-width: 52mm; background: transparent; border: 0; }
   .signer {
     position: absolute;
-    top: {{ $landscape ? $landscapeSignerTop : '216.2mm' }};
+    top: {{ $landscape ? $landscapeSignerTop : ($schoolCertificate ? '220.3mm' : '216.2mm') }};
     width: {{ $landscape ? '70mm' : '62mm' }};
     text-align: center;
   }
@@ -215,7 +215,7 @@
     position: absolute;
     left: {{ $landscape ? '16mm' : '20mm' }};
     right: {{ $landscape ? '16mm' : '20mm' }};
-    bottom: {{ $landscape ? '12mm' : '20mm' }};
+    bottom: {{ $landscape ? '12mm' : ($schoolCertificate ? '17.4mm' : '20mm') }};
     height: {{ $landscape ? '26mm' : '30mm' }};
     border-top: 0.6px solid #c5a46a;
   }
