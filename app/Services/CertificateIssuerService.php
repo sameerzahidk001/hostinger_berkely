@@ -439,6 +439,7 @@ class CertificateIssuerService
         CertificateTemplate::ensureDefaultBackgroundFile();
 
         $landscape = strtolower($orientation) === 'landscape';
+        $schoolArtwork = ! $template || strtolower(trim((string) ($template->module ?? ''))) !== 'events';
         $width = $landscape ? 1754 : 1240;
         $height = $landscape ? 1240 : 1754;
         $pageWidthMm = $landscape ? 297 : 210;
@@ -471,7 +472,7 @@ class CertificateIssuerService
 
             $sigW = (int) round(($landscape ? 70 : 58) * $mm);
             $sigH = (int) round(($landscape ? 16 : 16) * $mm);
-            $sigY = (int) round(($landscape ? 133.5 : 201) * $mm);
+            $sigY = (int) round(($landscape ? 133.5 : ($schoolArtwork ? 193 : 201)) * $mm);
             $sideMm = $landscape ? 28 : 22;
             $this->paintOntoCanvas(
                 $canvas,
@@ -502,7 +503,7 @@ class CertificateIssuerService
 
         $this->drawFittedPortraitFrame($canvas, $width, $height, $mm);
         if (is_array($logoCut)) {
-            $this->pasteCertificateLogo($canvas, $logoCut, $width, $height, $mm);
+            $this->pasteCertificateLogo($canvas, $logoCut, $width, $height, $mm, $schoolArtwork);
         } elseif ($template && ! $defaultArtworkBg) {
             $logoW = (int) round(($landscape ? 78 : 70) * $mm);
             $logoH = (int) round(($landscape ? 20 : 22) * $mm);
@@ -510,7 +511,7 @@ class CertificateIssuerService
                 $canvas,
                 $this->resolvePublicFile((string) $template->logo_path),
                 (int) round(($width - $logoW) / 2),
-                (int) round(($landscape ? 16.2 : 20.0) * $mm),
+                (int) round(($landscape ? 16.2 : ($schoolArtwork ? 12.0 : 20.0)) * $mm),
                 $logoW,
                 $logoH,
                 true,
@@ -670,10 +671,11 @@ class CertificateIssuerService
     /**
      * @param array{image:\GdImage,x:int,inkOffset:int,height:int} $logoCut
      */
-    private function pasteCertificateLogo($canvas, array $logoCut, int $width, int $height, float $mm): void
+    private function pasteCertificateLogo($canvas, array $logoCut, int $width, int $height, float $mm, bool $schoolArtwork = true): void
     {
         $landscape = $width > $height;
-        $targetTop = (int) round(($landscape ? 16.2 : 20.0) * $mm) - $logoCut['inkOffset'];
+        $portraitLogoMm = $schoolArtwork ? 12.0 : 20.0;
+        $targetTop = (int) round(($landscape ? 16.2 : $portraitLogoMm) * $mm) - $logoCut['inkOffset'];
         if ($targetTop >= 0 && $targetTop + $logoCut['height'] < $height) {
             imagecopy($canvas, $logoCut['image'], $logoCut['x'], $targetTop, 0, 0, imagesx($logoCut['image']), $logoCut['height']);
         }
