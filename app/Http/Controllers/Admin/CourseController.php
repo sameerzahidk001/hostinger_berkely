@@ -11,6 +11,7 @@ use App\Models\Instructor;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use App\Models\{Currency, Subject, Course, School, CourseObjective, CourseReward, CourseFaq, CourseEnrollment, CourseSyllabus, CourseBeneficiaries, CourseFeePackages, FeePackagesFeatures, CourseStructure, CourseFee};
 use App\Services\CourseDuplicationService;
 use App\Services\SeoAnalyzerService;
@@ -654,44 +655,9 @@ class CourseController extends Controller
 
                 ];
 
-                if ($request->hasFile('label.lectures_img')) {
-                    $file = $request->file('label.lectures_img');
-                    $originalName = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
-                    $extension = $file->getClientOriginalExtension();
-                    $slug = Str::slug($originalName) . '-' . time();
-                    $fileName = $slug . '.' . $extension;
-                    $destinationPath = public_course_upload_dir();
-                    public_upload_move($file, $destinationPath, $fileName);
-                    $createLabels['lectures_img'] = '/images/courses/' . $fileName;
-                } elseif (!empty($labelData['lectures_img_path'])) {
-                    $createLabels['lectures_img'] = $labelData['lectures_img_path'];
-                }
-
-                if ($request->hasFile('label.practice_session_img')) {
-                    $file = $request->file('label.practice_session_img');
-                    $originalName = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
-                    $extension = $file->getClientOriginalExtension();
-                    $slug = Str::slug($originalName) . '-' . time();
-                    $fileName = $slug . '.' . $extension;
-                    $destinationPath = public_course_upload_dir();
-                    public_upload_move($file, $destinationPath, $fileName);
-                    $createLabels['practice_session_img'] = '/images/courses/' . $fileName;
-                } elseif (!empty($labelData['practice_session_img_path'])) {
-                    $createLabels['practice_session_img'] = $labelData['practice_session_img_path'];
-                }
-
-                if ($request->hasFile('label.mock_examination_img')) {
-                    $file = $request->file('label.mock_examination_img');
-                    $originalName = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
-                    $extension = $file->getClientOriginalExtension();
-                    $slug = Str::slug($originalName) . '-' . time();
-                    $fileName = $slug . '.' . $extension;
-                    $destinationPath = public_course_upload_dir();
-                    public_upload_move($file, $destinationPath, $fileName);
-                    $createLabels['mock_examination_img'] = '/images/courses/' . $fileName;
-                } elseif (!empty($labelData['mock_examination_img_path'])) {
-                    $createLabels['mock_examination_img'] = $labelData['mock_examination_img_path'];
-                }
+                $this->assignCourseSectionMedia($createLabels, $request, $labelData, 'lectures_img');
+                $this->assignCourseSectionMedia($createLabels, $request, $labelData, 'practice_session_img');
+                $this->assignCourseSectionMedia($createLabels, $request, $labelData, 'mock_examination_img');
 
                 $dynamicLabel = $course->dynamicLabel()->first();
                 $createLabels = $this->withLabelImageAlts($createLabels, $request, $dynamicLabel);
@@ -2175,6 +2141,54 @@ class CourseController extends Controller
         }
 
         return redirect()->route('course.show-faqs', ['id' => $id]);
+    }
+
+    /**
+     * Save a Lecture, Practice, or Mock image and record its current file type.
+     */
+    private function assignCourseSectionMedia(array &$createLabels, Request $request, array $labelData, string $field): void
+    {
+        $saved = null;
+        if ($request->hasFile('label.' . $field)) {
+            $file = $request->file('label.' . $field);
+            $originalName = pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME);
+            $extension = strtolower((string) $file->getClientOriginalExtension());
+            $slug = Str::slug($originalName) . '-' . time() . '-' . $field;
+            $fileName = $slug . '.' . $extension;
+            $destinationPath = public_course_upload_dir();
+            public_upload_move($file, $destinationPath, $fileName);
+            $saved = '/images/courses/' . $fileName;
+        } elseif (! empty($labelData[$field . '_path'])) {
+            $rawPath = (string) $labelData[$field . '_path'];
+            $normalized = function_exists('normalize_public_media_relative_path')
+                ? normalize_public_media_relative_path($rawPath)
+                : null;
+            $saved = $normalized ? '/' . ltrim($normalized, '/') : $rawPath;
+            if (function_exists('refresh_public_image_derivatives')) {
+                refresh_public_image_derivatives($saved);
+            }
+        }
+
+        if ($saved === null) {
+            return;
+        }
+
+        $createLabels[$field] = $saved;
+        $typeColumn = $field . '_file_type';
+        try {
+            $hasTypeColumn = Schema::hasColumn('course_dynamic_labels', $typeColumn);
+        } catch (\Throwable $e) {
+            $hasTypeColumn = false;
+        }
+        if (! $hasTypeColumn) {
+            return;
+        }
+
+        $pathOnly = (string) (parse_url($saved, PHP_URL_PATH) ?: $saved);
+        $extension = strtolower((string) pathinfo($pathOnly, PATHINFO_EXTENSION));
+        if ($extension !== '') {
+            $createLabels[$typeColumn] = $extension;
+        }
     }
 
     private function withLabelImageAlts(array $createLabels, Request $request, $dynamicLabel): array
