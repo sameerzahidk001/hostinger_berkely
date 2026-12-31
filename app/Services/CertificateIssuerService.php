@@ -477,8 +477,8 @@ class CertificateIssuerService
 
             }
 
-            $this->paintCertificateSeal($canvas, $template, $landscape, $width, $height, $mm);
             $this->clearSignatureGuideLines($canvas, $landscape, $width, $height, $mm);
+            $this->paintCertificateSeal($canvas, $template, $landscape, $width, $height, $mm);
 
             $sigW = (int) round(($landscape ? 70 : 58) * $mm);
             $sigH = (int) round(($landscape ? 16 : 16) * $mm);
@@ -507,8 +507,8 @@ class CertificateIssuerService
         }
 
         if (! $template) {
-            $this->paintCertificateSeal($canvas, null, $landscape, $width, $height, $mm);
             $this->clearSignatureGuideLines($canvas, $landscape, $width, $height, $mm);
+            $this->paintCertificateSeal($canvas, null, $landscape, $width, $height, $mm);
         }
 
         if (! $landscape) {
@@ -674,26 +674,35 @@ class CertificateIssuerService
         $paperColor = imagecolorallocate($canvas, $paper[0], $paper[1], $paper[2]);
         $y0 = (int) round(($landscape ? 118 : 198) * $mm);
         $y1 = (int) round(($landscape ? 156 : 232) * $mm);
-        $sealGap = (int) round(($landscape ? 24 : 26) * $mm);
-        $center = (int) round($width / 2);
+        $x0 = (int) round(18 * $mm);
+        $x1 = $width - $x0;
+        $isGold = static function (int $x, int $y) use ($canvas, $width, $height): bool {
+            if ($x < 0 || $y < 0 || $x >= $width || $y >= $height) {
+                return false;
+            }
+            $rgb = imagecolorat($canvas, $x, $y);
+            $r = ($rgb >> 16) & 255;
+            $g = ($rgb >> 8) & 255;
+            $b = $rgb & 255;
+
+            return $r > 150 && $g > 115 && $r > $b + 18 && $g > $b + 8 && $r < 230;
+        };
         for ($y = $y0; $y <= $y1; $y++) {
-            $goldXs = [];
-            for ($x = (int) round(18 * $mm); $x < $width - (int) round(18 * $mm); $x++) {
-                if (abs($x - $center) < $sealGap) {
+            for ($x = $x0; $x < $x1; $x++) {
+                if (! $isGold($x, $y)) {
                     continue;
                 }
-                $rgb = imagecolorat($canvas, $x, $y);
-                $r = ($rgb >> 16) & 255;
-                $g = ($rgb >> 8) & 255;
-                $b = $rgb & 255;
-                if ($r > 150 && $g > 115 && $r > $b + 18 && $g > $b + 8 && $r < 230) {
-                    $goldXs[] = $x;
+                $thick = 0;
+                for ($dy = -3; $dy <= 3; $dy++) {
+                    if ($isGold($x, $y + $dy)) {
+                        $thick++;
+                    }
                 }
+                if ($thick > 4) {
+                    continue;
+                }
+                imagesetpixel($canvas, $x, $y, $paperColor);
             }
-            if (count($goldXs) < 18) {
-                continue;
-            }
-            imagefilledrectangle($canvas, min($goldXs) - 1, $y - 1, max($goldXs) + 1, $y + 1, $paperColor);
         }
     }
 
