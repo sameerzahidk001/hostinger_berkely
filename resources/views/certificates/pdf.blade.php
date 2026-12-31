@@ -5,6 +5,7 @@
 @php
   $landscape = $template && method_exists($template, 'paperOrientation') && $template->paperOrientation() === 'landscape';
   $schoolCertificate = true;
+  $eventCertificate = $template && strtolower(trim((string) ($template->module ?? ''))) === 'events';
   $pageW = $landscape ? '297mm' : '210mm';
   $pageH = $landscape ? '210mm' : '297mm';
   $landscapeSignerTop = (!empty($signerLeftSrc) || !empty($signerRightSrc)) ? '133.5mm' : '152.1mm';
@@ -107,9 +108,13 @@
   }
   .course .main { font-size: {{ $landscape ? '18px' : '19px' }}; font-weight: bold; margin: 0; }
   .course .sub { font-size: 12px; margin: 4px 0 0; color: #374151; }
+  .course.event .sub { margin-top: 2px; }
+  .course .detail { font-size: 11px; margin: 0.7mm 0 0; line-height: 1.25; color: #374151; }
+  .credit-row.three { margin-left: auto; margin-right: auto; }
+  .credit-row.three td { width: 32%; }
   .meta {
     position: absolute;
-    top: {{ $landscape ? ($schoolCertificate ? '105mm' : '102mm') : ($schoolCertificate ? '144mm' : '144mm') }};
+    top: {{ $eventCertificate ? ($landscape ? '112.2mm' : '152mm') : ($landscape ? ($schoolCertificate ? '105mm' : '102mm') : ($schoolCertificate ? '144mm' : '144mm')) }};
     left: {{ $landscape ? '28mm' : '22mm' }};
     right: {{ $landscape ? '28mm' : '22mm' }};
     text-align: center;
@@ -152,6 +157,10 @@
     height: 8mm;
     background: #c3b49a;
   }
+  @if($eventCertificate && $landscape)
+  .credit-row td { padding: 1.7mm 2mm 1.8mm; }
+  .credit-row td.div span { height: 7mm; }
+  @endif
   .credit-row strong {
     display: block;
     margin-top: 1.2mm;
@@ -161,7 +170,7 @@
     white-space: nowrap;
   }
   .award-date {
-    margin-top: {{ $landscape ? ($schoolCertificate ? '1.5mm' : '4mm') : ($schoolCertificate ? '10mm' : '5mm') }};
+    margin-top: {{ $eventCertificate && $landscape ? '1.1mm' : ($landscape ? ($schoolCertificate ? '1.5mm' : '4mm') : ($schoolCertificate ? '10mm' : '5mm')) }};
     text-align: center;
     font-size: 12px;
     color: #4b5563;
@@ -293,16 +302,37 @@
     <div class="student">{{ $certificate->student_name }}</div>
     <div class="body-text">{{ $template ? $template->bodyText() : 'having attended and successfully completed the training programme, has been awarded this certificate in' }}</div>
 
-    <div class="course">
+    <div class="course{{ $eventCertificate ? ' event' : '' }}">
       <p class="main">{{ $certificate->course_title }}</p>
       @if($certificate->course_subtitle)
         <p class="sub">{{ $certificate->course_subtitle }}</p>
       @endif
+      @if($eventCertificate)
+        @php
+          $eventMetaLine = trim(implode(' · ', array_filter([
+            trim((string) ($certificate->event_type_label ?? '')),
+            trim((string) ($certificate->event_date_label ?? '')),
+          ])));
+        @endphp
+        @if($eventMetaLine !== '')
+          <p class="detail">{{ $eventMetaLine }}</p>
+        @endif
+        @if(!empty($certificate->event_venue_label))
+          <p class="detail">{{ $certificate->event_venue_label }}</p>
+        @endif
+      @endif
     </div>
 
     <div class="meta">
-      <table class="credit-row">
+      <table class="credit-row{{ $eventCertificate ? ' three' : '' }}">
         <tr>
+          @if($eventCertificate)
+          <td>Duration (Total Hours)<strong>{{ ($credits['total_hours'] ?? '') !== '' ? $credits['total_hours'] : '—' }}</strong></td>
+          <td class="div"><span></span></td>
+          <td>CPD<strong>{{ ($credits['cpd_credits'] ?? '') !== '' ? $credits['cpd_credits'] : '—' }}</strong></td>
+          <td class="div"><span></span></td>
+          <td>CPE<strong>{{ ($credits['cpe_credits'] ?? '') !== '' ? $credits['cpe_credits'] : '—' }}</strong></td>
+          @else
           <td>Programme Duration<strong>{{ $duration !== '' ? $duration : '—' }}</strong></td>
           <td class="div"><span></span></td>
           <td>Learning Hours<strong>{{ ($credits['total_hours'] ?? '') !== '' ? $credits['total_hours'] : '—' }}</strong></td>
@@ -310,6 +340,7 @@
           <td>CPD Hours<strong>{{ ($credits['cpd_credits'] ?? '') !== '' ? $credits['cpd_credits'] : '—' }}</strong></td>
           <td class="div"><span></span></td>
           <td>CPE Credits<strong>{{ ($credits['cpe_credits'] ?? '') !== '' ? $credits['cpe_credits'] : '—' }}</strong></td>
+          @endif
         </tr>
       </table>
       <div class="award-date">Awarded on {{ $awarded }}</div>
