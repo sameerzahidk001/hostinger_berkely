@@ -467,12 +467,12 @@ class CertificateIssuerService
             $logoCut = $this->cutCertificateLogo($canvas, $width, $height, $mm);
         }
         if ($template) {
-            $this->clearSignatureGuideLines($canvas, $landscape, $width, $height, $mm);
+            $this->clearSignatureGuideLines($canvas, $landscape, $width, $height, $mm, $schoolArtwork);
             $this->paintCertificateSeal($canvas, $template, $landscape, $width, $height, $mm);
 
             $sigW = (int) round(($landscape ? 70 : 58) * $mm);
             $sigH = (int) round(($landscape ? 16 : 16) * $mm);
-            $sigY = (int) round(($landscape ? 133.5 : ($schoolArtwork ? 193 : 201)) * $mm);
+            $sigY = (int) round(($landscape ? 133.5 : ($schoolArtwork ? 151 : 201)) * $mm);
             $sideMm = $landscape ? 28 : 22;
             $this->paintOntoCanvas(
                 $canvas,
@@ -497,7 +497,7 @@ class CertificateIssuerService
         }
 
         if (! $template) {
-            $this->clearSignatureGuideLines($canvas, $landscape, $width, $height, $mm);
+            $this->clearSignatureGuideLines($canvas, $landscape, $width, $height, $mm, $schoolArtwork);
             $this->paintCertificateSeal($canvas, null, $landscape, $width, $height, $mm);
         }
 
@@ -725,7 +725,8 @@ class CertificateIssuerService
         $box = $this->detectSealBox($canvas, $width, $height);
         $sealH = (int) round(($landscape ? 35 : 38) * $mm);
         $sealW = (int) round($sealH * 0.96);
-        $sealTop = (int) round(($landscape ? 136.4 : 190.3) * $mm);
+        $schoolSeal = ! $template || strtolower(trim((string) ($template->module ?? ''))) !== 'events';
+        $sealTop = (int) round(($landscape ? 136.4 : ($schoolSeal ? 148.3 : 190.3)) * $mm);
         $centerX = (int) round($width / 2);
         $paper = $this->sampleCanvasPaper($canvas, $width, $height);
         $paperColor = imagecolorallocate($canvas, $paper[0], $paper[1], $paper[2]);
@@ -803,7 +804,7 @@ class CertificateIssuerService
         ];
     }
 
-    private function clearSignatureGuideLines($canvas, bool $landscape, int $width, int $height, float $mm): void
+    private function clearSignatureGuideLines($canvas, bool $landscape, int $width, int $height, float $mm, bool $schoolArtwork = true): void
     {
         $paper = $this->sampleCanvasPaper($canvas, $width, $height);
         $paperColor = imagecolorallocate($canvas, $paper[0], $paper[1], $paper[2]);
@@ -837,6 +838,32 @@ class CertificateIssuerService
                     continue;
                 }
                 imagesetpixel($canvas, $x, $y, $paperColor);
+            }
+        }
+
+        if (! $landscape && $schoolArtwork) {
+            $lineY0 = (int) round(214 * $mm);
+            $lineY1 = (int) round(226 * $mm);
+            $lineX0 = (int) round(20 * $mm);
+            $lineX1 = $width - $lineX0;
+            for ($y = $lineY0; $y <= $lineY1; $y++) {
+                for ($x = $lineX0; $x < $lineX1; $x++) {
+                    $rgb = imagecolorat($canvas, $x, $y);
+                    $r = ($rgb >> 16) & 255;
+                    $g = ($rgb >> 8) & 255;
+                    $b = $rgb & 255;
+                    if (($paper[0] + $paper[1] + $paper[2]) - ($r + $g + $b) < 18) {
+                        continue;
+                    }
+                    $above = imagecolorat($canvas, $x, max(0, $y - 3));
+                    $below = imagecolorat($canvas, $x, min($height - 1, $y + 3));
+                    $aboveSum = (($above >> 16) & 255) + (($above >> 8) & 255) + ($above & 255);
+                    $belowSum = (($below >> 16) & 255) + (($below >> 8) & 255) + ($below & 255);
+                    if ($aboveSum - ($r + $g + $b) < 12 || $belowSum - ($r + $g + $b) < 12) {
+                        continue;
+                    }
+                    imagesetpixel($canvas, $x, $y, $paperColor);
+                }
             }
         }
     }
