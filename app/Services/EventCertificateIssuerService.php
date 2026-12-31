@@ -80,6 +80,11 @@ class EventCertificateIssuerService
         $cert->loadMissing('template');
         $template = $cert->template ?: CertificateTemplate::ensureDefault();
         $qrPath = $this->ensureQrImage($cert);
+        $orientation = $template && method_exists($template, 'paperOrientation')
+            ? $template->paperOrientation()
+            : 'portrait';
+        $artwork = app(CertificateIssuerService::class)->certificateArtworkJpeg($template, $orientation);
+        $defaultBg = in_array($template->resolvedBackgroundPath(), [CertificateTemplate::DEFAULT_BG, CertificateTemplate::DEFAULT_BG_LANDSCAPE], true);
 
         $html = view('certificates.pdf', [
             'template' => $template,
@@ -95,11 +100,11 @@ class EventCertificateIssuerService
                 'issued_at' => $cert->issued_at,
             ],
             'qrSrc' => $qrPath ? $this->pdfFileSrc($qrPath) : null,
-            'bgSrc' => $this->pdfFileSrc($template->absolutePublicFile($template->resolvedBackgroundPath())),
-            'logoSrc' => in_array($template->resolvedBackgroundPath(), [CertificateTemplate::DEFAULT_BG, CertificateTemplate::DEFAULT_BG_LANDSCAPE], true) ? null : $this->pdfFileSrc($template->absolutePublicFile($template->logo_path)),
-            'sealSrc' => in_array($template->resolvedBackgroundPath(), [CertificateTemplate::DEFAULT_BG, CertificateTemplate::DEFAULT_BG_LANDSCAPE], true) ? null : $this->pdfFileSrc($template->absolutePublicFile($template->seal_path)),
-            'signerLeftSrc' => $this->pdfFileSrc($template->absolutePublicFile($template->signer_left_signature)),
-            'signerRightSrc' => $this->pdfFileSrc($template->absolutePublicFile($template->signer_right_signature)),
+            'bgSrc' => $artwork ?: $this->pdfFileSrc($template->absolutePublicFile($template->resolvedBackgroundPath())),
+            'logoSrc' => $artwork || $defaultBg ? null : $this->pdfFileSrc($template->absolutePublicFile($template->logo_path)),
+            'sealSrc' => $artwork || $defaultBg ? null : $this->pdfFileSrc($template->absolutePublicFile($template->seal_path)),
+            'signerLeftSrc' => $artwork ? null : $this->pdfFileSrc($template->absolutePublicFile($template->signer_left_signature)),
+            'signerRightSrc' => $artwork ? null : $this->pdfFileSrc($template->absolutePublicFile($template->signer_right_signature)),
         ])->render();
 
         $dir = public_path('certificates/events');
@@ -108,10 +113,16 @@ class EventCertificateIssuerService
         }
         $relative = 'certificates/events/' . $cert->certificate_code . '.pdf';
         $absolute = public_path($relative);
-        $orientation = $template && method_exists($template, 'paperOrientation')
-            ? $template->paperOrientation()
-            : 'portrait';
-        Pdf::loadHTML($html)->setPaper('a4', $orientation === 'landscape' ? 'landscape' : 'portrait')->save($absolute);
+        $pdf = Pdf::loadHTML($html)->setPaper('a4', $orientation === 'landscape' ? 'landscape' : 'portrait');
+        try {
+            $options = $pdf->getDomPDF()->getOptions();
+            $options->set('isRemoteEnabled', false);
+            $options->set('isHtml5ParserEnabled', true);
+            $options->set('dpi', 96);
+        } catch (\Throwable $e) {
+            // PDF still writes with default options.
+        }
+        $pdf->save($absolute);
         $cert->pdf_path = $relative;
         $cert->save();
 

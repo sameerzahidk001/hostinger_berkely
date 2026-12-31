@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 @php
   $landscape = $template && method_exists($template, 'paperOrientation') && $template->paperOrientation() === 'landscape';
-  $schoolCertificate = ! $template || strtolower(trim((string) ($template->module ?? ''))) !== 'events';
+  $schoolCertificate = true;
   $pageW = $landscape ? '297mm' : '210mm';
   $pageH = $landscape ? '210mm' : '297mm';
   $landscapeSignerTop = (!empty($signerLeftSrc) || !empty($signerRightSrc)) ? '133.5mm' : '152.1mm';

@@ -439,7 +439,7 @@ class CertificateIssuerService
         CertificateTemplate::ensureDefaultBackgroundFile();
 
         $landscape = strtolower($orientation) === 'landscape';
-        $schoolArtwork = ! $template || strtolower(trim((string) ($template->module ?? ''))) !== 'events';
+        $schoolArtwork = true;
         $width = $landscape ? 1754 : 1240;
         $height = $landscape ? 1240 : 1754;
         $pageWidthMm = $landscape ? 297 : 210;
