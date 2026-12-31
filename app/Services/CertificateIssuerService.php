@@ -511,7 +511,7 @@ class CertificateIssuerService
                 $canvas,
                 $this->resolvePublicFile((string) $template->logo_path),
                 (int) round(($width - $logoW) / 2),
-                (int) round(($landscape ? 16.2 : ($schoolArtwork ? 12.0 : 20.0)) * $mm),
+                (int) round(($landscape ? 13.2 : ($schoolArtwork ? 12.0 : 20.0)) * $mm),
                 $logoW,
                 $logoH,
                 true,
@@ -675,7 +675,7 @@ class CertificateIssuerService
     {
         $landscape = $width > $height;
         $portraitLogoMm = $schoolArtwork ? 12.0 : 20.0;
-        $targetTop = (int) round(($landscape ? 16.2 : $portraitLogoMm) * $mm) - $logoCut['inkOffset'];
+        $targetTop = (int) round(($landscape ? 13.2 : $portraitLogoMm) * $mm) - $logoCut['inkOffset'];
         if ($targetTop >= 0 && $targetTop + $logoCut['height'] < $height) {
             imagecopy($canvas, $logoCut['image'], $logoCut['x'], $targetTop, 0, 0, imagesx($logoCut['image']), $logoCut['height']);
         }
