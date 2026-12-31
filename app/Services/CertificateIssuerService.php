@@ -472,7 +472,7 @@ class CertificateIssuerService
                 $canvas,
                 $this->resolvePublicFile((string) $template->logo_path),
                 (int) round(($width - $logoW) / 2),
-                (int) round(($landscape ? 17.5 : 20.0) * $mm),
+                (int) round(($landscape ? 19.5 : 22.0) * $mm),
                 $logoW,
                 $logoH,
                 true
@@ -551,6 +551,7 @@ class CertificateIssuerService
         $outer = $inset;
         $rule = max(3, (int) round(0.7 * $mm));
         $goldW = max(2, (int) round(0.38 * $mm));
+        $lineGap = max(8, (int) round(2.4 * $mm));
         $corner = (int) round(9.2 * $mm);
         $right = $width - $outer - 1;
         $bottom = $height - $outer - 1;
@@ -560,8 +561,8 @@ class CertificateIssuerService
         imagefilledrectangle($canvas, $outer, $outer, $outer + $rule - 1, $bottom, $navy);
         imagefilledrectangle($canvas, $right - $rule + 1, $outer, $right, $bottom, $navy);
 
-        $inner1 = $outer + (int) round(2.4 * $mm);
-        $inner2 = $outer + (int) round(3.7 * $mm);
+        $inner1 = $outer + $rule + $lineGap;
+        $inner2 = $inner1 + $goldW + $lineGap;
         $this->strokeRect($canvas, $inner1, $inner1, $width - $inner1 - 1, $height - $inner1 - 1, $goldW, $gold);
         $this->strokeRect($canvas, $inner2, $inner2, $width - $inner2 - 1, $height - $inner2 - 1, max(1, $goldW - 1), $goldSoft);
 
@@ -582,7 +583,7 @@ class CertificateIssuerService
     private function shiftCertificateLogo($canvas, int $width, int $height, float $mm): void
     {
         $landscape = $width > $height;
-        $targetTop = (int) round(($landscape ? 17.5 : 18.0) * $mm);
+        $targetTop = (int) round(($landscape ? 19.5 : 20.0) * $mm);
 
         $x0 = (int) round($width * 0.22);
         $x1 = (int) round($width * 0.78);

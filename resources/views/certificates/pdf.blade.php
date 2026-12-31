@@ -40,7 +40,7 @@
   }
   .logo {
     position: absolute;
-    top: {{ $schoolCertificate ? ($landscape ? '17.5mm' : '20mm') : ($landscape ? '8mm' : '10mm') }};
+    top: {{ $schoolCertificate ? ($landscape ? '19.5mm' : '22mm') : ($landscape ? '8mm' : '10mm') }};
     left: 0;
     width: {{ $pageW }};
     text-align: center;
