@@ -50,6 +50,14 @@
                     <label>Override type (optional)</label>
                     <input name="cert_type" class="form-control" placeholder="Leave blank to use template type">
                 </div>
+                <div class="form-group">
+                    <label>Award title</label>
+                    <input name="award_title" class="form-control" value="{{ old('award_title') }}" maxlength="255">
+                </div>
+                <div class="form-group">
+                    <label>Text above event name</label>
+                    <input name="award_line" class="form-control" value="{{ old('award_line') }}" maxlength="255" placeholder="e.g. at">
+                </div>
                 <label><input type="checkbox" name="send_email" value="1" checked> Email recipient</label>
                 <div style="margin-top:12px;">
                     <button class="btn btn-primary">Issue certificate</button>

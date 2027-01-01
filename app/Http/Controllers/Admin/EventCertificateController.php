@@ -155,6 +155,8 @@ class EventCertificateController extends Controller
             'event_application_id' => 'required|integer|exists:event_applications,id',
             'template_id' => 'required|integer|exists:certificate_templates,id',
             'cert_type' => 'nullable|string|max:80',
+            'award_title' => 'nullable|string|max:255',
+            'award_line' => 'nullable|string|max:255',
             'send_email' => 'nullable|boolean',
         ]);
         $application = EventApplication::query()->with(['event', 'user'])->findOrFail($data['event_application_id']);
@@ -163,7 +165,9 @@ class EventCertificateController extends Controller
             $application,
             $template,
             $data['cert_type'] ?? $template->cert_type,
-            $request->boolean('send_email')
+            $request->boolean('send_email'),
+            $data['award_title'] ?? null,
+            $data['award_line'] ?? null
         );
 
         return redirect()->route('admin.events.certificates.index')
@@ -172,18 +176,91 @@ class EventCertificateController extends Controller
 
     public function download(string $id)
     {
-        $cert = EventCertificate::query()->findOrFail($id);
-        try {
-            $cert = app(EventCertificateIssuerService::class)->refreshPdf($cert);
-        } catch (\Throwable $e) {
-            // Fall back to any existing file.
-        }
+        $cert = $this->refreshedCertificate($id);
         $path = public_path((string) $cert->pdf_path);
         if (! is_file($path)) {
             return back()->with('fail', 'PDF not available.');
         }
 
         return response()->download($path, $cert->certificate_code . '.pdf');
+    }
+
+    public function preview(string $id)
+    {
+        $cert = $this->refreshedCertificate($id);
+        $path = public_path((string) $cert->pdf_path);
+        if (! is_file($path)) {
+            return back()->with('fail', 'PDF not available.');
+        }
+
+        return response()->file($path, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="' . $cert->certificate_code . '.pdf"',
+        ]);
+    }
+
+    public function edit(string $id)
+    {
+        $cert = EventCertificate::query()->with(['event', 'user', 'template'])->findOrFail($id);
+        $templates = CertificateTemplate::query()->forEvents()->orderBy('name')->get();
+
+        return view('admin.events.certificates.edit', compact('cert', 'templates'));
+    }
+
+    public function update(Request $request, string $id)
+    {
+        $cert = EventCertificate::query()->findOrFail($id);
+        $data = $request->validate([
+            'recipient_name' => 'required|string|max:180',
+            'event_title' => 'required|string|max:255',
+            'award_title' => 'nullable|string|max:255',
+            'award_line' => 'nullable|string|max:255',
+            'cert_type' => 'nullable|string|max:80',
+            'template_id' => 'required|integer|exists:certificate_templates,id',
+            'completion_date' => 'nullable|date',
+        ]);
+        CertificateTemplate::query()->forEvents()->findOrFail($data['template_id']);
+        $cert->recipient_name = trim((string) $data['recipient_name']);
+        $cert->event_title = trim((string) $data['event_title']);
+        $cert->cert_type = trim((string) ($data['cert_type'] ?? '')) ?: $cert->cert_type;
+        $cert->template_id = (int) $data['template_id'];
+        if (! empty($data['completion_date'])) {
+            $cert->completion_date = $data['completion_date'];
+        }
+        if (\Illuminate\Support\Facades\Schema::hasColumn('event_certificates', 'award_title')) {
+            $cert->award_title = trim((string) ($data['award_title'] ?? '')) ?: null;
+        }
+        if (\Illuminate\Support\Facades\Schema::hasColumn('event_certificates', 'award_line')) {
+            $cert->award_line = trim((string) ($data['award_line'] ?? '')) ?: null;
+        }
+        $cert->save();
+        app(EventCertificateIssuerService::class)->refreshPdf($cert->fresh(['template', 'event', 'user']));
+
+        return redirect()->route('admin.events.certificates.index')
+            ->with('success', 'Certificate updated: ' . $cert->certificate_code);
+    }
+
+    public function email(string $id)
+    {
+        $cert = EventCertificate::query()->with(['user', 'template'])->findOrFail($id);
+        $error = app(EventCertificateIssuerService::class)->emailCertificate($cert);
+        if ($error) {
+            return back()->with('fail', $error);
+        }
+
+        return back()->with('success', 'Certificate emailed to the recipient.');
+    }
+
+    private function refreshedCertificate(string $id): EventCertificate
+    {
+        $cert = EventCertificate::query()->findOrFail($id);
+        try {
+            $cert = app(EventCertificateIssuerService::class)->refreshPdf($cert);
+        } catch (\Throwable $e) {
+            // Fall back to any existing file.
+        }
+
+        return $cert;
     }
 
     private function validatedTemplate(Request $request): array

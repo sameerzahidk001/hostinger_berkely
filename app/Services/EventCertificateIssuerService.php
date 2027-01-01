@@ -19,7 +19,9 @@ class EventCertificateIssuerService
         EventApplication $application,
         CertificateTemplate $template,
         ?string $certType = null,
-        bool $sendEmail = false
+        bool $sendEmail = false,
+        ?string $awardTitle = null,
+        ?string $awardLine = null
     ): EventCertificate {
         EventCertificate::ensureTable();
         CertificateTemplate::ensureTable();
@@ -36,7 +38,7 @@ class EventCertificateIssuerService
         $type = trim((string) ($certType ?: ($template->cert_type ?: 'Attendance'))) ?: 'Attendance';
         $cpd = trim((string) ($event->cpdCreditsLabel() ?: ($template->default_cpd_hours ?? '')));
 
-        $cert = EventCertificate::query()->create([
+        $payload = [
             'event_id' => $event->id,
             'event_application_id' => $application->id,
             'user_id' => $user->id,
@@ -50,7 +52,14 @@ class EventCertificateIssuerService
             'issued_at' => now(),
             'completion_date' => optional($event->starts_at)->toDateString() ?: now()->toDateString(),
             'issued_by' => Auth::guard('admin')->id() ?: Auth::id(),
-        ]);
+        ];
+        if (\Illuminate\Support\Facades\Schema::hasColumn('event_certificates', 'award_title')) {
+            $payload['award_title'] = $this->optionalAwardText($awardTitle);
+        }
+        if (\Illuminate\Support\Facades\Schema::hasColumn('event_certificates', 'award_line')) {
+            $payload['award_line'] = $this->optionalAwardText($awardLine);
+        }
+        $cert = EventCertificate::query()->create($payload);
         $cert->qr_payload = $cert->verifyUrl();
         $cert->save();
 
@@ -98,7 +107,9 @@ class EventCertificateIssuerService
             'certificate' => (object) [
                 'student_name' => $cert->recipient_name,
                 'course_title' => $cert->event_title,
-                'course_subtitle' => $cert->cert_type,
+                'course_subtitle' => '',
+                'award_title' => \Illuminate\Support\Facades\Schema::hasColumn('event_certificates', 'award_title') ? trim((string) ($cert->award_title ?? '')) : '',
+                'award_line' => \Illuminate\Support\Facades\Schema::hasColumn('event_certificates', 'award_line') ? trim((string) ($cert->award_line ?? '')) : '',
                 'programme_duration' => '',
                 'total_hours' => $credits['total_hours'],
                 'cpd_hours' => $credits['cpd_hours'],
@@ -162,7 +173,14 @@ class EventCertificateIssuerService
             . '<p>Berkeley Events</p>';
 
         try {
-            Mail::to($user->email)->send(new EventMail($user, $subject, $body));
+            $pdfBytes = (string) file_get_contents($pdfAbs);
+            Mail::to($user->email)->send(new EventMail(
+                $user,
+                $subject,
+                $body,
+                $pdfBytes !== '' ? $pdfBytes : null,
+                $cert->certificate_code . '.pdf'
+            ));
             $cert->emailed_at = now();
             $cert->save();
         } catch (\Throwable $e) {
@@ -230,6 +248,13 @@ class EventCertificateIssuerService
             'cpd_hours' => $cpd,
             'cpe_credits' => $cpe,
         ];
+    }
+
+    private function optionalAwardText(?string $value): ?string
+    {
+        $value = trim((string) $value);
+
+        return $value !== '' ? $value : null;
     }
 
     private function eventDateLabel(?\App\Models\Event $event): string

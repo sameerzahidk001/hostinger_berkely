@@ -16,6 +16,7 @@ class EventCertificate extends Model
     protected $fillable = [
         'event_id', 'event_application_id', 'user_id', 'template_id',
         'certificate_code', 'cert_type', 'recipient_name', 'event_title',
+        'award_title', 'award_line',
         'cpd_hours', 'status', 'qr_payload', 'pdf_path',
         'issued_at', 'completion_date', 'issued_by', 'emailed_at',
     ];
@@ -49,6 +50,16 @@ class EventCertificate extends Model
                     $table->unsignedBigInteger('issued_by')->nullable();
                     $table->timestamp('emailed_at')->nullable();
                     $table->timestamps();
+                });
+            }
+            if (Schema::hasTable('event_certificates') && ! Schema::hasColumn('event_certificates', 'award_title')) {
+                Schema::table('event_certificates', function (Blueprint $table) {
+                    $table->string('award_title', 255)->nullable()->after('event_title');
+                });
+            }
+            if (Schema::hasTable('event_certificates') && ! Schema::hasColumn('event_certificates', 'award_line')) {
+                Schema::table('event_certificates', function (Blueprint $table) {
+                    $table->string('award_line', 255)->nullable()->after('award_title');
                 });
             }
 

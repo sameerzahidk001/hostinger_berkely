@@ -596,6 +596,10 @@ Route::group(['middleware' => ['admin', 'restrict.delete', 'log.admin.activity']
             Route::get('/certificates/issue', [\App\Http\Controllers\Admin\EventCertificateController::class, 'create'])->name('certificates.create');
             Route::post('/certificates', [\App\Http\Controllers\Admin\EventCertificateController::class, 'store'])->name('certificates.store');
             Route::get('/certificates/{id}/download', [\App\Http\Controllers\Admin\EventCertificateController::class, 'download'])->whereNumber('id')->name('certificates.download');
+            Route::get('/certificates/{id}/preview', [\App\Http\Controllers\Admin\EventCertificateController::class, 'preview'])->whereNumber('id')->name('certificates.preview');
+            Route::get('/certificates/{id}/edit', [\App\Http\Controllers\Admin\EventCertificateController::class, 'edit'])->whereNumber('id')->name('certificates.edit');
+            Route::put('/certificates/{id}', [\App\Http\Controllers\Admin\EventCertificateController::class, 'update'])->whereNumber('id')->name('certificates.update');
+            Route::post('/certificates/{id}/email', [\App\Http\Controllers\Admin\EventCertificateController::class, 'email'])->whereNumber('id')->name('certificates.email');
             Route::get('/certificates/verify-logs', [\App\Http\Controllers\Admin\EventCertificateController::class, 'verifyLogs'])->name('certificates.verify-logs');
             Route::get('/certificate-templates', [\App\Http\Controllers\Admin\EventCertificateController::class, 'templates'])->name('certificates.templates');
             Route::get('/certificate-templates/create', [\App\Http\Controllers\Admin\EventCertificateController::class, 'createTemplate'])->name('certificates.create-template');
