@@ -434,7 +434,7 @@ class VerifyCertificateController extends Controller
                     'certificate_code' => $eventCert->certificate_code,
                     'student_name' => $eventCert->recipient_name,
                     'course_title' => $eventCert->event_title,
-                    'course_subtitle' => $eventCert->cert_type,
+                    'course_subtitle' => '',
                     'cpd_hours' => $credits['cpd_credits'],
                     'status' => $eventCert->status,
                     'qr_payload' => $eventCert->qr_payload,
@@ -446,6 +446,8 @@ class VerifyCertificateController extends Controller
                 $proxy->id = $eventCert->id;
                 $proxy->exists = true;
                 $proxy->event_certificate = true;
+                $proxy->award_title = trim((string) ($eventCert->award_title ?? ''));
+                $proxy->award_line = trim((string) ($eventCert->award_line ?? ''));
                 $proxy->total_hours = $credits['total_hours'];
                 $proxy->cpe_credits = $credits['cpe_credits'];
                 $proxy->event_type_label = $event ? $event->eventTypeLabel() : '';

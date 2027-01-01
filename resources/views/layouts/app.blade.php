@@ -449,6 +449,8 @@
     $headerMenuGroup = $headerBrand['menu_group'] ?: (string) ($settings->header_menu ?? '');
     $headerHomeUrl = $headerBrand['home_url'] ?: url('/');
     $isPathSite = ! empty($headerBrand['branding']);
+    $headerPathRoot = explode('/', trim(request()->path(), '/'))[0] ?? '';
+    $isEventsSite = $isPathSite && $headerPathRoot === 'events';
     // Enquire / contact CTA is school-site only — hide on Journal / Events path sites.
     $showHeaderEnquire = ! $isPathSite && $settings && (string) ($settings->header_button ?? '') === '1';
 @endphp
@@ -522,6 +524,16 @@
                             return in_array($name, ['login', 'register', 'sign in', 'sign up', 'log in'], true);
                         })->values();
                     }
+                    if ($isEventsSite) {
+                        $filteredMenus = $filteredMenus->reject(function ($menu) {
+                            return strcasecmp(trim((string) $menu->name), 'Register') === 0;
+                        })->values();
+                    }
+                    $eventsMenuHasVerify = $filteredMenus->contains(function ($menu) {
+                        $name = strtolower(trim((string) $menu->name));
+                        $link = strtolower((string) $menu->link);
+                        return str_contains($name, 'verify') || str_contains($link, 'ecert-verify');
+                    });
                 @endphp
                 @foreach($filteredMenus as $menu)
                     <li class="site-header-menu-item relative group flex items-center justify-center">
@@ -557,6 +569,11 @@
                         @endif
                     </li>
                 @endforeach
+                @if($isEventsSite && ! $eventsMenuHasVerify)
+                    <li class="site-header-menu-item relative group flex items-center justify-center">
+                        <a href="{{ url('/ecert-verify') }}" class="active:underline decoration-crimson underline-offset-4">Verify Certificate</a>
+                    </li>
+                @endif
 
                 <li class="site-header-actions list-none relative flex items-center justify-center gap-3">
                     @if($showHeaderEnquire)
@@ -587,7 +604,7 @@
                     @endif
 
                     @guest
-                        @if($settings && $settings->register == '1')
+                        @if($settings && $settings->register == '1' && ! $isEventsSite)
                             <a href="{{ function_exists('path_register_url') ? path_register_url() : route('register') }}"
                                 class="hidden min-[980px]:inline-flex items-center py-2 active:underline decoration-crimson underline-offset-4">
                                 {{ $settings->register_text ?? 'Register' }}
@@ -637,6 +654,16 @@
                             return in_array($name, ['login', 'register', 'sign in', 'sign up', 'log in'], true);
                         })->values();
                     }
+                    if ($isEventsSite) {
+                        $filteredMenus = $filteredMenus->reject(function ($menu) {
+                            return strcasecmp(trim((string) $menu->name), 'Register') === 0;
+                        })->values();
+                    }
+                    $eventsMenuHasVerify = $filteredMenus->contains(function ($menu) {
+                        $name = strtolower(trim((string) $menu->name));
+                        $link = strtolower((string) $menu->link);
+                        return str_contains($name, 'verify') || str_contains($link, 'ecert-verify');
+                    });
                 @endphp
                 @foreach($filteredMenus as $key => $menu)
 
@@ -659,6 +686,9 @@
                         <a href="{{ public_menu_href($menu->link) }}" class="text-white py-1.5" @if(menu_link_target($menu) === '_blank') target="_blank" rel="noopener" @endif>{{ $menu->name }}</a>
                     @endif
                 @endforeach
+                @if($isEventsSite && ! $eventsMenuHasVerify)
+                    <a href="{{ url('/ecert-verify') }}" class="text-white py-1.5">Verify Certificate</a>
+                @endif
                 @if($showHeaderEnquire)
                     <a href="{{ $settings->header_button_url }}"
                         class="text-white py-1.5">{{ $settings->header_button_text }}</a>
@@ -672,7 +702,7 @@
                     @if($settings && $settings->login == '1' && ! $mobileHasLogin)
                         <a href="{{ function_exists('path_login_url') ? path_login_url() : route('login') }}" class="text-white py-1.5">Login</a>
                     @endif
-                    @if($settings && $settings->register == '1' && ! $mobileHasRegister)
+                    @if($settings && $settings->register == '1' && ! $mobileHasRegister && ! $isEventsSite)
                         <a href="{{ function_exists('path_register_url') ? path_register_url() : route('register') }}" class="text-white py-1.5">{{ $settings->register_text ?? 'Register' }}</a>
                     @endif
                     <a href="{{ function_exists('path_login_url') ? path_login_url() : route('login') }}" class="text-white py-1.5">My Account</a>
