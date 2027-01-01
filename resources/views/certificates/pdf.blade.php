@@ -159,10 +159,6 @@
     height: 8mm;
     background: #c3b49a;
   }
-  @if($eventCertificate && $landscape)
-  .credit-row td { padding: 1.1mm 2mm 1.2mm; }
-  .credit-row td.div span { height: 7mm; }
-  @endif
   .credit-row strong {
     display: block;
     margin-top: 1.2mm;
@@ -171,8 +167,14 @@
     font-weight: bold;
     white-space: nowrap;
   }
+  @if($eventCertificate && $landscape)
+  .credit-row { margin-top: 0.4mm; }
+  .credit-row td { padding: 0.2mm 2mm 0.2mm; }
+  .credit-row td.div span { height: 5mm; }
+  .credit-row strong { margin-top: 0.2mm; }
+  @endif
   .award-date {
-    margin-top: {{ $eventCertificate && $landscape ? '0.5mm' : ($landscape ? ($schoolCertificate ? '1.5mm' : '4mm') : ($schoolCertificate ? '10mm' : '5mm')) }};
+    margin-top: {{ $eventCertificate ? ($landscape ? '0.2mm' : '4mm') : ($landscape ? ($schoolCertificate ? '1.5mm' : '4mm') : ($schoolCertificate ? '10mm' : '5mm')) }};
     text-align: center;
     font-size: 12px;
     color: #4b5563;
