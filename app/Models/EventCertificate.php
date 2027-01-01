@@ -82,7 +82,23 @@ class EventCertificate extends Model
 
     public function verifyUrl(): string
     {
-        return url('/ecert-verify/' . rawurlencode((string) $this->certificate_code));
+        $url = url('/ecert-verify/' . rawurlencode((string) $this->certificate_code));
+        $memberId = $this->memberId();
+        if ($memberId !== '') {
+            $url .= '?sid=' . rawurlencode($memberId);
+        }
+
+        return $url;
+    }
+
+    public function memberId(): string
+    {
+        $user = $this->relationLoaded('user') ? $this->user : $this->user()->first();
+        if ($user && method_exists($user, 'eventMembershipNumber')) {
+            return trim((string) $user->eventMembershipNumber());
+        }
+
+        return '';
     }
 
     public function event()

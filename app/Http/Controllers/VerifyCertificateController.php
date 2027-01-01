@@ -167,7 +167,7 @@ class VerifyCertificateController extends Controller
             'student_number' => 'required|string|max:100',
             'code' => 'required|string|max:80',
         ], [
-            'student_number.required' => 'Enter the Student ID.',
+            'student_number.required' => 'Enter the Student ID or Member ID.',
             'code.required' => 'Enter the Certification ID.',
         ]);
 
@@ -391,21 +391,66 @@ class VerifyCertificateController extends Controller
                 });
             if ($eventCert) {
                 // Store a synthetic LMS-shaped object on request for verify views that expect LmsCertificate fields.
+                $eventCert->loadMissing(['event', 'user', 'template']);
+                $credits = ['total_hours' => '', 'cpd_credits' => '', 'cpe_credits' => ''];
+                $event = $eventCert->event;
+                if ($event && $event->starts_at && $event->ends_at && $event->ends_at->gt($event->starts_at) && function_exists('certificate_format_duration')) {
+                    $minutes = (int) $event->starts_at->diffInMinutes($event->ends_at);
+                    if ($minutes > 0) {
+                        $calc = function_exists('certificate_credits_from_hours')
+                            ? certificate_credits_from_hours(certificate_format_duration($minutes))
+                            : null;
+                        if (is_array($calc)) {
+                            $credits = [
+                                'total_hours' => (string) ($calc['total_hours'] ?? ''),
+                                'cpd_credits' => (string) ($calc['cpd_credits'] ?? ''),
+                                'cpe_credits' => (string) ($calc['cpe_credits'] ?? ''),
+                            ];
+                        }
+                    }
+                }
+                $venueParts = [];
+                if ($event) {
+                    foreach ([$event->venue ?? '', $event->city ?? '', $event->country ?? ''] as $part) {
+                        $part = trim((string) $part);
+                        if ($part !== '' && ! in_array($part, $venueParts, true)) {
+                            $venueParts[] = $part;
+                        }
+                    }
+                }
+                $eventDate = '';
+                if ($event && $event->starts_at) {
+                    $tz = $event->timezone ?: config('app.timezone');
+                    $start = $event->starts_at->copy()->timezone($tz);
+                    $eventDate = $start->format('d F Y');
+                    if ($event->ends_at) {
+                        $end = $event->ends_at->copy()->timezone($tz);
+                        if (! $start->isSameDay($end)) {
+                            $eventDate = $start->format('d F Y') . ' – ' . $end->format('d F Y');
+                        }
+                    }
+                }
                 $proxy = new LmsCertificate([
                     'certificate_code' => $eventCert->certificate_code,
                     'student_name' => $eventCert->recipient_name,
                     'course_title' => $eventCert->event_title,
                     'course_subtitle' => $eventCert->cert_type,
-                    'cpd_hours' => $eventCert->cpd_hours,
+                    'cpd_hours' => $credits['cpd_credits'],
                     'status' => $eventCert->status,
                     'qr_payload' => $eventCert->qr_payload,
                     'pdf_path' => $eventCert->pdf_path,
                     'issued_at' => $eventCert->issued_at,
                     'completion_date' => $eventCert->completion_date,
-                    'student_number' => '',
+                    'student_number' => $eventCert->memberId(),
                 ]);
                 $proxy->id = $eventCert->id;
                 $proxy->exists = true;
+                $proxy->event_certificate = true;
+                $proxy->total_hours = $credits['total_hours'];
+                $proxy->cpe_credits = $credits['cpe_credits'];
+                $proxy->event_type_label = $event ? $event->eventTypeLabel() : '';
+                $proxy->event_date_label = $eventDate;
+                $proxy->event_venue_label = implode(', ', $venueParts);
 
                 return $proxy;
             }
@@ -427,10 +472,22 @@ class VerifyCertificateController extends Controller
             ->orWhereRaw('LOWER(certificate_code) = ?', [strtolower($code)])
             ->get();
 
-        return $candidates->first(function (LmsCertificate $cert) use ($codeNorm, $studentNorm) {
+        $found = $candidates->first(function (LmsCertificate $cert) use ($codeNorm, $studentNorm) {
             return $this->normId((string) $cert->certificate_code) === $codeNorm
                 && $this->normId((string) $cert->student_number) === $studentNorm;
         });
+        if ($found) {
+            return $found;
+        }
+
+        $eventCert = $this->findByCode($code);
+        if ($eventCert && ! empty($eventCert->event_certificate)
+            && $this->normId((string) $eventCert->certificate_code) === $codeNorm
+            && $this->normId((string) $eventCert->student_number) === $studentNorm) {
+            return $eventCert;
+        }
+
+        return null;
     }
 
     protected function normId(string $value): string

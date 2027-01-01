@@ -109,12 +109,12 @@
   .course .main { font-size: {{ $landscape ? '18px' : '19px' }}; font-weight: bold; margin: 0; }
   .course .sub { font-size: 12px; margin: 4px 0 0; color: #374151; }
   .course.event .sub { margin-top: 2px; }
-  .course .detail { font-size: 11px; margin: 0.7mm 0 0; line-height: 1.25; color: #374151; }
+  .course .detail { font-size: 11px; margin: {{ $eventCertificate && $landscape ? '0.45mm' : '0.7mm' }} 0 0; line-height: 1.25; color: #374151; }
   .credit-row.three { margin-left: auto; margin-right: auto; }
   .credit-row.three td { width: 32%; }
   .meta {
     position: absolute;
-    top: {{ $eventCertificate ? ($landscape ? '112.2mm' : '152mm') : ($landscape ? ($schoolCertificate ? '105mm' : '102mm') : ($schoolCertificate ? '144mm' : '144mm')) }};
+    top: {{ $eventCertificate ? ($landscape ? '115.4mm' : '154mm') : ($landscape ? ($schoolCertificate ? '105mm' : '102mm') : ($schoolCertificate ? '144mm' : '144mm')) }};
     left: {{ $landscape ? '28mm' : '22mm' }};
     right: {{ $landscape ? '28mm' : '22mm' }};
     text-align: center;
@@ -158,7 +158,7 @@
     background: #c3b49a;
   }
   @if($eventCertificate && $landscape)
-  .credit-row td { padding: 1.7mm 2mm 1.8mm; }
+  .credit-row td { padding: 1.3mm 2mm 1.4mm; }
   .credit-row td.div span { height: 7mm; }
   @endif
   .credit-row strong {
@@ -170,7 +170,7 @@
     white-space: nowrap;
   }
   .award-date {
-    margin-top: {{ $eventCertificate && $landscape ? '1.1mm' : ($landscape ? ($schoolCertificate ? '1.5mm' : '4mm') : ($schoolCertificate ? '10mm' : '5mm')) }};
+    margin-top: {{ $eventCertificate && $landscape ? '0.7mm' : ($landscape ? ($schoolCertificate ? '1.5mm' : '4mm') : ($schoolCertificate ? '10mm' : '5mm')) }};
     text-align: center;
     font-size: 12px;
     color: #4b5563;
@@ -308,17 +308,14 @@
         <p class="sub">{{ $certificate->course_subtitle }}</p>
       @endif
       @if($eventCertificate)
-        @php
-          $eventMetaLine = trim(implode(' · ', array_filter([
-            trim((string) ($certificate->event_type_label ?? '')),
-            trim((string) ($certificate->event_date_label ?? '')),
-          ])));
-        @endphp
-        @if($eventMetaLine !== '')
-          <p class="detail">{{ $eventMetaLine }}</p>
+        @if(trim((string) ($certificate->event_type_label ?? '')) !== '')
+          <p class="detail">Event Type: {{ $certificate->event_type_label }}</p>
+        @endif
+        @if(trim((string) ($certificate->event_date_label ?? '')) !== '')
+          <p class="detail">Event Date: {{ $certificate->event_date_label }}</p>
         @endif
         @if(!empty($certificate->event_venue_label))
-          <p class="detail">{{ $certificate->event_venue_label }}</p>
+          <p class="detail">Venue: {{ $certificate->event_venue_label }}</p>
         @endif
       @endif
     </div>
@@ -377,7 +374,7 @@
     <div class="verify">
       <div class="verify-title">{{ $template->verify_heading ?: 'CERTIFICATE VERIFICATION' }}</div>
       <div class="verify-meta">
-        STUDENT ID: {{ $certificate->student_number ?: '—' }}
+        {{ $eventCertificate ? 'MEMBER ID' : 'STUDENT ID' }}: {{ $certificate->student_number ?: '—' }}
         &nbsp;&nbsp;&nbsp;
         CERTIFICATION ID: {{ $certificate->certificate_code }}<br>
         {{ $template->footer_org_line ?: 'Berkeley School of Business, Arts & Sciences Ltd. | UKPRN: 10101119' }}<br>

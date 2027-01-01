@@ -602,6 +602,11 @@ Route::group(['middleware' => ['admin', 'restrict.delete', 'log.admin.activity']
             Route::post('/certificate-templates', [\App\Http\Controllers\Admin\EventCertificateController::class, 'storeTemplate'])->name('certificates.store-template');
             Route::get('/certificate-templates/{id}/edit', [\App\Http\Controllers\Admin\EventCertificateController::class, 'editTemplate'])->whereNumber('id')->name('certificates.edit-template');
             Route::put('/certificate-templates/{id}', [\App\Http\Controllers\Admin\EventCertificateController::class, 'updateTemplate'])->whereNumber('id')->name('certificates.update-template');
+            Route::delete('/certificate-templates/{id}', [\App\Http\Controllers\Admin\EventCertificateController::class, 'destroyTemplate'])->whereNumber('id')->name('certificates.destroy-template');
+            Route::get('/certificate-templates/{id}/image/{slot}', [\App\Http\Controllers\Admin\EventCertificateController::class, 'previewTemplateImage'])
+                ->whereNumber('id')
+                ->where('slot', 'background|logo|seal')
+                ->name('certificates.template-image');
             Route::get('/reviews', [\App\Http\Controllers\Admin\EventReviewController::class, 'index'])->name('reviews.index');
             Route::put('/reviews/{id}', [\App\Http\Controllers\Admin\EventReviewController::class, 'update'])->whereNumber('id')->name('reviews.update');
             Route::post('/reviews/{id}/testimonial', [\App\Http\Controllers\Admin\EventTestimonialController::class, 'pushReview'])->whereNumber('id')->name('reviews.testimonial');
