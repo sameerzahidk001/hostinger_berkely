@@ -93,7 +93,7 @@ class EventCertificate extends Model
 
     public function verifyUrl(): string
     {
-        $url = url('/ecert-verify/' . rawurlencode((string) $this->certificate_code));
+        $url = url('/events/ecert-verify/' . rawurlencode((string) $this->certificate_code));
         $memberId = $this->memberId();
         if ($memberId !== '') {
             $url .= '?sid=' . rawurlencode($memberId);

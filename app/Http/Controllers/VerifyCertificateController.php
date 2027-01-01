@@ -24,7 +24,7 @@ class VerifyCertificateController extends Controller
         $inputCode = rawurldecode($inputCode);
         $sid = trim((string) ($request->query('sid') ?: $request->input('student_number', '')));
         $sid = rawurldecode($sid);
-        $scan = $request->session()->get('ecert_scan', []);
+        $scan = $request->session()->get($this->sessionKey($request, 'ecert_scan'), []);
         if ($inputCode === '') {
             $inputCode = trim((string) ($scan['code'] ?? ''));
         }
@@ -32,18 +32,27 @@ class VerifyCertificateController extends Controller
             $sid = trim((string) ($scan['student_number'] ?? ''));
         }
         if ($inputCode !== '' && $sid === '') {
-            $matched = $this->findByCode($inputCode);
+            $matched = $this->findByCode($request, $inputCode);
             $sid = trim((string) ($matched->student_number ?? ''));
         }
-        $request->session()->put('ecert_scan', [
+        $request->session()->put($this->sessionKey($request, 'ecert_scan'), [
             'code' => $inputCode,
             'student_number' => $sid,
         ]);
 
+        if (! $this->isEventsVerify($request) && $inputCode !== '' && $this->findEventCertificate($inputCode)) {
+            $target = url('/events/ecert-verify/' . rawurlencode($inputCode));
+            if ($sid !== '') {
+                $target .= '?sid=' . rawurlencode($sid);
+            }
+
+            return redirect()->to($target);
+        }
+
         $verifierReady = $this->verifierFromSession($request) !== null;
         $hasScanInUrl = trim((string) ($code ?: $request->query('sid', ''))) !== '';
         if (! $verifierReady && $hasScanInUrl) {
-            return redirect()->to(url('/ecert-verify'));
+            return redirect()->to($this->verifyHome($request));
         }
 
         return $this->verifyView($request, $verifierReady ? $inputCode : '', null, null, [
@@ -67,30 +76,30 @@ class VerifyCertificateController extends Controller
         ]);
 
         $email = strtolower(trim((string) $request->input('verifier_email')));
-        $lastSent = (int) $request->session()->get('ecert_otp_sent_at', 0);
+        $lastSent = (int) $request->session()->get($this->sessionKey($request, 'ecert_otp_sent_at'), 0);
         if ($lastSent > 0 && (time() - $lastSent) < 60) {
-            return redirect()->to(url('/ecert-verify'))
+            return redirect()->to($this->verifyHome($request))
                 ->withInput($request->except('otp'))
                 ->with('fail', 'Please wait a minute before requesting another OTP.');
         }
 
-        $sends = (int) $request->session()->get('ecert_otp_sends', 0);
+        $sends = (int) $request->session()->get($this->sessionKey($request, 'ecert_otp_sends'), 0);
         if ($sends >= 8) {
-            return redirect()->to(url('/ecert-verify'))
+            return redirect()->to($this->verifyHome($request))
                 ->withInput($request->except('otp'))
                 ->with('fail', 'Too many OTP requests. Wait and try again later.');
         }
 
         $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-        $request->session()->put('ecert_otp', [
+        $request->session()->put($this->sessionKey($request, 'ecert_otp'), [
             'email' => $email,
             'hash' => Hash::make($email.'|'.$code),
             'expires_at' => now()->addMinutes(10)->timestamp,
             'attempts' => 0,
         ]);
-        $request->session()->forget('ecert_otp_ok');
-        $request->session()->put('ecert_otp_sent_at', time());
-        $request->session()->put('ecert_otp_sends', $sends + 1);
+        $request->session()->forget($this->sessionKey($request, 'ecert_otp_ok'));
+        $request->session()->put($this->sessionKey($request, 'ecert_otp_sent_at'), time());
+        $request->session()->put($this->sessionKey($request, 'ecert_otp_sends'), $sends + 1);
 
         $name = trim((string) $request->input('verifier_name', ''));
         $greeting = $name !== '' ? e($name) : 'there';
@@ -103,14 +112,14 @@ class VerifyCertificateController extends Controller
             $guest = (object) ['email' => $email, 'name' => $name !== '' ? $name : 'Verifier'];
             Mail::to($email)->send(new UserMail($guest, 'Your certificate verification code', $body));
         } catch (\Throwable $e) {
-            $request->session()->forget('ecert_otp');
+            $request->session()->forget($this->sessionKey($request, 'ecert_otp'));
 
-            return redirect()->to(url('/ecert-verify'))
+            return redirect()->to($this->verifyHome($request))
                 ->withInput($request->except('otp'))
                 ->with('fail', 'The OTP email could not be sent. Check the email address and try again.');
         }
 
-        return redirect()->to(url('/ecert-verify'))
+        return redirect()->to($this->verifyHome($request))
             ->withInput($request->except('otp'))
             ->with('success', 'OTP sent to '.$email.'. Enter the code, then submit your details.');
     }
@@ -138,18 +147,20 @@ class VerifyCertificateController extends Controller
         if (! $this->otpMatchesEmail($request, $email)) {
             $otpError = $this->consumeOtp($request, $email, trim((string) $request->input('otp', '')));
             if ($otpError !== null) {
-                return redirect()->to(url('/ecert-verify'))
+                return redirect()->to($this->verifyHome($request))
                     ->withInput($request->except('otp'))
                     ->withErrors(['otp' => $otpError]);
             }
         }
 
-        $request->session()->put('ecert_otp_ok', $email);
-        $request->session()->forget('ecert_otp');
-        $request->session()->put('ecert_verifier', $data);
+        $request->session()->put($this->sessionKey($request, 'ecert_otp_ok'), $email);
+        $request->session()->forget($this->sessionKey($request, 'ecert_otp'));
+        $request->session()->put($this->sessionKey($request, 'ecert_verifier'), $data);
 
-        return redirect()->to(url('/ecert-verify'))
-            ->with('success', 'Details submitted. Enter the Certification Number and Student ID to check the certificate.');
+        $idLabel = $this->isEventsVerify($request) ? 'Member ID' : 'Student ID';
+
+        return redirect()->to($this->verifyHome($request))
+            ->with('success', 'Details submitted. Enter the Certification Number and '.$idLabel.' to check the certificate.');
     }
 
     public function check(Request $request)
@@ -159,21 +170,22 @@ class VerifyCertificateController extends Controller
 
         $verifier = $this->verifierFromSession($request);
         if (! $verifier) {
-            return redirect()->to(url('/ecert-verify'))
+            return redirect()->to($this->verifyHome($request))
                 ->with('fail', 'Fill in your details, verify your email with the OTP, then submit before checking a certificate.');
         }
 
+        $idLabel = $this->isEventsVerify($request) ? 'Member ID' : 'Student ID';
         $data = $request->validate([
             'student_number' => 'required|string|max:100',
             'code' => 'required|string|max:80',
         ], [
-            'student_number.required' => 'Enter the Student ID or Member ID.',
+            'student_number.required' => 'Enter the '.$idLabel.'.',
             'code.required' => 'Enter the Certification ID.',
         ]);
 
         $inputCode = trim((string) $data['code']);
         $studentNumber = trim((string) $data['student_number']);
-        $certificate = $this->matchCertificate($inputCode, $studentNumber);
+        $certificate = $this->matchCertificate($request, $inputCode, $studentNumber);
 
         if (! $certificate) {
             $result = 'not_found';
@@ -220,7 +232,10 @@ class VerifyCertificateController extends Controller
 
     protected function verifyView(Request $request, string $code, $certificate, ?string $result, array $old)
     {
-        $copy = app(CertificateVerifyCopyService::class)->get();
+        $eventsVerify = $this->isEventsVerify($request);
+        $copy = $eventsVerify
+            ? $this->eventsVerifyCopy()
+            : app(CertificateVerifyCopyService::class)->get();
         $verifierReady = $this->verifierFromSession($request) !== null;
         if ($verifierReady) {
             $sessionVerifier = $this->verifierFromSession($request);
@@ -229,7 +244,7 @@ class VerifyCertificateController extends Controller
                     $old[$key] = $value;
                 }
             }
-            $scan = $request->session()->get('ecert_scan', []);
+            $scan = $request->session()->get($this->sessionKey($request, 'ecert_scan'), []);
             if ($code === '') {
                 $code = trim((string) ($scan['code'] ?? ''));
             }
@@ -243,7 +258,7 @@ class VerifyCertificateController extends Controller
 
         $cmsPage = null;
         try {
-            $cmsPage = Page::findVerifyCertificatePage();
+            $cmsPage = $eventsVerify ? null : Page::findVerifyCertificatePage();
             if ($cmsPage) {
                 $cmsPage->load('sections');
                 $cmsPage->setRelation(
@@ -289,13 +304,15 @@ class VerifyCertificateController extends Controller
             'copy' => $copy,
             'verifierReady' => $verifierReady,
             'otpVerified' => $otpVerified,
-            'otpPending' => is_array($request->session()->get('ecert_otp')),
+            'otpPending' => is_array($request->session()->get($this->sessionKey($request, 'ecert_otp'))),
+            'eventsVerify' => $eventsVerify,
+            'verifyBase' => $eventsVerify ? '/events/ecert-verify' : '/ecert-verify',
         ]);
     }
 
     protected function otpMatchesEmail(Request $request, string $email): bool
     {
-        $ok = strtolower(trim((string) $request->session()->get('ecert_otp_ok', '')));
+        $ok = strtolower(trim((string) $request->session()->get($this->sessionKey($request, 'ecert_otp_ok'), '')));
 
         return $ok !== '' && hash_equals($ok, strtolower(trim($email)));
     }
@@ -306,7 +323,7 @@ class VerifyCertificateController extends Controller
             return 'Enter the OTP sent to your email address.';
         }
 
-        $payload = $request->session()->get('ecert_otp');
+        $payload = $request->session()->get($this->sessionKey($request, 'ecert_otp'));
         if (! is_array($payload) || trim((string) ($payload['hash'] ?? '')) === '') {
             return 'Send OTP to your email address first.';
         }
@@ -317,21 +334,21 @@ class VerifyCertificateController extends Controller
         }
 
         if ((int) ($payload['expires_at'] ?? 0) < time()) {
-            $request->session()->forget('ecert_otp');
+            $request->session()->forget($this->sessionKey($request, 'ecert_otp'));
 
             return 'That OTP has expired. Send a new one.';
         }
 
         $attempts = (int) ($payload['attempts'] ?? 0);
         if ($attempts >= 8) {
-            $request->session()->forget('ecert_otp');
+            $request->session()->forget($this->sessionKey($request, 'ecert_otp'));
 
             return 'Too many incorrect OTP attempts. Send a new code.';
         }
 
         if (! Hash::check(strtolower(trim($email)).'|'.$otp, (string) $payload['hash'])) {
             $payload['attempts'] = $attempts + 1;
-            $request->session()->put('ecert_otp', $payload);
+            $request->session()->put($this->sessionKey($request, 'ecert_otp'), $payload);
 
             return 'That OTP is not correct. Check the code and try again.';
         }
@@ -341,7 +358,7 @@ class VerifyCertificateController extends Controller
 
     protected function verifierFromSession(Request $request): ?array
     {
-        $row = $request->session()->get('ecert_verifier');
+        $row = $request->session()->get($this->sessionKey($request, 'ecert_verifier'));
         if (! is_array($row)) {
             return null;
         }
@@ -359,7 +376,49 @@ class VerifyCertificateController extends Controller
         return $row;
     }
 
-    protected function findByCode(string $code): ?LmsCertificate
+    protected function isEventsVerify(Request $request): bool
+    {
+        $path = strtolower(trim($request->path(), '/'));
+
+        return $path === 'events/ecert-verify' || str_starts_with($path, 'events/ecert-verify/');
+    }
+
+    protected function verifyHome(Request $request): string
+    {
+        return url($this->isEventsVerify($request) ? '/events/ecert-verify' : '/ecert-verify');
+    }
+
+    protected function sessionKey(Request $request, string $name): string
+    {
+        return $this->isEventsVerify($request) ? 'events_' . $name : $name;
+    }
+
+    protected function eventsVerifyCopy(): array
+    {
+        return [
+            'title' => 'Verify Certificate',
+            'html' => '<p>To verify an event e-certificate, scan the QR code at the bottom of the document using your smartphone camera. Alternatively, visit the Berkeley Events e-Certificate Verification Portal and enter the member’s Certificate Reference Number and Member ID. You will be asked to provide your details and the reason for verification. Once your information and email address have been verified, you can proceed to verify the e-certificate.</p>'
+                . '<p><b>Steps for Certificate Verification:</b></p>'
+                . '<ol class="list-decimal list-inside">'
+                . '<li>Fill in your information</li>'
+                . '<li>Verify your email address with the OTP sent to your email address</li>'
+                . '<li>Submit your details</li>'
+                . '<li>Enter the Certification Number and Member ID</li>'
+                . '<li>Check the Certificate details.</li>'
+                . '</ol>',
+        ];
+    }
+
+    protected function findByCode(Request $request, string $code): ?LmsCertificate
+    {
+        if ($this->isEventsVerify($request)) {
+            return $this->findEventCertificate($code);
+        }
+
+        return $this->findSchoolCertificate($code);
+    }
+
+    protected function findSchoolCertificate(string $code): ?LmsCertificate
     {
         $code = trim($code);
         if ($code === '') {
@@ -372,14 +431,20 @@ class VerifyCertificateController extends Controller
             ->orWhereRaw('LOWER(certificate_code) = ?', [strtolower($code)])
             ->get();
 
-        $found = $candidates->first(function (LmsCertificate $cert) use ($codeNorm) {
+        return $candidates->first(function (LmsCertificate $cert) use ($codeNorm) {
             return $this->normId((string) $cert->certificate_code) === $codeNorm;
         });
-        if ($found) {
-            return $found;
+    }
+
+    protected function findEventCertificate(string $code): ?LmsCertificate
+    {
+        $code = trim($code);
+        if ($code === '') {
+            return null;
         }
 
-        // Event certificates share the public verify page; adapt into LmsCertificate-like display via redirect payload.
+        $codeNorm = $this->normId($code);
+
         if (class_exists(\App\Models\EventCertificate::class)) {
             \App\Models\EventCertificate::ensureTable();
             $eventCert = \App\Models\EventCertificate::query()
@@ -461,11 +526,22 @@ class VerifyCertificateController extends Controller
         return null;
     }
 
-    protected function matchCertificate(string $code, string $studentNumber): ?LmsCertificate
+    protected function matchCertificate(Request $request, string $code, string $studentNumber): ?LmsCertificate
     {
         $codeNorm = $this->normId($code);
         $studentNorm = $this->normId($studentNumber);
         if ($codeNorm === '' || $studentNorm === '') {
+            return null;
+        }
+
+        if ($this->isEventsVerify($request)) {
+            $eventCert = $this->findEventCertificate($code);
+            if ($eventCert && ! empty($eventCert->event_certificate)
+                && $this->normId((string) $eventCert->certificate_code) === $codeNorm
+                && $this->normId((string) $eventCert->student_number) === $studentNorm) {
+                return $eventCert;
+            }
+
             return null;
         }
 
@@ -474,22 +550,10 @@ class VerifyCertificateController extends Controller
             ->orWhereRaw('LOWER(certificate_code) = ?', [strtolower($code)])
             ->get();
 
-        $found = $candidates->first(function (LmsCertificate $cert) use ($codeNorm, $studentNorm) {
+        return $candidates->first(function (LmsCertificate $cert) use ($codeNorm, $studentNorm) {
             return $this->normId((string) $cert->certificate_code) === $codeNorm
                 && $this->normId((string) $cert->student_number) === $studentNorm;
         });
-        if ($found) {
-            return $found;
-        }
-
-        $eventCert = $this->findByCode($code);
-        if ($eventCert && ! empty($eventCert->event_certificate)
-            && $this->normId((string) $eventCert->certificate_code) === $codeNorm
-            && $this->normId((string) $eventCert->student_number) === $studentNorm) {
-            return $eventCert;
-        }
-
-        return null;
     }
 
     protected function normId(string $value): string
