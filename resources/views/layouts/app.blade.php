@@ -529,11 +529,6 @@
                             return strcasecmp(trim((string) $menu->name), 'Register') === 0;
                         })->values();
                     }
-                    $eventsMenuHasVerify = $filteredMenus->contains(function ($menu) {
-                        $name = strtolower(trim((string) $menu->name));
-                        $link = strtolower((string) $menu->link);
-                        return str_contains($name, 'verify') || str_contains($link, 'ecert-verify');
-                    });
                 @endphp
                 @foreach($filteredMenus as $menu)
                     <li class="site-header-menu-item relative group flex items-center justify-center">
@@ -569,11 +564,6 @@
                         @endif
                     </li>
                 @endforeach
-                @if($isEventsSite && ! $eventsMenuHasVerify)
-                    <li class="site-header-menu-item relative group flex items-center justify-center">
-                        <a href="{{ url('/events/ecert-verify') }}" class="active:underline decoration-crimson underline-offset-4">Verify e-Certificate</a>
-                    </li>
-                @endif
 
                 <li class="site-header-actions list-none relative flex items-center justify-center gap-3">
                     @if($showHeaderEnquire)
@@ -659,11 +649,6 @@
                             return strcasecmp(trim((string) $menu->name), 'Register') === 0;
                         })->values();
                     }
-                    $eventsMenuHasVerify = $filteredMenus->contains(function ($menu) {
-                        $name = strtolower(trim((string) $menu->name));
-                        $link = strtolower((string) $menu->link);
-                        return str_contains($name, 'verify') || str_contains($link, 'ecert-verify');
-                    });
                 @endphp
                 @foreach($filteredMenus as $key => $menu)
 
@@ -686,9 +671,6 @@
                         <a href="{{ public_menu_href($menu->link) }}" class="text-white py-1.5" @if(menu_link_target($menu) === '_blank') target="_blank" rel="noopener" @endif>{{ $menu->name }}</a>
                     @endif
                 @endforeach
-                @if($isEventsSite && ! $eventsMenuHasVerify)
-                    <a href="{{ url('/events/ecert-verify') }}" class="text-white py-1.5">Verify e-Certificate</a>
-                @endif
                 @if($showHeaderEnquire)
                     <a href="{{ $settings->header_button_url }}"
                         class="text-white py-1.5">{{ $settings->header_button_text }}</a>

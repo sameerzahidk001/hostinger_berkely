@@ -102,7 +102,10 @@ class MenuController extends Controller
         }
 
         try {
+            Page::ensureVerifyCertificatePage();
+            Page::ensureEventsVerifyCertificatePage();
             $pages = Page::query()
+                ->with('parent')
                 ->where(function ($query) use ($q) {
                     $query->where('page_name', 'like', '%' . $q . '%')
                         ->orWhere('url', 'like', '%' . $q . '%');
@@ -110,13 +113,13 @@ class MenuController extends Controller
                 ->orderBy('page_name')
                 ->orderBy('id')
                 ->limit(20)
-                ->get(['id', 'page_name', 'url']);
+                ->get(['id', 'page_name', 'url', 'parent_id']);
         } catch (\Throwable $e) {
             return response()->json([]);
         }
 
         return response()->json($pages->map(function (Page $page) {
-            $path = ltrim((string) ($page->url ?? ''), '/');
+            $path = ltrim((string) ($page->full_url ?: $page->url), '/');
 
             return [
                 'id' => $page->id,

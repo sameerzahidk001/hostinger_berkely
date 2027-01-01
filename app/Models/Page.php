@@ -71,6 +71,9 @@ class Page extends Model
                 $q->whereIn('url', ['ecert-verify', 'verify-certificate'])
                     ->orWhere('page_name', 'Verify Certificate');
             })
+            ->where(function ($q) {
+                $q->whereNull('parent_id')->orWhere('parent_id', 0);
+            })
             ->orderByRaw("CASE WHEN url IN ('ecert-verify','verify-certificate') THEN 0 ELSE 1 END")
             ->orderBy('id')
             ->first();
@@ -88,6 +91,44 @@ class Page extends Model
             $page->page_name = 'Verify Certificate';
             $page->url = 'ecert-verify';
             $page->parent_id = null;
+            $page->save();
+            if (function_exists('assign_column_if_exists')) {
+                assign_column_if_exists($page, 'status', 1);
+                if ($page->isDirty()) {
+                    $page->save();
+                }
+            }
+
+            return $page->fresh() ?: $page;
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    public static function ensureEventsVerifyCertificatePage(): ?self
+    {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('pages')) {
+            return null;
+        }
+
+        $hubId = function_exists('cms_page_hub_id') ? cms_page_hub_id('events') : null;
+        if (! $hubId) {
+            return null;
+        }
+
+        $existing = static::query()
+            ->where('parent_id', $hubId)
+            ->where('url', 'ecert-verify')
+            ->first();
+        if ($existing) {
+            return $existing;
+        }
+
+        try {
+            $page = new static();
+            $page->page_name = 'Verify e-Certificate';
+            $page->url = 'ecert-verify';
+            $page->parent_id = $hubId;
             $page->save();
             if (function_exists('assign_column_if_exists')) {
                 assign_column_if_exists($page, 'status', 1);
