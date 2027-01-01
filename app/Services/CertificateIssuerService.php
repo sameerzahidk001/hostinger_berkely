@@ -541,6 +541,9 @@ class CertificateIssuerService
                 'top'
             );
         }
+        if ($eventArtwork) {
+            $this->clearEventLogoSideLines($canvas, $width, $height, $mm);
+        }
 
         ob_start();
         imagejpeg($canvas, null, 86);
@@ -824,6 +827,76 @@ class CertificateIssuerService
             min($width - 1, $maxX + $padX),
             min($height - 1, $maxY + $padBottom),
         ];
+    }
+
+    private function clearEventLogoSideLines($canvas, int $width, int $height, float $mm): void
+    {
+        $paper = $this->sampleCanvasPaper($canvas, $width, $height);
+        $paperColor = imagecolorallocate($canvas, $paper[0], $paper[1], $paper[2]);
+        $landscape = $width > $height;
+        $y0 = (int) round(($landscape ? 14.8 : 14.6) * $mm);
+        $y1 = (int) round(($landscape ? 30.0 : 32.0) * $mm);
+        $x0 = (int) round(14 * $mm);
+        $x1 = $width - $x0;
+        $minRun = (int) round($width * 0.06);
+        $maxRun = (int) round($width * 0.42);
+        $isLine = static function (int $x, int $y) use ($canvas, $width, $height, $paper): bool {
+            if ($x < 0 || $y < 0 || $x >= $width || $y >= $height) {
+                return false;
+            }
+            $rgb = imagecolorat($canvas, $x, $y);
+            $r = ($rgb >> 16) & 255;
+            $g = ($rgb >> 8) & 255;
+            $b = $rgb & 255;
+            $darker = ($paper[2] - $b) >= 18 || (($paper[0] + $paper[1] + $paper[2]) - ($r + $g + $b)) >= 42;
+
+            return $darker && $r > 168 && $g > 150 && $b > 120 && $r >= $b && $g >= $b - 2 && ($r - $b) >= 10;
+        };
+        for ($y = $y0; $y <= $y1; $y++) {
+            $x = $x0;
+            while ($x < $x1) {
+                if (! $isLine($x, $y)) {
+                    $x++;
+                    continue;
+                }
+                $start = $x;
+                while ($x < $x1 && $isLine($x, $y)) {
+                    $x++;
+                }
+                $run = $x - $start;
+                $mid = ($start + $x) / 2;
+                if ($run < $minRun || $run > $maxRun) {
+                    continue;
+                }
+                if ($mid > $width * 0.36 && $mid < $width * 0.64) {
+                    continue;
+                }
+                $thin = true;
+                for ($sx = $start; $sx < $x; $sx += 4) {
+                    $thick = 0;
+                    for ($dy = -3; $dy <= 3; $dy++) {
+                        if ($isLine($sx, $y + $dy)) {
+                            $thick++;
+                        }
+                    }
+                    if ($thick > 4) {
+                        $thin = false;
+                        break;
+                    }
+                }
+                if (! $thin) {
+                    continue;
+                }
+                for ($sx = $start; $sx < $x; $sx++) {
+                    for ($dy = -1; $dy <= 1; $dy++) {
+                        $yy = $y + $dy;
+                        if ($yy >= $y0 && $yy <= $y1 && $isLine($sx, $yy)) {
+                            imagesetpixel($canvas, $sx, $yy, $paperColor);
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private function clearSignatureGuideLines($canvas, bool $landscape, int $width, int $height, float $mm): void

@@ -43,8 +43,13 @@
                     <td>{{ $row->event_title }}</td>
                     <td>{{ $row->cert_type }}</td>
                     <td>
-                        <a href="{{ route('admin.events.certificates.download', $row->id) }}" class="btn btn-xs btn-primary">PDF</a>
-                        <a href="{{ $row->verifyUrl() }}" target="_blank" class="btn btn-xs btn-white">Verify</a>
+                        <a href="{{ route('admin.events.certificates.edit', $row->id) }}" class="btn btn-xs btn-white">Edit</a>
+                        <a href="{{ route('admin.events.certificates.preview', $row->id) }}" target="_blank" rel="noopener" class="btn btn-xs btn-white">Preview</a>
+                        <form method="POST" action="{{ route('admin.events.certificates.email', $row->id) }}" style="display:inline;">
+                            @csrf
+                            <button type="submit" class="btn btn-xs btn-primary">Email</button>
+                        </form>
+                        <a href="{{ route('admin.events.certificates.download', $row->id) }}" class="btn btn-xs btn-white">PDF</a>
                     </td>
                 </tr>
             @empty

@@ -100,21 +100,23 @@
   }
   .course {
     position: absolute;
-    top: {{ $landscape ? ($schoolCertificate ? '85.7mm' : '82mm') : ($schoolCertificate ? '120.6mm' : '120mm') }};
+    top: {{ $eventCertificate ? ($landscape ? '85.8mm' : '118.6mm') : ($landscape ? ($schoolCertificate ? '85.7mm' : '82mm') : ($schoolCertificate ? '120.6mm' : '120mm')) }};
     left: 18mm;
     right: 18mm;
     text-align: center;
     color: #1e3a5f;
   }
   .course .main { font-size: {{ $landscape ? '18px' : '19px' }}; font-weight: bold; margin: 0; }
+  .course .award { font-size: {{ $landscape ? '16px' : '17px' }}; font-weight: bold; margin: 0; color: #1e3a5f; }
+  .course .lead { font-size: 12px; margin: {{ $eventCertificate ? ($landscape ? '0.3mm 0 0.4mm' : '0.8mm 0 1mm') : '1.2mm 0 1.4mm' }}; color: #4b5563; }
   .course .sub { font-size: 12px; margin: 4px 0 0; color: #374151; }
   .course.event .sub { margin-top: 2px; }
-  .course .detail { font-size: 11px; margin: {{ $eventCertificate && $landscape ? '0.45mm' : '0.7mm' }} 0 0; line-height: 1.25; color: #374151; }
+  .course .detail { font-size: 11px; margin: {{ $eventCertificate && $landscape ? '0.25mm' : '0.7mm' }} 0 0; line-height: 1.2; color: #374151; }
   .credit-row.three { margin-left: auto; margin-right: auto; }
   .credit-row.three td { width: 32%; }
   .meta {
     position: absolute;
-    top: {{ $eventCertificate ? ($landscape ? '115.4mm' : '154mm') : ($landscape ? ($schoolCertificate ? '105mm' : '102mm') : ($schoolCertificate ? '144mm' : '144mm')) }};
+    top: {{ $eventCertificate ? ($landscape ? '119.6mm' : '159.4mm') : ($landscape ? ($schoolCertificate ? '105mm' : '102mm') : ($schoolCertificate ? '144mm' : '144mm')) }};
     left: {{ $landscape ? '28mm' : '22mm' }};
     right: {{ $landscape ? '28mm' : '22mm' }};
     text-align: center;
@@ -158,7 +160,7 @@
     background: #c3b49a;
   }
   @if($eventCertificate && $landscape)
-  .credit-row td { padding: 1.3mm 2mm 1.4mm; }
+  .credit-row td { padding: 1.1mm 2mm 1.2mm; }
   .credit-row td.div span { height: 7mm; }
   @endif
   .credit-row strong {
@@ -170,7 +172,7 @@
     white-space: nowrap;
   }
   .award-date {
-    margin-top: {{ $eventCertificate && $landscape ? '0.7mm' : ($landscape ? ($schoolCertificate ? '1.5mm' : '4mm') : ($schoolCertificate ? '10mm' : '5mm')) }};
+    margin-top: {{ $eventCertificate && $landscape ? '0.5mm' : ($landscape ? ($schoolCertificate ? '1.5mm' : '4mm') : ($schoolCertificate ? '10mm' : '5mm')) }};
     text-align: center;
     font-size: 12px;
     color: #4b5563;
@@ -303,8 +305,14 @@
     <div class="body-text">{{ $template ? $template->bodyText() : 'having attended and successfully completed the training programme, has been awarded this certificate in' }}</div>
 
     <div class="course{{ $eventCertificate ? ' event' : '' }}">
+      @if($eventCertificate && trim((string) ($certificate->award_title ?? '')) !== '')
+        <p class="award">{{ $certificate->award_title }}</p>
+      @endif
+      @if($eventCertificate && trim((string) ($certificate->award_line ?? '')) !== '')
+        <p class="lead">{{ $certificate->award_line }}</p>
+      @endif
       <p class="main">{{ $certificate->course_title }}</p>
-      @if($certificate->course_subtitle)
+      @if(! $eventCertificate && $certificate->course_subtitle)
         <p class="sub">{{ $certificate->course_subtitle }}</p>
       @endif
       @if($eventCertificate)
