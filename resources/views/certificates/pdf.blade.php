@@ -41,7 +41,7 @@
   }
   .logo {
     position: absolute;
-    top: {{ $schoolCertificate ? ($landscape ? '13.2mm' : '12mm') : ($landscape ? '8mm' : '10mm') }};
+    top: {{ $eventCertificate ? ($landscape ? '16.8mm' : '17.6mm') : ($schoolCertificate ? ($landscape ? '13.2mm' : '12mm') : ($landscape ? '8mm' : '10mm')) }};
     left: 0;
     width: {{ $pageW }};
     text-align: center;
@@ -59,7 +59,7 @@
   }
   .heading {
     position: absolute;
-    top: {{ $landscape ? ($schoolCertificate ? '37mm' : '40.5mm') : ($schoolCertificate ? '40.8mm' : '54mm') }};
+    top: {{ $eventCertificate ? ($landscape ? '40.8mm' : '44.4mm') : ($landscape ? ($schoolCertificate ? '37mm' : '40.5mm') : ($schoolCertificate ? '40.8mm' : '54mm')) }};
     left: 18mm;
     right: 18mm;
     text-align: center;
@@ -71,7 +71,7 @@
   .heading .h2 { font-size: {{ $landscape ? '16px' : '18px' }}; font-weight: bold; margin: 4px 0 0; letter-spacing: 3px; }
   .certify {
     position: absolute;
-    top: {{ $landscape ? ($schoolCertificate ? '53mm' : '50.2mm') : ($schoolCertificate ? '71.4mm' : '73.5mm') }};
+    top: {{ $eventCertificate ? ($landscape ? '56.6mm' : '74.8mm') : ($landscape ? ($schoolCertificate ? '53mm' : '50.2mm') : ($schoolCertificate ? '71.4mm' : '73.5mm')) }};
     left: 18mm;
     right: 18mm;
     text-align: center;
@@ -80,7 +80,7 @@
   }
   .student {
     position: absolute;
-    top: {{ $landscape ? ($schoolCertificate ? '60mm' : '56.5mm') : ($schoolCertificate ? '83mm' : '80mm') }};
+    top: {{ $eventCertificate ? ($landscape ? '63.6mm' : '86.4mm') : ($landscape ? ($schoolCertificate ? '60mm' : '56.5mm') : ($schoolCertificate ? '83mm' : '80mm')) }};
     left: 18mm;
     right: 18mm;
     text-align: center;
@@ -90,7 +90,7 @@
   }
   .body-text {
     position: absolute;
-    top: {{ $landscape ? ($schoolCertificate ? '72.6mm' : '70mm') : ($schoolCertificate ? '98.3mm' : '98mm') }};
+    top: {{ $eventCertificate ? ($landscape ? '73.4mm' : '101.6mm') : ($landscape ? ($schoolCertificate ? '72.6mm' : '70mm') : ($schoolCertificate ? '98.3mm' : '98mm')) }};
     left: {{ $landscape ? '36mm' : '28mm' }};
     right: {{ $landscape ? '36mm' : '28mm' }};
     text-align: center;

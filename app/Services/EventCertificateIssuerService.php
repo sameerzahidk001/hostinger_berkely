@@ -88,6 +88,21 @@ class EventCertificateIssuerService
     {
         $cert->loadMissing(['template', 'event', 'user']);
         $template = $cert->template ?: CertificateTemplate::ensureDefault();
+        if ($template) {
+            $template->module = 'events';
+            $uploadedBg = $template->uploadedImagePath('background');
+            if ($uploadedBg !== '') {
+                $template->background_path = $uploadedBg;
+            }
+            $uploadedLogo = $template->uploadedImagePath('logo');
+            if ($uploadedLogo !== '') {
+                $template->logo_path = $uploadedLogo;
+            }
+            $uploadedSeal = $template->uploadedImagePath('seal');
+            if ($uploadedSeal !== '') {
+                $template->seal_path = $uploadedSeal;
+            }
+        }
         $event = $cert->event;
         $credits = $this->eventCreditValues($cert, $event, $template);
         $verifyUrl = $cert->verifyUrl();

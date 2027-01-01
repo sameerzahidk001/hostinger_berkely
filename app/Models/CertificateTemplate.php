@@ -375,6 +375,115 @@ class CertificateTemplate extends Model
         return null;
     }
 
+    public function uploadedImagePath(string $slot): string
+    {
+        $column = match ($slot) {
+            'background' => 'background_path',
+            'logo' => 'logo_path',
+            'seal' => 'seal_path',
+            default => '',
+        };
+        if ($column === '') {
+            return '';
+        }
+
+        $stored = trim((string) $this->{$column});
+        $storedIsDefault = $stored === ''
+            || str_contains(str_replace('\\', '/', $stored), 'certificates/assets/');
+        if (! $storedIsDefault && $this->absolutePublicFile($stored)) {
+            return $stored;
+        }
+
+        $found = $this->newestTemplateUpload($slot);
+        if ($found !== '') {
+            return $found;
+        }
+
+        return $storedIsDefault ? '' : $stored;
+    }
+
+    private function newestTemplateUpload(string $slot): string
+    {
+        if (! $this->id) {
+            return '';
+        }
+        $prefix = match ($slot) {
+            'background' => 'background_path',
+            'logo' => 'logo_path',
+            'seal' => 'seal_path',
+            default => '',
+        };
+        if ($prefix === '') {
+            return '';
+        }
+
+        $patterns = [
+            'certificates/templates/' . $this->id . '/' . $prefix . '-*',
+            'certificates/templates/events-' . $prefix . '-' . $this->id . '-*',
+            'certificates/templates/' . $prefix . '-' . $this->id . '-*',
+        ];
+        $bestRel = '';
+        $bestTime = 0;
+        foreach ($patterns as $pattern) {
+            foreach ($this->publicGlob($pattern) as $abs) {
+                $name = basename($abs);
+                if (str_contains($name, '-src.') || ! is_file($abs) || filesize($abs) < 32) {
+                    continue;
+                }
+                $ext = strtolower((string) pathinfo($abs, PATHINFO_EXTENSION));
+                if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+                    continue;
+                }
+                $mtime = (int) (@filemtime($abs) ?: 0);
+                if ($mtime >= $bestTime) {
+                    $bestTime = $mtime;
+                    $bestRel = $this->relativePublicPath($abs);
+                }
+            }
+        }
+
+        return $bestRel;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function publicGlob(string $pattern): array
+    {
+        $roots = [public_path(), base_path('public'), base_path()];
+        $doc = isset($_SERVER['DOCUMENT_ROOT']) ? rtrim(str_replace('\\', '/', (string) $_SERVER['DOCUMENT_ROOT']), '/') : '';
+        if ($doc !== '') {
+            $roots[] = $doc;
+        }
+        $found = [];
+        foreach (array_unique($roots) as $root) {
+            $matches = glob(rtrim(str_replace('\\', '/', (string) $root), '/') . '/' . $pattern) ?: [];
+            foreach ($matches as $match) {
+                $found[] = $match;
+            }
+        }
+
+        return $found;
+    }
+
+    private function relativePublicPath(string $absolute): string
+    {
+        $absolute = str_replace('\\', '/', $absolute);
+        $roots = [public_path(), base_path('public'), base_path()];
+        $doc = isset($_SERVER['DOCUMENT_ROOT']) ? rtrim(str_replace('\\', '/', (string) $_SERVER['DOCUMENT_ROOT']), '/') : '';
+        if ($doc !== '') {
+            $roots[] = $doc;
+        }
+        foreach ($roots as $root) {
+            $root = rtrim(str_replace('\\', '/', (string) $root), '/');
+            if ($root !== '' && str_starts_with($absolute, $root . '/')) {
+                return ltrim(substr($absolute, strlen($root)), '/');
+            }
+        }
+
+        return ltrim($absolute, '/');
+    }
+
     public function imageViewUrl(?string $path): ?string
     {
         $path = ltrim(str_replace('\\', '/', trim((string) $path)), '/');

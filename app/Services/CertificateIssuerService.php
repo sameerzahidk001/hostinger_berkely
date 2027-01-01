@@ -450,11 +450,12 @@ class CertificateIssuerService
         $eventArtwork = $template && strtolower(trim((string) ($template->module ?? ''))) === 'events';
         $customEventLogo = null;
         if ($eventArtwork) {
-            $customBg = trim((string) ($template->background_path ?? ''));
+            $customBg = $template->uploadedImagePath('background');
             $bgRel = ($customBg !== '' && $this->resolvePublicFile($customBg))
                 ? $customBg
                 : ($landscape ? CertificateTemplate::DEFAULT_BG_LANDSCAPE : CertificateTemplate::DEFAULT_BG);
-            $customEventLogo = $this->resolvePublicFile((string) ($template->logo_path ?? ''));
+            $logoRel = $template->uploadedImagePath('logo');
+            $customEventLogo = $logoRel !== '' ? $this->resolvePublicFile($logoRel) : null;
         } else {
             $bgRel = $template ? $template->resolvedBackgroundPath() : CertificateTemplate::DEFAULT_BG;
         }
@@ -475,6 +476,10 @@ class CertificateIssuerService
         $logoCut = null;
         if (! $template || $defaultArtworkBg) {
             $logoCut = $this->cutCertificateLogo($canvas, $width, $height, $mm);
+        }
+        if ($eventArtwork && is_array($logoCut) && ! $customEventLogo) {
+            imagedestroy($logoCut['image']);
+            $logoCut = null;
         }
         if ($template) {
             $this->clearSignatureGuideLines($canvas, $landscape, $width, $height, $mm);
@@ -519,7 +524,7 @@ class CertificateIssuerService
                 $canvas,
                 $customEventLogo,
                 (int) round(($width - $logoW) / 2),
-                (int) round(($landscape ? 13.2 : 12.0) * $mm),
+                (int) round(($landscape ? 16.8 : 17.6) * $mm),
                 $logoW,
                 $logoH,
                 true,
@@ -837,7 +842,7 @@ class CertificateIssuerService
         $paperColor = imagecolorallocate($canvas, $paper[0], $paper[1], $paper[2]);
         $landscape = $width > $height;
         $side = (int) round(18.8 * $mm);
-        $logoTop = (int) round(($landscape ? 13.0 : 11.8) * $mm);
+        $logoTop = (int) round(($landscape ? 16.6 : 17.4) * $mm);
         $y1 = max(1, $logoTop - (int) round(0.4 * $mm));
         imagefilledrectangle($canvas, $side, 0, $width - $side - 1, $y1, $paperColor);
     }
@@ -847,8 +852,8 @@ class CertificateIssuerService
         $paper = $this->sampleCanvasPaper($canvas, $width, $height);
         $paperColor = imagecolorallocate($canvas, $paper[0], $paper[1], $paper[2]);
         $landscape = $width > $height;
-        $y0 = (int) round(($landscape ? 14.8 : 14.6) * $mm);
-        $y1 = (int) round(($landscape ? 30.0 : 32.0) * $mm);
+        $y0 = (int) round(($landscape ? 16.4 : 17.2) * $mm);
+        $y1 = (int) round(($landscape ? 38.0 : 41.0) * $mm);
         $x0 = (int) round(14 * $mm);
         $x1 = $width - $x0;
         $minRun = (int) round($width * 0.06);
@@ -1005,11 +1010,7 @@ class CertificateIssuerService
         if (! $absolute || ! is_file($absolute)) {
             return;
         }
-        $raw = @file_get_contents($absolute);
-        if ($raw === false || $raw === '') {
-            return;
-        }
-        $src = @imagecreatefromstring($raw);
+        $src = $this->decodeImageFile($absolute);
         if (! $src) {
             return;
         }
@@ -1188,8 +1189,58 @@ class CertificateIssuerService
         return 'data:' . $mime . ';base64,' . base64_encode($raw);
     }
 
+    /**
+     * @return \GdImage|resource|false
+     */
+    private function decodeImageFile(string $absolute)
+    {
+        if (! is_file($absolute)) {
+            return false;
+        }
+        $raw = @file_get_contents($absolute);
+        if (is_string($raw) && $raw !== '') {
+            $src = @imagecreatefromstring($raw);
+            if ($src) {
+                return $src;
+            }
+        }
+        $ext = strtolower((string) pathinfo($absolute, PATHINFO_EXTENSION));
+        $src = match ($ext) {
+            'jpg', 'jpeg' => function_exists('imagecreatefromjpeg') ? @imagecreatefromjpeg($absolute) : false,
+            'png' => function_exists('imagecreatefrompng') ? @imagecreatefrompng($absolute) : false,
+            'webp' => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($absolute) : false,
+            'gif' => function_exists('imagecreatefromgif') ? @imagecreatefromgif($absolute) : false,
+            default => false,
+        };
+        if ($src) {
+            return $src;
+        }
+        if (class_exists(\Imagick::class)) {
+            try {
+                $imagick = new \Imagick($absolute);
+                $imagick->setImageFormat('png');
+                $blob = $imagick->getImageBlob();
+                $imagick->clear();
+                $src = is_string($blob) && $blob !== '' ? @imagecreatefromstring($blob) : false;
+                if ($src) {
+                    return $src;
+                }
+            } catch (\Throwable $e) {
+            }
+        }
+
+        return false;
+    }
+
     private function resolvePublicFile(string $relative): ?string
     {
+        $relative = ltrim(str_replace('\\', '/', trim($relative)), '/');
+        if (str_starts_with($relative, 'public/')) {
+            $relative = substr($relative, 7);
+        }
+        if ($relative === '') {
+            return null;
+        }
         $candidates = [
             public_path($relative),
             base_path('public/' . $relative),
