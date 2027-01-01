@@ -751,7 +751,8 @@ class CertificateIssuerService
         $box = $this->detectSealBox($canvas, $width, $height);
         $sealH = (int) round(($landscape ? 35 : 38) * $mm);
         $sealW = (int) round($sealH * 0.96);
-        $sealTop = (int) round(($landscape ? 136.4 : 190.3) * $mm);
+        $eventSeal = $template && strtolower(trim((string) ($template->module ?? ''))) === 'events';
+        $sealTop = (int) round(($landscape ? ($eventSeal ? 137.6 : 136.4) : 190.3) * $mm);
         $centerX = (int) round($width / 2);
         $paper = $this->sampleCanvasPaper($canvas, $width, $height);
         $paperColor = imagecolorallocate($canvas, $paper[0], $paper[1], $paper[2]);
