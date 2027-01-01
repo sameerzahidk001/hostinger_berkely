@@ -447,7 +447,17 @@ class CertificateIssuerService
         $canvas = imagecreatetruecolor($width, $height);
         imagefilledrectangle($canvas, 0, 0, $width, $height, imagecolorallocate($canvas, 255, 255, 255));
 
-        $bgRel = $template ? $template->resolvedBackgroundPath() : CertificateTemplate::DEFAULT_BG;
+        $eventArtwork = $template && strtolower(trim((string) ($template->module ?? ''))) === 'events';
+        $customEventLogo = null;
+        if ($eventArtwork) {
+            $customBg = trim((string) ($template->background_path ?? ''));
+            $bgRel = ($customBg !== '' && $this->resolvePublicFile($customBg))
+                ? $customBg
+                : ($landscape ? CertificateTemplate::DEFAULT_BG_LANDSCAPE : CertificateTemplate::DEFAULT_BG);
+            $customEventLogo = $this->resolvePublicFile((string) ($template->logo_path ?? ''));
+        } else {
+            $bgRel = $template ? $template->resolvedBackgroundPath() : CertificateTemplate::DEFAULT_BG;
+        }
         $bgFile = $this->resolvePublicFile($bgRel);
         $bgIsPortrait = false;
         if ($bgFile && function_exists('getimagesize')) {
@@ -502,7 +512,20 @@ class CertificateIssuerService
         }
 
         $this->drawFittedPortraitFrame($canvas, $width, $height, $mm);
-        if (is_array($logoCut)) {
+        if ($customEventLogo) {
+            $logoW = (int) round(($landscape ? 78 : 70) * $mm);
+            $logoH = (int) round(($landscape ? 20 : 22) * $mm);
+            $this->paintOntoCanvas(
+                $canvas,
+                $customEventLogo,
+                (int) round(($width - $logoW) / 2),
+                (int) round(($landscape ? 13.2 : 12.0) * $mm),
+                $logoW,
+                $logoH,
+                true,
+                'top'
+            );
+        } elseif (is_array($logoCut)) {
             $this->pasteCertificateLogo($canvas, $logoCut, $width, $height, $mm, $schoolArtwork);
         } elseif ($template && ! $defaultArtworkBg) {
             $logoW = (int) round(($landscape ? 78 : 70) * $mm);

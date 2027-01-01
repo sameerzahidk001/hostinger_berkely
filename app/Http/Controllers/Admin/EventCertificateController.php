@@ -11,6 +11,7 @@ use App\Services\EventCertificateIssuerService;
 use App\Services\EventSetupService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
 
 class EventCertificateController extends Controller
 {
@@ -71,10 +72,27 @@ class EventCertificateController extends Controller
         $data = $this->validatedTemplate($request);
         $data['module'] = 'events';
         $template->fill($data)->save();
+        $this->removeImages($request, $template);
         $this->storeImages($request, $template);
 
         return redirect()->route('admin.events.certificates.templates')
             ->with('success', 'Template updated.');
+    }
+
+    public function destroyTemplate(string $id)
+    {
+        $template = CertificateTemplate::query()->forEvents()->findOrFail($id);
+        if (EventCertificate::query()->where('template_id', $template->id)->exists()) {
+            return back()->with('fail', 'This template is used by issued certificates. Disable it instead of deleting it.');
+        }
+        $template->delete();
+
+        return back()->with('success', 'Template deleted.');
+    }
+
+    public function previewTemplateImage(string $id, string $slot)
+    {
+        return app(CertificateTemplateController::class)->previewImage((int) $id, $slot);
     }
 
     public function index(Request $request)
@@ -188,20 +206,16 @@ class EventCertificateController extends Controller
             'footer_email' => 'nullable|string|max:255',
             'footer_website' => 'nullable|string|max:255',
             'verify_heading' => 'nullable|string|max:255',
-            'default_cpd_hours' => 'nullable|string|max:100',
-            'default_total_hours' => 'nullable|string|max:100',
-            'default_cpe_credits' => 'nullable|string|max:100',
             'is_active' => 'nullable|boolean',
+            'background_image' => 'nullable|file|mimes:jpg,jpeg,png,webp|max:2048',
+            'logo_image' => 'nullable|file|mimes:jpg,jpeg,png,webp|max:500',
+            'seal_image' => 'nullable|file|mimes:jpg,jpeg,png,webp|max:500',
         ]);
         if (! \Illuminate\Support\Facades\Schema::hasColumn('certificate_templates', 'certify_line')) {
             unset($data['certify_line']);
         }
-        foreach (['default_total_hours', 'default_cpe_credits'] as $column) {
-            if (! \Illuminate\Support\Facades\Schema::hasColumn('certificate_templates', $column)) {
-                unset($data[$column]);
-            }
-        }
-        $data['is_active'] = $request->boolean('is_active', true);
+        unset($data['background_image'], $data['logo_image'], $data['seal_image']);
+        $data['is_active'] = $request->boolean('is_active');
         $data['is_default'] = false;
         $data['eyebrow'] = 'CERTIFICATE';
         $data['title'] = 'OF COMPLETION';
@@ -210,32 +224,79 @@ class EventCertificateController extends Controller
         return $data;
     }
 
+    private function removeImages(Request $request, CertificateTemplate $template): void
+    {
+        $map = [
+            'remove_background_image' => 'background_path',
+            'remove_logo_image' => 'logo_path',
+            'remove_seal_image' => 'seal_path',
+        ];
+        $changed = false;
+        foreach ($map as $input => $column) {
+            if (! $request->boolean($input)) {
+                continue;
+            }
+            $path = trim((string) $template->{$column});
+            if ($path !== '' && ! str_contains($path, 'certificates/assets/')) {
+                $abs = public_path(ltrim(str_replace('\\', '/', $path), '/'));
+                if (is_file($abs)) {
+                    File::delete($abs);
+                }
+            }
+            $template->{$column} = $column === 'background_path' ? CertificateTemplate::DEFAULT_BG : null;
+            $changed = true;
+        }
+        if ($changed) {
+            $template->save();
+        }
+    }
+
     private function storeImages(Request $request, CertificateTemplate $template): void
     {
         $map = [
             'background_image' => 'background_path',
             'logo_image' => 'logo_path',
             'seal_image' => 'seal_path',
-            'signer_left_image' => 'signer_left_signature',
-            'signer_right_image' => 'signer_right_signature',
         ];
-        $dir = public_path('certificates/templates');
-        if (! is_dir($dir)) {
-            @mkdir($dir, 0775, true);
+        $dirRel = 'certificates/templates/' . $template->id;
+        $dirAbs = public_path($dirRel);
+        if (! File::isDirectory($dirAbs)) {
+            File::makeDirectory($dirAbs, 0755, true);
         }
+
+        $changed = false;
         foreach ($map as $input => $column) {
-            if (! $request->hasFile($input)) {
+            $file = $request->file($input);
+            if (! $file) {
                 continue;
             }
-            $file = $request->file($input);
-            $name = 'events-' . $column . '-' . $template->id . '-' . time() . '.' . $file->getClientOriginalExtension();
-            if (function_exists('public_upload_move')) {
-                public_upload_move($file, $dir, $name);
-            } else {
-                $file->move($dir, $name);
+            $ext = strtolower((string) $file->getClientOriginalExtension() ?: 'png');
+            if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+                $ext = 'png';
             }
-            $template->{$column} = 'certificates/templates/' . $name;
+            $tmpName = $column . '-' . Str::random(6) . '-src.' . $ext;
+            $file->move($dirAbs, $tmpName);
+            $tmpAbs = $dirAbs . DIRECTORY_SEPARATOR . $tmpName;
+            if ($column === 'background_path') {
+                $name = $column . '-' . Str::random(6) . '.' . ($ext === 'jpeg' ? 'jpg' : $ext);
+                $destAbs = $dirAbs . DIRECTORY_SEPARATOR . $name;
+                File::move($tmpAbs, $destAbs);
+            } else {
+                $name = $column . '-' . Str::random(6) . '.png';
+                $destAbs = $dirAbs . DIRECTORY_SEPARATOR . $name;
+                $wrote = \App\Services\CertificateIssuerService::writeTransparentPng($tmpAbs, $destAbs);
+                if ($wrote && is_file($tmpAbs) && realpath($tmpAbs) !== realpath($destAbs)) {
+                    File::delete($tmpAbs);
+                }
+                if (! $wrote) {
+                    $name = $tmpName;
+                }
+            }
+            $template->{$column} = $dirRel . '/' . $name;
+            $changed = true;
         }
-        $template->save();
+        if ($changed) {
+            $template->save();
+        }
     }
 }

@@ -16,6 +16,7 @@
 </div>
 <div class="wrapper wrapper-content">
     @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
+    @if(session('fail'))<div class="alert alert-danger">{{ session('fail') }}</div>@endif
     <div class="ibox">
         <div class="ibox-content table-responsive">
             <table class="table table-bordered">
@@ -27,7 +28,14 @@
                         <td>{{ $t->name }}</td>
                         <td>{{ $t->cert_type ?: '—' }}</td>
                         <td>{{ $t->is_active ? 'Yes' : 'No' }}</td>
-                        <td><a href="{{ route('admin.events.certificates.edit-template', $t->id) }}" class="btn btn-xs btn-primary">Edit</a></td>
+                        <td>
+                            <a href="{{ route('admin.events.certificates.edit-template', $t->id) }}" class="btn btn-xs btn-primary">Edit</a>
+                            <form method="POST" action="{{ route('admin.events.certificates.destroy-template', $t->id) }}" style="display:inline;" onsubmit="return confirm('Delete this template?');">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="btn btn-xs btn-danger">Delete</button>
+                            </form>
+                        </td>
                     </tr>
                 @empty
                     <tr><td colspan="5" class="text-muted text-center">No event templates yet.</td></tr>

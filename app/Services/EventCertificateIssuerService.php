@@ -77,10 +77,15 @@ class EventCertificateIssuerService
 
     public function refreshPdf(EventCertificate $cert): EventCertificate
     {
-        $cert->loadMissing(['template', 'event']);
+        $cert->loadMissing(['template', 'event', 'user']);
         $template = $cert->template ?: CertificateTemplate::ensureDefault();
         $event = $cert->event;
         $credits = $this->eventCreditValues($cert, $event, $template);
+        $verifyUrl = $cert->verifyUrl();
+        if ((string) $cert->qr_payload !== $verifyUrl) {
+            $cert->qr_payload = $verifyUrl;
+            $cert->save();
+        }
         $qrPath = $this->ensureQrImage($cert);
         $orientation = $template && method_exists($template, 'paperOrientation')
             ? $template->paperOrientation()
@@ -101,7 +106,7 @@ class EventCertificateIssuerService
                 'event_type_label' => $event ? $event->eventTypeLabel() : '',
                 'event_date_label' => $this->eventDateLabel($event),
                 'event_venue_label' => $this->eventVenueLabel($event),
-                'student_number' => '',
+                'student_number' => $cert->memberId(),
                 'certificate_code' => $cert->certificate_code,
                 'completion_date' => $cert->completion_date,
                 'issued_at' => $cert->issued_at,
@@ -176,7 +181,8 @@ class EventCertificateIssuerService
         }
         $relative = 'certificates/qr/' . $cert->certificate_code . '.png';
         $absolute = public_path($relative);
-        if (is_file($absolute) && filesize($absolute) > 0) {
+        $stamp = $absolute . '.payload';
+        if (is_file($absolute) && filesize($absolute) > 0 && is_file($stamp) && trim((string) file_get_contents($stamp)) === $payload) {
             return $relative;
         }
         try {
@@ -186,6 +192,7 @@ class EventCertificateIssuerService
             ]);
             if ($response->successful() && $response->body() !== '') {
                 file_put_contents($absolute, $response->body());
+                file_put_contents($stamp, $payload);
 
                 return $relative;
             }
@@ -200,35 +207,19 @@ class EventCertificateIssuerService
      */
     private function eventCreditValues(EventCertificate $cert, ?\App\Models\Event $event, CertificateTemplate $template): array
     {
-        $hours = \Illuminate\Support\Facades\Schema::hasColumn('certificate_templates', 'default_total_hours')
-            ? trim((string) ($template->default_total_hours ?? ''))
-            : '';
-        if ($hours === '' && $event && $event->starts_at && $event->ends_at && $event->ends_at->gt($event->starts_at)) {
-            $minutes = $event->starts_at->diffInMinutes($event->ends_at);
+        $hours = '';
+        $cpd = '';
+        $cpe = '';
+        if ($event && $event->starts_at && $event->ends_at && $event->ends_at->gt($event->starts_at)) {
+            $minutes = (int) $event->starts_at->diffInMinutes($event->ends_at);
             if ($minutes > 0 && function_exists('certificate_format_duration')) {
                 $hours = certificate_format_duration($minutes);
             }
-        }
-
-        $cpd = $event ? trim((string) ($event->cpdCreditsLabel() ?? '')) : '';
-        if ($cpd === '') {
-            $cpd = trim((string) ($cert->cpd_hours ?? ''));
-        }
-        if ($cpd === '') {
-            $cpd = trim((string) ($template->default_cpd_hours ?? ''));
-        }
-
-        $cpe = \Illuminate\Support\Facades\Schema::hasColumn('certificate_templates', 'default_cpe_credits')
-            ? trim((string) ($template->default_cpe_credits ?? ''))
-            : '';
-        if ($hours !== '' && function_exists('certificate_credits_from_hours')) {
-            $calc = certificate_credits_from_hours($hours);
-            if (is_array($calc)) {
-                $hours = (string) ($calc['total_hours'] ?? $hours);
-                if ($cpd === '') {
+            if ($hours !== '' && function_exists('certificate_credits_from_hours')) {
+                $calc = certificate_credits_from_hours($hours);
+                if (is_array($calc)) {
+                    $hours = (string) ($calc['total_hours'] ?? $hours);
                     $cpd = (string) ($calc['cpd_credits'] ?? '');
-                }
-                if ($cpe === '') {
                     $cpe = (string) ($calc['cpe_credits'] ?? '');
                 }
             }
@@ -260,7 +251,7 @@ class EventCertificateIssuerService
 
     private function eventVenueLabel(?\App\Models\Event $event): string
     {
-        if (! $event || ! $event->isPhysical()) {
+        if (! $event) {
             return '';
         }
         $parts = [];

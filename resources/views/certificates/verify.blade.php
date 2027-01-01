@@ -140,7 +140,7 @@
             <div class="panel">
                 <h2>Certificate Details to Verify:</h2>
                 @if($verifierReady)
-                    <p class="hint">Enter the Certification ID and Student ID, then check the certificate details.</p>
+                    <p class="hint">Enter the Certification ID and Student ID or Member ID, then check the certificate details.</p>
                 @else
                     <p class="hint">Complete your details and email OTP first. These fields stay empty until then.</p>
                 @endif
@@ -148,7 +148,7 @@
                     @csrf
                     <div class="row">
                         <div>
-                            <label for="student_number">Student ID <span class="req">*</span></label>
+                            <label for="student_number">Student ID / Member ID <span class="req">*</span></label>
                             <input id="student_number" type="text" name="student_number" value="{{ $verifierReady ? old('student_number', $old['student_number'] ?? '') : '' }}" @if($verifierReady) required @else disabled @endif autocomplete="off">
                         </div>
                         <div>
@@ -164,9 +164,18 @@
                         @if($result === 'valid')
                             <span class="badge valid">Valid</span>
                             <div class="meta">
-                                <div><strong>Student:</strong> {{ $certificate->student_name }}</div>
-                                <div><strong>Student ID:</strong> {{ $certificate->student_number ?: '—' }}</div>
-                                <div><strong>Course:</strong> {{ $certificate->course_title }}</div>
+                                <div><strong>{{ !empty($certificate->event_certificate) ? 'Member' : 'Student' }}:</strong> {{ $certificate->student_name }}</div>
+                                <div><strong>{{ !empty($certificate->event_certificate) ? 'Member ID' : 'Student ID' }}:</strong> {{ $certificate->student_number ?: '—' }}</div>
+                                <div><strong>{{ !empty($certificate->event_certificate) ? 'Event' : 'Course' }}:</strong> {{ $certificate->course_title }}</div>
+                                @if(!empty($certificate->event_certificate) && !empty($certificate->event_type_label))
+                                    <div><strong>Event Type:</strong> {{ $certificate->event_type_label }}</div>
+                                @endif
+                                @if(!empty($certificate->event_certificate) && !empty($certificate->event_date_label))
+                                    <div><strong>Event Date:</strong> {{ $certificate->event_date_label }}</div>
+                                @endif
+                                @if(!empty($certificate->event_certificate) && !empty($certificate->event_venue_label))
+                                    <div><strong>Venue:</strong> {{ $certificate->event_venue_label }}</div>
+                                @endif
                                 @if($certificate->course_subtitle)
                                     <div><strong>Subtitle:</strong> {{ $certificate->course_subtitle }}</div>
                                 @endif
@@ -196,14 +205,14 @@
                             <span class="badge revoked">Revoked</span>
                             <div class="meta">
                                 <div><strong>Certification ID:</strong> {{ $certificate->certificate_code }}</div>
-                                <div><strong>Student:</strong> {{ $certificate->student_name }}</div>
-                                <div><strong>Student ID:</strong> {{ $certificate->student_number ?: '—' }}</div>
-                                <div><strong>Course:</strong> {{ $certificate->course_title }}</div>
+                                <div><strong>{{ !empty($certificate->event_certificate) ? 'Member' : 'Student' }}:</strong> {{ $certificate->student_name }}</div>
+                                <div><strong>{{ !empty($certificate->event_certificate) ? 'Member ID' : 'Student ID' }}:</strong> {{ $certificate->student_number ?: '—' }}</div>
+                                <div><strong>{{ !empty($certificate->event_certificate) ? 'Event' : 'Course' }}:</strong> {{ $certificate->course_title }}</div>
                                 <p style="margin:12px 0 0;">This certificate is no longer valid.</p>
                             </div>
                         @else
                             <span class="badge not_found">Not found</span>
-                            <div class="meta">No certificate matches that Student ID and Certification ID. Check both values and try again.</div>
+                            <div class="meta">No certificate matches that Student ID or Member ID and Certification ID. Check both values and try again.</div>
                         @endif
                     </div>
                 @endif
