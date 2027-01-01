@@ -34,6 +34,7 @@ class PagesController extends Controller
         $data['categories_pages_slug_base'] = SiteSettings::pluck('category_perma')->first();
         $data['pagesStatusEnabled'] = pages_status_enabled();
         Page::ensureVerifyCertificatePage();
+        Page::ensureEventsVerifyCertificatePage();
 
         $section = cms_page_section_key($request->query('section'));
         $data['pageSection'] = $section;

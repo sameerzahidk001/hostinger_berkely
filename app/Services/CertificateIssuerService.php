@@ -543,6 +543,7 @@ class CertificateIssuerService
         }
         if ($eventArtwork) {
             $this->clearEventLogoSideLines($canvas, $width, $height, $mm);
+            $this->clearEventLogoTopLines($canvas, $width, $height, $mm);
         }
 
         ob_start();
@@ -828,6 +829,17 @@ class CertificateIssuerService
             min($width - 1, $maxX + $padX),
             min($height - 1, $maxY + $padBottom),
         ];
+    }
+
+    private function clearEventLogoTopLines($canvas, int $width, int $height, float $mm): void
+    {
+        $paper = $this->sampleCanvasPaper($canvas, $width, $height);
+        $paperColor = imagecolorallocate($canvas, $paper[0], $paper[1], $paper[2]);
+        $landscape = $width > $height;
+        $side = (int) round(18.8 * $mm);
+        $logoTop = (int) round(($landscape ? 13.0 : 11.8) * $mm);
+        $y1 = max(1, $logoTop - (int) round(0.4 * $mm));
+        imagefilledrectangle($canvas, $side, 0, $width - $side - 1, $y1, $paperColor);
     }
 
     private function clearEventLogoSideLines($canvas, int $width, int $height, float $mm): void

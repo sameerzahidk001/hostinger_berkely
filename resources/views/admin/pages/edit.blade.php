@@ -177,7 +177,7 @@
                                     @endif
                                 </div>
                             </div>
-                            @if(in_array((string) $page->url, ['ecert-verify', 'verify-certificate'], true) || strcasecmp((string) $page->page_name, 'Verify Certificate') === 0)
+                            @if(in_array((string) $page->url, ['ecert-verify', 'verify-certificate'], true) || strcasecmp((string) $page->page_name, 'Verify Certificate') === 0 || strcasecmp((string) $page->page_name, 'Verify e-Certificate') === 0)
                                 <div class="alert alert-info" style="margin-bottom:12px;">
                                     Intro text for the public verify form is edited under
                                     <a href="{{ route('admin.certificates.index') }}">Certificates</a>
