@@ -92,6 +92,15 @@ class EventCertificateController extends Controller
 
     public function previewTemplateImage(string $id, string $slot)
     {
+        $template = CertificateTemplate::query()->forEvents()->findOrFail($id);
+        if ($slot === 'background') {
+            $rel = $template->uploadedImagePath('background');
+            $abs = $template->absolutePublicFile($rel);
+            if ($abs) {
+                return response()->file($abs);
+            }
+        }
+
         return app(CertificateTemplateController::class)->previewImage((int) $id, $slot);
     }
 
@@ -211,7 +220,6 @@ class EventCertificateController extends Controller
     {
         $cert = EventCertificate::query()->findOrFail($id);
         $data = $request->validate([
-            'recipient_name' => 'required|string|max:180',
             'event_title' => 'required|string|max:255',
             'award_title' => 'nullable|string|max:255',
             'award_line' => 'nullable|string|max:255',
@@ -220,7 +228,6 @@ class EventCertificateController extends Controller
             'completion_date' => 'nullable|date',
         ]);
         CertificateTemplate::query()->forEvents()->findOrFail($data['template_id']);
-        $cert->recipient_name = trim((string) $data['recipient_name']);
         $cert->event_title = trim((string) $data['event_title']);
         $cert->cert_type = trim((string) ($data['cert_type'] ?? '')) ?: $cert->cert_type;
         $cert->template_id = (int) $data['template_id'];
@@ -355,9 +362,15 @@ class EventCertificateController extends Controller
             $file->move($dirAbs, $tmpName);
             $tmpAbs = $dirAbs . DIRECTORY_SEPARATOR . $tmpName;
             if ($column === 'background_path') {
-                $name = $column . '-' . Str::random(6) . '.' . ($ext === 'jpeg' ? 'jpg' : $ext);
+                $name = $column . '-' . Str::random(6) . '.jpg';
                 $destAbs = $dirAbs . DIRECTORY_SEPARATOR . $name;
-                File::move($tmpAbs, $destAbs);
+                if (! $this->writeCertificateJpeg($tmpAbs, $destAbs)) {
+                    $name = $column . '-' . Str::random(6) . '.' . ($ext === 'jpeg' ? 'jpg' : $ext);
+                    $destAbs = $dirAbs . DIRECTORY_SEPARATOR . $name;
+                    File::move($tmpAbs, $destAbs);
+                } elseif (is_file($tmpAbs)) {
+                    File::delete($tmpAbs);
+                }
             } else {
                 $name = $column . '-' . Str::random(6) . '.png';
                 $destAbs = $dirAbs . DIRECTORY_SEPARATOR . $name;
@@ -375,5 +388,31 @@ class EventCertificateController extends Controller
         if ($changed) {
             $template->save();
         }
+    }
+
+    private function writeCertificateJpeg(string $source, string $dest): bool
+    {
+        if (! function_exists('imagejpeg')) {
+            return false;
+        }
+        $raw = @file_get_contents($source);
+        $src = is_string($raw) && $raw !== '' ? @imagecreatefromstring($raw) : false;
+        if (! $src && function_exists('imagecreatefromwebp') && str_ends_with(strtolower($source), '.webp')) {
+            $src = @imagecreatefromwebp($source);
+        }
+        if (! $src) {
+            return false;
+        }
+        $width = imagesx($src);
+        $height = imagesy($src);
+        $flat = imagecreatetruecolor($width, $height);
+        $white = imagecolorallocate($flat, 255, 255, 255);
+        imagefilledrectangle($flat, 0, 0, $width, $height, $white);
+        imagecopy($flat, $src, 0, 0, 0, 0, $width, $height);
+        $ok = imagejpeg($flat, $dest, 90);
+        imagedestroy($src);
+        imagedestroy($flat);
+
+        return $ok && is_file($dest) && filesize($dest) > 32;
     }
 }

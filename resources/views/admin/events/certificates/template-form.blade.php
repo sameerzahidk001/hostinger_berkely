@@ -78,9 +78,12 @@
                 <div class="col-md-6 form-group"><label>Footer org line</label><input name="footer_org_line" class="form-control" value="{{ old('footer_org_line', $template->footer_org_line) }}"></div>
             </div>
             @php
-                $bgView = $template->imageViewUrl($template->background_path) ?: ($template->exists ? route('admin.events.certificates.template-image', ['id' => $template->id, 'slot' => 'background']) : null);
-                $logoView = $template->imageViewUrl($template->logo_path) ?: ($template->exists && $template->logo_path ? route('admin.events.certificates.template-image', ['id' => $template->id, 'slot' => 'logo']) : null);
-                $sealView = $template->imageViewUrl($template->seal_path) ?: ($template->exists && $template->seal_path ? route('admin.events.certificates.template-image', ['id' => $template->id, 'slot' => 'seal']) : null);
+                $bgPath = $template->exists ? $template->uploadedImagePath('background') : trim((string) $template->background_path);
+                $logoPath = $template->exists ? $template->uploadedImagePath('logo') : trim((string) $template->logo_path);
+                $sealPath = $template->exists ? $template->uploadedImagePath('seal') : trim((string) $template->seal_path);
+                $bgView = $template->imageViewUrl($bgPath) ?: ($template->exists ? route('admin.events.certificates.template-image', ['id' => $template->id, 'slot' => 'background']) : null);
+                $logoView = $template->imageViewUrl($logoPath) ?: ($template->exists && $logoPath !== '' ? route('admin.events.certificates.template-image', ['id' => $template->id, 'slot' => 'logo']) : null);
+                $sealView = $template->imageViewUrl($sealPath) ?: ($template->exists && $sealPath !== '' ? route('admin.events.certificates.template-image', ['id' => $template->id, 'slot' => 'seal']) : null);
             @endphp
             <div class="row">
                 <div class="col-md-4 form-group">
@@ -89,7 +92,7 @@
                     <p class="help-block m-b-none">PNG/JPG up to 2 MB. Leave empty to keep the current image.</p>
                     @if($bgView)
                         <img src="{{ $bgView }}" alt="Background" style="max-width:100%;max-height:140px;border:1px solid #cbd5e1;margin-top:8px;display:block;">
-                        @if($template->exists && $template->background_path && ! str_contains((string) $template->background_path, 'certificates/assets/'))
+                        @if($template->exists && $bgPath !== '' && ! str_contains($bgPath, 'certificates/assets/'))
                             <label class="checkbox-inline" style="display:block;margin-top:8px;"><input type="checkbox" name="remove_background_image" value="1"> Remove this image</label>
                         @endif
                     @endif

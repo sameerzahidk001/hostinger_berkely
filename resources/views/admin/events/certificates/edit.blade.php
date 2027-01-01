@@ -31,8 +31,8 @@
                 </div>
             </div>
             <div class="form-group">
-                <label>Recipient name *</label>
-                <input name="recipient_name" class="form-control" required value="{{ old('recipient_name', $cert->recipient_name) }}">
+                <label>Member name</label>
+                <input class="form-control" value="{{ $cert->recipient_name }}" readonly>
             </div>
             <div class="form-group">
                 <label>Award title</label>
