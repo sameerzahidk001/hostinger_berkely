@@ -167,6 +167,12 @@
                                 <div><strong>{{ !empty($certificate->event_certificate) ? 'Member' : 'Student' }}:</strong> {{ $certificate->student_name }}</div>
                                 <div><strong>{{ !empty($certificate->event_certificate) ? 'Member ID' : 'Student ID' }}:</strong> {{ $certificate->student_number ?: '—' }}</div>
                                 <div><strong>{{ !empty($certificate->event_certificate) ? 'Event' : 'Course' }}:</strong> {{ $certificate->course_title }}</div>
+                                @if(!empty($certificate->event_certificate) && trim((string) ($certificate->award_title ?? '')) !== '')
+                                    <div><strong>Award title:</strong> {{ $certificate->award_title }}</div>
+                                @endif
+                                @if(!empty($certificate->event_certificate) && trim((string) ($certificate->award_line ?? '')) !== '')
+                                    <div><strong>Award line:</strong> {{ $certificate->award_line }}</div>
+                                @endif
                                 @if(!empty($certificate->event_certificate) && !empty($certificate->event_type_label))
                                     <div><strong>Event Type:</strong> {{ $certificate->event_type_label }}</div>
                                 @endif
