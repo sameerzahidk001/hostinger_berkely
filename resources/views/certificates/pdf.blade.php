@@ -391,7 +391,7 @@
         Email: {{ $template->footer_email ?: 'Registrar@eduberkeley.com' }}
         &nbsp;|&nbsp;
         Web: {{ $template->footer_website ?: 'www.eduberkeley.com' }}<br>
-        Scan QR code or visit {{ url('/ecert-verify') }} to authenticate e-Certificate
+        Scan QR code or visit {{ url($eventCertificate ? '/events/ecert-verify' : '/ecert-verify') }} to authenticate e-Certificate
       </div>
       @if(!empty($qrSrc))
         <div class="qr-caption">Scan to visit<br>Verification page</div>

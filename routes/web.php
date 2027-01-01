@@ -1005,15 +1005,25 @@ Route::prefix('events')->group(function () {
     Route::get('/ticket/verify/{code}', [\App\Http\Controllers\Event\TicketController::class, 'verify'])
         ->where('code', '[A-Za-z0-9\-]+')
         ->name('events.tickets.verify');
+    Route::post('/ecert-verify/otp', [VerifyCertificateController::class, 'sendOtp'])
+        ->middleware('throttle:5,1')
+        ->name('events.certificates.verify.otp');
+    Route::post('/ecert-verify/verifier', [VerifyCertificateController::class, 'saveVerifier'])
+        ->name('events.certificates.verify.verifier');
+    Route::post('/ecert-verify', [VerifyCertificateController::class, 'check'])
+        ->name('events.certificates.verify.check');
+    Route::get('/ecert-verify/{code?}', [VerifyCertificateController::class, 'show'])
+        ->where('code', '.*')
+        ->name('events.certificates.verify');
 
     Route::get('/{slug}/apply/{type}', [\App\Http\Controllers\Event\ApplicationController::class, 'create'])
-        ->where('slug', '^(?!login$|register$|about$|upcoming$|past$|contact$|dashboard$|my-events$|membership$|memberships$|members$|profile$|speakers$|topics$|checkout$|tickets$|ticket$|logout$|testimonials$|my-testimonials$|certificates$|history$)[A-Za-z0-9\-]+$')
+        ->where('slug', '^(?!login$|register$|about$|upcoming$|past$|contact$|dashboard$|my-events$|membership$|memberships$|members$|profile$|speakers$|topics$|checkout$|tickets$|ticket$|logout$|testimonials$|my-testimonials$|certificates$|history$|ecert-verify$)[A-Za-z0-9\-]+$')
         ->where('type', 'attend|speak|sponsor|exhibit|award|special')
         ->name('events.apply');
 
     Route::middleware(['auth'])->group(function () {
         Route::post('/{slug}/reviews', [\App\Http\Controllers\Event\ReviewController::class, 'store'])
-            ->where('slug', '^(?!login$|register$|about$|upcoming$|past$|contact$|dashboard$|my-events$|membership$|memberships$|members$|profile$|speakers$|topics$|checkout$|tickets$|ticket$|logout$|testimonials$|my-testimonials$|certificates$|history$)[A-Za-z0-9\-]+$')
+            ->where('slug', '^(?!login$|register$|about$|upcoming$|past$|contact$|dashboard$|my-events$|membership$|memberships$|members$|profile$|speakers$|topics$|checkout$|tickets$|ticket$|logout$|testimonials$|my-testimonials$|certificates$|history$|ecert-verify$)[A-Za-z0-9\-]+$')
             ->name('events.reviews.store');
     });
 
@@ -1047,7 +1057,7 @@ Route::prefix('events')->group(function () {
             ->where('id', '[0-9]+')
             ->name('events.tickets.resend');
         Route::post('/{slug}/apply/{type}', [\App\Http\Controllers\Event\ApplicationController::class, 'store'])
-            ->where('slug', '^(?!login$|register$|about$|upcoming$|past$|contact$|dashboard$|my-events$|membership$|memberships$|members$|profile$|speakers$|topics$|checkout$|tickets$|ticket$|logout$|testimonials$|my-testimonials$|certificates$|history$)[A-Za-z0-9\-]+$')
+            ->where('slug', '^(?!login$|register$|about$|upcoming$|past$|contact$|dashboard$|my-events$|membership$|memberships$|members$|profile$|speakers$|topics$|checkout$|tickets$|ticket$|logout$|testimonials$|my-testimonials$|certificates$|history$|ecert-verify$)[A-Za-z0-9\-]+$')
             ->where('type', 'attend|speak|sponsor|exhibit|award|special')
             ->name('events.apply.store');
         Route::post('/applications/{id}/withdraw', [\App\Http\Controllers\Event\ApplicationController::class, 'withdraw'])
@@ -1067,7 +1077,7 @@ Route::prefix('events')->group(function () {
     });
 
     Route::get('/{slug}', [\App\Http\Controllers\Event\PublicEventController::class, 'show'])
-        ->where('slug', '^(?!login$|register$|about$|upcoming$|past$|contact$|dashboard$|my-events$|membership$|memberships$|members$|profile$|speakers$|topics$|checkout$|tickets$|ticket$|logout$|testimonials$|my-testimonials$|certificates$|history$)[A-Za-z0-9\-]+$')
+        ->where('slug', '^(?!login$|register$|about$|upcoming$|past$|contact$|dashboard$|my-events$|membership$|memberships$|members$|profile$|speakers$|topics$|checkout$|tickets$|ticket$|logout$|testimonials$|my-testimonials$|certificates$|history$|ecert-verify$)[A-Za-z0-9\-]+$')
         ->name('events.show');
 });
 

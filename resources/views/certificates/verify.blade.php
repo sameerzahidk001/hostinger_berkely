@@ -89,7 +89,7 @@
         <div class="cols">
             <div class="panel">
                 <h2>Your details:</h2>
-                <form method="POST" action="{{ url('/ecert-verify/verifier') }}" id="ecert-verifier-form">
+                <form method="POST" action="{{ url(($verifyBase ?? '/ecert-verify') . '/verifier') }}" id="ecert-verifier-form">
                     @csrf
                     <div class="row">
                         <div>
@@ -116,7 +116,7 @@
                         </div>
                         <div>
                             <span class="otp-spacer">&nbsp;</span>
-                            <button type="submit" class="btn-otp" formaction="{{ url('/ecert-verify/otp') }}" formnovalidate>Send OTP</button>
+                            <button type="submit" class="btn-otp" formaction="{{ url(($verifyBase ?? '/ecert-verify') . '/otp') }}" formnovalidate>Send OTP</button>
                         </div>
                         <div>
                             <label for="otp">Type OTP here @unless($otpVerified)<span class="req">*</span>@endunless</label>
@@ -140,15 +140,15 @@
             <div class="panel">
                 <h2>Certificate Details to Verify:</h2>
                 @if($verifierReady)
-                    <p class="hint">Enter the Certification ID and Student ID or Member ID, then check the certificate details.</p>
+                    <p class="hint">Enter the Certification ID and {{ !empty($eventsVerify) ? 'Member ID' : 'Student ID' }}, then check the certificate details.</p>
                 @else
                     <p class="hint">Complete your details and email OTP first. These fields stay empty until then.</p>
                 @endif
-                <form method="POST" action="{{ url('/ecert-verify') }}" id="ecert-check-form" class="{{ $verifierReady ? '' : 'locked' }}">
+                <form method="POST" action="{{ url($verifyBase ?? '/ecert-verify') }}" id="ecert-check-form" class="{{ $verifierReady ? '' : 'locked' }}">
                     @csrf
                     <div class="row">
                         <div>
-                            <label for="student_number">Student ID / Member ID <span class="req">*</span></label>
+                            <label for="student_number">{{ !empty($eventsVerify) ? 'Member ID' : 'Student ID' }} <span class="req">*</span></label>
                             <input id="student_number" type="text" name="student_number" value="{{ $verifierReady ? old('student_number', $old['student_number'] ?? '') : '' }}" @if($verifierReady) required @else disabled @endif autocomplete="off">
                         </div>
                         <div>
@@ -218,7 +218,7 @@
                             </div>
                         @else
                             <span class="badge not_found">Not found</span>
-                            <div class="meta">No certificate matches that Student ID or Member ID and Certification ID. Check both values and try again.</div>
+                            <div class="meta">No certificate matches that {{ !empty($eventsVerify) ? 'Member ID' : 'Student ID' }} and Certification ID. Check both values and try again.</div>
                         @endif
                     </div>
                 @endif
