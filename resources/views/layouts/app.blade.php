@@ -571,7 +571,7 @@
                 @endforeach
                 @if($isEventsSite && ! $eventsMenuHasVerify)
                     <li class="site-header-menu-item relative group flex items-center justify-center">
-                        <a href="{{ url('/ecert-verify') }}" class="active:underline decoration-crimson underline-offset-4">Verify Certificate</a>
+                        <a href="{{ url('/ecert-verify') }}" class="active:underline decoration-crimson underline-offset-4">Verify e-Certificate</a>
                     </li>
                 @endif
 
@@ -687,7 +687,7 @@
                     @endif
                 @endforeach
                 @if($isEventsSite && ! $eventsMenuHasVerify)
-                    <a href="{{ url('/ecert-verify') }}" class="text-white py-1.5">Verify Certificate</a>
+                    <a href="{{ url('/ecert-verify') }}" class="text-white py-1.5">Verify e-Certificate</a>
                 @endif
                 @if($showHeaderEnquire)
                     <a href="{{ $settings->header_button_url }}"
