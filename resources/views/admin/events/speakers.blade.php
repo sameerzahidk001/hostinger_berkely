@@ -39,7 +39,7 @@
                             <th>Name</th>
                             <th>Job title</th>
                             <th>Organisation</th>
-                            <th>Assigned events</th>
+                            <th style="min-width:520px;width:46%;">Assigned events</th>
                             <th>Public</th>
                             <th style="width:140px;"></th>
                         </tr>
@@ -58,10 +58,11 @@
                                 </td>
                                 <td>{{ $speaker->job_title }}</td>
                                 <td>{{ $speaker->organisation }}</td>
-                                <td>
+                                <td style="min-width:520px;">
                                     @php $assignedEvents = $speaker->assigned_events ?? collect(); @endphp
                                     @forelse($assignedEvents as $assignedEvent)
                                         <div style="margin-bottom:4px;">
+                                            {{ $loop->iteration }}.
                                             <a href="{{ route('admin.events.edit', $assignedEvent->id) }}">{{ $assignedEvent->title }}</a>
                                             @if($assignedEvent->slug)
                                                 · <a href="{{ route('events.show', $assignedEvent->slug) }}" target="_blank" rel="noopener">View</a>
