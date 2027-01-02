@@ -41,7 +41,7 @@
                 <div class="row">
                     <div class="col-md-4 form-group">
                         <label>Country</label>
-                        @php $selectedCountry = old('country', $speaker->country ?? ''); @endphp
+                        @php $selectedCountry = old('country', trim((string) ($speaker->country ?? '')) !== '' ? $speaker->country : 'United Arab Emirates'); @endphp
                         <select name="country" class="form-control js-type-find" data-placeholder="Type to find country">
                             <option value="">Select country</option>
                             @if($selectedCountry && ! collect($countries ?? [])->contains('name', $selectedCountry))

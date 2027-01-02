@@ -225,7 +225,7 @@ class EventSpeakerController extends Controller
         if (! \Illuminate\Support\Facades\Schema::hasColumn('event_speakers', 'country')) {
             unset($data['country']);
         } else {
-            $data['country'] = trim((string) ($data['country'] ?? '')) ?: null;
+            $data['country'] = trim((string) ($data['country'] ?? '')) ?: 'United Arab Emirates';
         }
 
         return $data;

@@ -63,7 +63,7 @@
                                 </td>
                                 <td>{{ $speaker->job_title }}</td>
                                 <td>{{ $speaker->organisation }}</td>
-                                <td>{{ $speaker->country ?: '—' }}</td>
+                                <td>{{ trim((string) ($speaker->country ?? '')) !== '' ? $speaker->country : 'United Arab Emirates' }}</td>
                                 <td style="min-width:520px;">
                                     @php $assignedEvents = $speaker->assigned_events ?? collect(); @endphp
                                     @forelse($assignedEvents as $assignedEvent)

@@ -234,7 +234,8 @@ class EventDirectoryCardService
     {
         $countries = [];
         if (Schema::hasColumn('event_speakers', 'country')) {
-            $this->addCountry($countries, (string) ($speaker->country ?? ''));
+            $country = trim((string) ($speaker->country ?? ''));
+            $this->addCountry($countries, $country !== '' ? $country : 'United Arab Emirates');
         }
 
         return array_values($countries);
