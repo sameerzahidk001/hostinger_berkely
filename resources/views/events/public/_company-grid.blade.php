@@ -10,6 +10,7 @@
                 $href = $partner->websiteHref();
                 $bio = $partner->bioText();
                 $companyName = trim((string) $partner->company_name);
+                $sectionLabel = trim((string) ($partner->section_label ?? ''));
             @endphp
             <div class="event-company-box flex flex-col items-center text-center" style="{{ $companyBoxStyle }}">
                 @if($partner->logoUrl())
@@ -20,6 +21,9 @@
                     @else
                         <img src="{{ $partner->logoUrl() }}" alt="{{ $companyName }}" class="max-h-16 max-w-full object-contain mx-auto mb-3">
                     @endif
+                @endif
+                @if($sectionLabel !== '')
+                    <div class="text-gray-600 text-xs mt-2 mb-0">{{ $sectionLabel }}</div>
                 @endif
                 @if($companyName !== '')
                     @if($href)
