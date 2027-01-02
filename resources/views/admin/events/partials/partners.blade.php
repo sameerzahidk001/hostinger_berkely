@@ -19,7 +19,7 @@
     </div>
     <div class="ibox-content">
         <p class="text-muted">
-            Choose where each company appears: <strong>Overview</strong> (grouped by section label),
+            Choose where each company appears: <strong>Overview</strong> (grouped by company type),
             <strong>Sponsors</strong> tab, <strong>Exhibitors</strong> tab, or <strong>Event by</strong> just above Contact.
             Desktop shows up to 4 logos per row.
             Add each company once in the
@@ -53,7 +53,7 @@
                             </select>
                         </div>
                         <div class="col-md-3 form-group">
-                            <label>Section label (Overview)</label>
+                            <label>Company type</label>
                             <input type="text" name="section_label" class="form-control" placeholder="e.g. Sponsored by" autocomplete="off">
                         </div>
                         <div class="col-md-2 form-group">
@@ -73,7 +73,7 @@
                     <tr>
                         <th>Company</th>
                         <th>Show on</th>
-                        <th>Section label</th>
+                        <th>Company type</th>
                         <th>Sort</th>
                         <th style="width:140px;"></th>
                     </tr>
@@ -122,7 +122,7 @@
                                             </select>
                                         </div>
                                         <div class="col-md-3 form-group">
-                                            <label>Section label</label>
+                                            <label>Company type</label>
                                             <input type="text" name="section_label" class="form-control" value="{{ $partner->section_label }}" autocomplete="off">
                                         </div>
                                         <div class="col-md-2 form-group">
