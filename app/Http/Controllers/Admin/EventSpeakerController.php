@@ -112,6 +112,9 @@ class EventSpeakerController extends Controller
     public function editLibrary(string $id)
     {
         $speaker = EventSpeaker::query()->with('event')->findOrFail($id);
+        if (trim((string) ($speaker->country ?? '')) === '') {
+            $speaker->country = 'United Arab Emirates';
+        }
 
         return view('admin.events.speaker-form', [
             'speaker' => $speaker,
