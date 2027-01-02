@@ -62,12 +62,16 @@ class EventDirectoryCardService
                 $countries[$country] = $country;
             }
             foreach ($speakerEvents as $event) {
-                $events[(int) $event->id] = ['id' => (int) $event->id, 'title' => (string) $event->title];
+                $events[(int) $event->id] = [
+                    'id' => (int) $event->id,
+                    'title' => (string) $event->title,
+                    'starts_at' => (string) ($event->starts_at ?? ''),
+                ];
             }
         }
 
         natcasesort($countries);
-        uasort($events, fn ($a, $b) => strcasecmp($a['title'], $b['title']));
+        $events = $this->latestEventsFirst($events);
 
         return [
             'cards' => $cards,
@@ -111,12 +115,16 @@ class EventDirectoryCardService
                 $countries[$country] = $country;
             }
             foreach ($companyEvents as $event) {
-                $events[(int) $event->id] = ['id' => (int) $event->id, 'title' => (string) $event->title];
+                $events[(int) $event->id] = [
+                    'id' => (int) $event->id,
+                    'title' => (string) $event->title,
+                    'starts_at' => (string) ($event->starts_at ?? ''),
+                ];
             }
         }
 
         natcasesort($countries);
-        uasort($events, fn ($a, $b) => strcasecmp($a['title'], $b['title']));
+        $events = $this->latestEventsFirst($events);
 
         return [
             'cards' => $cards,
@@ -223,18 +231,33 @@ class EventDirectoryCardService
         if (Schema::hasColumn('event_speakers', 'country')) {
             $this->addCountry($countries, (string) ($speaker->country ?? ''));
         }
-        $user = $speaker->user;
-        if ($user) {
-            $this->addCountry($countries, (string) ($user->country ?? ''));
-            if (method_exists($user, 'eventProfile')) {
-                $this->addCountry($countries, (string) $user->eventProfile('country', ''));
-            }
-        }
-        foreach ($events as $event) {
-            $this->addCountry($countries, (string) ($event->country ?? ''));
-        }
 
         return array_values($countries);
+    }
+
+    /**
+     * @param  array<int, array{id:int,title:string,starts_at:string}>  $events
+     * @return list<array{id:int,title:string,starts_at:string}>
+     */
+    private function latestEventsFirst(array $events): array
+    {
+        uasort($events, function ($a, $b) {
+            $left = (string) ($a['starts_at'] ?? '');
+            $right = (string) ($b['starts_at'] ?? '');
+            if ($left === $right) {
+                return strcasecmp((string) $b['title'], (string) $a['title']);
+            }
+            if ($left === '') {
+                return 1;
+            }
+            if ($right === '') {
+                return -1;
+            }
+
+            return strcmp($right, $left);
+        });
+
+        return array_values($events);
     }
 
     /**

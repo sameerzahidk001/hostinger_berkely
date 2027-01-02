@@ -39,7 +39,19 @@
                     <div class="col-md-4 form-group"><label>Organisation</label><input name="organisation" class="form-control" value="{{ old('organisation', $speaker->organisation) }}"></div>
                 </div>
                 <div class="row">
-                    <div class="col-md-4 form-group"><label>Country</label><input name="country" class="form-control" value="{{ old('country', $speaker->country ?? '') }}" placeholder="Country"></div>
+                    <div class="col-md-4 form-group">
+                        <label>Country</label>
+                        @php $selectedCountry = old('country', $speaker->country ?? ''); @endphp
+                        <select name="country" class="form-control js-type-find" data-placeholder="Type to find country">
+                            <option value="">Select country</option>
+                            @if($selectedCountry && ! collect($countries ?? [])->contains('name', $selectedCountry))
+                                <option value="{{ $selectedCountry }}" selected>{{ $selectedCountry }}</option>
+                            @endif
+                            @foreach(($countries ?? []) as $country)
+                                <option value="{{ $country->name }}" @selected($selectedCountry === $country->name)>{{ $country->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
                 </div>
                 <div class="row">
                     <div class="col-md-4 form-group"><label>Credentials / education</label><input name="credentials" class="form-control" value="{{ old('credentials', $speaker->credentials) }}" placeholder="MBA, FCCA…"></div>
@@ -74,4 +86,5 @@
         </div>
     </div>
 </div>
+@include('admin.partials.type-find-selects')
 @endsection
