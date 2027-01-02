@@ -497,7 +497,8 @@ class CertificateIssuerService
 
             $sigW = (int) round(($landscape ? 70 : 58) * $mm);
             $sigH = (int) round(($landscape ? 16 : 16) * $mm);
-            $sigY = (int) round(($landscape ? 133.5 : ($schoolArtwork ? 193 : 201)) * $mm);
+            $eventPortrait = $eventArtwork && ! $landscape;
+            $sigY = (int) round(($landscape ? 133.5 : ($eventPortrait ? 210 : ($schoolArtwork ? 193 : 201))) * $mm);
             $sideMm = $landscape ? 28 : 22;
             $this->paintOntoCanvas(
                 $canvas,
@@ -534,7 +535,7 @@ class CertificateIssuerService
                 $canvas,
                 $customEventLogo,
                 (int) round(($width - $logoW) / 2),
-                (int) round(($landscape ? 16.8 : 17.6) * $mm),
+                (int) round(($landscape ? 13.2 : 17.6) * $mm),
                 $logoW,
                 $logoH,
                 true,
@@ -764,10 +765,10 @@ class CertificateIssuerService
         }
 
         $box = $this->detectSealBox($canvas, $width, $height);
+        $eventSeal = $template && strtolower(trim((string) ($template->module ?? ''))) === 'events';
         $sealH = (int) round(($landscape ? 35 : 38) * $mm);
         $sealW = (int) round($sealH * 0.96);
-        $eventSeal = $template && strtolower(trim((string) ($template->module ?? ''))) === 'events';
-        $sealTop = (int) round(($landscape ? ($eventSeal ? 137.6 : 136.4) : 190.3) * $mm);
+        $sealTop = (int) round(($landscape ? 136.4 : ($eventSeal ? 207.3 : 190.3)) * $mm);
         $centerX = (int) round($width / 2);
         $paper = $this->sampleCanvasPaper($canvas, $width, $height);
         $paperColor = imagecolorallocate($canvas, $paper[0], $paper[1], $paper[2]);
