@@ -121,6 +121,16 @@
             :color="$section->data['color'] ?? '#000000'" :alignment="$section->data['alignment'] ?? 'left'" :cards="$cards" />
     @elseif ($section->section_type === 'event-speakers')
         @include('events.public._people-cards', ['cardConfig' => $section->data ?? []])
+    @elseif ($section->section_type === 'event-speaker-directory')
+        @include('events.public._speaker-directory', [
+            'directoryHeading' => $section->data['title'] ?? 'Speakers',
+            'directoryIntro' => $section->data['description'] ?? '',
+        ])
+    @elseif ($section->section_type === 'event-company-directory')
+        @include('events.public._company-directory', [
+            'directoryHeading' => $section->data['title'] ?? 'Companies',
+            'directoryIntro' => $section->data['description'] ?? '',
+        ])
     @elseif ($section->section_type === 'event-packages')
         @include('events.public._package-cards', [
             'packageHeading' => $section->data['title'] ?? 'Sponsorship & exhibitor packages',

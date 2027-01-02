@@ -449,17 +449,27 @@ class CertificateIssuerService
 
         $eventArtwork = $template && strtolower(trim((string) ($template->module ?? ''))) === 'events';
         $customEventLogo = null;
+        $eventCustomBackground = false;
         if ($eventArtwork) {
-            $customBg = $template->uploadedImagePath('background');
-            $bgRel = ($customBg !== '' && $this->resolvePublicFile($customBg))
+            $orientationKey = $landscape ? 'landscape' : 'portrait';
+            $customBg = method_exists($template, 'eventArtworkPath')
+                ? $template->eventArtworkPath('background', $orientationKey)
+                : $template->uploadedImagePath('background');
+            $bgRel = ($customBg !== '' && ! $this->isSchoolCertificateAsset($customBg) && $this->resolvePublicFile($customBg))
                 ? $customBg
-                : ($landscape ? CertificateTemplate::DEFAULT_BG_LANDSCAPE : CertificateTemplate::DEFAULT_BG);
-            $logoRel = $template->uploadedImagePath('logo');
+                : '';
+            $eventCustomBackground = $bgRel !== '';
+            $logoRel = method_exists($template, 'eventArtworkPath')
+                ? $template->eventArtworkPath('logo', $orientationKey)
+                : $template->uploadedImagePath('logo');
+            if ($logoRel !== '' && $this->isSchoolCertificateAsset($logoRel)) {
+                $logoRel = '';
+            }
             $customEventLogo = $logoRel !== '' ? $this->resolvePublicFile($logoRel) : null;
         } else {
             $bgRel = $template ? $template->resolvedBackgroundPath() : CertificateTemplate::DEFAULT_BG;
         }
-        $bgFile = $this->resolvePublicFile($bgRel);
+        $bgFile = $bgRel !== '' ? $this->resolvePublicFile($bgRel) : null;
         $bgIsPortrait = false;
         if ($bgFile && function_exists('getimagesize')) {
             $bgSize = @getimagesize($bgFile);
@@ -548,7 +558,6 @@ class CertificateIssuerService
         }
         if ($eventArtwork) {
             $this->clearEventLogoSideLines($canvas, $width, $height, $mm);
-            $this->clearEventLogoTopLines($canvas, $width, $height, $mm);
         }
 
         ob_start();
@@ -1230,6 +1239,13 @@ class CertificateIssuerService
         }
 
         return false;
+    }
+
+    private function isSchoolCertificateAsset(string $relative): bool
+    {
+        $relative = strtolower(str_replace('\\', '/', trim($relative)));
+
+        return $relative !== '' && str_contains($relative, 'certificates/assets/');
     }
 
     private function resolvePublicFile(string $relative): ?string

@@ -90,6 +90,7 @@ class EventCompanyController extends Controller
             'company_name' => 'required|string|max:180',
             'website_url' => 'nullable|string|max:255',
             'bio' => 'nullable|string|max:2000',
+            'country' => 'nullable|string|max:120',
             'logo_file' => function_exists('lms_image_upload_rule') ? lms_image_upload_rule($logoRule, false) : $logoRule . '|image|max:5120',
             'logo' => 'nullable|string|max:255',
         ]);
@@ -97,6 +98,12 @@ class EventCompanyController extends Controller
         $data['company_name'] = trim((string) $data['company_name']);
         $data['website_url'] = trim((string) ($data['website_url'] ?? '')) ?: null;
         $data['bio'] = trim((string) ($data['bio'] ?? '')) ?: null;
+        EventCompany::ensureExtraColumns();
+        if (! \Illuminate\Support\Facades\Schema::hasColumn('event_companies', 'country')) {
+            unset($data['country']);
+        } else {
+            $data['country'] = trim((string) ($data['country'] ?? '')) ?: null;
+        }
 
         return $data;
     }

@@ -36,6 +36,12 @@
                         <input name="company_name" class="form-control" required maxlength="180" value="{{ old('company_name', $company->company_name) }}">
                     </div>
                     <div class="col-md-6 form-group">
+                        <label>Country</label>
+                        <input name="country" class="form-control" maxlength="120" value="{{ old('country', $company->country ?? '') }}" placeholder="Country">
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6 form-group">
                         <label>Website URL</label>
                         <input name="website_url" class="form-control" maxlength="255" value="{{ old('website_url', $company->website_url) }}" placeholder="https://">
                     </div>
