@@ -25,8 +25,12 @@
             <p class="text-muted">Add each speaker once. Open a row to edit that speaker. On an event, choose speakers for a time slot. Copying an event keeps this same speaker list.</p>
             <form method="GET" action="{{ route('admin.events.speaker-library.index') }}" class="form-inline" style="margin-bottom:12px;">
                 <input type="text" name="q" value="{{ $search }}" class="form-control" placeholder="Search name, job title, organisation" style="min-width:280px;">
+                <select name="photo" class="form-control" style="margin-left:6px;">
+                    <option value="">All photos</option>
+                    <option value="missing" @selected(!empty($missingPhoto))>No photo</option>
+                </select>
                 <button class="btn btn-white btn-sm">Search</button>
-                @if($search !== '')
+                @if($search !== '' || !empty($missingPhoto))
                     <a href="{{ route('admin.events.speaker-library.index') }}" class="btn btn-link btn-sm">Clear</a>
                 @endif
             </form>

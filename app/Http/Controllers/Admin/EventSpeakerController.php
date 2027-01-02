@@ -8,6 +8,7 @@ use App\Models\Event;
 use App\Models\EventSpeaker;
 use App\Services\EventSetupService;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 class EventSpeakerController extends Controller
 {
@@ -22,8 +23,9 @@ class EventSpeakerController extends Controller
         EventSpeaker::ensureNullableEventId();
 
         $search = trim((string) $request->query('q', ''));
-        $speakers = EventSpeaker::query()
-            ->with('event')
+        $missingPhoto = $request->query('photo') === 'missing';
+        $query = EventSpeaker::query()
+            ->with($missingPhoto ? ['event', 'user'] : ['event'])
             ->when($search !== '', function ($q) use ($search) {
                 $q->where(function ($inner) use ($search) {
                     $inner->where('name', 'like', '%' . $search . '%')
@@ -32,16 +34,28 @@ class EventSpeakerController extends Controller
                 });
             })
             ->orderBy('name')
-            ->orderBy('id')
-            ->paginate(25)
-            ->withQueryString();
+            ->orderBy('id');
+
+        if ($missingPhoto) {
+            $rows = $query->get()->filter(fn (EventSpeaker $speaker) => ! $speaker->photoUrl())->values();
+            $page = max(1, (int) $request->query('page', 1));
+            $speakers = new LengthAwarePaginator(
+                $rows->forPage($page, 25)->values(),
+                $rows->count(),
+                25,
+                $page,
+                ['path' => $request->url(), 'query' => $request->query()]
+            );
+        } else {
+            $speakers = $query->paginate(25)->withQueryString();
+        }
 
         $assigned = $this->assignedEventsBySpeaker($speakers->getCollection()->pluck('id')->all());
         $speakers->getCollection()->each(function (EventSpeaker $speaker) use ($assigned) {
             $speaker->assigned_events = $assigned[(int) $speaker->id] ?? collect();
         });
 
-        return view('admin.events.speakers', compact('speakers', 'search'));
+        return view('admin.events.speakers', compact('speakers', 'search', 'missingPhoto'));
     }
 
     /**

@@ -65,6 +65,23 @@
         object-fit: cover;
         object-position: center top;
     }
+    .event-people-flags {
+        position: absolute;
+        left: 8px;
+        bottom: 8px;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        z-index: 2;
+    }
+    .event-people-flags img {
+        width: 28px;
+        height: 20px;
+        object-fit: cover;
+        border-radius: 3px;
+        background: #fff;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    }
     .event-people-fallback {
         display: flex;
         align-items: center;
@@ -218,6 +235,13 @@
                     @else
                         <div class="event-people-fallback">{{ $initial }}</div>
                     @endif
+                    @if(!empty($person['country_flags']))
+                        <div class="event-people-flags">
+                            @foreach($person['country_flags'] as $flag)
+                                <img src="{{ $flag['url'] }}" alt="{{ $flag['name'] }}" title="{{ $flag['name'] }}" width="28" height="20" onerror="this.style.display='none';">
+                            @endforeach
+                        </div>
+                    @endif
                     @if($hasLinks)
                         <div class="event-people-actions">
                             @if(!empty($person['linkedin']))
@@ -251,9 +275,6 @@
                     @endif
                     @if($organisation !== '')
                         <p class="event-people-company">{{ $organisation }}</p>
-                    @endif
-                    @if(!empty($person['country_label']))
-                        <p class="event-people-company">{{ $person['country_label'] }}</p>
                     @endif
                 </div>
             </article>

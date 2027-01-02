@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Country;
 use App\Models\Event;
 use App\Models\EventAgendaSession;
 use App\Models\EventCompany;
@@ -12,6 +13,9 @@ use Illuminate\Support\Facades\Schema;
 
 class EventDirectoryCardService
 {
+    /** @var array<string, string>|null */
+    private ?array $countryIsoMap = null;
+
     /**
      * @return array{cards: list<array<string, mixed>>, countries: list<string>, events: list<array{id:int,title:string}>}
      */
@@ -55,6 +59,7 @@ class EventDirectoryCardService
             $speakerCountries = $this->speakerCountries($speaker, $speakerEvents);
             $card['countries'] = $speakerCountries;
             $card['country_label'] = implode(', ', $speakerCountries);
+            $card['country_flags'] = $this->countryFlags($speakerCountries);
             $card['event_ids'] = $speakerEvents->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
             $card['event_titles'] = $speakerEvents->pluck('title')->filter()->values()->all();
             $cards[] = $card;
@@ -280,6 +285,79 @@ class EventDirectoryCardService
     /**
      * @param  array<string, string>  $countries
      */
+    /**
+     * @param  list<string>  $countries
+     * @return list<array{name:string,iso:string,url:string}>
+     */
+    private function countryFlags(array $countries): array
+    {
+        $flags = [];
+        foreach ($countries as $country) {
+            $iso = $this->countryIso((string) $country);
+            if ($iso === '') {
+                continue;
+            }
+            $flags[] = [
+                'name' => (string) $country,
+                'iso' => $iso,
+                'url' => 'https://flagcdn.com/w80/' . $iso . '.png',
+            ];
+        }
+
+        return $flags;
+    }
+
+    private function countryIso(string $country): string
+    {
+        $country = trim($country);
+        if ($country === '') {
+            return '';
+        }
+
+        $aliases = [
+            'uae' => 'ae',
+            'united arab emirates (uae)' => 'ae',
+            'uk' => 'gb',
+            'united kingdom' => 'gb',
+            'usa' => 'us',
+            'united states' => 'us',
+            'united states of america' => 'us',
+        ];
+        $key = mb_strtolower($country);
+        if (isset($aliases[$key])) {
+            return $aliases[$key];
+        }
+
+        $iso = $this->countryIsoMap()[$key] ?? '';
+
+        return preg_match('/^[a-z]{2}$/', $iso) ? $iso : '';
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function countryIsoMap(): array
+    {
+        if (is_array($this->countryIsoMap)) {
+            return $this->countryIsoMap;
+        }
+
+        $this->countryIsoMap = [];
+        try {
+            foreach (Country::query()->get(['name', 'iso_code']) as $row) {
+                $name = mb_strtolower(trim((string) $row->name));
+                $iso = strtolower(trim((string) $row->iso_code));
+                if ($name !== '' && preg_match('/^[a-z]{2}$/', $iso)) {
+                    $this->countryIsoMap[$name] = $iso;
+                }
+            }
+        } catch (\Throwable $e) {
+            $this->countryIsoMap = [];
+        }
+
+        return $this->countryIsoMap;
+    }
+
     private function addCountry(array &$countries, string $country): void
     {
         $country = trim($country);
