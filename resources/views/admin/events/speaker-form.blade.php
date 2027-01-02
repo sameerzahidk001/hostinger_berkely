@@ -41,14 +41,24 @@
                 <div class="row">
                     <div class="col-md-4 form-group">
                         <label>Country</label>
-                        @php $selectedCountry = old('country', trim((string) ($speaker->country ?? '')) !== '' ? $speaker->country : 'United Arab Emirates'); @endphp
-                        <select name="country" class="form-control js-type-find" data-placeholder="Type to find country">
+                        @php
+                            $selectedCountry = trim((string) old('country', $speaker->country ?? ''));
+                            if ($selectedCountry === '') {
+                                $selectedCountry = 'United Arab Emirates';
+                            }
+                            $countryNames = collect($countries ?? [])->pluck('name')->map(fn ($name) => trim((string) $name))->filter()->values();
+                            $matchedCountry = $countryNames->first(fn ($name) => strcasecmp($name, $selectedCountry) === 0);
+                            if ($matchedCountry) {
+                                $selectedCountry = $matchedCountry;
+                            }
+                        @endphp
+                        <select name="country" id="speaker-country" class="form-control js-type-find" data-placeholder="Type to find country">
                             <option value="">Select country</option>
-                            @if($selectedCountry && ! collect($countries ?? [])->contains('name', $selectedCountry))
+                            @if($selectedCountry && ! $countryNames->contains($selectedCountry))
                                 <option value="{{ $selectedCountry }}" selected>{{ $selectedCountry }}</option>
                             @endif
-                            @foreach(($countries ?? []) as $country)
-                                <option value="{{ $country->name }}" @selected($selectedCountry === $country->name)>{{ $country->name }}</option>
+                            @foreach($countryNames as $countryName)
+                                <option value="{{ $countryName }}" @selected($selectedCountry === $countryName)>{{ $countryName }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -87,4 +97,23 @@
     </div>
 </div>
 @include('admin.partials.type-find-selects')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var select = document.getElementById('speaker-country');
+    if (!select || select.value) {
+        return;
+    }
+    var fallback = 'United Arab Emirates';
+    var exists = Array.prototype.some.call(select.options, function (option) {
+        return option.value === fallback;
+    });
+    if (!exists) {
+        select.appendChild(new Option(fallback, fallback, true, true));
+    }
+    select.value = fallback;
+    if (window.jQuery && window.jQuery(select).hasClass('select2-hidden-accessible')) {
+        window.jQuery(select).val(fallback).trigger('change');
+    }
+});
+</script>
 @endsection
