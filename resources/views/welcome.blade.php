@@ -405,6 +405,16 @@
             @include('events.public._event-cards', ['cardConfig' => $section->data ?? []])
         @elseif($section->section_type === 'event-speakers')
             @include('events.public._people-cards', ['cardConfig' => $section->data ?? []])
+        @elseif($section->section_type === 'event-speaker-directory')
+            @include('events.public._speaker-directory', [
+                'directoryHeading' => $section->data['title'] ?? 'Speakers',
+                'directoryIntro' => $section->data['description'] ?? '',
+            ])
+        @elseif($section->section_type === 'event-company-directory')
+            @include('events.public._company-directory', [
+                'directoryHeading' => $section->data['title'] ?? 'Companies',
+                'directoryIntro' => $section->data['description'] ?? '',
+            ])
         @elseif($section->section_type === 'event-packages')
             @include('events.public._package-cards', [
                 'packageHeading' => $section->data['title'] ?? 'Sponsorship & exhibitor packages',
@@ -465,6 +475,25 @@
         <div class="container mx-auto px-4 max-w-5xl">
             @include('journal.public._subscription-cards')
         </div>
+    @endif
+
+    @php
+        $injectSpeakerDirectory = false;
+        try {
+            $speakerPath = trim(request()->path(), '/');
+            $hasSpeakerDirectory = collect($page->sections ?? [])->contains(function ($section) {
+                return ($section->section_type ?? '') === 'event-speaker-directory';
+            });
+            $injectSpeakerDirectory = $speakerPath === 'events/speakers' && ! $hasSpeakerDirectory;
+        } catch (\Throwable $e) {
+            $injectSpeakerDirectory = false;
+        }
+    @endphp
+    @if($injectSpeakerDirectory)
+        @include('events.public._speaker-directory', [
+            'directoryHeading' => 'Speakers',
+            'directoryIntro' => '',
+        ])
     @endif
 
     @php

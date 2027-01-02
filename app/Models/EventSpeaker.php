@@ -13,7 +13,7 @@ class EventSpeaker extends Model
     protected $fillable = [
         'event_id', 'user_id', 'name', 'job_title', 'organisation', 'bio',
         'credentials', 'photo', 'website_url', 'linkedin_url', 'instagram_url',
-        'sort_order', 'is_public', 'is_featured', 'featured_role',
+        'country', 'sort_order', 'is_public', 'is_featured', 'featured_role',
     ];
 
     protected $casts = [
@@ -69,6 +69,7 @@ class EventSpeaker extends Model
             'instagram_url' => fn (Blueprint $t) => $t->string('instagram_url', 255)->nullable()->after('linkedin_url'),
             'is_featured' => fn (Blueprint $t) => $t->boolean('is_featured')->default(false)->after('is_public'),
             'featured_role' => fn (Blueprint $t) => $t->string('featured_role', 80)->nullable()->after('is_featured'),
+            'country' => fn (Blueprint $t) => $t->string('country', 120)->nullable()->after('organisation'),
         ];
         self::ensureNullableEventId();
         foreach ($columns as $name => $adder) {

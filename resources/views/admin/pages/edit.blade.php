@@ -324,6 +324,10 @@
                                         <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
                                             data-section="eventSpeakers">Speakers / Members</button>
                                         <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
+                                            data-section="eventSpeakerDirectory">All speakers</button>
+                                        <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
+                                            data-section="eventCompanyDirectory">All companies</button>
+                                        <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
                                             data-section="eventSponsorPackages">Sponsorship packages</button>
                                         <button type="button" class="btn btn-light js-edit-section" style="width: 100%;"
                                             data-section="eventExhibitorPackages">Exhibitor packages</button>
@@ -3125,6 +3129,38 @@
                                         </div>
                                     </div>
                                 </div>
+                            @elseif (in_array($section['section_type'], ['event-speaker-directory', 'event-company-directory'], true))
+                                @php
+                                    $directoryTitle = $section['section_type'] === 'event-company-directory' ? 'All companies' : 'All speakers';
+                                    $directoryPlaceholder = $section['section_type'] === 'event-company-directory' ? 'Companies' : 'Speakers';
+                                @endphp
+                                <div class="wrapper wrapper-content animated fadeInRight ibox-container" style="padding-bottom:0px;">
+                                    <div class="ibox float-e-margins" style="margin-bottom: 0;">
+                                        <div class="ibox-title">
+                                            <h5>{{ $directoryTitle }}</h5>
+                                            <div class="ibox-tools">
+                                                <a class="collapse-link"><i class="fa fa-chevron-up"></i></a>
+                                                <a class="close-link"><i class="fa fa-times"></i></a>
+                                            </div>
+                                        </div>
+                                        <div class="ibox-content">
+                                            <input type="hidden" name="sections[{{ $i }}][section_id]"
+                                                value="{{ $page->sections[$i]->id }}">
+                                            <input type="hidden" name="sections[{{ $i }}][section_type]" value="{{ $section['section_type'] }}">
+                                            <div class="row">
+                                                <div class="col-md-6">
+                                                    <label class="form-label">Title:</label>
+                                                    <input type="text" name="sections[{{ $i }}][title]" value="{{ $section['title'] ?? '' }}" class="form-control" placeholder="{{ $directoryPlaceholder }}">
+                                                </div>
+                                                <div class="col-md-12">
+                                                    <label class="form-label">Text above the cards:</label>
+                                                    <textarea class="form-control editor" name="sections[{{ $i }}][description]">{{ $section['description'] ?? '' }}</textarea>
+                                                </div>
+                                            </div>
+                                            <p class="text-muted" style="margin:10px 0 0;">This card lists every active record, with search by name, country, and events.</p>
+                                        </div>
+                                    </div>
+                                </div>
                             @elseif (in_array($section['section_type'], ['event-packages', 'event-memberships', 'event-ticket-types', 'event-testimonials'], true))
                                 @php
                                     $packageKind = $section['package_kind'] ?? 'both';
@@ -4334,6 +4370,14 @@
             if (section === "eventSpeakers" || section === "event-speakers") {
                 sectionName = "Speakers / Members";
                 section = "eventSpeakers";
+            }
+            if (section === "eventSpeakerDirectory" || section === "event-speaker-directory") {
+                sectionName = "All speakers";
+                section = "eventSpeakerDirectory";
+            }
+            if (section === "eventCompanyDirectory" || section === "event-company-directory") {
+                sectionName = "All companies";
+                section = "eventCompanyDirectory";
             }
             if (section === "eventPackages" || section === "event-packages") {
                 sectionName = "Sponsorship exhibitor packages";
@@ -6085,6 +6129,36 @@
                                                                             <textarea class="form-control editor" name="sections[${count}][description]"></textarea>
                                                                         </div>
                                                                     </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    `;
+            } else if (section === "eventSpeakerDirectory" || section === "eventCompanyDirectory") {
+                var directoryType = section === "eventCompanyDirectory" ? "event-company-directory" : "event-speaker-directory";
+                var directoryPlaceholder = section === "eventCompanyDirectory" ? "Companies" : "Speakers";
+                sectionHTML = `
+                                                        <div class="wrapper wrapper-content animated fadeInRight ibox-container" style="padding-bottom:0px;">
+                                                            <div class="ibox float-e-margins" style="margin-bottom: 0;">
+                                                                <div class="ibox-title">
+                                                                    <h5>${sectionName}</h5>
+                                                                    <div class="ibox-tools">
+                                                                        <a class="collapse-link"><i class="fa fa-chevron-up"></i></a>
+                                                                        <a class="close-link"><i class="fa fa-times"></i></a>
+                                                                    </div>
+                                                                </div>
+                                                                <div class="ibox-content">
+                                                                    <input type="hidden" name="sections[${count}][section_type]" value="${directoryType}">
+                                                                    <div class="row">
+                                                                        <div class="col-md-6">
+                                                                            <label class="form-label">Title:</label>
+                                                                            <input type="text" name="sections[${count}][title]" class="form-control" placeholder="${directoryPlaceholder}" value="${directoryPlaceholder}">
+                                                                        </div>
+                                                                        <div class="col-md-12">
+                                                                            <label class="form-label">Text above the cards:</label>
+                                                                            <textarea class="form-control editor" name="sections[${count}][description]"></textarea>
+                                                                        </div>
+                                                                    </div>
+                                                                    <p class="text-muted" style="margin:10px 0 0;">This card lists every active record, with search by name, country, and events.</p>
                                                                 </div>
                                                             </div>
                                                         </div>

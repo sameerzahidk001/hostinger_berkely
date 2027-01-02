@@ -39,6 +39,9 @@
                     <div class="col-md-4 form-group"><label>Organisation</label><input name="organisation" class="form-control" value="{{ old('organisation', $speaker->organisation) }}"></div>
                 </div>
                 <div class="row">
+                    <div class="col-md-4 form-group"><label>Country</label><input name="country" class="form-control" value="{{ old('country', $speaker->country ?? '') }}" placeholder="Country"></div>
+                </div>
+                <div class="row">
                     <div class="col-md-4 form-group"><label>Credentials / education</label><input name="credentials" class="form-control" value="{{ old('credentials', $speaker->credentials) }}" placeholder="MBA, FCCA…"></div>
                 </div>
                 @if($speaker->user_id)

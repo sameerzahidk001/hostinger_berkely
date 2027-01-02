@@ -402,6 +402,49 @@ class CertificateTemplate extends Model
         return $storedIsDefault ? '' : $stored;
     }
 
+    public function eventArtworkPath(string $slot, ?string $orientation = null): string
+    {
+        $own = $this->uploadedImagePath($slot);
+        if ($own !== '' && ! str_contains(str_replace('\\', '/', $own), 'certificates/assets/') && $this->absolutePublicFile($own)) {
+            return $own;
+        }
+
+        $want = strtolower((string) $orientation) === 'landscape' ? 'landscape' : 'portrait';
+        $best = '';
+        $bestTime = 0;
+        try {
+            $others = static::query()
+                ->when(Schema::hasColumn('certificate_templates', 'module'), function ($query) {
+                    $query->where('module', 'events');
+                })
+                ->orderByDesc('id')
+                ->get();
+        } catch (\Throwable $e) {
+            return '';
+        }
+
+        foreach ($others as $other) {
+            if ($slot === 'background' && $other->paperOrientation() !== $want) {
+                continue;
+            }
+            $path = $other->uploadedImagePath($slot);
+            if ($path === '' || str_contains(str_replace('\\', '/', $path), 'certificates/assets/')) {
+                continue;
+            }
+            $abs = $other->absolutePublicFile($path);
+            if (! $abs) {
+                continue;
+            }
+            $mtime = (int) (@filemtime($abs) ?: 0);
+            if ($mtime >= $bestTime) {
+                $bestTime = $mtime;
+                $best = $path;
+            }
+        }
+
+        return $best;
+    }
+
     private function newestTemplateUpload(string $slot): string
     {
         if (! $this->id) {

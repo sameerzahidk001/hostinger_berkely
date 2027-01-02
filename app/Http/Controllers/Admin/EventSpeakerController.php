@@ -116,6 +116,7 @@ class EventSpeakerController extends Controller
     public function updateLibrary(Request $request, string $id)
     {
         $row = EventSpeaker::query()->findOrFail($id);
+        EventSpeaker::ensureExtraColumns();
         $data = $this->validated($request);
         $data['photo'] = $this->storePhoto($request, $data['photo'] ?? $row->photo);
         EventSpeaker::ensureExtraColumns();
@@ -179,6 +180,7 @@ class EventSpeakerController extends Controller
             'user_id' => 'nullable|integer|exists:users,id',
             'job_title' => 'nullable|string|max:180',
             'organisation' => 'nullable|string|max:180',
+            'country' => 'nullable|string|max:120',
             'bio' => 'nullable|string',
             'credentials' => 'nullable|string|max:255',
             'photo' => 'nullable|string|max:255',
@@ -190,6 +192,11 @@ class EventSpeakerController extends Controller
             'sort_order' => 'nullable|integer|min:0',
         ]);
         unset($data['photo_file']);
+        if (! \Illuminate\Support\Facades\Schema::hasColumn('event_speakers', 'country')) {
+            unset($data['country']);
+        } else {
+            $data['country'] = trim((string) ($data['country'] ?? '')) ?: null;
+        }
 
         return $data;
     }

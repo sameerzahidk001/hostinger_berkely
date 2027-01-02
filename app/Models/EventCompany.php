@@ -11,7 +11,7 @@ class EventCompany extends Model
     protected $table = 'event_companies';
 
     protected $fillable = [
-        'company_name', 'website_url', 'logo', 'bio',
+        'company_name', 'website_url', 'logo', 'bio', 'country',
     ];
 
     public static function ensureTable(): bool
@@ -28,12 +28,26 @@ class EventCompany extends Model
                 });
             }
 
+            self::ensureExtraColumns();
             EventPartner::ensureTable();
             self::syncFromExistingPartners();
 
             return Schema::hasTable('event_companies');
         } catch (\Throwable $e) {
             return Schema::hasTable('event_companies');
+        }
+    }
+
+    public static function ensureExtraColumns(): void
+    {
+        if (! Schema::hasTable('event_companies') || Schema::hasColumn('event_companies', 'country')) {
+            return;
+        }
+        try {
+            Schema::table('event_companies', function (Blueprint $table) {
+                $table->string('country', 120)->nullable()->after('company_name');
+            });
+        } catch (\Throwable $e) {
         }
     }
 

@@ -90,12 +90,17 @@ class EventCertificateIssuerService
         $template = $cert->template ?: CertificateTemplate::ensureDefault();
         if ($template) {
             $template->module = 'events';
-            $uploadedBg = $template->uploadedImagePath('background');
-            if ($uploadedBg !== '') {
+            $orientationKey = method_exists($template, 'paperOrientation') ? $template->paperOrientation() : 'portrait';
+            $uploadedBg = method_exists($template, 'eventArtworkPath')
+                ? $template->eventArtworkPath('background', $orientationKey)
+                : $template->uploadedImagePath('background');
+            if ($uploadedBg !== '' && ! str_contains(str_replace('\\', '/', $uploadedBg), 'certificates/assets/')) {
                 $template->background_path = $uploadedBg;
             }
-            $uploadedLogo = $template->uploadedImagePath('logo');
-            if ($uploadedLogo !== '') {
+            $uploadedLogo = method_exists($template, 'eventArtworkPath')
+                ? $template->eventArtworkPath('logo', $orientationKey)
+                : $template->uploadedImagePath('logo');
+            if ($uploadedLogo !== '' && ! str_contains(str_replace('\\', '/', $uploadedLogo), 'certificates/assets/')) {
                 $template->logo_path = $uploadedLogo;
             }
             $uploadedSeal = $template->uploadedImagePath('seal');
