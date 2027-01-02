@@ -41,7 +41,7 @@
   }
   .logo {
     position: absolute;
-    top: {{ $eventCertificate ? ($landscape ? '16.8mm' : '17.6mm') : ($schoolCertificate ? ($landscape ? '13.2mm' : '12mm') : ($landscape ? '8mm' : '10mm')) }};
+    top: {{ $eventCertificate ? ($landscape ? '13.2mm' : '17.6mm') : ($schoolCertificate ? ($landscape ? '13.2mm' : '12mm') : ($landscape ? '8mm' : '10mm')) }};
     left: 0;
     width: {{ $pageW }};
     text-align: center;
@@ -59,7 +59,7 @@
   }
   .heading {
     position: absolute;
-    top: {{ $eventCertificate ? ($landscape ? '40.8mm' : '44.4mm') : ($landscape ? ($schoolCertificate ? '37mm' : '40.5mm') : ($schoolCertificate ? '40.8mm' : '54mm')) }};
+    top: {{ $eventCertificate ? ($landscape ? '37mm' : '44.4mm') : ($landscape ? ($schoolCertificate ? '37mm' : '40.5mm') : ($schoolCertificate ? '40.8mm' : '54mm')) }};
     left: 18mm;
     right: 18mm;
     text-align: center;
@@ -71,7 +71,7 @@
   .heading .h2 { font-size: {{ $landscape ? '16px' : '18px' }}; font-weight: bold; margin: 4px 0 0; letter-spacing: 3px; }
   .certify {
     position: absolute;
-    top: {{ $eventCertificate ? ($landscape ? '56.6mm' : '74.8mm') : ($landscape ? ($schoolCertificate ? '53mm' : '50.2mm') : ($schoolCertificate ? '71.4mm' : '73.5mm')) }};
+    top: {{ $eventCertificate ? ($landscape ? '53mm' : '74.8mm') : ($landscape ? ($schoolCertificate ? '53mm' : '50.2mm') : ($schoolCertificate ? '71.4mm' : '73.5mm')) }};
     left: 18mm;
     right: 18mm;
     text-align: center;
@@ -80,7 +80,7 @@
   }
   .student {
     position: absolute;
-    top: {{ $eventCertificate ? ($landscape ? '63.6mm' : '86.4mm') : ($landscape ? ($schoolCertificate ? '60mm' : '56.5mm') : ($schoolCertificate ? '83mm' : '80mm')) }};
+    top: {{ $eventCertificate ? ($landscape ? '60mm' : '86.4mm') : ($landscape ? ($schoolCertificate ? '60mm' : '56.5mm') : ($schoolCertificate ? '83mm' : '80mm')) }};
     left: 18mm;
     right: 18mm;
     text-align: center;
@@ -90,7 +90,7 @@
   }
   .body-text {
     position: absolute;
-    top: {{ $eventCertificate ? ($landscape ? '73.4mm' : '101.6mm') : ($landscape ? ($schoolCertificate ? '72.6mm' : '70mm') : ($schoolCertificate ? '98.3mm' : '98mm')) }};
+    top: {{ $eventCertificate ? ($landscape ? '72.6mm' : '101.6mm') : ($landscape ? ($schoolCertificate ? '72.6mm' : '70mm') : ($schoolCertificate ? '98.3mm' : '98mm')) }};
     left: {{ $landscape ? '36mm' : '28mm' }};
     right: {{ $landscape ? '36mm' : '28mm' }};
     text-align: center;
@@ -100,7 +100,7 @@
   }
   .course {
     position: absolute;
-    top: {{ $eventCertificate ? ($landscape ? '85.8mm' : '118.6mm') : ($landscape ? ($schoolCertificate ? '85.7mm' : '82mm') : ($schoolCertificate ? '120.6mm' : '120mm')) }};
+    top: {{ $eventCertificate ? ($landscape ? '85.7mm' : '123.2mm') : ($landscape ? ($schoolCertificate ? '85.7mm' : '82mm') : ($schoolCertificate ? '120.6mm' : '120mm')) }};
     left: 18mm;
     right: 18mm;
     text-align: center;
@@ -111,12 +111,12 @@
   .course .lead { font-size: 12px; margin: {{ $eventCertificate ? ($landscape ? '0.3mm 0 0.4mm' : '0.8mm 0 1mm') : '1.2mm 0 1.4mm' }}; color: #4b5563; }
   .course .sub { font-size: 12px; margin: 4px 0 0; color: #374151; }
   .course.event .sub { margin-top: 2px; }
-  .course .detail { font-size: 11px; margin: {{ $eventCertificate && $landscape ? '0.25mm' : '0.7mm' }} 0 0; line-height: 1.2; color: #374151; }
+  .course .detail { font-size: 11px; margin: {{ $eventCertificate && $landscape ? '0.7mm' : '0.7mm' }} 0 0; line-height: 1.2; color: #374151; }
   .credit-row.three { margin-left: auto; margin-right: auto; }
   .credit-row.three td { width: 32%; }
   .meta {
     position: absolute;
-    top: {{ $eventCertificate ? ($landscape ? '119.6mm' : '159.4mm') : ($landscape ? ($schoolCertificate ? '105mm' : '102mm') : ($schoolCertificate ? '144mm' : '144mm')) }};
+    top: {{ $eventCertificate ? ($landscape ? '111.5mm' : '168.5mm') : ($landscape ? ($schoolCertificate ? '105mm' : '102mm') : ($schoolCertificate ? '144mm' : '144mm')) }};
     left: {{ $landscape ? '28mm' : '22mm' }};
     right: {{ $landscape ? '28mm' : '22mm' }};
     text-align: center;
@@ -168,13 +168,12 @@
     white-space: nowrap;
   }
   @if($eventCertificate && $landscape)
-  .credit-row { margin-top: 0.4mm; }
-  .credit-row td { padding: 0.2mm 2mm 0.2mm; }
-  .credit-row td.div span { height: 5mm; }
-  .credit-row strong { margin-top: 0.2mm; }
+  .credit-row td { padding: 1.2mm 2mm 1.2mm; }
+  .credit-row td.div span { height: 6mm; }
+  .credit-row strong { margin-top: 0.6mm; }
   @endif
   .award-date {
-    margin-top: {{ $eventCertificate ? ($landscape ? '0.2mm' : '4mm') : ($landscape ? ($schoolCertificate ? '1.5mm' : '4mm') : ($schoolCertificate ? '10mm' : '5mm')) }};
+    margin-top: {{ $eventCertificate ? ($landscape ? '1mm' : '4mm') : ($landscape ? ($schoolCertificate ? '1.5mm' : '4mm') : ($schoolCertificate ? '10mm' : '5mm')) }};
     text-align: center;
     font-size: 12px;
     color: #4b5563;
@@ -188,7 +187,7 @@
   }
   .seal {
     position: absolute;
-    top: {{ $schoolCertificate ? ($landscape ? '144.2mm' : '193.3mm') : ($landscape ? '142mm' : '188mm') }};
+    top: {{ $eventCertificate && ! $landscape ? '207.3mm' : ($schoolCertificate ? ($landscape ? '144.2mm' : '193.3mm') : ($landscape ? '142mm' : '188mm')) }};
     left: 0;
     width: {{ $pageW }};
     text-align: center;
@@ -196,7 +195,7 @@
   .seal img { height: {{ $landscape ? '24mm' : '28mm' }}; background: transparent; border: 0; }
   .sig-art {
     position: absolute;
-    top: {{ $landscape ? '133.5mm' : ($schoolCertificate ? '193mm' : '201mm') }};
+    top: {{ $landscape ? '133.5mm' : ($eventCertificate ? '210mm' : ($schoolCertificate ? '193mm' : '201mm')) }};
     width: {{ $landscape ? '70mm' : '62mm' }};
     height: {{ $landscape ? '18mm' : '16mm' }};
     text-align: center;
@@ -206,7 +205,7 @@
   .sig-art img { height: {{ $landscape ? '16mm' : '16mm' }}; max-width: 52mm; background: transparent; border: 0; }
   .signer {
     position: absolute;
-    top: {{ $landscape ? $landscapeSignerTop : ($schoolCertificate ? '212.3mm' : '216.2mm') }};
+    top: {{ $landscape ? $landscapeSignerTop : ($eventCertificate ? '229.3mm' : ($schoolCertificate ? '212.3mm' : '216.2mm')) }};
     width: {{ $landscape ? '70mm' : '62mm' }};
     text-align: center;
   }

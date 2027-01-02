@@ -170,9 +170,6 @@
                                 @if(!empty($certificate->event_certificate) && trim((string) ($certificate->award_title ?? '')) !== '')
                                     <div><strong>Award title:</strong> {{ $certificate->award_title }}</div>
                                 @endif
-                                @if(!empty($certificate->event_certificate) && trim((string) ($certificate->award_line ?? '')) !== '')
-                                    <div><strong>Award line:</strong> {{ $certificate->award_line }}</div>
-                                @endif
                                 @if(!empty($certificate->event_certificate) && !empty($certificate->event_type_label))
                                     <div><strong>Event Type:</strong> {{ $certificate->event_type_label }}</div>
                                 @endif
