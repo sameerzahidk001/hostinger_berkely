@@ -39,6 +39,7 @@
                             <th>Name</th>
                             <th>Job title</th>
                             <th>Organisation</th>
+                            <th>Country</th>
                             <th style="min-width:520px;width:46%;">Assigned events</th>
                             <th>Public</th>
                             <th style="width:140px;"></th>
@@ -58,6 +59,7 @@
                                 </td>
                                 <td>{{ $speaker->job_title }}</td>
                                 <td>{{ $speaker->organisation }}</td>
+                                <td>{{ $speaker->country ?: '—' }}</td>
                                 <td style="min-width:520px;">
                                     @php $assignedEvents = $speaker->assigned_events ?? collect(); @endphp
                                     @forelse($assignedEvents as $assignedEvent)
@@ -82,7 +84,7 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="8" class="text-muted">No speakers found.</td></tr>
+                            <tr><td colspan="9" class="text-muted">No speakers found.</td></tr>
                         @endforelse
                     </tbody>
                 </table>

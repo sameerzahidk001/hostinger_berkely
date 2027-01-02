@@ -166,7 +166,7 @@
     }
     .event-directory-empty { color: #6b7280; }
 </style>
-<div class="event-people-shell" data-event-directory="speakers">
+<div class="event-people-shell" data-event-directory="speakers" data-directory-page-size="60">
     @if($heading !== '')
         <h2 class="text-3xl font-bold text-[#000435] mb-4">{{ $heading }}</h2>
     @endif
@@ -189,12 +189,7 @@
         </div>
         <div>
             <label for="speaker-directory-event">Events</label>
-            <select id="speaker-directory-event" data-filter-event>
-                <option value="">All events</option>
-                @foreach($directory['events'] as $event)
-                    <option value="{{ $event['id'] }}">{{ $event['title'] }}</option>
-                @endforeach
-            </select>
+            @include('events.public._directory-event-find', ['eventInputId' => 'speaker-directory-event', 'events' => $directory['events']])
         </div>
         <button type="button" data-filter-clear>Clear</button>
     </form>
@@ -267,5 +262,6 @@
         @endforelse
     </div>
     <p class="event-directory-empty" data-directory-empty hidden>No speakers match these filters.</p>
+    <div class="event-directory-pager" data-directory-pager hidden></div>
 </div>
 @include('events.public._directory-filter-script')

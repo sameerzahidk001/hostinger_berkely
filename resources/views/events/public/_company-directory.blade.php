@@ -83,12 +83,7 @@
         </div>
         <div>
             <label for="company-directory-event">Events</label>
-            <select id="company-directory-event" data-filter-event>
-                <option value="">All events</option>
-                @foreach($directory['events'] as $event)
-                    <option value="{{ $event['id'] }}">{{ $event['title'] }}</option>
-                @endforeach
-            </select>
+            @include('events.public._directory-event-find', ['eventInputId' => 'company-directory-event', 'events' => $directory['events']])
         </div>
         <button type="button" data-filter-clear>Clear</button>
     </form>

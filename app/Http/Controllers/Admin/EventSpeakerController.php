@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Country;
 use App\Models\Event;
 use App\Models\EventSpeaker;
 use App\Services\EventSetupService;
@@ -88,14 +89,29 @@ class EventSpeakerController extends Controller
 
     public function createLibrary()
     {
-        return view('admin.events.speaker-form', ['speaker' => new EventSpeaker()]);
+        return view('admin.events.speaker-form', [
+            'speaker' => new EventSpeaker(),
+            'countries' => $this->countryOptions(),
+        ]);
     }
 
     public function editLibrary(string $id)
     {
         $speaker = EventSpeaker::query()->with('event')->findOrFail($id);
 
-        return view('admin.events.speaker-form', compact('speaker'));
+        return view('admin.events.speaker-form', [
+            'speaker' => $speaker,
+            'countries' => $this->countryOptions(),
+        ]);
+    }
+
+    private function countryOptions()
+    {
+        try {
+            return Country::query()->orderBy('name')->get(['id', 'name']);
+        } catch (\Throwable $e) {
+            return collect();
+        }
     }
 
     public function storeLibrary(Request $request)
